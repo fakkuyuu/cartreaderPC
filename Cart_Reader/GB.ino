@@ -1931,6 +1931,15 @@ static void showFlashBankCount_GB(const __FlashStringHelper* suffix) {
   display_Update();
 }
 
+static void writeFlashByte_GB(word address, byte value, byte commandSet, boolean audioWrite) __attribute__((noinline));
+static void writeFlashByte_GB(word address, byte value, byte commandSet, boolean audioWrite) {
+  sendFlashCommand_GB(0xa0, commandSet);
+  writeByte_GB(address, value, audioWrite);
+  PORTH &= ~(1 << 6);
+  busyCheck_GB(address, value);
+  PORTH |= (1 << 6);
+}
+
 void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
   // Launch filebrowser
   browseRootFileAndClear();
@@ -2081,19 +2090,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
           readSdBufferBlock();
 
           for (int currByte = 0; currByte < 512; currByte++) {
-            // Write command sequence
-            sendFlashCommand_GB(0xa0, commandSet);
-            // Write current byte
-            writeByte_GB(currAddr + currByte, sdBuffer[currByte], audioWE);
-
-            // Set OE/RD(PH6) LOW
-            PORTH &= ~(1 << 6);
-
-            // Busy check
-            busyCheck_GB(currAddr + currByte, sdBuffer[currByte]);
-
-            // Switch OE/RD(PH6) to HIGH
-            PORTH |= (1 << 6);
+            writeFlashByte_GB(currAddr + currByte, sdBuffer[currByte], commandSet, audioWE);
           }
           currAddr += 512;
           processedProgressBar += 512;
@@ -2137,19 +2134,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
           readSdBufferBlock();
 
           for (int currByte = 0; currByte < 512; currByte++) {
-            // Write command sequence
-            sendFlashCommand_GB(0xa0, commandSet);
-            // Write current byte
-            writeByte_GB(currAddr + currByte, sdBuffer[currByte], audioWE);
-
-            // Set OE/RD(PH6) LOW
-            PORTH &= ~(1 << 6);
-
-            // Busy check
-            busyCheck_GB(currAddr + currByte, sdBuffer[currByte]);
-
-            // Switch OE/RD(PH6) to HIGH
-            PORTH |= (1 << 6);
+            writeFlashByte_GB(currAddr + currByte, sdBuffer[currByte], commandSet, audioWE);
           }
           currAddr += 512;
           processedProgressBar += 512;
@@ -2184,19 +2169,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
           readSdBufferBlock();
 
           for (int currByte = 0; currByte < 512; currByte++) {
-            // Write command sequence
-            sendFlashCommand_GB(0xa0, commandSet);
-            // Write current byte
-            writeByte_GB(currAddr + currByte, sdBuffer[currByte], audioWE);
-
-            // Set OE/RD(PH6) LOW
-            PORTH &= ~(1 << 6);
-
-            // Busy check
-            busyCheck_GB(currAddr + currByte, sdBuffer[currByte]);
-
-            // Switch OE/RD(PH6) to HIGH
-            PORTH |= (1 << 6);
+            writeFlashByte_GB(currAddr + currByte, sdBuffer[currByte], commandSet, audioWE);
           }
           processedProgressBar += 512;
           draw_progressbar(processedProgressBar, totalProgressBar);
@@ -2224,19 +2197,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
         readSdBufferBlock();
 
         for (int currByte = 0; currByte < 512; currByte++) {
-          // Write command sequence
-          sendFlashCommand_GB(0xa0, commandSet);
-          // Write current byte
-          writeByte_GB(currAddr + currByte, sdBuffer[currByte], audioWE);
-
-          // Set OE/RD(PH6) LOW
-          PORTH &= ~(1 << 6);
-
-          // Busy check
-          busyCheck_GB(currAddr + currByte, sdBuffer[currByte]);
-
-          // Switch OE/RD(PH6) to HIGH
-          PORTH |= (1 << 6);
+          writeFlashByte_GB(currAddr + currByte, sdBuffer[currByte], commandSet, audioWE);
         }
         processedProgressBar += 512;
         draw_progressbar(processedProgressBar, totalProgressBar);
