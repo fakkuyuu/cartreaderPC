@@ -25452,6 +25452,44 @@
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "7027196a455842902b9d74af1949e0a19ff6e7b8",
+      "diff_sha256": "569c5fdd7a7c5754f516b512991fb113af7f08003a61116cc99c646afbda2486",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "writeByte_GB",
+        "writeGBRegister7555",
+        "writeGBRegister1000"
+      ],
+      "function_contexts": [
+        "static void writeGBRegister4AAA(byte data) {",
+        "void compare_checksums_GB() {",
+        "unsigned long verifySRAM_GB() {",
+        "static void mbc6UnlockSequenceP16_GB() __attribute__((noinline));",
+        "void writeSRAMFLASH_MBC6_GB() {"
+      ],
+      "target": "GB",
+      "description": "Joint final recovery of Round 81's two held GB candidates: preserve the original four exact 0x7555 calls (original r81-gb-7555, SHA 5cb8c796e5b7796fe8ae8ea152a5607b23ddf596; independent -6 B; prior rebased measurement -8 B and cumulative adopted) and the four exact 0x1000 calls (original r81-gb-1000, SHA fe45505fcb0873bf7e87e6580e19e3b67ec23b30; independent -6 B; prior rebased measurement -6 B but conflict-pending). Both changes are measured together on the current published firmware after Round 82, with no other source edits.",
+      "subject": "Round 81 final recovery: combine pending GB 0x7555 and 0x1000 edits",
+      "candidate_id": "r81-final-gb-pair",
+      "base_sha": "d12b3fddc26b6413366376a9b7ce55c544832eb1",
+      "head_sha": "9e865133b8f3e49d4251da8a9cf14ee90c4d822b",
+      "run_id": "46147841225",
+      "run_attempt": "1",
+      "round_id": "round81-final-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46147841225",
+      "independent_flash_delta": -14,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
