@@ -1,98 +1,48 @@
 {
-  "id": "round83-auto",
-  "base": "1650487b2e7bb38bed390a886461ad906e52868c",
-  "expected_base_flash": 201024,
+  "id": "round83-retry-auto",
+  "base": "93b71544368d734e3563d54fad93ac21afd267a9",
+  "expected_base_flash": 200938,
   "expected_base_ram": 6059,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r83-gb-flash-byte",
-      "head": "cb01ec057891e37ffda73170a47ec4ec57d29edb",
+      "id": "r83-retry-gb-flash-byte",
+      "head": "f95881fbb195d1d38a10e9da38607ea11d71b171",
       "reviewed": true,
+      "retest": true,
+      "retest_reason": "The original Round 83 attempt failed with fatal: bad object before compilation, so this candidate has no measurement. Retry the same reviewed change on the accepted 93b7154 base using a reachable branch head.",
       "target": "GB",
       "functions": [
         "writeFlash_GB",
         "writeFlashByte_GB"
       ],
-      "description": "Replace the four repeated 512-byte MBC1/MBC3/MBC5/MBC0 flash-programming byte loops with one noinline byte-program helper, retaining each mapper's bank selection and progress handling."
+      "description": "Retry the unmeasured Round 83 GB Flash byte-programming helper candidate; preserve mapper bank selection and progress handling."
     },
     {
-      "id": "r83-md-read-block",
-      "head": "1153557e7d01f2658d4b995c98336ed258911efa",
+      "id": "r83-retry-md-read-block",
+      "head": "a88820049112c1e271123e59a3fd6d482b5bfcdc",
       "reviewed": true,
+      "retest": true,
+      "retest_reason": "The original Round 83 attempt failed with fatal: bad object before compilation, so this candidate has no measurement. Retry the same reviewed change on the accepted 93b7154 base using a reachable branch head.",
       "target": "MD",
       "functions": [
         "readROM_MD",
         "readMdBufferBlockR83_MD"
       ],
-      "description": "Consolidate the three duplicated 512-word bus-read loops for main ROM, lock-on ROM and Sonic 2 into one block reader; retain address bases, checksum header skipping and SVP clock behavior."
+      "description": "Retry the unmeasured Round 83 MD repeated 512-word block reader candidate, preserving address bases, checksum header skipping and SVP clock behavior."
     },
     {
-      "id": "r83-gba-flash-loop",
-      "head": "c9af5e5bc04f58d0d8fff51cee435a71621669a8",
+      "id": "r83-retry-gba-flash-loop",
+      "head": "2993d943be09cf39e1aa88d3666a4544615a0ec9",
       "reviewed": true,
+      "retest": true,
+      "retest_reason": "The original Round 83 attempt failed with fatal: bad object before compilation, so this candidate has no measurement. Retry the same reviewed change on the accepted 93b7154 base using a reachable branch head.",
       "target": "GBA",
       "functions": [
         "writeFLASH_GBA"
       ],
-      "description": "Unify the 512-byte non-Atmel and 128-byte Atmel flash programming loops while preserving their distinct buffer reads, command cadence, busy checks and final-block behavior."
-    },
-    {
-      "id": "r83-gb-sst28-loop",
-      "head": "108ac1ab19c7193bfde84b2378c3f80d3d90f95e",
-      "reviewed": true,
-      "target": "GB",
-      "functions": [
-        "writePelican_GB",
-        "writeMegaMem_GB",
-        "writeSst28BlockR83_GB"
-      ],
-      "description": "Share the duplicated 512-byte SST28LF040 write/toggle/retry block used by Pelican and Mega Memory; retain each device's distinct bank-register sequence."
-    },
-    {
-      "id": "r83-setup-log-init",
-      "head": "45842e39f0d208fd2bc7d5bbd8e3e972f29d7cb9",
-      "reviewed": true,
-      "target": "Setup",
-      "functions": [
-        "setup",
-        "setupGlobalLogR83"
-      ],
-      "description": "Move the ENABLE_GLOBAL_LOG initialization and hardware/version banner block out of setup into a noinline helper, preserving its compile-time guard and order."
-    },
-    {
-      "id": "r83-setup-display-init",
-      "head": "65208013e14d0a0834d51b99f53f03c67ba57359",
-      "reviewed": true,
-      "target": "Setup",
-      "functions": [
-        "setup",
-        "setupDisplayHardwareR83"
-      ],
-      "description": "Move the complete LCD/NeoPixel/LED/RTC/OLED/PC-console initialization block out of setup into one noinline helper, preserving all preprocessor branches and initialization order."
-    },
-    {
-      "id": "r83-setup-sd-init",
-      "head": "584ae39de1985fe74fe46f1590d607bd25fc5e0c",
-      "reviewed": true,
-      "target": "Setup",
-      "functions": [
-        "setup",
-        "initializeSdCardR83"
-      ],
-      "description": "Move SD startup and its existing VSELECT/update-mode or fatal-error path into a noinline helper without changing the failure handling."
-    },
-    {
-      "id": "r83-gba-db-lookup",
-      "head": "a4507f1934f176704c7a7179321b488e959ba06d",
-      "reviewed": true,
-      "target": "GBA",
-      "functions": [
-        "getCartInfo_GBA",
-        "findGbaSaveInfoR83_GBA"
-      ],
-      "description": "Extract the large GBA save-database scan and interactive entry-selection block into a noinline helper, keeping the temporary buffer local and preserving file/PC-storage handling."
+      "description": "Retry the unmeasured Round 83 GBA Flash programming loop candidate, preserving distinct Atmel and non-Atmel buffer reads, command cadence, busy checks and final-block behavior."
     }
   ]
 }
