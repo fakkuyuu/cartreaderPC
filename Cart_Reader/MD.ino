@@ -845,6 +845,45 @@ static void readHeaderWords_MD(uint32_t startWord, void* destination, uint8_t by
   }
 }
 
+static void detectSerialSaveR85_MD() __attribute__((noinline));
+static void detectSerialSaveR85_MD() {
+  // PcConsole EEPROM Check
+  for (int i = 0; i < eepcount; i++) {
+    int index = i * 2;
+    word eepcheck = pgm_read_word(eepid + index);
+    if (eepcheck == chksum) {
+      eepdata = pgm_read_word(eepid + index + 1);
+      eepType = eepdata & 0x7;
+      eepSize = eepdata & 0xFFF8;
+      saveType = 4;  // SERIAL EEPROM
+      break;
+    }
+  }
+
+  // Greatest Heavyweights of the Ring (J) has blank chksum 0x0000
+  // Other non-save carts might have the same blank chksum
+  // Check header for PcConsole EEPROM Data
+  if (chksum == 0x0000) {
+    if (readWord_MD(0xD9) != 0xE840) {  // NOT SERIAL EEPROM
+      eepType = 0;
+      eepSize = 0;
+      saveType = 0;
+    }
+  }
+
+  // Codemasters EEPROM Check
+  // Codemasters used the same incorrect header across multiple carts
+  // Carts with checksum 0x165E or 0x168B could be EEPROM or non-EEPROM
+  // Check the first DWORD in ROM (0x444E4C44) to identify the EEPROM carts
+  if ((chksum == 0x165E) || (chksum == 0x168B)) {
+    if (readWord_MD(0x00) != 0x444E) {  // NOT SERIAL EEPROM
+      eepType = 0;
+      eepSize = 0;
+      saveType = 0;
+    }
+  }
+}
+
 void getCartInfo_MD() {
   // Set control
   dataIn_MD();
@@ -937,41 +976,7 @@ void getCartInfo_MD() {
     }
   }
 
-  // PcConsole EEPROM Check
-  for (int i = 0; i < eepcount; i++) {
-    int index = i * 2;
-    word eepcheck = pgm_read_word(eepid + index);
-    if (eepcheck == chksum) {
-      eepdata = pgm_read_word(eepid + index + 1);
-      eepType = eepdata & 0x7;
-      eepSize = eepdata & 0xFFF8;
-      saveType = 4;  // SERIAL EEPROM
-      break;
-    }
-  }
-
-  // Greatest Heavyweights of the Ring (J) has blank chksum 0x0000
-  // Other non-save carts might have the same blank chksum
-  // Check header for PcConsole EEPROM Data
-  if (chksum == 0x0000) {
-    if (readWord_MD(0xD9) != 0xE840) {  // NOT SERIAL EEPROM
-      eepType = 0;
-      eepSize = 0;
-      saveType = 0;
-    }
-  }
-
-  // Codemasters EEPROM Check
-  // Codemasters used the same incorrect header across multiple carts
-  // Carts with checksum 0x165E or 0x168B could be EEPROM or non-EEPROM
-  // Check the first DWORD in ROM (0x444E4C44) to identify the EEPROM carts
-  if ((chksum == 0x165E) || (chksum == 0x168B)) {
-    if (readWord_MD(0x00) != 0x444E) {  // NOT SERIAL EEPROM
-      eepType = 0;
-      eepSize = 0;
-      saveType = 0;
-    }
-  }
+  detectSerialSaveR85_MD();
 
   // CD Backup RAM Cart Check
   // 4 = 128KB (2045 Blocks) Sega CD Backup RAM Cart
