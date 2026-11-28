@@ -108,6 +108,7 @@ void readROM_MD() __attribute__((noinline));
 void showRomNameAndSerial() __attribute__((noinline));
 void closeAndShowSramWritten() __attribute__((noinline));
 void showResettingAndUpdate() __attribute__((noinline));
+void savesummary_N64(boolean checkfound, char crcStr[9], unsigned long timeElapsed) __attribute__((noinline));
 void showFlashingFileAndUpdate() __attribute__((noinline));
 void formatFlashId() __attribute__((noinline));
 
