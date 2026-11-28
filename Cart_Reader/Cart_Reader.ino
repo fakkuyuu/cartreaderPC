@@ -119,6 +119,7 @@ void showWritingFilePath() __attribute__((noinline));
 void showWritingProgressFilePath() __attribute__((noinline));
 void clearAndUpdateDisplay() __attribute__((noinline));
 void showDoneAndUpdate() __attribute__((noinline));
+void pceMenu() __attribute__((noinline));
 void showOkAndUpdate() __attribute__((noinline));
 void showOpenFileErrorAndUpdate() __attribute__((noinline));
 void showVerifyingAndUpdate() __attribute__((noinline));
