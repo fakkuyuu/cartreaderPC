@@ -37,6 +37,15 @@ static const char GBASaveItem5[] PROGMEM = "512K FLASH";
 static const char GBASaveItem6[] PROGMEM = "1M FLASH";
 static const char* const saveOptionsGBA[] PROGMEM = { GBASaveItem1, GBASaveItem2, GBASaveItem3, GBASaveItem4, GBASaveItem5, GBASaveItem6 };
 
+static uint32_t flashBankSizeP30_GBA(bool skip) __attribute__((noinline));
+static uint32_t flashBankSizeP30_GBA(bool skip) {
+  if (skip) {
+    println_Log(FS(SharedFlashText::textSkippingLast128Bytes));
+    return 65408UL;
+  }
+  return 65536UL;
+}
+
 void gbaMenu() {
   // create menu with title and 5 options to choose from
   unsigned char mainMenu;
@@ -48,14 +57,14 @@ void gbaMenu() {
     case 0:
       // Read rom
       if (cartSize == 0) {
-        const byte romOptionsGBASize[] = { 1, 2, 4, 8, 16, 32 };
+        static const byte romOptionsGBASize[] PROGMEM = { 1, 2, 4, 8, 16, 32 };
         // create submenu with title and 4 options to choose from
         unsigned char GBARomMenu;
         // Copy menuOptions out of progmem
         GBARomMenu = chooseFlashMenuOption(F("Select ROM size"), romOptionsGBA, 6);
 
         // wait for user choice to come back from the question box menu
-        cartSize = romOptionsGBASize[GBARomMenu];
+        cartSize = pgm_read_byte(&romOptionsGBASize[GBARomMenu]);
       }
       if (cartSize < 128)  // Don't multiply cartSize on second dump
         cartSize *= 0x100000;
@@ -83,18 +92,14 @@ void gbaMenu() {
         const byte detectedSaveType = getSaveType();
         switch (detectedSaveType) {
           case 1:
-            // 4K EEPROM
-            readEeprom_GBA(4);
-            break;
-
           case 2:
-            // 64K EEPROM
-            readEeprom_GBA(64);
+            readEeprom_GBA(detectedSaveType == 1 ? 4 : 64);
             break;
 
           case 3:
-            // 256K SRAM/FRAM
-            readSRAM_GBA(1, 32768, 0);
+          case 6:
+            // 256K/512K SRAM/FRAM
+            readSRAM_GBA(1, detectedSaveType == 3 ? 32768UL : 65536UL, 0);
             break;
 
           case 4:
@@ -112,10 +117,7 @@ void gbaMenu() {
             readFLASH_GBA(0, 65536, 65536, true);
             break;
 
-          case 6:
-            // 512K SRAM/FRAM
-            readSRAM_GBA(1, 65536, 0);
-            break;
+
         }
         setROM_GBA();
         if (detectedSaveType >= 1 && detectedSaveType <= 6)
@@ -129,30 +131,33 @@ void gbaMenu() {
     case 2:
       // Write save
       clearAndRootDirectory();
-      switch (getSaveType()) {
+      {
+      const byte detectedWriteSaveType = getSaveType();
+      if (detectedWriteSaveType == 4 || detectedWriteSaveType == 5) {
+        idFlash_GBA();
+        resetFLASH_GBA();
+      }
+      switch (detectedWriteSaveType) {
         case 1:
-          // 4K EEPROM
-          writeEeprom_GBA(4);
-          verifyEEP_GBA(4);
-          setROM_GBA();
+        case 2: {
+          const byte size = detectedWriteSaveType == 1 ? 4 : 64;
+          writeEeprom_GBA(size);
+          verifyEEP_GBA(size);
+          if (detectedWriteSaveType == 1)
+            setROM_GBA();
           break;
-
-        case 2:
-          // 64K EEPROM
-          writeEeprom_GBA(64);
-          verifyEEP_GBA(64);
-          break;
+        }
 
         case 3:
-          // 256K SRAM/FRAM
-          writeSRAM_GBA(1, 32768, 0);
-          verifySRAM_GBA(32768, 0);
+        case 6: {
+          const uint32_t size = detectedWriteSaveType == 3 ? 32768UL : 65536UL;
+          writeSRAM_GBA(1, size, 0);
+          verifySRAM_GBA(size, 0);
           break;
+        }
 
         case 4:
           // 512K FLASH
-          idFlash_GBA();
-          resetFLASH_GBA();
 
           if (flashid == 0x1F3D) {
             printFlashTypeAndWait(F("Atmel AT29LV512"));
@@ -172,26 +177,16 @@ void gbaMenu() {
             verifyFLASH_GBA(65536, 0);
           } else {
             eraseFLASH_GBA();
-            if (strcmp("PEAJ", cartID) == 0) {  // Japanese e-reader
-              println_Log(FS(SharedFlashText::textSkippingLast128Bytes));
-              if (blankcheckFLASH_GBA(65408)) {
-                writeFLASH_GBA(1, 65408, 0, 0);
-                verifyFLASH_GBA(65408, 0);
-              }
-            }
-            else {
-              if (blankcheckFLASH_GBA(65536)) {
-                writeFLASH_GBA(1, 65536, 0, 0);
-                verifyFLASH_GBA(65536, 0);
-              }
+            const uint32_t bankSize = flashBankSizeP30_GBA(strcmp("PEAJ", cartID) == 0);
+            if (blankcheckFLASH_GBA(bankSize)) {
+              writeFLASH_GBA(1, bankSize, 0, 0);
+              verifyFLASH_GBA(bankSize, 0);
             }
           }
           break;
 
         case 5:
           // 1M FLASH
-          idFlash_GBA();
-          resetFLASH_GBA();
 
           if (flashid == 0xC209) {
             printFlashTypeAndWait(F("Macronix MX29L010"));
@@ -208,29 +203,17 @@ void gbaMenu() {
             switchBank_GBA(bank);
             setROM_GBA();
             // Card e-Reader+ does not allow access to last 128 bytes of a bank
-            if (strcmp("PSAE", cartID) == 0 || strcmp("PSAJ", cartID) == 0) { // Japanese e-reader+, USA e-reader
-              println_Log(FS(SharedFlashText::textSkippingLast128Bytes));
-              if (!blankcheckFLASH_GBA(65408))
-                break;
-              writeFLASH_GBA(!bank, 65408, bank ? 65536 : 0, 0);
-              if (verifyFLASH_GBA(65408, bank ? 65536 : 0))
-                break;
-            }
-            else {
-              if (!blankcheckFLASH_GBA(65536))
-                break;
-              writeFLASH_GBA(!bank, 65536, bank ? 65536 : 0, 0);
-              if (verifyFLASH_GBA(65536, bank ? 65536 : 0))
-                break;
-            }
+            const uint32_t bankSize = flashBankSizeP30_GBA(strcmp("PSAE", cartID) == 0 || strcmp("PSAJ", cartID) == 0);
+            if (!blankcheckFLASH_GBA(bankSize))
+              break;
+            writeFLASH_GBA(!bank, bankSize, bank ? 65536 : 0, 0);
+            if (verifyFLASH_GBA(bankSize, bank ? 65536 : 0))
+              break;
           }
           break;
 
-        case 6:
-          // 512K SRAM/FRAM
-          writeSRAM_GBA(1, 65536, 0);
-          verifySRAM_GBA(65536, 0);
-          break;
+
+      }
       }
       setROM_GBA();
       printBlankLine();
@@ -332,31 +315,16 @@ void setup_GBA() {
     showReproCartSizeMb();
   }
   print_Msg(FS(SharedFlashText::textSaveType));
-  switch (saveType) {
-    case 0:
-      println_Msg(FS(SharedFlashText::textNoneUnknown));
-      break;
-
-    case 1:
-      println_Msg(FS(SharedFlashText::text4KEEPROM));
-      break;
-
-    case 2:
-      println_Msg(F("64K EEPROM"));
-      break;
-
-    case 3:
-      println_Msg(F("256K SRAM"));
-      break;
-
-    case 4:
-      println_Msg(F("512K FLASH"));
-      break;
-
-    case 5:
-      println_Msg(F("1M FLASH"));
-      break;
-  }
+  static const char save64KEeprom[] PROGMEM = "64K EEPROM";
+  static const char save256KSram[] PROGMEM = "256K SRAM";
+  static const char save512KFlash[] PROGMEM = "512K FLASH";
+  static const char save1MFlash[] PROGMEM = "1M FLASH";
+  static const char* const saveLabels[] PROGMEM = {
+    SharedFlashText::textNoneUnknown, SharedFlashText::text4KEEPROM,
+    save64KEeprom, save256KSram, save512KFlash, save1MFlash
+  };
+  if (saveType < sizeof(saveLabels) / sizeof(saveLabels[0]))
+    println_Msg(FS((const char*)pgm_read_ptr(&saveLabels[saveType])));
   print_Msg(F("Header Checksum: "));
   println_Msg(checksumStr);
 
@@ -380,13 +348,13 @@ void setup_GBA_Repro() {
 *****************************************/
 static byte getSaveType() {
   if (saveType == 0) {
-    const byte saveOptionsGBAType[] = { 1, 2, 3, 6, 4, 5 };
+    static const byte saveOptionsGBAType[] PROGMEM = { 1, 2, 3, 6, 4, 5 };
     // create submenu with title and 6 options to choose from
     unsigned char GBASaveMenu;
     // Copy menuOptions out of progmem
     GBASaveMenu = chooseFlashMenuOption(FS(SharedFlashText::textSelectSaveType), saveOptionsGBA, 6);
     // wait for user choice to come back from the question box menu
-    saveType = saveOptionsGBAType[GBASaveMenu];
+    saveType = pgm_read_byte(&saveOptionsGBAType[GBASaveMenu]);
   }
   return saveType;
 }
@@ -643,6 +611,141 @@ byte checksumHeader_GBA(const byte* header) {
 }
 
 // Read info out of rom header
+static void findGbaSaveInfoR83_GBA(char* cartID, char* saveTypeStr) __attribute__((noinline));
+static void findGbaSaveInfoR83_GBA(char* cartID, char* saveTypeStr) {
+  char tempStr[5];
+  tempStr[4] = 0;
+showSearchingDatabase();
+display_Update();
+
+//go to root
+resetStorageDirectory();
+if (myFile.open("gba.txt", O_READ)) {
+  char gamename[100];
+  bool entrySelected = false;
+  if (myFile.isPc()) myFile.findRecord(1, cartID);
+
+#ifdef ENABLE_GLOBAL_LOG
+  // Disable log to prevent unnecessary logging
+  dont_log = true;
+#endif
+
+  // Loop through file
+  while (myFile.available()) {
+    // Skip first line with name
+    skip_line(&myFile);
+
+    // Skip over the CRC checksum
+    myFile.seekCur(9);
+
+    // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
+    for (byte i = 0; i < 4; i++) {
+      tempStr[i] = char(myFile.read());
+    }
+
+    // Check if string is a match
+    if (strcmp(tempStr, cartID) == 0) {
+      // Rewind to start of entry
+      rewind_line(myFile);
+
+      // Display database
+      while (myFile.available()) {
+        display_Clear();
+
+        // Read game name
+        get_line(gamename, &myFile, 96);
+
+        // Skip over the CRC checksum
+        myFile.seekCur(9);
+
+        // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
+        for (byte i = 0; i < 4; i++) {
+          tempStr[i] = char(myFile.read());
+        }
+
+        // Skip the , in the file
+        myFile.seekCur(1);
+
+        // Read the next ascii character and subtract 48 to convert to decimal
+        cartSize = ((myFile.read() - 48) * 10) + (myFile.read() - 48);
+
+        // Skip the , in the file
+        myFile.seekCur(1);
+
+        // Read save type into string
+        get_line(saveTypeStr, &myFile, 14);
+
+        // skip third empty line
+        skip_line(&myFile);
+
+        // Print current database entry
+        println_Msg(gamename);
+        print_Msg(FS(FSTRING_SERIAL));
+        println_Msg(tempStr);
+        printRomSizeLabel();
+        showReproCartSizeMb();
+        print_Msg(F("Save Lib: "));
+        println_Msg(saveTypeStr);
+
+        printInstructions();
+
+        uint8_t b = 0;
+        while (1) {
+          // Check button input
+          b = standaloneCandidate(2) ? 3 : checkButton();
+
+          // Next
+          if (b == 1) {
+            // Break out of loop to read next entry
+            break;
+          }
+
+          // Previous
+          else if (b == 2) {
+            rewind_line(myFile, 6);
+            break;
+          }
+
+          // Selection made
+          else if (b == 3) {
+            // Mark the selection and unwind both database loops before
+            // closing the file.  Closing here only exited the innermost
+            // button loop; the PC-backed FsFile could then be queried
+            // again with an invalid handle and leave the display blank.
+            if (strcmp(tempStr, cartID) == 0)
+              setDbSaveTitle(gamename);
+            entrySelected = true;
+            break;
+          }
+        }
+        if (entrySelected)
+          break;
+      }
+    }
+    // If no match advance and try again
+    else {
+      // skip rest of line
+      skip_line(&myFile);
+      // skip third empty line
+      skip_line(&myFile);
+    }
+    if (entrySelected)
+      break;
+  }
+  // Close the file:
+  closeCurrentFile();
+
+#ifdef ENABLE_GLOBAL_LOG
+  // Enable log again
+  dont_log = false;
+#endif
+} else {
+  print_FatalError(F("GBA.txt missing"));
+}
+
+
+}
+
 void getCartInfo_GBA() {
   dbSaveTitle[0] = '\0';
   char saveTypeStr[14];
@@ -673,8 +776,6 @@ void getCartInfo_GBA() {
     println_Msg(FS(SharedFlashText::textToTryAgain));
     updateDisplayAndWait();
   } else {
-    char tempStr[5];
-    tempStr[4] = 0;
 
     // cart not in list
     cartSize = 0;
@@ -693,145 +794,13 @@ void getCartInfo_GBA() {
       cartID[3] = '0';
     }
 
-    showSearchingDatabase();
-    display_Update();
-
-    //go to root
-    resetStorageDirectory();
-    if (myFile.open("gba.txt", O_READ)) {
-      char gamename[100];
-      bool entrySelected = false;
-      if (myFile.isPc()) myFile.findRecord(1, cartID);
-
-#ifdef ENABLE_GLOBAL_LOG
-      // Disable log to prevent unnecessary logging
-      dont_log = true;
-#endif
-
-      // Loop through file
-      while (myFile.available()) {
-        // Skip first line with name
-        skip_line(&myFile);
-
-        // Skip over the CRC checksum
-        myFile.seekCur(9);
-
-        // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
-        for (byte i = 0; i < 4; i++) {
-          tempStr[i] = char(myFile.read());
-        }
-
-        // Check if string is a match
-        if (strcmp(tempStr, cartID) == 0) {
-          // Rewind to start of entry
-          rewind_line(myFile);
-
-          // Display database
-          while (myFile.available()) {
-            display_Clear();
-
-            // Read game name
-            get_line(gamename, &myFile, 96);
-
-            // Skip over the CRC checksum
-            myFile.seekCur(9);
-
-            // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
-            for (byte i = 0; i < 4; i++) {
-              tempStr[i] = char(myFile.read());
-            }
-
-            // Skip the , in the file
-            myFile.seekCur(1);
-
-            // Read the next ascii character and subtract 48 to convert to decimal
-            cartSize = ((myFile.read() - 48) * 10) + (myFile.read() - 48);
-
-            // Skip the , in the file
-            myFile.seekCur(1);
-
-            // Read save type into string
-            get_line(saveTypeStr, &myFile, 14);
-
-            // skip third empty line
-            skip_line(&myFile);
-
-            // Print current database entry
-            println_Msg(gamename);
-            print_Msg(FS(FSTRING_SERIAL));
-            println_Msg(tempStr);
-            printRomSizeLabel();
-            showReproCartSizeMb();
-            print_Msg(F("Save Lib: "));
-            println_Msg(saveTypeStr);
-
-            printInstructions();
-
-            uint8_t b = 0;
-            while (1) {
-              // Check button input
-              b = standaloneCandidate(2) ? 3 : checkButton();
-
-              // Next
-              if (b == 1) {
-                // Break out of loop to read next entry
-                break;
-              }
-
-              // Previous
-              else if (b == 2) {
-                rewind_line(myFile, 6);
-                break;
-              }
-
-              // Selection made
-              else if (b == 3) {
-                // Mark the selection and unwind both database loops before
-                // closing the file.  Closing here only exited the innermost
-                // button loop; the PC-backed FsFile could then be queried
-                // again with an invalid handle and leave the display blank.
-                if (strcmp(tempStr, cartID) == 0)
-                  setDbSaveTitle(gamename);
-                entrySelected = true;
-                break;
-              }
-            }
-            if (entrySelected)
-              break;
-          }
-        }
-        // If no match advance and try again
-        else {
-          // skip rest of line
-          skip_line(&myFile);
-          // skip third empty line
-          skip_line(&myFile);
-        }
-        if (entrySelected)
-          break;
-      }
-      // Close the file:
-      closeCurrentFile();
-
-#ifdef ENABLE_GLOBAL_LOG
-      // Enable log again
-      dont_log = false;
-#endif
-    } else {
-      print_FatalError(F("GBA.txt missing"));
-    }
+    findGbaSaveInfoR83_GBA(cartID, saveTypeStr);
 
     // Get name
     buildRomName(romName, &sdBuffer[0xA0], 12);
 
     if (strcmp("", romName) == 0) {
-      romName[0] = 'U';
-      romName[1] = 'N';
-      romName[2] = 'K';
-      romName[3] = 'N';
-      romName[4] = 'O';
-      romName[5] = 'W';
-      romName[6] = 'N';
+      setUnknownPrefixR49(romName);
     }
 
     // Get ROM version
@@ -1015,6 +984,14 @@ static void createRomFile_GBA() {
   }
 }
 
+static void showRomPadding_GBA(byte value) __attribute__((noinline));
+static void showRomPadding_GBA(byte value) {
+  char message[] = "Fixing ROM padding (0x00)";
+  formatFixedHex(message + sizeof(message) - 4, value, 2);
+  message[sizeof(message) - 2] = ')';
+  println_Msg(message);
+}
+
 // Dump ROM
 void readROM_GBA() {
   createRomFile_GBA();
@@ -1033,9 +1010,7 @@ void readROM_GBA() {
   retryPaddingBlockGBA=false;
   if (retrySucceeded) {
     if (needsPadding) {
-      char tempStr[32];
-      sprintf(tempStr, "Fixing ROM padding (0x%02X)", retryPaddingByteGBA);
-      println_Msg(tempStr);
+      showRomPadding_GBA(retryPaddingByteGBA);
     }
     closeCurrentFile();
     return;
@@ -1087,11 +1062,9 @@ void readROM_GBA() {
 
   // Fix unmapped ROM area of cartridges with 32 MB ROM + EEPROM save type
   if ((cartSize == 0x2000000) && ((saveType == 1) || (saveType == 2))) {
-    char tempStr[32];
     myFile.seek(0x1FFFEFF);
     myFile.read(sdBuffer, 1);
-    sprintf(tempStr, "Fixing ROM padding (0x%02X)", sdBuffer[0]);
-    println_Msg(tempStr);
+    showRomPadding_GBA(sdBuffer[0]);
     memset(sdBuffer + 1, sdBuffer[0], 255);
     myFile.write(sdBuffer, 256);
   }
@@ -1114,7 +1087,7 @@ boolean compare_checksum_GBA() {
 
   // last used rom folder
   EEPROM_readAnything(0, foldern);
-  sprintf(folder, "GBA/ROM/%s/%d", romName, foldern - 1);
+  sprintf_P(folder, PSTR("GBA/ROM/%s/%d"), romName, foldern - 1);
   sd.chdir(folder);
 
   // If file exists
@@ -1250,7 +1223,8 @@ unsigned long verifySRAM_GBA(unsigned long sramSize, uint32_t pos) {
   GBA FRAM SAVE Functions
 *****************************************/
 // MB85R256 FRAM (Ferroelectric Random Access Memory) 32,768 words x 8 bits
-void readFRAM_GBA(unsigned long framSize) {
+static void setupSaveReadR42_GBA() __attribute__((noinline));
+static void setupSaveReadR42_GBA() {
   // Output a HIGH signal on CS_ROM(PH3) WE_SRAM(PH5)
   PORTH |= (1 << 3) | (1 << 5);
 
@@ -1263,6 +1237,10 @@ void readFRAM_GBA(unsigned long framSize) {
 
   // Output a LOW signal on  CE_SRAM(PH0) and OE_SRAM(PH6)
   PORTH &= ~((1 << 0) | (1 << 6));
+}
+
+void readFRAM_GBA(unsigned long framSize) {
+  setupSaveReadR42_GBA();
 
   // Get name, add extension and convert to char array for sd lib
   createDbSaveFolder("GBA", "srm");
@@ -1370,18 +1348,7 @@ void writeFRAM_GBA(boolean browseFile, unsigned long framSize) {
 
 // Check if the SRAM was written without any error
 unsigned long verifyFRAM_GBA(unsigned long framSize) {
-  // Output a HIGH signal on CS_ROM(PH3) WE_SRAM(PH5)
-  PORTH |= (1 << 3) | (1 << 5);
-
-  // Set address ports to output
-  DDRF = 0xFF;
-  DDRK = 0xFF;
-
-  // Set data pins to input
-  DDRC = 0x00;
-
-  // Output a LOW signal on  CE_SRAM(PH0) and OE_SRAM(PH6)
-  PORTH &= ~((1 << 0) | (1 << 6));
+  setupSaveReadR42_GBA();
 
   //open file on sd card
   if (openSelectedFileForRead()) {
@@ -1448,13 +1415,17 @@ void initOutputFlash_GBA() {
 }
 
 // SST 39VF512 Flashrom
+static void __attribute__((noinline)) sendSaveFlashCmdR62_GBA(byte command) {
+  writeByteFlash_GBA(0x5555, 0xaa);
+  writeByteFlash_GBA(0x2aaa, 0x55);
+  writeByteFlash_GBA(0x5555, command);
+}
+
 void idFlash_GBA() {
   initOutputFlash_GBA();
 
   // ID command sequence
-  writeByteFlash_GBA(0x5555, 0xaa);
-  writeByteFlash_GBA(0x2aaa, 0x55);
-  writeByteFlash_GBA(0x5555, 0x90);
+  sendSaveFlashCmdR62_GBA(0x90);
 
   // Set data pins to input
   DDRC = 0x00;
@@ -1553,12 +1524,8 @@ void eraseFLASH_GBA() {
   initOutputFlash_GBA();
 
   // Erase command sequence
-  writeByteFlash_GBA(0x5555, 0xaa);
-  writeByteFlash_GBA(0x2aaa, 0x55);
-  writeByteFlash_GBA(0x5555, 0x80);
-  writeByteFlash_GBA(0x5555, 0xaa);
-  writeByteFlash_GBA(0x2aaa, 0x55);
-  writeByteFlash_GBA(0x5555, 0x10);
+  sendSaveFlashCmdR62_GBA(0x80);
+  sendSaveFlashCmdR62_GBA(0x10);
 
   // Set CS_FLASH(PH0) high
   PORTH |= (1 << 0);
@@ -1591,7 +1558,7 @@ boolean blankcheckFLASH_GBA(uint32_t flashSize) {
   // Output a LOW signal on OE_FLASH(PH6)
   PORTH &= ~(1 << 6);
 
-  for (uint32_t currAddress = 0; currAddress < flashSize; currAddress += 512) {
+  for (uint32_t currAddress = 0; currAddress < flashSize && blank; currAddress += 512) {
     // Fill buffer
     for (int c = 0; c < 512; c++) {
       // Read byte
@@ -1601,9 +1568,8 @@ boolean blankcheckFLASH_GBA(uint32_t flashSize) {
     for (uint32_t currByte = 0; currByte < 512 && (currByte + currAddress) < flashSize; currByte++) {
       if (sdBuffer[currByte] != 0xFF) {
         print_Error(FS(SharedFlashText::textEraseFailed));
-        currByte = 512;
-        currAddress = flashSize;
         blank = 0;
+        break;
       }
     }
   }
@@ -1695,6 +1661,17 @@ void busyCheck_GBA(uint16_t currByte) {
   DDRC = 0xFF;
 }
 
+static void beginSaveFlashProgram_GBA() __attribute__((noinline));
+static void beginSaveFlashProgram_GBA() {
+  sendSaveFlashCmdR62_GBA(0xa0);
+}
+
+static void showMissingSaveP17_GBA() __attribute__((noinline));
+static void showMissingSaveP17_GBA() {
+  println_Msg(FS(SharedFlashText::textError));
+  reportMissingFile();
+}
+
 void writeFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, boolean isAtmel) {
   // Output a HIGH signal on CS_ROM(PH3) WE_FLASH(PH5) and OE_FLASH(PH6)
   PORTH |= (1 << 3) | (1 << 5) | (1 << 6);
@@ -1729,9 +1706,7 @@ void writeFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, boolea
 
         for (int c = 0; c < 512 && (currAddress + c) < flashSize; c++) {
           // Write command sequence
-          writeByteFlash_GBA(0x5555, 0xaa);
-          writeByteFlash_GBA(0x2aaa, 0x55);
-          writeByteFlash_GBA(0x5555, 0xa0);
+          beginSaveFlashProgram_GBA();
           // Write current byte
           writeByteFlash_GBA(currAddress + c, sdBuffer[c]);
 
@@ -1745,9 +1720,7 @@ void writeFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, boolea
         readSdBuffer128();
 
         // Write command sequence
-        writeByteFlash_GBA(0x5555, 0xaa);
-        writeByteFlash_GBA(0x2aaa, 0x55);
-        writeByteFlash_GBA(0x5555, 0xa0);
+        beginSaveFlashProgram_GBA();
         for (int c = 0; c < 128; c++) {
           writeByteFlash_GBA(currAddress + c, sdBuffer[c]);
         }
@@ -1761,25 +1734,13 @@ void writeFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, boolea
     closeAndShowDone();
 
   } else {
-    println_Msg(FS(SharedFlashText::textError));
-    reportMissingFile();
+    showMissingSaveP17_GBA();
   }
 }
 
 // Check if the Flashrom was written without any error
 unsigned long verifyFLASH_GBA(uint32_t flashSize, uint32_t pos) {
-  // Output a HIGH signal on CS_ROM(PH3) WE_FLASH(PH5)
-  PORTH |= (1 << 3) | (1 << 5);
-
-  // Set address ports to output
-  DDRF = 0xFF;
-  DDRK = 0xFF;
-
-  // Set data pins to input
-  DDRC = 0x00;
-
-  // Output a LOW signal on CE_FLASH(PH0) and  OE_FLASH(PH6)
-  PORTH &= ~((1 << 0) | (1 << 6));
+  setupSaveReadR42_GBA();
 
   // Signal beginning of process
   print_Msg(F("Verify..."));
@@ -1850,8 +1811,7 @@ void writeEeprom_GBA(word eepSize) {
     // Close the file:
     closeAndShowDone();
   } else {
-    println_Msg(FS(SharedFlashText::textError));
-    reportMissingFile();
+    showMissingSaveP17_GBA();
   }
 }
 
@@ -1885,29 +1845,17 @@ void readEeprom_GBA(word eepSize) {
 
 // Send address as bits to eeprom
 void send_GBA(word currAddr, word numBits) {
-  for (word addrBit = numBits; addrBit > 0; addrBit--) {
-    // If you want the k-th bit of n, then do
-    // (n & ( 1 << k )) >> k
-    if (((currAddr & (1 << (addrBit - 1))) >> (addrBit - 1))) {
-      // Set A0(PF0) to High
-      PORTF |= (1 << 0);
-      // Set WR(PH5) to LOW
-      PORTH &= ~(1 << 5);
-      // Set WR(PH5) to High
-      PORTH |= (1 << 5);
-    } else {
-      // Set A0(PF0) to Low
-      PORTF &= ~(1 << 0);
-      // Set WR(PH5) to LOW
-      PORTH &= ~(1 << 5);
-      // Set WR(PH5) to High
-      PORTH |= (1 << 5);
-    }
+  if (!numBits) return;
+  for (word mask = 1U << (numBits - 1); mask; mask >>= 1) {
+    if (currAddr & mask) PORTF |= (1 << 0);
+    else PORTF &= ~(1 << 0);
+    PORTH &= ~(1 << 5);
+    PORTH |= (1 << 5);
   }
 }
 
 // Write 512K eeprom block
-void writeBlock_EEP(word startAddr, word eepSize) {
+static void setupEepromPins_GBA() {
   // Setup
   // Set CS_ROM(PH3) WR(PH5) RD(PH6) to Output
   DDRH |= (1 << 3) | (1 << 5) | (1 << 6);
@@ -1925,7 +1873,12 @@ void writeBlock_EEP(word startAddr, word eepSize) {
 
   __asm__("nop\n\t"
           "nop\n\t");
+}
 
+void writeBlock_EEP(word startAddr, word eepSize) {
+  setupEepromPins_GBA();
+
+  const byte* nextByte = sdBuffer;
   // Write 64*8=512 bytes
   for (word currAddr = startAddr; currAddr < startAddr + 64; currAddr++) {
     // Set CS_ROM(PH3) to LOW
@@ -1963,7 +1916,7 @@ void writeBlock_EEP(word startAddr, word eepSize) {
 
     // Send data
     for (byte currByte = 0; currByte < 8; currByte++) {
-      send_GBA(sdBuffer[(currAddr - startAddr) * 8 + currByte], 8);
+      send_GBA(*nextByte++, 8);
     }
 
     // Send stop bit
@@ -1995,25 +1948,10 @@ void writeBlock_EEP(word startAddr, word eepSize) {
 
 // Reads 512 bytes from eeprom
 void readBlock_EEP(word startAddress, word eepSize) {
-  // Setup
-  // Set CS_ROM(PH3) WR(PH5) RD(PH6) to Output
-  DDRH |= (1 << 3) | (1 << 5) | (1 << 6);
-  // Set A0(PF0) to Output
-  DDRF |= (1 << 0);
-  // Set A23/D7(PC7) to Output
-  DDRC |= (1 << 7);
-
-  // Set CS_ROM(PH3) WR(PH5) RD(PH6) to High
-  PORTH |= (1 << 3) | (1 << 5) | (1 << 6);
-  // Set A0(PF0) to High
-  PORTF |= (1 << 0);
-  // Set A23/D7(PC7) to High
-  PORTC |= (1 << 7);
-
-  __asm__("nop\n\t"
-          "nop\n\t");
+  setupEepromPins_GBA();
 
   // Read 64*8=512 bytes
+  byte* output = sdBuffer;
   for (word currAddr = startAddress; currAddr < startAddress + 64; currAddr++) {
     // Set CS_ROM(PH3) to LOW
     PORTH &= ~(1 << 3);
@@ -2094,7 +2032,9 @@ void readBlock_EEP(word startAddress, word eepSize) {
 
     // OR 8 bits into one byte for a total of 8 bytes
     for (byte j = 0; j < 64; j += 8) {
-      sdBuffer[((currAddr - startAddress) * 8) + (j / 8)] = tempBits[0 + j] << 7 | tempBits[1 + j] << 6 | tempBits[2 + j] << 5 | tempBits[3 + j] << 4 | tempBits[4 + j] << 3 | tempBits[5 + j] << 2 | tempBits[6 + j] << 1 | tempBits[7 + j];
+      byte packed = 0;
+      for (byte bit = 0; bit < 8; ++bit) packed = (packed << 1) | tempBits[j + bit];
+      *output++ = packed;
     }
   }
 }

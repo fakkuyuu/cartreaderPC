@@ -386,8 +386,8 @@ void snesMenu() {
   switch (mainMenu) {
     case 0:
       {
+        display_Clear();
         if (numBanks > 0) {
-          display_Clear();
           // Change working dir to root
           changeToStorageRoot();
           // start reading from cart
@@ -401,65 +401,48 @@ void snesMenu() {
 #endif
           display_Update();
         } else {
-          display_Clear();
           print_Error(F("Does not have ROM"));
         }
       }
       break;
 
     case 1:
-      if (sramSize > 0) {
-        display_Clear();
-        // Change working dir to root
-        changeToStorageRoot();
-        readSRAM();
-      } else {
-        showNoSramError();
-      }
-      break;
-
     case 2:
-      if (sramSize > 0) {
-        display_Clear();
-        // Change working dir to root
-        changeToStorageRoot();
-        writeSRAM(1);
-        unsigned long wrErrors;
-        wrErrors = verifySRAM();
-        if (wrErrors == 0) {
-          showVerifiedAndUpdate();
-        } else {
-          showVerificationErrorCount(wrErrors);
-        }
-      } else {
-        showNoSramError();
-      }
-      break;
-
     case 3:
       if (sramSize > 0) {
         display_Clear();
-        println_Msg(F("Warning:"));
-        println_Msg(F("This can erase"));
-        println_Msg(F("your save games"));
-        printBlankLine();
-        printBlankLine();
-        println_Msg(F("Press any button to"));
-        println_Msg(F("start sram testing"));
-        updateDisplayAndWait();
-        display_Clear();
-        // Change working dir to root
+        if (mainMenu == 3) {
+          println_Msg(F("Warning:"));
+          println_Msg(F("This can erase"));
+          println_Msg(F("your save games"));
+          printBlankLine();
+          printBlankLine();
+          println_Msg(F("Press any button to"));
+          println_Msg(F("start sram testing"));
+          updateDisplayAndWait();
+          display_Clear();
+        }
         changeToStorageRoot();
-        readSRAM();
-        eraseSRAM(0x0F);
-        eraseSRAM(0xF0);
-        writeSRAM(0);
-        unsigned long wrErrors = verifySRAM();
-        if (wrErrors == 0) {
-          println_Msg(F("Restored OK"));
-          display_Update();
+        if (mainMenu == 1) {
+          readSRAM();
         } else {
-          showVerificationErrorCount(wrErrors);
+          if (mainMenu == 3) {
+            readSRAM();
+            eraseSRAM(0x0F);
+            eraseSRAM(0xF0);
+            writeSRAM(0);
+          } else {
+            writeSRAM(1);
+          }
+          unsigned long wrErrors = verifySRAM();
+          if (wrErrors != 0) {
+            showVerificationErrorCount(wrErrors);
+          } else if (mainMenu == 3) {
+            println_Msg(F("Restored OK"));
+            display_Update();
+          } else {
+            showVerifiedAndUpdate();
+          }
         }
       } else {
         showNoSramError();
@@ -510,25 +493,18 @@ void confMenuManual() {
       break;
 
     case 1:
-      romType = LO;
-      numBanks = 128;
-      sramSize = 256;
-      strcpy(romName, "LoROM");
-      break;
-
     case 2:
-      romType = HI;
-      numBanks = 64;
-      sramSize = 64;
-      strcpy(romName, "HiROM");
+    case 3: {
+      static const uint8_t mappingTypes[] PROGMEM = { LO, HI, EX };
+      static const uint8_t bankCounts[] PROGMEM = { 128, 64, 96 };
+      static const char mappingNames[][6] PROGMEM = { "LoROM", "HiROM", "ExROM" };
+      const byte index = subMenu - 1;
+      romType = pgm_read_byte(&mappingTypes[index]);
+      numBanks = pgm_read_byte(&bankCounts[index]);
+      sramSize = subMenu == 2 ? 64 : 256;
+      strcpy_P(romName, mappingNames[index]);
       break;
-
-    case 3:
-      romType = EX;
-      numBanks = 96;
-      sramSize = 256;
-      strcpy(romName, "ExROM");
-      break;
+    }
 
     case 4:
       // Reset
@@ -566,32 +542,7 @@ void setup_Snes() {
 
   // Set Address Pins to Output
   //A0-A7
-  DDRF = 0xFF;
-  //A8-A15
-  DDRK = 0xFF;
-  //BA0-BA7
-  DDRL = 0xFF;
-  //PA0-PA7
-  DDRA = 0xFF;
-
-  // Set Control Pins to Output RST(PH0) CS(PH3) WR(PH5) RD(PH6)
-  DDRH |= (1 << 0) | (1 << 3) | (1 << 5) | (1 << 6);
-  // Switch RST(PH0) and WR(PH5) to HIGH
-  PORTH |= (1 << 0) | (1 << 5);
-  // Switch CS(PH3) and RD(PH6) to LOW
-  PORTH &= ~((1 << 3) | (1 << 6));
-
-  // Set Refresh(PE5) to Output
-  DDRE |= (1 << 5);
-  // Switch Refresh(PE5) to LOW (needed for SA-1)
-  PORTE &= ~(1 << 5);
-
-  // Set CPU Clock(PH1) to Output
-  DDRH |= (1 << 1);
-  //PORTH &= ~(1 << 1);
-
-  // Set IRQ(PH4) to Input
-  DDRH &= ~(1 << 4);
+  setupSnesBusR49();
   // Activate Internal Pullup Resistors
   //PORTH |= (1 << 4);
 
@@ -601,19 +552,7 @@ void setup_Snes() {
   //PORTG |= (1 << 5);
 
   // Set Data Pins (D0-D7) to Input
-  DDRC = 0x00;
-  // Enable Internal Pullups
-  //PORTC = 0xFF;
-
-  // Unused pins
-  // Set wram(PE4) to Output
-  DDRE |= (1 << 4);
-  //PORTE &= ~(1 << 4);
-  // Set pawr(PJ1) to Output
-  DDRJ |= (1 << 1);
-  //PORTJ &= ~(1 << 1);
-  // Set pard(PJ0) to Output
-  DDRJ |= (1 << 0);
+  setupSnesTailR49();
   //PORTJ &= ~(1 << 0);
 
   // Adafruit Clock Generator
@@ -762,9 +701,10 @@ byte readBank_SNES(byte myBank, word myAddress) {
   return tempByte;
 }
 
-void readLoRomBanks(unsigned int start, unsigned int total, FsFile* file) {
+static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress) __attribute__((noinline));
+static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress) {
   uint16_t c = 0;
-  uint16_t currByte = 32768;
+  uint16_t currByte = initialAddress;
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
@@ -777,7 +717,7 @@ void readLoRomBanks(unsigned int start, unsigned int total, FsFile* file) {
     // Blink led
     blinkLED();
 
-    currByte = 32768;
+    currByte = initialAddress;
     while (1) {
       c = 0;
       while (c < 512) {
@@ -812,59 +752,23 @@ void readLoRomBanks(unsigned int start, unsigned int total, FsFile* file) {
   }
 }
 
+void readLoRomBanks(unsigned int start, unsigned int total, FsFile* file) {
+  readRomBanks_SNES(start, total, file, 32768);
+}
+
 void readHiRomBanks(unsigned int start, unsigned int total, FsFile* file) {
-  uint16_t c = 0;
-  uint16_t currByte = 0;
-
-  //Initialize progress bar
-  uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(total - start) * 1024;
-  startProgressBar(totalProgressBar);
-
-  for (word currBank = start; currBank < total; currBank++) {
-    PORTL = currBank;
-
-    // Blink led
-    blinkLED();
-
-    currByte = 0;
-    while (1) {
-      c = 0;
-      while (c < 512) {
-        PORTF = (currByte & 0xFF);
-        PORTK = ((currByte >> 8) & 0xFF);
-
-        // Wait for the Byte to appear on the data bus
-        // Arduino running at 16Mhz -> one nop = 62.5ns
-        // slowRom is good for 200ns, fastRom is <= 120ns; S-CPU best case read speed: 3.57MHz / 280ns
-        // let's be conservative and use 6 x 62.5 = 375ns
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-
-        sdBuffer[c] = PINC;
-        c++;
-        currByte++;
-      }
-      file->write(sdBuffer, 512);
-      blinkLED();
-
-      // exit while(1) loop once the uint16_t currByte overflows from 0xffff to 0 (current bank is done)
-      if (currByte == 0) break;
-    }
-
-    // update progress bar
-    processedProgressBar += 1024;
-    draw_progressbar(processedProgressBar, totalProgressBar);
-  }
+  readRomBanks_SNES(start, total, file, 0);
 }
 
 /******************************************
   SNES ROM Functions
 ******************************************/
+static void showChecksumP17_SNES() __attribute__((noinline));
+static void showChecksumP17_SNES() {
+  print_Msg(FS(FSTRING_CHECKSUM));
+  showChecksumAndUpdate();
+}
+
 void getCartInfo_SNES() {
   boolean manualConfig = 0;
 
@@ -932,44 +836,56 @@ void getCartInfo_SNES() {
     println_Msg(romSpeed);
 
   print_Msg(F("ICs: ROM "));
-  if (romChips == 0)
-    println_Msg(F("ONLY"));
-  else if (romChips == 1)
-    println_Msg(F("RAM"));
-  else if (romChips == 2)
-    println_Msg(F("SAVE"));
-  else if (romChips == 3)
-    println_Msg(F("DSP1"));
-  else if (romChips == 4)
-    println_Msg(F("DSP1 RAM"));
-  else if (romChips == 5)
-    println_Msg(F("DSP1 SAVE"));
-  else if ((romChips == 19) || (romChips == 20) || (romChips == 21) || (romChips == 26))
-    println_Msg(F("SuperFX"));
-  else if (romChips == 52) {
-    println_Msg(F("SA1 RAM"));
-    romType = SA;
-  } else if (romChips == 53) {
-    println_Msg(F("SA1 RAM BATT"));
-    romType = SA;
-  } else if (romChips == 67) {
-    println_Msg(F("SDD1"));
-  } else if (romChips == 69) {
-    println_Msg(F("SDD1 BATT"));
-  } else if (romChips == 85)
-    println_Msg(F("SRTC RAM BATT"));
-  else if (romChips == 227)
-    println_Msg(F("RAM GBoy"));
-  else if (romChips == 243)
-    println_Msg(F("CX4"));
-  else if (romChips == 246)
-    println_Msg(F("DSP2"));
-  else if (romChips == 245)
-    println_Msg(F("SPC RAM BATT"));
-  else if (romChips == 249)
-    println_Msg(F("SPC RAM RTC"));
-  else
+  static const char chipLabel0[] PROGMEM = "ONLY";
+  static const char chipLabel1[] PROGMEM = "RAM";
+  static const char chipLabel2[] PROGMEM = "SAVE";
+  static const char chipLabel3[] PROGMEM = "DSP1";
+  static const char chipLabel4[] PROGMEM = "DSP1 RAM";
+  static const char chipLabel5[] PROGMEM = "DSP1 SAVE";
+  static const char chipLabel6[] PROGMEM = "SuperFX";
+  static const char chipLabel7[] PROGMEM = "SA1 RAM";
+  static const char chipLabel8[] PROGMEM = "SA1 RAM BATT";
+  static const char chipLabel9[] PROGMEM = "SDD1";
+  static const char chipLabel10[] PROGMEM = "SDD1 BATT";
+  static const char chipLabel11[] PROGMEM = "SRTC RAM BATT";
+  static const char chipLabel12[] PROGMEM = "RAM GBoy";
+  static const char chipLabel13[] PROGMEM = "CX4";
+  static const char chipLabel14[] PROGMEM = "DSP2";
+  static const char chipLabel15[] PROGMEM = "SPC RAM BATT";
+  static const char chipLabel16[] PROGMEM = "SPC RAM RTC";
+  struct ChipLabel { byte id; const char* label; };
+  static const ChipLabel chipLabels[] PROGMEM = {
+    {0, chipLabel0},
+    {1, chipLabel1},
+    {2, chipLabel2},
+    {3, chipLabel3},
+    {4, chipLabel4},
+    {5, chipLabel5},
+    {19, chipLabel6},
+    {20, chipLabel6},
+    {21, chipLabel6},
+    {26, chipLabel6},
+    {52, chipLabel7},
+    {53, chipLabel8},
+    {67, chipLabel9},
+    {69, chipLabel10},
+    {85, chipLabel11},
+    {227, chipLabel12},
+    {243, chipLabel13},
+    {246, chipLabel14},
+    {245, chipLabel15},
+    {249, chipLabel16}
+  };
+  byte chipIndex = 0;
+  for (; chipIndex < sizeof(chipLabels) / sizeof(chipLabels[0]); ++chipIndex) {
+    if (romChips == pgm_read_byte(&chipLabels[chipIndex].id)) break;
+  }
+  if (chipIndex < sizeof(chipLabels) / sizeof(chipLabels[0])) {
+    println_Msg(FS((const char*)pgm_read_ptr(&chipLabels[chipIndex].label)));
+    if (romChips == 52 || romChips == 53) romType = SA;
+  } else {
     printBlankLine();
+  }
 
 
   printRomSizeLabel();
@@ -991,8 +907,7 @@ void getCartInfo_SNES() {
   print_Msg(sramSize >> 3);
   println_Msg(FS(SharedFlashText::unitKBWithSpace));
 
-  print_Msg(FS(FSTRING_CHECKSUM));
-  showChecksumAndUpdate();
+  showChecksumP17_SNES();
 
   // Wait for user input
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
@@ -1043,8 +958,7 @@ void checkAltConf(char crcStr[9]) {
   if (myFile.open("snes.txt", O_READ)) {
     // Get cart info
     showSearchingDatabase();
-    print_Msg(FS(FSTRING_CHECKSUM));
-    showChecksumAndUpdate();
+    showChecksumP17_SNES();
 
     bool unique = true;
     const bool hostLookup = myFile.isPc() && PcLink::hasHostSnesLookup();
@@ -1376,32 +1290,21 @@ unsigned int calc_checksum(char* fileName, char* folder) {
         }
         calcChecksum += calcMirrorCount * calcChecksumChunk;
       }
-    } else if ((calcFilesize == 40) && (romChips == 85)) {
-      // Daikaijuu Monogatari 2 Fix 5MB (40Mbit)
-      // Add the 4MB (32Mbit) start
+    } else if (((calcFilesize == 40) && (romChips == 85)) || calcFilesize == 48) {
+      // Daikaijuu Monogatari 2 (5MB), Star Ocean/Tales of Phantasia (6MB)
       for (j = 0; j < (4194304 / 512); j++) {
         calcChecksumChunk += checksumBlock_SNES();
         calcChecksum = calcChecksumChunk;
       }
       calcChecksumChunk = 0;
-      // Add the 1MB (8Mbit) end
-      for (j = 0; j < (1048576 / 512); j++) {
+      const unsigned long mirrorBlocks = calcFilesize == 40 ? (1048576UL / 512) : (2097152UL / 512);
+      for (j = 0; j < mirrorBlocks; j++) {
         calcChecksumChunk += checksumBlock_SNES();
       }
-      calcChecksum += 4 * calcChecksumChunk;
-    } else if (calcFilesize == 48) {
-      // Star Ocean/Tales of Phantasia Fix 6MB (48Mbit)
-      // Add the 4MB (32Mbit) start
-      for (j = 0; j < (4194304 / 512); j++) {
-        calcChecksumChunk += checksumBlock_SNES();
-        calcChecksum = calcChecksumChunk;
-      }
-      calcChecksumChunk = 0;
-      // Add the 2MB (16Mbit) end
-      for (j = 0; j < (2097152 / 512); j++) {
-        calcChecksumChunk += checksumBlock_SNES();
-      }
-      calcChecksum += 2 * calcChecksumChunk;
+      if (calcFilesize == 40)
+        calcChecksum += 4 * calcChecksumChunk;
+      else
+        calcChecksum += 2 * calcChecksumChunk;
     } else {
       //calcFilesize == 2 || 4 || 8 || 16 || 32 || 40 || etc
       for (i = 0; i < (myFile.fileSize() / 512); i++) {
@@ -1439,15 +1342,11 @@ boolean compare_checksum() {
 }
 
 // Read rom to SD card
-static uint16_t loRomRetryAddress;
-static void beginLoRomRetry_SNES(uint32_t offset) {
-  PORTL = (uint8_t)(offset >> 15);
-  loRomRetryAddress = 0x8000 | (offset & 0x7fff);
-}
+static uint16_t sharedRetryAddressR40_SNES;
 
 static void readLoRomRetryWord_SNES(uint8_t* output) {
   for (uint8_t i = 0; i < 2; ++i) {
-    const uint16_t address = loRomRetryAddress++;
+    const uint16_t address = sharedRetryAddressR40_SNES++;
     PORTF = (uint8_t)address;
     PORTK = (uint8_t)(address >> 8);
     NOP; NOP; NOP; NOP; NOP; NOP;
@@ -1458,21 +1357,11 @@ static void readLoRomRetryWord_SNES(uint8_t* output) {
 // SA-1 and standard HiROM both expose their linear ROM image through
 // banks C0-FF. Re-establish the bank and 16-bit address for every 512-byte
 // retry chunk, including the transition from one 64 KiB bank to the next.
-static uint16_t c0BankRetryAddress;
 static void beginC0BankRetry_SNES(uint32_t offset) {
   PORTL = (uint8_t)(0xC0U + (offset >> 16));
-  c0BankRetryAddress = (uint16_t)offset;
+  sharedRetryAddressR40_SNES = (uint16_t)offset;
 }
 
-static void readC0BankRetryWord_SNES(uint8_t* output) {
-  for (uint8_t i = 0; i < 2; ++i) {
-    const uint16_t address = c0BankRetryAddress++;
-    PORTF = (uint8_t)address;
-    PORTK = (uint8_t)(address >> 8);
-    NOP; NOP; NOP; NOP; NOP; NOP;
-    output[i] = PINC;
-  }
-}
 
 // LoROM layouts used by the legacy reader:
 // 0 = banks 00+, 1 = banks 80+ for ROMs larger than 3 MiB,
@@ -1487,60 +1376,40 @@ static void beginExtendedLoRomRetry_SNES(uint32_t offset) {
     bank = (uint8_t)(0x80U + bankIndex - 64U);
   }
   PORTL = bank;
-  loRomRetryAddress = (uint16_t)(0x8000U | (offset & 0x7fffU));
+  sharedRetryAddressR40_SNES = (uint16_t)(0x8000U | (offset & 0x7fffU));
 }
 
 
 // ExHiROM retains the legacy physical bank sequence C0-FF then 00-3F.
 // The byte cast intentionally matches PORTL's 8-bit bank output.
-static uint16_t exHiRomRetryAddress;
-static void beginExHiRomRetry_SNES(uint32_t offset) {
-  PORTL = (uint8_t)(192UL + (offset >> 16));
-  exHiRomRetryAddress = (uint16_t)offset;
-}
-static void readExHiRomRetryWord_SNES(uint8_t* output) {
-  for (uint8_t i = 0; i < 2; ++i) {
-    const uint16_t address = exHiRomRetryAddress++;
-    PORTF = (uint8_t)address;
-    PORTK = (uint8_t)(address >> 8);
-    NOP; NOP; NOP; NOP; NOP; NOP;
-    output[i] = PINC;
-  }
-}
 
 // S-RTC uses C0-FF for the first 4 MiB and 40+ for the remaining banks,
 // matching the two readHiRomBanks() calls in the legacy path.
-static uint16_t srtcRetryAddress;
 static void beginSrtcRetry_SNES(uint32_t offset) {
   if (offset < 0x400000UL) {
     PORTL = (uint8_t)(0xC0U + (offset >> 16));
   } else {
-    PORTL = (uint8_t)(0x40U + ((offset - 0x400000UL) >> 16));
+    PORTL = (uint8_t)(offset >> 16);
   }
-  srtcRetryAddress = (uint16_t)offset;
-}
-static void readSrtcRetryWord_SNES(uint8_t* output) {
-  for (uint8_t i = 0; i < 2; ++i) {
-    const uint16_t address = srtcRetryAddress++;
-    PORTF = (uint8_t)address;
-    PORTK = (uint8_t)(address >> 8);
-    NOP; NOP; NOP; NOP; NOP; NOP;
-    output[i] = PINC;
-  }
+  sharedRetryAddressR40_SNES = (uint16_t)offset;
 }
 
+
+static void setBusInput_SNES() __attribute__((noinline));
+static void setBusInput_SNES() {
+  dataIn();
+  controlIn_SNES();
+}
 
 static void writeSnesRegister_SNES(word address, byte value) {
   dataOut();
   controlOut_SNES();
   writeBank_SNES(0, address, value);
-  dataIn();
-  controlIn_SNES();
+  setBusInput_SNES();
 }
 
 // S-DD1's legacy reader selects one 1 MiB ROM page in the F0-FF window
 // using SOMap ($4807), then reads all sixteen 64 KiB banks from that page.
-static uint16_t sdd1RetryAddress;
 static uint8_t sdd1RetryMap = 0xff;
 static void beginSdd1Retry_SNES(uint32_t offset) {
   const uint8_t map = (uint8_t)(offset >> 20);
@@ -1549,16 +1418,7 @@ static void beginSdd1Retry_SNES(uint32_t offset) {
     sdd1RetryMap = map;
   }
   PORTL = (uint8_t)(0xF0U + ((offset >> 16) & 0x0fU));
-  sdd1RetryAddress = (uint16_t)offset;
-}
-static void readSdd1RetryWord_SNES(uint8_t* output) {
-  for (uint8_t i = 0; i < 2; ++i) {
-    const uint16_t address = sdd1RetryAddress++;
-    PORTF = (uint8_t)address;
-    PORTK = (uint8_t)(address >> 8);
-    NOP; NOP; NOP; NOP; NOP; NOP;
-    output[i] = PINC;
-  }
+  sharedRetryAddressR40_SNES = (uint16_t)offset;
 }
 
 
@@ -1571,18 +1431,21 @@ static uint8_t spc7110RetryMode = 0xff;
 // SPC7110 exposes D0-DF, E0-EF and F0-FF as separate 1 MiB windows.
 // Reapply the captured baseline and the appropriate F-window page whenever
 // the requested frame moves to a different part of the ROM.
+static void __attribute__((noinline)) restoreSpcPairR63_SNES() {
+  writeSnesRegister_SNES(0x4831, spc7110OriginalDMap);
+  writeSnesRegister_SNES(0x4832, spc7110OriginalEMap);
+}
+
 static void setSpc7110RetryMode_SNES(uint8_t mode) {
   if (mode == spc7110RetryMode) return;
   const uint8_t fMap = (mode == 2) ? 3 : spc7110OriginalFMap;
   const uint8_t sramMap = (mode == 0) ? spc7110OriginalSramMap : 0xff;
-  writeSnesRegister_SNES(0x4831, spc7110OriginalDMap);
-  writeSnesRegister_SNES(0x4832, spc7110OriginalEMap);
+  restoreSpcPairR63_SNES();
   writeSnesRegister_SNES(0x4833, fMap);
   writeSnesRegister_SNES(0x4834, sramMap);
   spc7110RetryMode = mode;
 }
 
-static uint16_t spc7110RetryAddress;
 static void beginSpc7110Retry_SNES(uint32_t offset) {
   uint8_t bank;
   if (offset < 0x100000UL) {
@@ -1602,25 +1465,12 @@ static void beginSpc7110Retry_SNES(uint32_t offset) {
     bank = (uint8_t)(0xF0U + ((offset - 0x400000UL) >> 16));
   }
   PORTL = bank;
-  spc7110RetryAddress = (uint16_t)offset;
-}
-static void readSpc7110RetryWord_SNES(uint8_t* output) {
-  for (uint8_t i = 0; i < 2; ++i) {
-    const uint16_t address = spc7110RetryAddress++;
-    PORTF = (uint8_t)address;
-    PORTK = (uint8_t)(address >> 8);
-    NOP; NOP; NOP; NOP; NOP; NOP;
-    output[i] = PINC;
-  }
+  sharedRetryAddressR40_SNES = (uint16_t)offset;
 }
 
 static void writeCx4Mapping_SNES(byte value) __attribute__((noinline));
 static void writeCx4Mapping_SNES(byte value) {
-  dataOut();
-  controlOut_SNES();
-  writeBank_SNES(0, 32594, value);
-  dataIn();
-  controlIn_SNES();
+  writeSnesRegister_SNES(0x7F52, value);
 }
 static void prepareCx4Mapping_SNES() __attribute__((noinline));
 static void prepareCx4Mapping_SNES() {
@@ -1634,8 +1484,7 @@ static void prepareCx4Mapping_SNES() {
 
 void readROM_SNES() {
   // Set control
-  dataIn();
-  controlIn_SNES();
+  setBusInput_SNES();
 
   // Get name, add extension and convert to char array for sd lib
   createFolderAndOpenFile("SNES", "ROM", romName, "sfc");
@@ -1643,22 +1492,12 @@ void readROM_SNES() {
   // SA-1 ROM is read linearly from banks C0-FF (64 KiB per bank).
   // The retry callback restores the exact bank/address for each 512-byte
   // chunk, including chunks requested again after a CRC16 failure.
-  if (romType == SA && (romChips == 52 || romChips == 53) &&
+  if (((romType == SA && (romChips == 52 || romChips == 53)) ||
+       (romType == HI && romChips != 67 && romChips != 69 &&
+        romChips != 85 && romChips != 245 && romChips != 249)) &&
       numBanks > 0 && numBanks <= 64 &&
       myFile.romRetry2M((uint32_t)numBanks * 65536UL,
-                       beginC0BankRetry_SNES, readC0BankRetryWord_SNES, true)) {
-    closeCurrentFile();
-    return;
-  }
-
-  // Standard HiROM only: retain the original C0-FF bank order and byte
-  // layout. Dedicated mappings (S-DD1, SPC7110 and S-RTC) stay on their
-  // existing register-aware paths; ExHiROM is excluded by romType == HI.
-  if (romType == HI && romChips != 67 && romChips != 69 &&
-      romChips != 85 && romChips != 245 && romChips != 249 &&
-      numBanks > 0 && numBanks <= 64 &&
-      myFile.romRetry2M((uint32_t)numBanks * 65536UL,
-                       beginC0BankRetry_SNES, readC0BankRetryWord_SNES, true)) {
+                       beginC0BankRetry_SNES, readLoRomRetryWord_SNES, true)) {
     closeCurrentFile();
     return;
   }
@@ -1699,27 +1538,20 @@ void readROM_SNES() {
   }
 
   // Ordinary LoROM only. The full existing path handles unusual bank maps.
-  if (romType == LO && romChips <= 2 && numBanks > 0 && numBanks <= 64 &&
-      myFile.romRetry2M((uint32_t)numBanks * 32768UL,
-                       beginLoRomRetry_SNES, readLoRomRetryWord_SNES, true)) {
-    closeCurrentFile();
-    return;
+  if (romType == LO && romChips <= 2 && numBanks > 0 && numBanks <= 64) {
+    loRomRetryLayout = 0;
+    if (myFile.romRetry2M((uint32_t)numBanks * 32768UL,
+                         beginExtendedLoRomRetry_SNES, readLoRomRetryWord_SNES, true)) {
+      closeCurrentFile();
+      return;
+    }
   }
 
   //Dump Derby Stallion '96 (Japan) and Sound Novel Tsukuru (Japan) - Actual Size is 24Mb
   if ((romType == LO) && (numBanks == 96) && ((strcmp("CC86", checksumStr) == 0) || (strcmp("A77B", checksumStr) == 0))) {
-    // Read Banks 0x00-0x3F for the 1st/2nd MB
-    for (int currBank = 0; currBank < 64; currBank++) {
-      // Dump the bytes to SD 512B at a time
-      for (long currByte = 32768; currByte < 65536; currByte += 512) {
-        for (int c = 0; c < 512; c++) {
-          sdBuffer[c] = readBank_SNES(currBank, currByte + c);
-        }
-        writeSdBufferBlock();
-      }
-    }
-    //Read Bank 0x80-9F for the 3rd MB
-    for (int currBank = 128; currBank < 160; currBank++) {
+    // First 2 MiB: banks 0x00-0x3F; last 1 MiB: banks 0x80-0x9F.
+    for (uint8_t bank = 0; bank < 96; bank++) {
+      uint8_t currBank = bank < 64 ? bank : bank + 64;
       // Dump the bytes to SD 512B at a time
       for (long currByte = 32768; currByte < 65536; currByte += 512) {
         for (int c = 0; c < 512; c++) {
@@ -1757,7 +1589,7 @@ void readROM_SNES() {
     sdd1RetryMap = 0xff;
     const bool transferred = myFile.romRetry2M(
         (uint32_t)numBanks * 65536UL,
-        beginSdd1Retry_SNES, readSdd1RetryWord_SNES, true, true);
+        beginSdd1Retry_SNES, readLoRomRetryWord_SNES, true, true);
     if (transferred) {
       writeSnesRegister_SNES(0x4807, originalSOMap);
       sdd1RetryMap = originalSOMap;
@@ -1776,25 +1608,13 @@ void readROM_SNES() {
 
     for (word currMemmap = 0; currMemmap < (numBanks / 16); currMemmap++) {
 
-      dataOut();
-      controlOut_SNES();
-
-      writeBank_SNES(0, 18439, currMemmap);
-
-      dataIn();
-      controlIn_SNES();
+      writeSnesRegister_SNES(18439, currMemmap);
 
       readHiRomBanks(240, 256, &myFile);
       if (currMemmap == 2) display_Clear();  // need more space for the progress bars
     }
 
-    dataOut();
-    controlOut_SNES();
-
-    writeBank_SNES(0, 18439, initialSOMap);
-
-    dataIn();
-    controlIn_SNES();
+    writeSnesRegister_SNES(18439, initialSOMap);
   }
 
   // SPC7110: rebuild the relevant ROM window mapping from the file offset.
@@ -1812,11 +1632,10 @@ void readROM_SNES() {
 
     const bool transferred = myFile.romRetry2M(
         (uint32_t)numBanks * 65536UL,
-        beginSpc7110Retry_SNES, readSpc7110RetryWord_SNES, true, true);
+        beginSpc7110Retry_SNES, readLoRomRetryWord_SNES, true, true);
     if (spc7110RetryMode != 0xff) {
       // Restore every mapping register to the value present before dumping.
-      writeSnesRegister_SNES(0x4831, spc7110OriginalDMap);
-      writeSnesRegister_SNES(0x4832, spc7110OriginalEMap);
+      restoreSpcPairR63_SNES();
       writeSnesRegister_SNES(0x4833, spc7110OriginalFMap);
       writeSnesRegister_SNES(0x4834, spc7110OriginalSramMap);
     }
@@ -1838,13 +1657,7 @@ void readROM_SNES() {
     readHiRomBanks(192, 224, &myFile);
 
     if (numBanks > 32) {
-      dataOut();
-      controlOut_SNES();
-      // Set 0x4834 to 0xFF
-      writeBank_SNES(0, 0x4834, 0xFF);
-
-      dataIn();
-      controlIn_SNES();
+      writeSnesRegister_SNES(0x4834, 0xFF);
 
       // 0xE00000-0xEFFFFF
       //print_Msg(F(" 2"));
@@ -1857,14 +1670,7 @@ void readROM_SNES() {
         display_Update();
         readHiRomBanks(240, 256, &myFile);
 
-        dataOut();
-        controlOut_SNES();
-
-        // Set 0x4833 to 3
-        writeBank_SNES(0, 0x4833, 3);
-
-        dataIn();
-        controlIn_SNES();
+        writeSnesRegister_SNES(0x4833, 3);
 
         // 0xF00000-0xFFFFFF
         //print_Msg(F(" 4"));
@@ -1881,15 +1687,14 @@ void readROM_SNES() {
       writeBank_SNES(0, 0x4833, 2);
       writeBank_SNES(0, 0x4834, 0);
 
-      dataIn();
-      controlIn_SNES();
+      setBusInput_SNES();
     }
   }
 
   // ExHiROM: preserve the legacy C0-FF, then 00-xx physical bank order.
   if (romType == EX && numBanks > 0 && numBanks <= 128 &&
       myFile.romRetry2M((uint32_t)numBanks * 65536UL,
-                       beginExHiRomRetry_SNES, readExHiRomRetryWord_SNES, true, true)) {
+                       beginC0BankRetry_SNES, readLoRomRetryWord_SNES, true, true)) {
     closeCurrentFile();
     return;
   }
@@ -1899,7 +1704,7 @@ void readROM_SNES() {
   if (romType == HI && romChips == 85) {
     const uint32_t srtcBanks = (numBanks < 64) ? 64UL : (uint32_t)numBanks;
     if (myFile.romRetry2M(srtcBanks * 65536UL,
-                          beginSrtcRetry_SNES, readSrtcRetryWord_SNES, true, true)) {
+                          beginSrtcRetry_SNES, readLoRomRetryWord_SNES, true, true)) {
       closeCurrentFile();
       return;
     }
@@ -1927,10 +1732,15 @@ void readROM_SNES() {
   SNES SRAM Functions
 *****************************************/
 // Write file to SRAM
-void writeSramFileRange_SNES(byte bank, long start, long end, byte) {
+static void writeSramRange_SNES(byte bank, long start, long end, bool fromFile, byte value) __attribute__((noinline));
+static void writeSramRange_SNES(byte bank, long start, long end, bool fromFile, byte value) {
   for (long address = start; address < end; ++address) {
-    writeBank_SNES(bank, address, myFile.read());
+    writeBank_SNES(bank, address, fromFile ? myFile.read() : value);
   }
+}
+
+void writeSramFileRange_SNES(byte bank, long start, long end, byte) {
+  writeSramRange_SNES(bank, start, end, true, 0);
 }
 
 void readSramFileRange_SNES(byte bank, long start, long end, byte) {
@@ -1952,6 +1762,101 @@ void visitSramBanks_SNES(byte bank, long start, long capacity, long size,
   }
 }
 
+// Change the SPC7110 SRAM register and restore the data bus to input.
+static void setSpc7110SramAccess_SNES(byte value) __attribute__((noinline));
+static void setSpc7110SramAccess_SNES(byte value) {
+  dataOut();
+  writeBank_SNES(0, 0x4830, value);
+  dataIn();
+}
+
+// Shared SRAM mapping. Write callers already have the data bus set to output.
+// SA1 writes use their separate BW-RAM bank setup.
+static void visitSramMapping_SNES(void (*visit)(byte, long, long, byte), byte value, bool writing) __attribute__((noinline));
+static void visitSramMapping_SNES(void (*visit)(byte, long, long, byte), byte value, bool writing) {
+  if (romType == LO) {
+    // Sram size
+    long lastByte = (long(sramSize) * 128);
+    if ((romChips == 19) || (romChips == 20) || (romChips == 21) || (romChips == 26)) {  // SuperFX
+      visitSramBanks_SNES(0x70, 0x0000, 0x10000L, lastByte, visit, value);
+    } else visitSramBanks_SNES(0x70, 0x0000, 0x8000L, lastByte, visit, value);
+  } else if (romType == HI) {
+    if ((romChips == 245) || (romChips == 249)) {  // SPC7110 SRAM
+      // Configure SPC7110 SRAM Register
+      if (writing) writeBank_SNES(0, 0x4830, 0x80);
+      else setSpc7110SramAccess_SNES(0x80);
+      // Sram size
+      long lastByte = (long(sramSize) * 128) + 0x6000;
+      visit(0x30, 0x6000, lastByte, value);
+      setSpc7110SramAccess_SNES(0);
+    } else {
+      // Dumping SRAM on HiRom needs CS(PH3) to be high
+      PORTH |= (1 << 3);
+      // Sram size
+      long lastByte = (long(sramSize) * 128);
+      visitSramBanks_SNES(0x30, 0x6000, 0x2000L, lastByte, visit, value);
+    }
+  } else if (romType == EX) {
+    // Dumping SRAM on HiRom needs CS(PH3) to be high
+    PORTH |= (1 << 3);
+    // Sram size
+    long lastByte = (long(sramSize) * 128);
+    visitSramBanks_SNES(0xB0, 0x6000, 0x2000L, lastByte, visit, value);
+  } else if (romType == SA && !writing) {
+    // Dumping SRAM on HiRom needs CS(PH3) to be high
+    PORTH |= (1 << 3);
+    // Sram size
+    long lastByte = (long(sramSize) * 128);
+    visitSramBanks_SNES(0x40, 0, 0x10000L, lastByte, visit, value);
+  }
+}
+
+static void writeSa1SramBlocks_SNES(bool fromFile, byte value) __attribute__((noinline));
+static void enableSa1BlockZeroP16_SNES() __attribute__((noinline));
+static void enableSa1BlockZeroP16_SNES() {
+  writeBank_SNES(0, 0x2224, 0);
+  writeBank_SNES(0, 0x2226, 0x80);
+}
+
+static void writeSa1SramBlocks_SNES(bool fromFile, byte value) {
+  long lastByte = (long(sramSize) * 128);
+  if (i2c_found) {
+    // Enable CPU Clock
+    clockgen.output_enable(SI5351_CLK1, 1);
+    if (fromFile) clockgen.update_status();
+  }
+
+  // Direct writes to BW-RAM (SRAM) in banks 0x40-0x43 don't work
+  // Break BW-RAM (SRAM) into 0x2000 blocks
+  byte lastBlock = 0;
+  lastBlock = lastByte / 0x2000;
+
+  // Writing SRAM on SA1 needs CS(PH3) to be high
+  // PORTH |=  (1 << 3);
+
+  // Setup BW-RAM
+  // Set 0x2224 (SNES BMAPS) to map SRAM Block 0 to 0x6000-0x7FFF
+  enableSa1BlockZeroP16_SNES();
+  // Set 0x2228 (SNES BWPA) to 0x00 BW-RAM Write-Protected Area
+  writeBank_SNES(0, 0x2228, 0);
+  delay(1000);
+
+  // Use $2224 (SNES) to map BW-RAM block to 0x6000-0x7FFF
+  // Use $2226 (SNES) to write enable the BW-RAM
+  for (byte currBlock = 0; currBlock < lastBlock; currBlock++) {
+    // Set 0x2224 (SNES BMAPS) to map SRAM Block to 0x6000-0x7FFF
+    writeBank_SNES(0, 0x2224, currBlock);
+    // Set 0x2226 (SNES SBWE) to 0x80 Write Enable
+    writeBank_SNES(0, 0x2226, 0x80);
+    for (long currByte = 0x6000; currByte < 0x8000; currByte += 512) {
+      if (fromFile) readSdBufferBlock();
+      for (int c = 0; c < 512; c++) {
+        writeBank_SNES(0, currByte + c, fromFile ? sdBuffer[c] : value);
+      }
+    }
+  }
+}
+
 void writeSRAM(boolean browseFile) {
   if (browseFile) {
     browseRootFileWithPathAndClear(FS(SharedFlashText::textSelectSrmFile));
@@ -1968,90 +1873,14 @@ void writeSRAM(boolean browseFile) {
     controlOut_SNES();
 
     // LoRom
-    if (romType == LO) {
-      // Sram size
-      long lastByte = (long(sramSize) * 128);
-
-      if ((romChips == 19) || (romChips == 20) || (romChips == 21) || (romChips == 26)) {  // SuperFX
-        visitSramBanks_SNES(0x70, 0x0000, 0x10000L, lastByte, writeSramFileRange_SNES, 0);
-      } else visitSramBanks_SNES(0x70, 0x0000, 0x8000L, lastByte, writeSramFileRange_SNES, 0);
-    }
-    // HiRom
-    else if (romType == HI) {
-      if ((romChips == 245) || (romChips == 249)) {  // SPC7110 SRAM
-        // Configure SPC7110 SRAM Register
-        // Set 0x4830 to 0x80
-        writeBank_SNES(0, 0x4830, 0x80);
-        // Sram size
-        long lastByte = (long(sramSize) * 128) + 0x6000;
-        // Write to sram bank
-        writeSramFileRange_SNES(0x30, 0x6000, lastByte, 0);
-        // Reset SPC7110 SRAM Register
-        dataOut();
-        // Reset 0x4830 to 0x0
-        writeBank_SNES(0, 0x4830, 0);
-        dataIn();
-      } else {
-        // Writing SRAM on HiRom needs CS(PH3) to be high
-        PORTH |= (1 << 3);
-        // Sram size
-        long lastByte = (long(sramSize) * 128);
-        visitSramBanks_SNES(0x30, 0x6000, 0x2000L, lastByte, writeSramFileRange_SNES, 0);
-      }
-    }
-    // ExHiRom
-    else if (romType == EX) {
-      // Writing SRAM on HiRom needs CS(PH3) to be high
-      PORTH |= (1 << 3);
-      // Sram size
-      long lastByte = (long(sramSize) * 128);
-      visitSramBanks_SNES(0xB0, 0x6000, 0x2000L, lastByte, writeSramFileRange_SNES, 0);
-    }
+    visitSramMapping_SNES(writeSramFileRange_SNES, 0, true);
     // SA1
-    else if (romType == SA) {
-      long lastByte = (long(sramSize) * 128);
-      if (i2c_found) {
-        // Enable CPU Clock
-        clockgen.output_enable(SI5351_CLK1, 1);
-        clockgen.update_status();
-      }
-
-      // Direct writes to BW-RAM (SRAM) in banks 0x40-0x43 don't work
-      // Break BW-RAM (SRAM) into 0x2000 blocks
-      byte lastBlock = 0;
-      lastBlock = lastByte / 0x2000;
-
-      // Writing SRAM on SA1 needs CS(PH3) to be high
-      // PORTH |=  (1 << 3);
-
-      // Setup BW-RAM
-      // Set 0x2224 (SNES BMAPS) to map SRAM Block 0 to 0x6000-0x7FFF
-      writeBank_SNES(0, 0x2224, 0);
-      // Set 0x2226 (SNES SBWE) to 0x80 Write Enable
-      writeBank_SNES(0, 0x2226, 0x80);
-      // Set 0x2228 (SNES BWPA) to 0x00 BW-RAM Write-Protected Area
-      writeBank_SNES(0, 0x2228, 0);
-      delay(1000);
-
-      // Use $2224 (SNES) to map BW-RAM block to 0x6000-0x7FFF
-      // Use $2226 (SNES) to write enable the BW-RAM
-      for (byte currBlock = 0; currBlock < lastBlock; currBlock++) {
-        // Set 0x2224 (SNES BMAPS) to map SRAM Block to 0x6000-0x7FFF
-        writeBank_SNES(0, 0x2224, currBlock);
-        // Set 0x2226 (SNES SBWE) to 0x80 Write Enable
-        writeBank_SNES(0, 0x2226, 0x80);
-        for (long currByte = 0x6000; currByte < 0x8000; currByte += 512) {
-          readSdBufferBlock();
-          for (int c = 0; c < 512; c++) {
-            writeBank_SNES(0, currByte + c, sdBuffer[c]);
-          }
-        }
-      }
+    if (romType == SA) {
+      writeSa1SramBlocks_SNES(true, 0);
       // Rewrite first 16 bytes since they often get written incorrectly(fixes Super Bomberman Panic Bomber W), first byte needs to be written last(fixes PGA Tour 96)
       rewindCurrentFile();
       myFile.read(sdBuffer, 16);
-      writeBank_SNES(0, 0x2224, 0);
-      writeBank_SNES(0, 0x2226, 0x80);
+      enableSa1BlockZeroP16_SNES();
       for (int c = 15; c >= 0; c--) {
         writeBank_SNES(0, 0x6000 + c,  sdBuffer[c]);
       }
@@ -2084,46 +1913,7 @@ void readSRAM() {
   if (!openNamedOutputFile()) {
     fatalSdError();
   }
-  if (romType == LO) {
-    // Sram size
-    long lastByte = (long(sramSize) * 128);
-    if ((romChips == 19) || (romChips == 20) || (romChips == 21) || (romChips == 26)) {  // SuperFX
-      visitSramBanks_SNES(0x70, 0x0000, 0x10000L, lastByte, readSramFileRange_SNES, 0);
-    } else visitSramBanks_SNES(0x70, 0x0000, 0x8000L, lastByte, readSramFileRange_SNES, 0);
-  } else if (romType == HI) {
-    if ((romChips == 245) || (romChips == 249)) {  // SPC7110 SRAM
-      // Configure SPC7110 SRAM Register
-      dataOut();
-      // Set 0x4830 to 0x80
-      writeBank_SNES(0, 0x4830, 0x80);
-      dataIn();
-      // Sram size
-      long lastByte = (long(sramSize) * 128) + 0x6000;
-      readSramFileRange_SNES(0x30, 0x6000, lastByte, 0);
-      dataOut();
-      // Reset 0x4830 to 0x0
-      writeBank_SNES(0, 0x4830, 0);
-      dataIn();
-    } else {
-      // Dumping SRAM on HiRom needs CS(PH3) to be high
-      PORTH |= (1 << 3);
-      // Sram size
-      long lastByte = (long(sramSize) * 128);
-      visitSramBanks_SNES(0x30, 0x6000, 0x2000L, lastByte, readSramFileRange_SNES, 0);
-    }
-  } else if (romType == EX) {
-    // Dumping SRAM on HiRom needs CS(PH3) to be high
-    PORTH |= (1 << 3);
-    // Sram size
-    long lastByte = (long(sramSize) * 128);
-    visitSramBanks_SNES(0xB0, 0x6000, 0x2000L, lastByte, readSramFileRange_SNES, 0);
-  } else if (romType == SA) {
-    // Dumping SRAM on HiRom needs CS(PH3) to be high
-    PORTH |= (1 << 3);
-    // Sram size
-    long lastByte = (long(sramSize) * 128);
-    visitSramBanks_SNES(0x40, 0, 0x10000L, lastByte, readSramFileRange_SNES, 0);
-  }
+  visitSramMapping_SNES(readSramFileRange_SNES, 0, false);
 
   // Close the file:
   closeCurrentFile();
@@ -2135,27 +1925,27 @@ void readSRAM() {
 }
 
 // Check if the SRAM was written without any error
-void verifySramFileRange_SNES(byte bank, long start, long end, byte) {
+static void verifySramRange_SNES(byte bank, long start, long end, bool fromFile, byte value) __attribute__((noinline));
+static void verifySramRange_SNES(byte bank, long start, long end, bool fromFile, byte value) {
   for (long address = start; address < end; address += 512) {
-    readSdBufferBlock();
+    if (fromFile) readSdBufferBlock();
     for (int c = 0; c < 512; ++c) {
-      if (readBank_SNES(bank, address + c) != sdBuffer[c]) ++writeErrors;
+      byte expected = fromFile ? sdBuffer[c] : value;
+      if (readBank_SNES(bank, address + c) != expected) ++writeErrors;
     }
   }
+}
+
+void verifySramFileRange_SNES(byte bank, long start, long end, byte) {
+  verifySramRange_SNES(bank, start, end, true, 0);
 }
 
 void verifySramFillRange_SNES(byte bank, long start, long end, byte value) {
-  for (long address = start; address < end; address += 512) {
-    for (int c = 0; c < 512; ++c) {
-      if (readBank_SNES(bank, address + c) != value) ++writeErrors;
-    }
-  }
+  verifySramRange_SNES(bank, start, end, false, value);
 }
 
 void fillSramRange_SNES(byte bank, long start, long end, byte value) {
-  for (long address = start; address < end; ++address) {
-    writeBank_SNES(bank, address, value);
-  }
+  writeSramRange_SNES(bank, start, end, false, value);
 }
 
 unsigned long verifySRAM() {
@@ -2168,46 +1958,8 @@ unsigned long verifySRAM() {
     // Set control
     controlIn_SNES();
 
-    if (romType == LO) {
-      // Sram size
-      long lastByte = (long(sramSize) * 128);
-      if ((romChips == 19) || (romChips == 20) || (romChips == 21) || (romChips == 26)) {  // SuperFX
-        visitSramBanks_SNES(0x70, 0, 0x10000L, lastByte, verifySramFileRange_SNES, 0);
-      } else visitSramBanks_SNES(0x70, 0, 0x8000L, lastByte, verifySramFileRange_SNES, 0);
-    } else if (romType == HI) {
-      if ((romChips == 245) || (romChips == 249)) {  // SPC7110 SRAM
-        // Configure SPC7110 SRAM Register
-        dataOut();
-        // Set 0x4830 to 0x80
-        writeBank_SNES(0, 0x4830, 0x80);
-        dataIn();
-        // Sram size
-        long lastByte = (long(sramSize) * 128) + 0x6000;
-        verifySramFileRange_SNES(0x30, 0x6000, lastByte, 0);
-        dataOut();
-        // Reset 0x4830 to 0x0
-        writeBank_SNES(0, 0x4830, 0);
-        dataIn();
-      } else {
-        // Dumping SRAM on HiRom needs CS(PH3) to be high
-        PORTH |= (1 << 3);
-        // Sram size
-        long lastByte = (long(sramSize) * 128);
-        visitSramBanks_SNES(0x30, 0x6000, 0x2000L, lastByte, verifySramFileRange_SNES, 0);
-      }
-    } else if (romType == EX) {
-      // Dumping SRAM on HiRom needs CS(PH3) to be high
-      PORTH |= (1 << 3);
-      // Sram size
-      long lastByte = (long(sramSize) * 128);
-      visitSramBanks_SNES(0xB0, 0x6000, 0x2000L, lastByte, verifySramFileRange_SNES, 0);
-    } else if (romType == SA) {
-      // Dumping SRAM on HiRom needs CS(PH3) to be high
-      PORTH |= (1 << 3);
-      // Sram size
-      long lastByte = (long(sramSize) * 128);
-
-      visitSramBanks_SNES(0x40, 0x0, 0x10000L, lastByte, verifySramFileRange_SNES, 0);
+    visitSramMapping_SNES(verifySramFileRange_SNES, 0, false);
+    if (romType == SA) {
       // Reset SA1
       // Set pins to input
       dataIn();
@@ -2248,85 +2000,12 @@ boolean eraseSRAM(byte b) {
   // Set control pins
   controlOut_SNES();
 
-  if (romType == LO) {
-    // Sram size
-    long lastByte = (long(sramSize) * 128);
-
-    if ((romChips == 19) || (romChips == 20) || (romChips == 21) || (romChips == 26)) {  // SuperFX
-      visitSramBanks_SNES(0x70, 0x0000, 0x10000L, lastByte, fillSramRange_SNES, b);
-    } else visitSramBanks_SNES(0x70, 0x0000, 0x8000L, lastByte, fillSramRange_SNES, b);
-  } else if (romType == HI) {
-    if ((romChips == 245) || (romChips == 249)) {  // SPC7110 SRAM
-      // Configure SPC7110 SRAM Register
-      // Set 0x4830 to 0x80
-      writeBank_SNES(0, 0x4830, 0x80);
-      // Sram size
-      long lastByte = (long(sramSize) * 128) + 0x6000;
-      // Write to sram bank
-      fillSramRange_SNES(0x30, 0x6000, lastByte, b);
-      // Reset SPC7110 SRAM Register
-      dataOut();
-      // Reset 0x4830 to 0x0
-      writeBank_SNES(0, 0x4830, 0);
-      dataIn();
-    } else {
-      // Writing SRAM on HiRom needs CS(PH3) to be high
-      PORTH |= (1 << 3);
-      // Sram size
-      long lastByte = (long(sramSize) * 128);
-      visitSramBanks_SNES(0x30, 0x6000, 0x2000L, lastByte, fillSramRange_SNES, b);
-    }
-  }
-  // ExHiRom
-  else if (romType == EX) {
-    // Writing SRAM on HiRom needs CS(PH3) to be high
-    PORTH |= (1 << 3);
-    /// Sram size
-    long lastByte = (long(sramSize) * 128);
-    visitSramBanks_SNES(0xB0, 0x6000, 0x2000L, lastByte, fillSramRange_SNES, b);
-  }
+  visitSramMapping_SNES(fillSramRange_SNES, b, true);
   // SA1
-  else if (romType == SA) {
-    long lastByte = (long(sramSize) * 128);
-    if (i2c_found) {
-      // Enable CPU Clock
-      clockgen.output_enable(SI5351_CLK1, 1);
-    }
-
-    // Direct writes to BW-RAM (SRAM) in banks 0x40-0x43 don't work
-    // Break BW-RAM (SRAM) into 0x2000 blocks
-    // Use $2224 to map BW-RAM block to 0x6000-0x7FFF
-    byte lastBlock = 0;
-    lastBlock = lastByte / 0x2000;
-
-    // Writing SRAM on SA1 needs CS(PH3) to be high
-    // PORTH |=  (1 << 3);
-
-    // Setup BW-RAM
-    // Set 0x2224 (SNES BMAPS) to map SRAM Block 0 to 0x6000-0x7FFF
-    writeBank_SNES(0, 0x2224, 0);
-    // Set 0x2226 (SNES SBWE) to 0x80 Write Enable
-    writeBank_SNES(0, 0x2226, 0x80);
-    // Set 0x2228 (SNES BWPA) to 0x00 BW-RAM Write-Protected Area
-    writeBank_SNES(0, 0x2228, 0);
-    delay(1000);
-
-    // Use $2224 (SNES) to map BW-RAM block to 0x6000-0x7FFF
-    // Use $2226 (SNES) to write enable the BW-RAM
-    for (byte currBlock = 0; currBlock < lastBlock; currBlock++) {
-      // Set 0x2224 (SNES BMAPS) to map SRAM Block to 0x6000-0x7FFF
-      writeBank_SNES(0, 0x2224, currBlock);
-      // Set 0x2226 (SNES SBWE) to 0x80 Write Enable
-      writeBank_SNES(0, 0x2226, 0x80);
-      for (long currByte = 0x6000; currByte < 0x8000; currByte += 512) {
-        for (int c = 0; c < 512; c++) {
-          writeBank_SNES(0, currByte + c, b);
-        }
-      }
-    }
+  if (romType == SA) {
+    writeSa1SramBlocks_SNES(false, b);
     // Rewrite First Byte
-    writeBank_SNES(0, 0x2224, 0);
-    writeBank_SNES(0, 0x2226, 0x80);
+    enableSa1BlockZeroP16_SNES();
     writeBank_SNES(0, 0x6000, b);
 
     if (i2c_found) {
@@ -2343,46 +2022,7 @@ boolean eraseSRAM(byte b) {
   // Set control
   controlIn_SNES();
 
-  if (romType == LO) {
-    // Sram size
-    long lastByte = (long(sramSize) * 128);
-    if ((romChips == 19) || (romChips == 20) || (romChips == 21) || (romChips == 26)) {  // SuperFX
-      visitSramBanks_SNES(0x70, 0, 0x10000L, lastByte, verifySramFillRange_SNES, b);
-    } else visitSramBanks_SNES(0x70, 0, 0x8000L, lastByte, verifySramFillRange_SNES, b);
-  } else if (romType == HI) {
-    if ((romChips == 245) || (romChips == 249)) {  // SPC7110 SRAM
-      // Configure SPC7110 SRAM Register
-      dataOut();
-      // Set 0x4830 to 0x80
-      writeBank_SNES(0, 0x4830, 0x80);
-      dataIn();
-      // Sram size
-      long lastByte = (long(sramSize) * 128) + 0x6000;
-      verifySramFillRange_SNES(0x30, 0x6000, lastByte, b);
-      dataOut();
-      // Reset 0x4830 to 0x0
-      writeBank_SNES(0, 0x4830, 0);
-      dataIn();
-    } else {
-      // Dumping SRAM on HiRom needs CS(PH3) to be high
-      PORTH |= (1 << 3);
-      // Sram size
-      long lastByte = (long(sramSize) * 128);
-      visitSramBanks_SNES(0x30, 0x6000, 0x2000L, lastByte, verifySramFillRange_SNES, b);
-    }
-  } else if (romType == EX) {
-    // Dumping SRAM on HiRom needs CS(PH3) to be high
-    PORTH |= (1 << 3);
-    // Sram size
-    long lastByte = (long(sramSize) * 128);
-    visitSramBanks_SNES(0xB0, 0x6000, 0x2000L, lastByte, verifySramFillRange_SNES, b);
-  } else if (romType == SA) {
-    // Dumping SRAM on HiRom needs CS(PH3) to be high
-    PORTH |= (1 << 3);
-    // Sram size
-    long lastByte = (long(sramSize) * 128);
-    visitSramBanks_SNES(0x40, 0x0, 0x10000L, lastByte, verifySramFillRange_SNES, b);
-  }
+  visitSramMapping_SNES(verifySramFillRange_SNES, b, false);
   if (writeErrors == 0) {
     printOkLine();
     return 1;

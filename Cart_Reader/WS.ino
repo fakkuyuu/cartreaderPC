@@ -130,49 +130,35 @@ void wsMenu() {
   convertPgm(menuOptionsWS, mainMenu);
   mainMenu = chooseMenuOption(FS(SharedFlashText::textWSMenu), mainMenu);
 
+  if (mainMenu <= 2) changeToStorageRoot();
   switch (mainMenu) {
     case 0:
       {
         // Read Rom
-        changeToStorageRoot();
         compareChecksum_WS(readROM_WS(filePath, FILEPATH_LENGTH));
         changeToStorageRoot();
         break;
       }
     case 1:
-      {
-        // Read Save
-        changeToStorageRoot();
-        switch (saveType) {
-          case 0: println_Msg(FS(SharedFlashText::textNoSaveForThisGame)); break;
-          case 1: readSRAM_WS(); break;
-          case 2: readEEPROM_WS(); break;
-          default: println_Msg(FS(SharedFlashText::textUnknownSaveType)); break;
-        }
-
-        break;
-      }
     case 2:
       {
-        // Write Save
-        changeToStorageRoot();
+        const bool writing = mainMenu == 2;
         switch (saveType) {
           case 0: println_Msg(FS(SharedFlashText::textNoSaveForThisGame)); break;
           case 1:
-            {
+            if (writing) {
               writeSRAM_WS();
               verifySRAM_WS();
-              break;
-            }
+            } else readSRAM_WS();
+            break;
           case 2:
-            {
+            if (writing) {
               writeEEPROM_WS();
               verifyEEPROM_WS();
-              break;
-            }
+            } else readEEPROM_WS();
+            break;
           default: println_Msg(FS(SharedFlashText::textUnknownSaveType)); break;
         }
-
         break;
       }
     case 4:
@@ -193,6 +179,18 @@ void wsMenu() {
   printPressButtonPrompt();
 
   updateDisplayAndWait();
+}
+
+static void unlockWordFlash_WS() __attribute__((noinline));
+static void unlockWordFlash_WS() {
+  writeWord_WS(0x80aaa, 0xaaaa);
+  writeWord_WS(0x80555, 0x5555);
+}
+
+static void driveAndUnlockFlash_WS() __attribute__((noinline));
+static void driveAndUnlockFlash_WS() {
+  dataOut_WS();
+  unlockWordFlash_WS();
 }
 
 static uint8_t getCartInfo_WS() {
@@ -250,9 +248,7 @@ static uint8_t getCartInfo_WS() {
           if (readWord_WS(0xfff5e) == 0x006c && readWord_WS(0xfff60) == 0x5b1b) {
             // check flashchip
             // should be a MBM29DL400TC
-            dataOut_WS();
-            writeWord_WS(0x80aaa, 0xaaaa);
-            writeWord_WS(0x80555, 0x5555);
+            driveAndUnlockFlash_WS();
             writeWord_WS(0x80aaa, 0x9090);
 
             dataIn_WS();
@@ -314,59 +310,18 @@ static uint8_t getCartInfo_WS() {
   snprintf(checksumStr, 5, "%04X", wsGameChecksum);
   snprintf(romName, 17, "%s%s", vendorID, cartID);
 
-  switch (romSize) {
-    case 0x01: cartSize = 131072 * 2; break;
-    case 0x02: cartSize = 131072 * 4; break;
-    case 0x03: cartSize = 131072 * 8; break;
-    case 0x04: cartSize = 131072 * 16; break;
-    // case 0x05: cartSize = 131072 * 24; break;
-    case 0x06: cartSize = 131072 * 32; break;
-    // case 0x07: cartSize = 131072 * 48; break;
-    case 0x08: cartSize = 131072 * 64; break;
-    case 0x09: cartSize = 131072 * 128; break;
-    default: cartSize = 0; break;
-  }
+  static const uint8_t romSizeUnits[] PROGMEM = { 0, 2, 4, 8, 16, 0, 32, 0, 64, 128 };
+  cartSize = romSize < sizeof(romSizeUnits) ? (uint32_t)pgm_read_byte(&romSizeUnits[romSize]) * 131072UL : 0;
 
-  switch (sramSize) {
-    case 0x00:
-      saveType = 0;
-      sramSize = 0;
-      break;
-    case 0x01:
-      saveType = 1;
-      sramSize = 64;
-      break;
-    case 0x02:
-      saveType = 1;
-      sramSize = 256;
-      break;
-    case 0x03:
-      saveType = 1;
-      sramSize = 1024;
-      break;
-    case 0x04:
-      saveType = 1;
-      sramSize = 2048;
-      break;
-    case 0x05:
-      saveType = 1;
-      sramSize = 4096;
-      break;
-    case 0x10:
-      saveType = 2;
-      sramSize = 1;
-      break;
-    case 0x20:
-      saveType = 2;
-      sramSize = 16;
-      break;
-    case 0x50:
-      saveType = 2;
-      sramSize = 8;
-      break;
-    default:
-      saveType = 0xff;
-      break;
+  static const uint16_t sramSizes[] PROGMEM = { 0, 64, 256, 1024, 2048, 4096 };
+  if (sramSize <= 5) {
+    saveType = sramSize != 0;
+    sramSize = pgm_read_word(&sramSizes[sramSize]);
+  } else if (sramSize == 0x10 || sramSize == 0x20 || sramSize == 0x50) {
+    saveType = 2;
+    sramSize = sramSize == 0x10 ? 1 : (sramSize == 0x20 ? 16 : 8);
+  } else {
+    saveType = 0xff;
   }
 
   if (saveType == 2)
@@ -396,12 +351,8 @@ static void showCartInfo_WS() {
   switch (saveType) {
     case 0: println_Msg(FS(SharedFlashText::textNone)); break;
     case 1:
-      print_Msg(F("Sram "));
-      print_Msg(sramSize);
-      println_Msg(F(" Kb"));
-      break;
     case 2:
-      print_Msg(F("Eeprom "));
+      print_Msg(saveType == 1 ? F("Sram ") : F("Eeprom "));
       print_Msg(sramSize);
       println_Msg(F(" Kb"));
       break;
@@ -423,63 +374,60 @@ static void getDeveloperName_WS(uint8_t id, char *buf, size_t length) {
   if (buf == NULL)
     return;
 
-  char *devName = NULL;
-
-  switch (id) {
-    case 0x01: devName = PSTR("BAN"); break;
-    case 0x02: devName = PSTR("TAT"); break;
-    case 0x03: devName = PSTR("TMY"); break;
-    case 0x04: devName = PSTR("KEX"); break;
-    case 0x05: devName = PSTR("DTE"); break;
-    case 0x06: devName = PSTR("AAE"); break;
-    case 0x07: devName = PSTR("MDE"); break;
-    case 0x08: devName = PSTR("NHB"); break;
-    case 0x0a: devName = PSTR("CCJ"); break;
-    case 0x0b: devName = PSTR("SUM"); break;
-    case 0x0c: devName = PSTR("SUN"); break;
-    case 0x0d: devName = PSTR("PAW"); break;
-    case 0x0e: devName = PSTR("BPR"); break;
-    case 0x10: devName = PSTR("JLC"); break;
-    case 0x11: devName = PSTR("MGA"); break;
-    case 0x12: devName = PSTR("KNM"); break;
-    case 0x16: devName = PSTR("KBS"); break;
-    case 0x17: devName = PSTR("BTM"); break;
-    case 0x18: devName = PSTR("KGT"); break;
-    case 0x19: devName = PSTR("SRV"); break;
-    case 0x1a: devName = PSTR("CFT"); break;
-    case 0x1b: devName = PSTR("MGH"); break;
-    case 0x1d: devName = PSTR("BEC"); break;
-    case 0x1e: devName = PSTR("NAP"); break;
-    case 0x1f: devName = PSTR("BVL"); break;
-    case 0x20: devName = PSTR("ATN"); break;
-    case 0x21: devName = PSTR("KDX"); break;  // KDK for Memories of Festa?
-    case 0x22: devName = PSTR("HAL"); break;
-    case 0x23: devName = PSTR("YKE"); break;
-    case 0x24: devName = PSTR("OMM"); break;
-    case 0x25: devName = PSTR("LAY"); break;
-    case 0x26: devName = PSTR("KDK"); break;
-    case 0x27: devName = PSTR("SHL"); break;
-    case 0x28: devName = PSTR("SQR"); break;
-    case 0x2a: devName = PSTR("SCC"); break;
-    case 0x2b: devName = PSTR("TMC"); break;
-    case 0x2d: devName = PSTR("NMC"); break;
-    case 0x2e: devName = PSTR("SES"); break;
-    case 0x2f: devName = PSTR("HTR"); break;
-    case 0x31: devName = PSTR("VGD"); break;
-    case 0x33: devName = PSTR("WIZ"); break;
-    case 0x36: devName = PSTR("CPC"); break;
-
-    // custom developerId
-    case 0x7a: devName = PSTR("7AC"); break;  // witch
-    case 0xff:
-      devName = PSTR("WWGP");
-      break;  // WWGP series (jss2, dknight)
-
-    // if not found, use id
-    default: snprintf(buf, length, "%02X", id); return;
+  struct DeveloperCode { uint8_t id; char name[5]; };
+  static const DeveloperCode codes[] PROGMEM = {
+    {0x01, "BAN"},
+    {0x02, "TAT"},
+    {0x03, "TMY"},
+    {0x04, "KEX"},
+    {0x05, "DTE"},
+    {0x06, "AAE"},
+    {0x07, "MDE"},
+    {0x08, "NHB"},
+    {0x0a, "CCJ"},
+    {0x0b, "SUM"},
+    {0x0c, "SUN"},
+    {0x0d, "PAW"},
+    {0x0e, "BPR"},
+    {0x10, "JLC"},
+    {0x11, "MGA"},
+    {0x12, "KNM"},
+    {0x16, "KBS"},
+    {0x17, "BTM"},
+    {0x18, "KGT"},
+    {0x19, "SRV"},
+    {0x1a, "CFT"},
+    {0x1b, "MGH"},
+    {0x1d, "BEC"},
+    {0x1e, "NAP"},
+    {0x1f, "BVL"},
+    {0x20, "ATN"},
+    {0x21, "KDX"},
+    {0x22, "HAL"},
+    {0x23, "YKE"},
+    {0x24, "OMM"},
+    {0x25, "LAY"},
+    {0x26, "KDK"},
+    {0x27, "SHL"},
+    {0x28, "SQR"},
+    {0x2a, "SCC"},
+    {0x2b, "TMC"},
+    {0x2d, "NMC"},
+    {0x2e, "SES"},
+    {0x2f, "HTR"},
+    {0x31, "VGD"},
+    {0x33, "WIZ"},
+    {0x36, "CPC"},
+    {0x7a, "7AC"},
+    {0xff, "WWGP"}
+  };
+  for (byte i = 0; i < sizeof(codes) / sizeof(codes[0]); ++i) {
+    if (id == pgm_read_byte(&codes[i].id)) {
+      strlcpy_P(buf, codes[i].name, length);
+      return;
+    }
   }
-
-  strlcpy_P(buf, devName, length);
+  snprintf(buf, length, "%02X", id);
 }
 
 static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
@@ -525,7 +473,7 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
       if ((addr & ((1 << 14) - 1)) == 0)
         blinkLED();
 
-      for (uint32_t w = 0; w < 512; w += 2) {
+      for (uint16_t w = 0; w < 512; w += 2) {
         *((uint16_t *)(sdBuffer + w)) = readWord_WS(0x20000 + addr + w);
 
         // only calculate last two banks of checksum (os and bios region)
@@ -558,15 +506,33 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
   return checksum;
 }
 
+static uint32_t sramBankGeometry_WS(uint16_t& end_bank) __attribute__((noinline));
+static uint32_t sramBankGeometry_WS(uint16_t& end_bank) {
+  uint32_t bank_size = (sramSize << 7);
+  end_bank = (bank_size >> 16);
+  if (bank_size > 0x10000)
+    bank_size = 0x10000;
+  return bank_size;
+}
+
+static void __attribute__((noinline)) processSramReadR58_WS(uint32_t addr, uint32_t* errors) {
+  for (uint32_t w = 0; w < 512; w++) {
+    uint8_t value = readByte_WS(0x10000 + addr + w);
+    if (errors) {
+      if (value != sdBuffer[w])
+        ++*errors;
+    } else {
+      sdBuffer[w] = value;
+    }
+  }
+}
+
 static void readSRAM_WS() {
   // generate fullname of rom file
   createFolderAndOpenFile("WS", "SAVE", romName, "save");
 
-  uint32_t bank_size = (sramSize << 7);
-  uint16_t end_bank = (bank_size >> 16);  // 64KB per bank
-
-  if (bank_size > 0x10000)
-    bank_size = 0x10000;
+  uint16_t end_bank;
+  uint32_t bank_size = sramBankGeometry_WS(end_bank);
 
   uint16_t bank = 0;
 
@@ -581,8 +547,7 @@ static void readSRAM_WS() {
         blinkLED();
 
       // SRAM data on D0-D7, with A-1 to select high/low byte
-      for (uint32_t w = 0; w < 512; w++)
-        sdBuffer[w] = readByte_WS(0x10000 + addr + w);
+      processSramReadR58_WS(addr, nullptr);
 
       writeSdBufferBlock();
     }
@@ -594,18 +559,20 @@ static void readSRAM_WS() {
   display_Update();
 }
 
-static void verifySRAM_WS() {
+static void showVerifyStartP17_WS() __attribute__((noinline));
+static void showVerifyStartP17_WS() {
   print_Msg(F("Verifying... "));
   display_Update();
+}
+
+static void verifySRAM_WS() {
+  showVerifyStartP17_WS();
 
   if (openSelectedFileForRead()) {
-    uint32_t bank_size = (sramSize << 7);
-    uint16_t end_bank = (bank_size >> 16);  // 64KB per bank
+    uint16_t end_bank;
+    uint32_t bank_size = sramBankGeometry_WS(end_bank);
     uint16_t bank = 0;
     uint32_t write_errors = 0;
-
-    if (bank_size > 0x10000)
-      bank_size = 0x10000;
 
     do {
       dataOut_WS();
@@ -616,10 +583,7 @@ static void verifySRAM_WS() {
         readSdBufferBlock();
 
         // SRAM data on D0-D7, with A-1 to select high/low byte
-        for (uint32_t w = 0; w < 512; w++) {
-          if (readByte_WS(0x10000 + addr + w) != sdBuffer[w])
-            write_errors++;
-        }
+        processSramReadR58_WS(addr, &write_errors);
       }
     } while (++bank < end_bank);
 
@@ -639,24 +603,36 @@ static void verifySRAM_WS() {
   }
 }
 
-static void writeSRAM_WS() {
-  filePath[0] = 0;
-  changeToStorageRoot();
-  fileBrowser(FS(SharedFlashText::textSelectSavFile));
-  snprintf(filePath, FILEPATH_LENGTH, "%s/%s", filePath, fileName);
-
-  display_Clear();
-  print_Msg(FS(SharedFlashText::textWriting));
+static void selectSaveForWrite_WS(const __FlashStringHelper* caption) __attribute__((noinline));
+static void showFileProgressP18_WS() __attribute__((noinline));
+static void showFileProgressP18_WS() {
   print_Msg(filePath);
   println_Msg(FS(SharedFlashText::ellipsis));
   display_Update();
+}
+
+static void browseWriteFileP31_WS(const __FlashStringHelper* caption) __attribute__((noinline));
+static void browseWriteFileP31_WS(const __FlashStringHelper* caption) {
+  filePath[0] = 0;
+  changeToStorageRoot();
+  fileBrowser(caption);
+  snprintf(filePath, FILEPATH_LENGTH, "%s/%s", filePath, fileName);
+}
+
+static void selectSaveForWrite_WS(const __FlashStringHelper* caption) {
+  browseWriteFileP31_WS(caption);
+
+  display_Clear();
+  print_Msg(FS(SharedFlashText::textWriting));
+  showFileProgressP18_WS();
+}
+
+static void writeSRAM_WS() {
+  selectSaveForWrite_WS(FS(SharedFlashText::textSelectSavFile));
 
   if (openSelectedFileForRead()) {
-    uint32_t bank_size = (sramSize << 7);
-    uint16_t end_bank = (bank_size >> 16);  // 64KB per bank
-
-    if (bank_size > 0x10000)
-      bank_size = 0x10000;
+    uint16_t end_bank;
+    uint32_t bank_size = sramBankGeometry_WS(end_bank);
 
     uint16_t bank = 0;
     dataOut_WS();
@@ -685,31 +661,46 @@ static void writeSRAM_WS() {
   }
 }
 
+static void issueEepromRead_WS(uint16_t address) __attribute__((noinline));
+static void __attribute__((noinline)) outputEepromR62_WS() {
+  dataOut_WS();
+  writeByte_WSPort(0xc6, wsEepromShiftReg[0]);
+  writeByte_WSPort(0xc7, wsEepromShiftReg[1]);
+}
+
+static void issueEepromRead_WS(uint16_t address) {
+  generateEepromInstruction_WS(wsEepromShiftReg, 0x2, address);
+
+  outputEepromR62_WS();
+  writeByte_WSPort(0xc8, 0x10);
+
+  // MMC will shift out from port 0xc7 to 0xc6
+  // and shift in 16bits into port 0xc5 to 0xc4
+  pulseCLK_WS(1 + 32 + 3);
+
+  dataIn_WS();
+}
+
+static uint32_t eepromGeometry_WS(uint32_t& eepromSize) __attribute__((noinline));
+static uint32_t eepromGeometry_WS(uint32_t& eepromSize) {
+  eepromSize = (sramSize << 7);
+  return eepromSize < 512 ? eepromSize : 512;
+}
+
 static void readEEPROM_WS() {
   // generate fullname of eep file
   createFolderAndOpenFile("WS", "SAVE", romName, "eep");
 
-  uint32_t eepromSize = (sramSize << 7);
-  uint32_t bufSize = (eepromSize < 512 ? eepromSize : 512);
+  uint32_t eepromSize;
+  uint32_t bufSize = eepromGeometry_WS(eepromSize);
 
   for (uint32_t i = 0; i < eepromSize; i += bufSize) {
-    for (uint32_t j = 0; j < bufSize; j += 2) {
+    for (uint16_t j = 0; j < bufSize; j += 2) {
       // blink LED
       if ((j & 0x1f) == 0x00)
         blinkLED();
 
-      generateEepromInstruction_WS(wsEepromShiftReg, 0x2, ((i + j) >> 1));
-
-      dataOut_WS();
-      writeByte_WSPort(0xc6, wsEepromShiftReg[0]);
-      writeByte_WSPort(0xc7, wsEepromShiftReg[1]);
-      writeByte_WSPort(0xc8, 0x10);
-
-      // MMC will shift out from port 0xc7 to 0xc6
-      // and shift in 16bits into port 0xc5 to 0xc4
-      pulseCLK_WS(1 + 32 + 3);
-
-      dataIn_WS();
+      issueEepromRead_WS((i + j) >> 1);
       sdBuffer[j] = readByte_WSPort(0xc4);
       sdBuffer[j + 1] = readByte_WSPort(0xc5);
     }
@@ -723,34 +714,22 @@ static void readEEPROM_WS() {
 }
 
 static void verifyEEPROM_WS() {
-  print_Msg(F("Verifying... "));
-  display_Update();
+  showVerifyStartP17_WS();
 
   if (openSelectedFileForRead()) {
     uint32_t write_errors = 0;
-    uint32_t eepromSize = (sramSize << 7);
-    uint32_t bufSize = (eepromSize < 512 ? eepromSize : 512);
+    uint32_t eepromSize;
+    uint32_t bufSize = eepromGeometry_WS(eepromSize);
 
     for (uint32_t i = 0; i < eepromSize; i += bufSize) {
       myFile.read(sdBuffer, bufSize);
 
-      for (uint32_t j = 0; j < bufSize; j += 2) {
+      for (uint16_t j = 0; j < bufSize; j += 2) {
         // blink LED
         if ((j & 0x1f) == 0x00)
           blinkLED();
 
-        generateEepromInstruction_WS(wsEepromShiftReg, 0x2, ((i + j) >> 1));
-
-        dataOut_WS();
-        writeByte_WSPort(0xc6, wsEepromShiftReg[0]);
-        writeByte_WSPort(0xc7, wsEepromShiftReg[1]);
-        writeByte_WSPort(0xc8, 0x10);
-
-        // MMC will shift out from port 0xc7 to 0xc6
-        // and shift in 16bits into port 0xc5 to 0xc4
-        pulseCLK_WS(1 + 32 + 3);
-
-        dataIn_WS();
+        issueEepromRead_WS((i + j) >> 1);
         if (readByte_WSPort(0xc4) != sdBuffer[j])
           write_errors++;
 
@@ -776,34 +755,23 @@ static void verifyEEPROM_WS() {
 }
 
 static void writeEEPROM_WS() {
-  filePath[0] = 0;
-  changeToStorageRoot();
-  fileBrowser(FS(SharedFlashText::textSelectEepFile));
-  snprintf(filePath, FILEPATH_LENGTH, "%s/%s", filePath, fileName);
-
-  display_Clear();
-  print_Msg(FS(SharedFlashText::textWriting));
-  print_Msg(filePath);
-  println_Msg(FS(SharedFlashText::ellipsis));
-  display_Update();
+  selectSaveForWrite_WS(FS(SharedFlashText::textSelectEepFile));
 
   if (openSelectedFileForRead()) {
-    uint32_t eepromSize = (sramSize << 7);
-    uint32_t bufSize = (eepromSize < 512 ? eepromSize : 512);
+    uint32_t eepromSize;
+    uint32_t bufSize = eepromGeometry_WS(eepromSize);
 
     for (uint32_t i = 0; i < eepromSize; i += bufSize) {
       myFile.read(sdBuffer, bufSize);
 
-      for (uint32_t j = 0; j < bufSize; j += 2) {
+      for (uint16_t j = 0; j < bufSize; j += 2) {
         // blink LED
         if ((j & 0x1f) == 0x00)
           blinkLED();
 
         generateEepromInstruction_WS(wsEepromShiftReg, 0x1, ((i + j) >> 1));
 
-        dataOut_WS();
-        writeByte_WSPort(0xc6, wsEepromShiftReg[0]);
-        writeByte_WSPort(0xc7, wsEepromShiftReg[1]);
+        outputEepromR62_WS();
         writeByte_WSPort(0xc4, sdBuffer[j]);
         writeByte_WSPort(0xc5, sdBuffer[j + 1]);
         writeByte_WSPort(0xc8, 0x20);
@@ -828,9 +796,7 @@ static void writeEEPROM_WS() {
 
 static void writeWitchOS_WS() {
   // make sure that OS sectors not protected
-  dataOut_WS();
-  writeWord_WS(0x80aaa, 0xaaaa);
-  writeWord_WS(0x80555, 0x5555);
+  driveAndUnlockFlash_WS();
   writeWord_WS(0xe0aaa, 0x9090);
 
   dataIn_WS();
@@ -838,10 +804,7 @@ static void writeWitchOS_WS() {
     display_Clear();
     print_Error(F("OS sectors are protected!"));
   } else {
-    filePath[0] = 0;
-    changeToStorageRoot();
-    fileBrowser(F("Select fbin file"));
-    snprintf(filePath, FILEPATH_LENGTH, "%s/%s", filePath, fileName);
+    browseWriteFileP31_WS(F("Select fbin file"));
 
     display_Clear();
 
@@ -854,9 +817,7 @@ static void writeWitchOS_WS() {
       eraseWitchFlashSector_WS(0xee000);
 
       print_Msg(F("Flashing OS "));
-      print_Msg(filePath);
-      println_Msg(FS(SharedFlashText::ellipsis));
-      display_Update();
+      showFileProgressP18_WS();
 
       uint32_t fbin_length = myFile.fileSize();
       uint32_t i, bytes_read;
@@ -869,9 +830,7 @@ static void writeWitchOS_WS() {
         fbin_length = 65520;
 
       // enter fast program mode
-      dataOut_WS();
-      writeWord_WS(0x80aaa, 0xaaaa);
-      writeWord_WS(0x80555, 0x5555);
+      driveAndUnlockFlash_WS();
       writeWord_WS(0x80aaa, 0x2020);
 
       // 128bytes per block
@@ -934,12 +893,9 @@ static void eraseWitchFlashSector_WS(uint32_t sector_addr) {
   // blink LED
   blinkLED();
 
-  dataOut_WS();
-  writeWord_WS(0x80aaa, 0xaaaa);
-  writeWord_WS(0x80555, 0x5555);
+  driveAndUnlockFlash_WS();
   writeWord_WS(0x80aaa, 0x8080);
-  writeWord_WS(0x80aaa, 0xaaaa);
-  writeWord_WS(0x80555, 0x5555);
+  unlockWordFlash_WS();
   writeWord_WS(sector_addr, 0x3030);
 
   dataIn_WS();
@@ -1091,9 +1047,7 @@ static uint8_t readByte_WS(uint32_t addr) {
 static void unprotectEEPROM_WS() {
   generateEepromInstruction_WS(wsEepromShiftReg, 0x0, 0x3);
 
-  dataOut_WS();
-  writeByte_WSPort(0xc6, wsEepromShiftReg[0]);
-  writeByte_WSPort(0xc7, wsEepromShiftReg[1]);
+  outputEepromR62_WS();
   writeByte_WSPort(0xc8, 0x40);
 
   // MMC will shift out port 0xc7 to 0xc6 to EEPROM

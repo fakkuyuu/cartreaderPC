@@ -78,48 +78,36 @@ static const char *const menuOptionspceFlash[] PROGMEM = { flashMenuItemWrite, F
 #endif
 
 // PCE start menu, first a device type is selected and set in pce_internal_mode
+static void refreshMenuP17_PCE() __attribute__((noinline));
+static void refreshMenuP17_PCE() {
+  display_Clear();
+  display_Update();
+}
+
 void pcsMenu(void) {
   unsigned char pceDev;
   pceDev = chooseFlashMenuOption(F("Select device"), menuOptionspce, 5);
 
   switch (pceDev) {
     case 0:
-      //Hucard
-      display_Clear();
-      display_Update();
-      pce_internal_mode = HUCARD;
-      setup_cart_PCE();
-      mode = CORE_PCE;
-      break;
-
     case 1:
-      //Hucard not swapped
-      display_Clear();
-      display_Update();
-      pce_internal_mode = HUCARD_NOSWAP;
-      setup_cart_PCE();
-      mode = CORE_PCE;
-      break;
-
     case 2:
-      //Turbografx
-      display_Clear();
-      display_Update();
-      pce_internal_mode = TURBOCHIP;
-      setup_cart_PCE();
-      mode = CORE_PCE;
-      break;
-
 #ifdef ENABLE_FLASH
     case 3:
-      //Flash Repro
-      display_Clear();
-      display_Update();
-      pce_internal_mode = PCE_FLASH;
+#endif
+    {
+      static const uint8_t deviceModes[] PROGMEM = {
+        HUCARD, HUCARD_NOSWAP, TURBOCHIP
+#ifdef ENABLE_FLASH
+        , PCE_FLASH
+#endif
+      };
+      refreshMenuP17_PCE();
+      pce_internal_mode = pgm_read_byte(&deviceModes[pceDev]);
       setup_cart_PCE();
       mode = CORE_PCE;
       break;
-#endif
+    }
 
     case 4:
       resetArduino();
@@ -222,6 +210,12 @@ void set_cs_rd_low_PCE() {
   PORTH &= ~(1 << 3);
 }
 
+static uint8_t reverseHuCardBits_PCE(uint8_t value) {
+  value = (value >> 4) | (value << 4);
+  value = ((value & 0xCC) >> 2) | ((value & 0x33) << 2);
+  return ((value & 0xAA) >> 1) | ((value & 0x55) << 1);
+}
+
 uint8_t read_byte_PCE(uint32_t address) {
   uint8_t ret;
 
@@ -250,7 +244,7 @@ uint8_t read_byte_PCE(uint32_t address) {
 
   //Swap bit order for PC Engine HuCARD
   if (pce_internal_mode == HUCARD || pce_internal_mode == PCE_FLASH) {
-    ret = ((ret & 0x01) << 7) | ((ret & 0x02) << 5) | ((ret & 0x04) << 3) | ((ret & 0x08) << 1) | ((ret & 0x10) >> 1) | ((ret & 0x20) >> 3) | ((ret & 0x40) >> 5) | ((ret & 0x80) >> 7);
+    ret = reverseHuCardBits_PCE(ret);
   }
 
   //return read data
@@ -295,7 +289,7 @@ void write_byte_PCE(uint32_t address, uint8_t data) {
 
   //Swap bit order for PC Engine HuCARD
   if (pce_internal_mode == HUCARD || pce_internal_mode == PCE_FLASH) {
-    data = ((data & 0x01) << 7) | ((data & 0x02) << 5) | ((data & 0x04) << 3) | ((data & 0x08) << 1) | ((data & 0x10) >> 1) | ((data & 0x20) >> 3) | ((data & 0x40) >> 5) | ((data & 0x80) >> 7);
+    data = reverseHuCardBits_PCE(data);
   }
 
   //write byte
@@ -329,6 +323,15 @@ void write_byte_PCE(uint32_t address, uint8_t data) {
 }
 
 //Confirm the size of ROM
+static bool matchesRomSignature_PCE(uint32_t address, const char* signature, byte length) __attribute__((noinline));
+static bool matchesRomSignature_PCE(uint32_t address, const char* signature, byte length) {
+  for (byte i = 0; i < length; ++i) {
+    if (read_byte_PCE(address + i) != pgm_read_byte(signature + i))
+      return false;
+  }
+  return true;
+}
+
 uint32_t detect_rom_size_PCE(void) {
   uint32_t rom_size;
   uint8_t read_byte;
@@ -430,21 +433,21 @@ uint32_t detect_rom_size_PCE(void) {
   //If rom size is more than or equal to 512KB, detect special cards
   if (rom_size >= 512) {
     //Street Fighter II' - Champion Edition (Japan)
-    if (read_byte_PCE(0x7FFF9) == 'N' && read_byte_PCE(0x7FFFA) == 'E' && read_byte_PCE(0x7FFFB) == 'C' && read_byte_PCE(0x7FFFC) == ' ' && read_byte_PCE(0x7FFFD) == 'H' && read_byte_PCE(0x7FFFE) == 'E') {
+    if (matchesRomSignature_PCE(0x7FFF9, PSTR("NEC HE"), 6)) {
       rom_size = 2560;
     }
     //Populous (Japan)
-    if (read_byte_PCE(0x1F26) == 'P' && read_byte_PCE(0x1F27) == 'O' && read_byte_PCE(0x1F28) == 'P' && read_byte_PCE(0x1F29) == 'U' && read_byte_PCE(0x1F2A) == 'L' && read_byte_PCE(0x1F2B) == 'O' && read_byte_PCE(0x1F2C) == 'U' && read_byte_PCE(0x1F2D) == 'S') {
+    if (matchesRomSignature_PCE(0x1F26, PSTR("POPULOUS"), 8)) {
       rom_size = 512;
     }
     //Dinoforce (Japan)
-    if (read_byte_PCE(0x15A) == 'D' && read_byte_PCE(0x15B) == 'I' && read_byte_PCE(0x15C) == 'N' && read_byte_PCE(0x15D) == 'O' && read_byte_PCE(0x15E) == '-' && read_byte_PCE(0x15F) == 'F' && read_byte_PCE(0x160) == 'O' && read_byte_PCE(0x161) == 'R' && read_byte_PCE(0x162) == 'C' && read_byte_PCE(0x163) == 'E') {
+    if (matchesRomSignature_PCE(0x15A, PSTR("DINO-FORCE"), 10)) {
       rom_size = 512;
     }
   }
   if (rom_size == 384) {
     //"CD-ROM² Super System Card (v3.0)(Japan)" or "Arcade Card Pro CD-ROM²"
-    if (read_byte_PCE(0x29D1) == 'V' && read_byte_PCE(0x29D2) == 'E' && read_byte_PCE(0x29D3) == 'R' && read_byte_PCE(0x29D4) == '.' && read_byte_PCE(0x29D5) == ' ' && read_byte_PCE(0x29D6) == '3' && read_byte_PCE(0x29D7) == '.' && read_byte_PCE(0x29D8) == '0' && read_byte_PCE(0x29D9) == '0') {
+    if (matchesRomSignature_PCE(0x29D1, PSTR("VER. 3.00"), 9)) {
       rom_size = 256;
     }
   }
@@ -506,7 +509,7 @@ void crc_search(char *file_p, char *folder_p, uint32_t rom_size __attribute__((u
       flag = CHKSUM_ERROR;
       crc = crc ^ 0xFFFFFFFFUL;  //Finish CRC calculation and progress bar
       //Display calculated CRC
-      sprintf(crc_file, "%08lX", crc);
+      formatFixedHex(crc_file, crc, 8);
 
       //Search for same CRC in list
       while (script.available()) {
@@ -563,6 +566,37 @@ void lock_tennokoe_bank_RAM() {
   write_byte_PCE(0x0C0001, 0x60);  //Lock RAM sequence 3 Bank 60
 }
 
+static void beginProtectedTennokoeAccess_PCE() __attribute__((noinline));
+static void beginProtectedTennokoeAccess_PCE() {
+  noInterrupts();
+  data_output_PCE();
+  unlock_tennokoe_bank_RAM();
+  data_input_PCE();
+}
+
+static void readProtectedTennokoeBlock_PCE(int bank_index, int block_index) __attribute__((noinline));
+static void readProtectedTennokoeBlock_PCE(int bank_index, int block_index) {
+  //Unlock Tennokoe Bank RAM
+  //Disable interrupts
+  beginProtectedTennokoeAccess_PCE();
+
+  //Read Tennokoe bank RAM
+  read_bank_PCE_RAM(0x080000 + 2048UL * bank_index, block_index);
+
+  //Lock Tennokoe Bank RAM
+  data_output_PCE();
+  lock_tennokoe_bank_RAM();
+  data_input_PCE();
+  //Enable interrupts
+  interrupts();
+}
+
+static void finishRamMenuP30_PCE() __attribute__((noinline));
+static void finishRamMenuP30_PCE() {
+  printBlankLine();
+  promptAndWaitForButton();
+}
+
 void read_tennokoe_bank_PCE(int bank_index) {
   //clear the screen
   display_Clear();
@@ -597,22 +631,7 @@ void read_tennokoe_bank_PCE(int bank_index) {
   pin_read_write_PCE();
 
   for (int block_index = 0; block_index < 4; block_index++) {
-    //Unlock Tennokoe Bank RAM
-    //Disable interrupts
-    noInterrupts();
-    data_output_PCE();
-    unlock_tennokoe_bank_RAM();
-    data_input_PCE();
-
-    //Read Tennokoe bank RAM
-    read_bank_PCE_RAM(0x080000 + 2048UL * bank_index, block_index);
-
-    //Lock Tennokoe Bank RAM
-    data_output_PCE();
-    lock_tennokoe_bank_RAM();
-    data_input_PCE();
-    //Enable interrupts
-    interrupts();
+    readProtectedTennokoeBlock_PCE(bank_index, block_index);
 
     // hexdump:
     // for (int c = 0; c < 512; c += 16) {
@@ -649,8 +668,7 @@ void read_tennokoe_bank_PCE(int bank_index) {
   //Close the file:
   closeCurrentFile();
 
-  printBlankLine();
-  promptAndWaitForButton();
+  finishRamMenuP30_PCE();
 }
 
 void write_tennokoe_bank_PCE(int bank_index) {
@@ -682,10 +700,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
       }
       //Unlock Tennokoe Bank RAM
       //Disable interrupts
-      noInterrupts();
-      data_output_PCE();
-      unlock_tennokoe_bank_RAM();
-      data_input_PCE();
+      beginProtectedTennokoeAccess_PCE();
 
       //Write file to Tennokoe BANK RAM
       data_output_PCE();
@@ -705,20 +720,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
     int diffcnt = 0;
     rewindCurrentFile();
     for (int block_index = 0; block_index < 4; block_index++) {
-      //Unlock Tennokoe Bank RAM
-      //Disable interrupts
-      noInterrupts();
-      data_output_PCE();
-      unlock_tennokoe_bank_RAM();
-      data_input_PCE();
-      //Read Tennokoe bank RAM
-      read_bank_PCE_RAM(0x080000 + 2048UL * bank_index, block_index);
-      //Lock Tennokoe Bank RAM
-      data_output_PCE();
-      lock_tennokoe_bank_RAM();
-      data_input_PCE();
-      //Enable interrupts
-      interrupts();
+      readProtectedTennokoeBlock_PCE(bank_index, block_index);
       int diffcnt = 0;
       for (int c = 0; c < 512; c += 16) {
         uint8_t ram_b = sdBuffer[c];
@@ -747,8 +749,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
     reportMissingFile();
   }
 
-  printBlankLine();
-  promptAndWaitForButton();
+  finishRamMenuP30_PCE();
 }
 
 void read_rom_PCE(void) {
@@ -791,22 +792,12 @@ void read_rom_PCE(void) {
   } else if (rom_size == 2560) {
     //Dump Street fighter II' Champion Edition
     read_bank_PCE_ROM(0, 0x80000, &processed_size, rom_size * 1024UL, &crc);  //Read first bank
-    data_output_PCE();
-    write_byte_PCE(0x1FF0, 0xFF);  //Display second bank
-    data_input_PCE();
-    read_bank_PCE_ROM(0x80000, 0x100000, &processed_size, rom_size * 1024UL, &crc);  //Read second bank
-    data_output_PCE();
-    write_byte_PCE(0x1FF1, 0xFF);  //Display third bank
-    data_input_PCE();
-    read_bank_PCE_ROM(0x80000, 0x100000, &processed_size, rom_size * 1024UL, &crc);  //Read third bank
-    data_output_PCE();
-    write_byte_PCE(0x1FF2, 0xFF);  //Display forth bank
-    data_input_PCE();
-    read_bank_PCE_ROM(0x80000, 0x100000, &processed_size, rom_size * 1024UL, &crc);  //Read forth bank
-    data_output_PCE();
-    write_byte_PCE(0x1FF3, 0xFF);  //Display fifth bank
-    data_input_PCE();
-    read_bank_PCE_ROM(0x80000, 0x100000, &processed_size, rom_size * 1024UL, &crc);  //Read fifth bank
+    for (uint16_t bank = 0x1FF0; bank <= 0x1FF3; bank++) {
+      data_output_PCE();
+      write_byte_PCE(bank, 0xFF);
+      data_input_PCE();
+      read_bank_PCE_ROM(0x80000, 0x100000, &processed_size, rom_size * 1024UL, &crc);
+    }
   } else {
     //Read start form 0x000000 and keep reading until end of ROM
     read_bank_PCE_ROM(0, rom_size * 1024UL, &processed_size, rom_size * 1024UL, &crc);

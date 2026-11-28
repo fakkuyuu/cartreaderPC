@@ -235,6 +235,12 @@ static const char SCDMenuItem2[] PROGMEM = "Write Backup RAM";
 static const char* const menuOptionsSCD[] PROGMEM = { SCDMenuItem1, SCDMenuItem2, FSTRING_RESET };
 
 // Sega start menu
+static void prepareCartP21_MD() __attribute__((noinline));
+static void prepareCartP21_MD() {
+  clearAndUpdateDisplay();
+  setup_MD();
+}
+
 void mdMenu() {
   // create menu with title and 4 options to choose from
   unsigned char mdDev;
@@ -244,21 +250,14 @@ void mdMenu() {
   // wait for user choice to come back from the question box menu
   switch (mdDev) {
     case 0:
-      clearAndUpdateDisplay();
-      setup_MD();
-      mode = CORE_MD_CART;
-      break;
-
     case 1:
-      clearAndUpdateDisplay();
-      setup_MD();
-      mode = CORE_SEGA_CD;
+      prepareCartP21_MD();
+      mode = mdDev == 0 ? CORE_MD_CART : CORE_SEGA_CD;
       break;
 
 #ifdef ENABLE_FLASH
     case 2:
-      clearAndUpdateDisplay();
-      setup_MD();
+      prepareCartP21_MD();
       mode = CORE_MD_CART;
       // Change working dir to root
       browseRootFileAndClear();
@@ -302,8 +301,7 @@ void mdMenu() {
       break;
 
     case 3:
-      clearAndUpdateDisplay();
-      setup_MD();
+      prepareCartP21_MD();
       mode = CORE_MD_CART;
       // Change working dir to root
       browseRootFileAndClear();
@@ -345,9 +343,9 @@ void mdCartMenu() {
   mainMenu = chooseFlashMenuOption(FS(SharedFlashText::textMEGADRIVEReader), menuOptionsMDCart, 6);
 
   // wait for user choice to come back from the question box menu
+  if (mainMenu <= 3) display_Clear();
   switch (mainMenu) {
     case 0:
-      display_Clear();
 
       // common ROM read fail state: no cart inserted - tends to report impossibly large cartSize
       // largest known game so far is supposedly "Paprium" at 10MB, so cap sanity check at 16MB
@@ -374,54 +372,43 @@ void mdCartMenu() {
       break;
 
     case 1:
-      display_Clear();
-      // Does cartridge have SRAM
-      if ((saveType == 1) || (saveType == 2) || (saveType == 3)) {
-        // Change working dir to root
-        changeToStorageRoot();
-        println_Msg(F("Reading Sram..."));
-        display_Update();
-        enableSram_MD(1);
-        readSram_MD();
-        enableSram_MD(0);
-      } else if (saveType == 4) {
-        readEEP_MD();
-      } else {
-        print_Error(FS(SharedFlashText::textCartHasNoSave));
-      }
-      break;
-
     case 2:
-      display_Clear();
-      // Does cartridge have SRAM
       if ((saveType == 1) || (saveType == 2) || (saveType == 3)) {
-        // Change working dir to root
         changeToStorageRoot();
-        // Launch file browser
-        fileBrowser(FS(SharedFlashText::textSelectSrmFile));
-        display_Clear();
-        enableSram_MD(1);
-        writeSram_MD();
-        writeErrors = verifySram_MD();
-        enableSram_MD(0);
-        if (writeErrors == 0) {
-          println_Msg(FS(SharedFlashText::textSramVerifiedOK));
+        if (mainMenu == 1) {
+          println_Msg(F("Reading Sram..."));
           display_Update();
+          enableSram_MD(1);
+          readSram_MD();
+          enableSram_MD(0);
         } else {
-          showVerificationErrorCount(writeErrors);
+          fileBrowser(FS(SharedFlashText::textSelectSrmFile));
+          display_Clear();
+          enableSram_MD(1);
+          writeSram_MD();
+          writeErrors = verifySram_MD();
+          enableSram_MD(0);
+          if (writeErrors == 0) {
+            println_Msg(FS(SharedFlashText::textSramVerifiedOK));
+            display_Update();
+          } else {
+            showVerificationErrorCount(writeErrors);
+          }
         }
       } else if (saveType == 4) {
-        // Launch file browser
-        fileBrowser(FS(SharedFlashText::textSelectEepFile));
-        display_Clear();
-        writeEEP_MD();
+        if (mainMenu == 1) {
+          readEEP_MD();
+        } else {
+          fileBrowser(FS(SharedFlashText::textSelectEepFile));
+          display_Clear();
+          writeEEP_MD();
+        }
       } else {
         print_Error(FS(SharedFlashText::textCartHasNoSave));
       }
       break;
 
     case 3:
-      display_Clear();
       force_cartSize_MD();
       break;
 
@@ -455,21 +442,16 @@ void segaCDMenu() {
   // wait for user choice to come back from the question box menu
   switch (scdMenu) {
     case 0:
-      display_Clear();
-      if (bramSize > 0)
-        readBram_MD();
-      else {
-        print_Error(FS(SharedFlashText::textNotCDBackupRAMCart));
-      }
-      break;
-
     case 1:
       display_Clear();
       if (bramSize > 0) {
-        // Launch file browser
-        fileBrowser(F("Select brm file"));
-        display_Clear();
-        writeBram_MD();
+        if (scdMenu == 0) {
+          readBram_MD();
+        } else {
+          fileBrowser(F("Select brm file"));
+          display_Clear();
+          writeBram_MD();
+        }
       } else {
         print_Error(FS(SharedFlashText::textNotCDBackupRAMCart));
       }
@@ -852,6 +834,17 @@ static void showUnknownSramBase_MD(word sramType) {
   print_FatalError(FS(SharedFlashText::textUnknownSramBase));
 }
 
+// Read adjacent big-endian cartridge header words into a byte buffer.
+static void readHeaderWords_MD(uint32_t startWord, void* destination, uint8_t byteCount) __attribute__((noinline));
+static void readHeaderWords_MD(uint32_t startWord, void* destination, uint8_t byteCount) {
+  uint8_t* output = (uint8_t*)destination;
+  for (uint8_t offset = 0; offset < byteCount; offset += 2) {
+    const word value = readWord_MD(startWord + (offset >> 1));
+    output[offset] = value >> 8;
+    output[offset + 1] = value & 0xFF;
+  }
+}
+
 void getCartInfo_MD() {
   // Set control
   dataIn_MD();
@@ -870,29 +863,11 @@ void getCartInfo_MD() {
 
   // Get cart ID
   char id[15];
-  memset(id, 0, 15);
-  for (byte c = 0; c < 14; c += 2) {
-    // split word
-    word myWord = readWord_MD((0x180 + c) / 2);
-    byte loByte = myWord & 0xFF;
-    byte hiByte = myWord >> 8;
-
-    // write to buffer
-    id[c] = hiByte;
-    id[c + 1] = loByte;
-  }
+  id[14] = '\0';
+  readHeaderWords_MD(0x180 / 2, id, 14);
 
   // Get cart name
-  for (byte c = 0; c < 48; c += 2) {
-    // split word
-    word myWord = readWord_MD((0x150 + c) / 2);
-    byte loByte = myWord & 0xFF;
-    byte hiByte = myWord >> 8;
-
-    // write to buffer
-    sdBuffer[c] = hiByte;
-    sdBuffer[c + 1] = loByte;
-  }
+  readHeaderWords_MD(0x150 / 2, sdBuffer, 48);
   romName[copyToRomName_MD(romName, sdBuffer, sizeof(romName) - 1)] = 0;
 
   // Identify games using SVP chip
@@ -927,24 +902,15 @@ void getCartInfo_MD() {
   SnKmode = 0;
   if (!strcmp("GM MK-1563 -00", id) && (chksum == 0xDFB3)) {
     char labelLockon[17];
-    memset(labelLockon, 0, 17);
+    labelLockon[16] = '\0';
 
     // Get labelLockon
-    for (byte c = 0; c < 16; c += 2) {
-      // split word
-      word myWord = readWord_MD((0x200100 + c) / 2);
-      byte loByte = myWord & 0xFF;
-      byte hiByte = myWord >> 8;
-
-      // write to buffer
-      labelLockon[c] = hiByte;
-      labelLockon[c + 1] = loByte;
-    }
+    readHeaderWords_MD(0x200100UL / 2, labelLockon, 16);
 
     // check Lock-on game presence
     if (!(strcmp("SEGA MEGA DRIVE ", labelLockon) & strcmp("SEGA GENESIS    ", labelLockon))) {
       char idLockon[15];
-      memset(idLockon, 0, 15);
+      idLockon[14] = '\0';
 
       // Lock-on cart checksum
       chksumLockon = readWord_MD(0x1000C7);
@@ -952,16 +918,7 @@ void getCartInfo_MD() {
       cartSizeLockon = ((long(readWord_MD(0x1000D2)) << 16) | readWord_MD(0x1000D3)) + 1;
 
       // Get IdLockon
-      for (byte c = 0; c < 14; c += 2) {
-        // split word
-        word myWord = readWord_MD((0x200180 + c) / 2);
-        byte loByte = myWord & 0xFF;
-        byte hiByte = myWord >> 8;
-
-        // write to buffer
-        idLockon[c] = hiByte;
-        idLockon[c + 1] = loByte;
-      }
+      readHeaderWords_MD(0x200180UL / 2, idLockon, 14);
 
       if (!strncmp("GM 00001009-0", idLockon, 13) || !strncmp("GM 00004049-0", idLockon, 13)) { // Sonic1 ID:GM 00001009-0? or GM 00004049-0?
         SnKmode = 2;
@@ -1083,45 +1040,35 @@ void getCartInfo_MD() {
       }
     } else {
       // SRAM CARTS WITH BAD/MISSING HEADER SAVE DATA
-      switch (chksum) {
-        case 0xC2DB:     // Winter Challenge (UE)
-          saveType = 1;  // ODD
+      struct SramOverride { uint16_t checksum; byte type; byte units; };
+      static const SramOverride overrides[] PROGMEM = {
+        {0xC2DB, 1, 1},
+        {0xD7B6, 1, 4},
+        {0xFE3E, 1, 4},
+        {0xFDAD, 1, 4},
+        {0x632E, 1, 4},
+        {0xD2BA, 1, 4},
+        {0x44FE, 1, 4},
+        {0xDB5E, 3, 8},
+        {0x3428, 3, 8},
+        {0x43EE, 3, 8},
+        {0xBF72, 1, 16},
+        {0x72EF, 1, 16},
+        {0xD723, 1, 16},
+        {0x06C1, 1, 16},
+        {0xDB17, 1, 16},
+        {0x5B3A, 1, 16},
+        {0x2CF2, 1, 16},
+        {0xE9B1, 1, 16},
+        {0xEEE8, 1, 16}
+      };
+      for (byte i = 0; i < sizeof(overrides) / sizeof(overrides[0]); ++i) {
+        if (chksum == pgm_read_word(&overrides[i].checksum)) {
+          saveType = pgm_read_byte(&overrides[i].type);
           sramBase = 0x200001;
-          sramEnd = 0x200FFF;
+          sramEnd = 0x200000UL + (uint32_t)pgm_read_byte(&overrides[i].units) * 4096UL - 1;
           break;
-
-        case 0xD7B6:     // Buck Rogers: Countdown to Doomsday (UE)
-        case 0xFE3E:     // NBA Live '98 (U)
-        case 0xFDAD:     // NFL '94 starring Joe Montana (U)
-        case 0x632E:     // PGA Tour Golf (UE) (Rev 1)
-        case 0xD2BA:     // PGA Tour Golf (UE) (Rev 2)
-        case 0x44FE:     // Super Hydlide (J)
-          saveType = 1;  // ODD
-          sramBase = 0x200001;
-          sramEnd = 0x203FFF;
-          break;
-
-        case 0xDB5E:     // Might & Magic: Gates to Another World (UE) (Rev 1)
-        case 0x3428:     // Starflight (UE) (Rev 0)
-        case 0x43EE:     // Starflight (UE) (Rev 1)
-          saveType = 3;  // BOTH
-          sramBase = 0x200001;
-          sramEnd = 0x207FFF;
-          break;
-
-        case 0xBF72:     // College Football USA '96 (U)
-        case 0x72EF:     // FIFA Soccer '97 (UE)
-        case 0xD723:     // Hardball III (U)
-        case 0x06C1:     // Madden NFL '98 (U)
-        case 0xDB17:     // NHL '96 (UE)
-        case 0x5B3A:     // NHL '98 (U)
-        case 0x2CF2:     // NFL Sports Talk Football '93 starring Joe Montana (UE)
-        case 0xE9B1:     // Summer Challenge (U)
-        case 0xEEE8:     // Test Drive II: The Duel (U)
-          saveType = 1;  // ODD
-          sramBase = 0x200001;
-          sramEnd = 0x20FFFF;
-          break;
+        }
       }
       if (saveType == 1) {
         sramSize = (sramEnd - sramBase + 2) / 2;
@@ -1140,16 +1087,7 @@ void getCartInfo_MD() {
     //Change romName
     strcpy(romName, "SnK_");
 
-    for (byte c = 0; c < 48; c += 2) {
-      // split word
-      word myWord = readWord_MD((0x200150 + c) / 2);
-      byte loByte = myWord & 0xFF;
-      byte hiByte = myWord >> 8;
-
-      // write to buffer
-      sdBuffer[c] = hiByte;
-      sdBuffer[c + 1] = loByte;
-    }
+    readHeaderWords_MD(0x200150UL / 2, sdBuffer, 48);
     romNameLockon[copyToRomName_MD(romNameLockon, sdBuffer, sizeof(romNameLockon) - 1)] = 0;
 
     switch (SnKmode) {
@@ -1173,9 +1111,12 @@ void getCartInfo_MD() {
   // This does not work for cartridges that have SRAM mapped directly after the maskrom like Striker (Europe)
   if ((cartSize < 0x8000) || (cartSize > 0xEAF400)) {
     for (cartSize = 0x20000 / 2; cartSize < 0x400000 / 2; cartSize += 0x20000 / 2) {
-      if ((readWord_MD(0x0) == readWord_MD(cartSize)) && (readWord_MD(0x1) == readWord_MD(0x1 + cartSize)) && (readWord_MD(0x2) == readWord_MD(0x2 + cartSize)) && (readWord_MD(0x3) == readWord_MD(0x3 + cartSize)) && (readWord_MD(0x4) == readWord_MD(0x4 + cartSize)) && (readWord_MD(0x5) == readWord_MD(0x5 + cartSize)) && (readWord_MD(0x6) == readWord_MD(0x6 + cartSize)) && (readWord_MD(0x7) == readWord_MD(0x7 + cartSize)) && (readWord_MD(0x8) == readWord_MD(0x8 + cartSize))) {
-        break;
+      byte wordIndex = 0;
+      for (; wordIndex < 9; ++wordIndex) {
+        word firstWord = readWord_MD(wordIndex);
+        if (firstWord != readWord_MD(cartSize + wordIndex)) break;
       }
+      if (wordIndex == 9) break;
     }
     cartSize = cartSize * 2;
   }
@@ -1195,40 +1136,27 @@ void getCartInfo_MD() {
   }
   print_Msg(FS(FSTRING_SIZE));
   print_Msg(cartSize * 8 / 1024 / 1024);
-  switch (SnKmode) {
-    case 2:
-    case 4:
-    case 5:
-      print_Msg(F("+"));
-      print_Msg(cartSizeLockon * 8 / 1024 / 1024);
-      break;
-    case 3:
-      print_Msg(F("+"));
-      print_Msg(cartSizeLockon * 8 / 1024 / 1024);
+  if (SnKmode >= 2 && SnKmode <= 5) {
+    print_Msg(F("+"));
+    print_Msg(cartSizeLockon * 8 / 1024 / 1024);
+    if (SnKmode == 3) {
       print_Msg(F("+"));
       print_Msg(cartSizeSonic2 * 8 / 1024 / 1024);
-      break;
+    }
   }
   println_Msg(FS(SharedFlashText::textMBit));
   print_Msg(F("ChkS: "));
   print_Msg_PaddedHexByte((chksum >> 8));
   print_Msg_PaddedHexByte((chksum & 0x00ff));
-  switch (SnKmode) {
-    case 2:
-    case 4:
-    case 5:
-      print_Msg(F("+"));
-      print_Msg_PaddedHexByte((chksumLockon >> 8));
-      print_Msg_PaddedHexByte((chksumLockon & 0x00ff));
-      break;
-    case 3:
-      print_Msg(F("+"));
-      print_Msg_PaddedHexByte((chksumLockon >> 8));
-      print_Msg_PaddedHexByte((chksumLockon & 0x00ff));
+  if (SnKmode >= 2 && SnKmode <= 5) {
+    print_Msg(F("+"));
+    print_Msg_PaddedHexByte((chksumLockon >> 8));
+    print_Msg_PaddedHexByte((chksumLockon & 0x00ff));
+    if (SnKmode == 3) {
       print_Msg(F("+"));
       print_Msg_PaddedHexByte((chksumSonic2 >> 8));
       print_Msg_PaddedHexByte((chksumSonic2 & 0x00ff));
-      break;
+    }
   }
   printBlankLine();
   if (saveType == 4) {
@@ -1296,6 +1224,11 @@ void writeSSF2Map(unsigned long myAddress, word myData) {
   PORTJ |= (1 << 0);
 
   dataIn_MD();
+}
+
+static void __attribute__((noinline)) writeSSF2PairR60_MD(word bank) {
+  writeSSF2Map(0x50987E, bank);
+  writeSSF2Map(0x50987F, bank + 1);
 }
 
 // Read rom and save to the SD card
@@ -1397,6 +1330,51 @@ static void showChecksumMismatch_MD(uint16_t checksum, bool newline) {
   display_Update();
 }
 
+static word advanceLockonBufferR39_MD(word d) __attribute__((noinline));
+static word advanceLockonBufferR39_MD(word d) {
+  d += 2;
+  if (d == 512) {
+    writeSdBufferBlock();
+    d = 0;
+  }
+  return d;
+}
+
+static void readMdBufferBlockR83_MD(unsigned long addressBase, uint16_t* checksum, bool skipHeader, bool toggleClock) __attribute__((noinline));
+static void readMdBufferBlockR83_MD(unsigned long addressBase, uint16_t* checksum, bool skipHeader, bool toggleClock) {
+  word d = 0;
+  for (int currWord = 0; currWord < 512; currWord++) {
+    unsigned long myAddress = addressBase + currWord;
+    PORTF = myAddress & 0xFF;
+    PORTK = (myAddress >> 8) & 0xFF;
+    PORTL = (myAddress >> 16) & 0xFF;
+    NOP;
+    PORTH &= ~(1 << 3);
+    PORTH &= ~(1 << 6);
+    PORTJ &= ~(1 << 1);
+    PORTG &= ~(1 << 5);
+    if (isSVP) {
+      if (toggleClock) PORTH ^= (1 << 1);
+      else pulse_clock(10);
+    }
+    NOP; NOP; NOP; NOP; NOP; NOP;
+    sdBuffer[d] = PINA;
+    sdBuffer[d + 1] = PINC;
+    PORTH |= (1 << 3);
+    PORTH |= (1 << 6);
+    PORTJ |= (1 << 1);
+    PORTG |= (1 << 5);
+    if (isSVP) {
+      if (toggleClock) PORTH ^= (1 << 1);
+      else pulse_clock(10);
+    }
+    if (!skipHeader || currWord >= 256) {
+      *checksum += ((sdBuffer[d] << 8) | sdBuffer[d + 1]);
+    }
+    d = advanceLockonBufferR39_MD(d);
+  }
+}
+
 void readROM_MD() {
   // Checksum
   uint16_t calcCKS = 0;
@@ -1416,11 +1394,9 @@ void readROM_MD() {
 
   // Prepare SSF2 Banks
   if (cartSize > 0x400000) {
-    writeSSF2Map(0x50987E, 6);  // 0xA130FD
-    writeSSF2Map(0x50987F, 7);  // 0xA130FF
+    writeSSF2PairR60_MD(6);
   }
   byte offsetSSF2Bank = 0;
-  word d = 0;
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
@@ -1491,110 +1467,45 @@ void readROM_MD() {
       blinkLED();
 
     if (currBuffer == 0x200000) {
-      writeSSF2Map(0x50987E, 8);  // 0xA130FD
-      writeSSF2Map(0x50987F, 9);  // 0xA130FF
+      writeSSF2PairR60_MD(8);
       offsetSSF2Bank = 1;
     }
 
     // Demons of Asteborg Additional Banks
     else if (currBuffer == 0x280000) {
-      writeSSF2Map(0x50987E, 10);  // 0xA130FD
-      writeSSF2Map(0x50987F, 11);  // 0xA130FF
+      writeSSF2PairR60_MD(10);
       offsetSSF2Bank = 2;
     } else if (currBuffer == 0x300000) {
-      writeSSF2Map(0x50987E, 12);  // 0xA130FD
-      writeSSF2Map(0x50987F, 13);  // 0xA130FF
+      writeSSF2PairR60_MD(12);
       offsetSSF2Bank = 3;
     } else if (currBuffer == 0x380000) {
-      writeSSF2Map(0x50987E, 14);  // 0xA130FD
-      writeSSF2Map(0x50987F, 15);  // 0xA130FF
+      writeSSF2PairR60_MD(14);
       offsetSSF2Bank = 4;
     } else if (currBuffer == 0x400000) {
-      writeSSF2Map(0x50987E, 16);  // 0xA130FD
-      writeSSF2Map(0x50987F, 17);  // 0xA130FF
+      writeSSF2PairR60_MD(16);
       offsetSSF2Bank = 5;
     } else if (currBuffer == 0x480000) {
-      writeSSF2Map(0x50987E, 18);  // 0xA130FD
-      writeSSF2Map(0x50987F, 19);  // 0xA130FF
+      writeSSF2PairR60_MD(18);
       offsetSSF2Bank = 6;
     } else if (currBuffer == 0x500000) {
-      writeSSF2Map(0x50987E, 20);  // 0xA130FD
-      writeSSF2Map(0x50987F, 21);  // 0xA130FF
+      writeSSF2PairR60_MD(20);
       offsetSSF2Bank = 7;
     } else if (currBuffer == 0x580000) {
-      writeSSF2Map(0x50987E, 22);  // 0xA130FD
-      writeSSF2Map(0x50987F, 23);  // 0xA130FF
+      writeSSF2PairR60_MD(22);
       offsetSSF2Bank = 8;
     } else if (currBuffer == 0x600000) {
-      writeSSF2Map(0x50987E, 24);  // 0xA130FD
-      writeSSF2Map(0x50987F, 25);  // 0xA130FF
+      writeSSF2PairR60_MD(24);
       offsetSSF2Bank = 9;
     } else if (currBuffer == 0x680000) {
-      writeSSF2Map(0x50987E, 26);  // 0xA130FD
-      writeSSF2Map(0x50987F, 27);  // 0xA130FF
+      writeSSF2PairR60_MD(26);
       offsetSSF2Bank = 10;
     } else if (currBuffer == 0x700000) {
-      writeSSF2Map(0x50987E, 28);  // 0xA130FD
-      writeSSF2Map(0x50987F, 29);  // 0xA130FF
+      writeSSF2PairR60_MD(28);
       offsetSSF2Bank = 11;
     }
 
-    d = 0;
 
-    for (int currWord = 0; currWord < 512; currWord++) {
-      unsigned long myAddress = currBuffer + currWord - (offsetSSF2Bank * 0x80000);
-      PORTF = myAddress & 0xFF;
-      PORTK = (myAddress >> 8) & 0xFF;
-      PORTL = (myAddress >> 16) & 0xFF;
-
-      // Arduino running at 16Mhz -> one nop = 62.5ns
-      NOP;
-      // Setting CS(PH3) LOW
-      PORTH &= ~(1 << 3);
-      // Setting OE(PH6) LOW
-      PORTH &= ~(1 << 6);
-      // Setting AS(PJ1) LOW
-      PORTJ &= ~(1 << 1);
-      // Setting ASEL(PG5) LOW
-      PORTG &= ~(1 << 5);
-      // Pulse CLK(PH1)
-      if (isSVP)
-        pulse_clock(10);
-
-      // most MD ROMs are 200ns, comparable to SNES > use similar access delay of 6 x 62.5 = 375ns
-      NOP;
-      NOP;
-      NOP;
-      NOP;
-      NOP;
-      NOP;
-
-      // Read
-      sdBuffer[d] = PINA;
-      sdBuffer[d + 1] = PINC;
-
-      // Setting CS(PH3) HIGH
-      PORTH |= (1 << 3);
-      // Setting OE(PH6) HIGH
-      PORTH |= (1 << 6);
-      // Setting AS(PJ1) HIGH
-      PORTJ |= (1 << 1);
-      // Setting ASEL(PG5) HIGH
-      PORTG |= (1 << 5);
-      // Pulse CLK(PH1)
-      if (isSVP)
-        pulse_clock(10);
-
-      // Skip first 256 words
-      if (((currBuffer == 0) && (currWord >= 256)) || (currBuffer > 0)) {
-        calcCKS += ((sdBuffer[d] << 8) | sdBuffer[d + 1]);
-      }
-      d += 2;
-      if (d == 512) {
-        writeSdBufferBlock();
-        d = 0;
-      }
-    }
+    readMdBufferBlockR83_MD(currBuffer - ((unsigned long)offsetSSF2Bank * 0x80000UL), &calcCKS, currBuffer == 0, false);
 
     // update progress bar
     processedProgressBar += 1024;
@@ -1606,62 +1517,8 @@ void readROM_MD() {
       if (currBuffer % 16384 == 0)
         blinkLED();
 
-      d = 0;
 
-      for (int currWord = 0; currWord < 512; currWord++) {
-        unsigned long myAddress = currBuffer + currWord + cartSize / 2;
-        PORTF = myAddress & 0xFF;
-        PORTK = (myAddress >> 8) & 0xFF;
-        PORTL = (myAddress >> 16) & 0xFF;
-
-        // Arduino running at 16Mhz -> one nop = 62.5ns
-        NOP;
-        // Setting CS(PH3) LOW
-        PORTH &= ~(1 << 3);
-        // Setting OE(PH6) LOW
-        PORTH &= ~(1 << 6);
-        // Setting AS(PJ1) LOW
-        PORTJ &= ~(1 << 1);
-        // Setting ASEL(PG5) LOW
-        PORTG &= ~(1 << 5);
-        // Pulse CLK(PH1)
-        if (isSVP)
-          pulse_clock(10);
-
-        // most MD ROMs are 200ns, comparable to SNES > use similar access delay of 6 x 62.5 = 375ns
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-
-        // Read
-        sdBuffer[d] = PINA;
-        sdBuffer[d + 1] = PINC;
-
-        // Setting CS(PH3) HIGH
-        PORTH |= (1 << 3);
-        // Setting OE(PH6) HIGH
-        PORTH |= (1 << 6);
-        // Setting AS(PJ1) HIGH
-        PORTJ |= (1 << 1);
-        // Setting ASEL(PG5) HIGH
-        PORTG |= (1 << 5);
-        // Pulse CLK(PH1)
-        if (isSVP)
-          pulse_clock(10);
-
-        // Skip first 256 words
-        if (((currBuffer == 0) && (currWord >= 256)) || (currBuffer > 0)) {
-          calcCKSLockon += ((sdBuffer[d] << 8) | sdBuffer[d + 1]);
-        }
-        d += 2;
-        if (d == 512) {
-          writeSdBufferBlock();
-          d = 0;
-        }
-      }
+      readMdBufferBlockR83_MD(currBuffer + cartSize / 2, &calcCKSLockon, currBuffer == 0, false);
 
       // update progress bar
       processedProgressBar += 1024;
@@ -1674,59 +1531,8 @@ void readROM_MD() {
       if (currBuffer % 16384 == 0)
         blinkLED();
 
-      d = 0;
 
-      for (int currWord = 0; currWord < 512; currWord++) {
-        unsigned long myAddress = currBuffer + currWord + (cartSize + cartSizeLockon) / 2;
-        PORTF = myAddress & 0xFF;
-        PORTK = (myAddress >> 8) & 0xFF;
-        PORTL = (myAddress >> 16) & 0xFF;
-
-        // Arduino running at 16Mhz -> one nop = 62.5ns
-        NOP;
-        // Setting CS(PH3) LOW
-        PORTH &= ~(1 << 3);
-        // Setting OE(PH6) LOW
-        PORTH &= ~(1 << 6);
-        // Setting AS(PJ1) LOW
-        PORTJ &= ~(1 << 1);
-        // Setting ASEL(PG5) LOW
-        PORTG &= ~(1 << 5);
-        // Pulse CLK(PH1)
-        if (isSVP)
-          PORTH ^= (1 << 1);
-
-        // most MD ROMs are 200ns, comparable to SNES > use similar access delay of 6 x 62.5 = 375ns
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-
-        // Read
-        sdBuffer[d] = PINA;
-        sdBuffer[d + 1] = PINC;
-
-        // Setting CS(PH3) HIGH
-        PORTH |= (1 << 3);
-        // Setting OE(PH6) HIGH
-        PORTH |= (1 << 6);
-        // Setting AS(PJ1) HIGH
-        PORTJ |= (1 << 1);
-        // Setting ASEL(PG5) HIGH
-        PORTG |= (1 << 5);
-        // Pulse CLK(PH1)
-        if (isSVP)
-          PORTH ^= (1 << 1);
-
-        calcCKSSonic2 += ((sdBuffer[d] << 8) | sdBuffer[d + 1]);
-        d += 2;
-        if (d == 512) {
-        writeSdBufferBlock();
-          d = 0;
-        }
-      }
+      readMdBufferBlockR83_MD(currBuffer + (cartSize + cartSizeLockon) / 2, &calcCKSSonic2, false, true);
 
       // update progress bar
       processedProgressBar += 1024;
@@ -1742,8 +1548,7 @@ void readROM_MD() {
   closeCurrentFile();
   // Reset SSF2 Banks
   if (cartSize > 0x400000) {
-    writeSSF2Map(0x50987E, 6);  // 0xA130FD
-    writeSSF2Map(0x50987F, 7);  // 0xA130FF
+    writeSSF2PairR60_MD(6);
   }
 
   // Calculate internal checksum
@@ -1813,37 +1618,24 @@ void writeSram_MD() {
 
   // Open file on sd card
   if (openSelectedFileForRead()) {
-    // Write to the lower byte
-    if (saveType == 1) {
+    if (saveType == 1 || saveType == 2 || saveType == 3) {
       for (unsigned long currByte = sramBase; currByte < sramBase + sramSize; currByte++) {
-        if (segaSram16bit > 0) {
-          // skip high byte
-          myFile.read();
+        word data;
+        if (saveType == 1) {
+          if (segaSram16bit > 0) myFile.read();  // skip high byte
+          data = myFile.read() & 0xFF;
+        } else if (saveType == 2) {
+          data = (myFile.read() << 8) & 0xFF00;
+          if (segaSram16bit > 0) myFile.read();  // skip low byte
+        } else {
+          data = (myFile.read() << 8) & 0xFF00;
+          data |= (myFile.read() & 0xFF);
         }
-        word data = myFile.read() & 0xFF;
         writeWord_MD(currByte, data);
       }
-    }
-    // Write to the upper byte
-    else if (saveType == 2) {
-      for (unsigned long currByte = sramBase; currByte < sramBase + sramSize; currByte++) {
-        word data = (myFile.read() << 8) & 0xFF00;
-        writeWord_MD(currByte, data);
-        if (segaSram16bit > 0) {
-          // skip low byte
-          myFile.read();
-        }
-      }
-    }
-    // Write to both bytes
-    else if (saveType == 3) {
-      for (unsigned long currByte = sramBase; currByte < sramBase + sramSize; currByte++) {
-        word data = (myFile.read() << 8) & 0xFF00;
-        data |= (myFile.read() & 0xFF);
-        writeWord_MD(currByte, data);
-      }
-    } else
+    } else {
       print_Error(FS(SharedFlashText::textUnknownSaveType));
+    }
 
     // Close the file:
     closeAndShowDone();
@@ -1854,6 +1646,26 @@ void writeSram_MD() {
 }
 
 // Read sram and save to the SD card
+static void readSramBuffer_MD(unsigned long currBuffer, bool verifying) __attribute__((noinline));
+static void readSramBuffer_MD(unsigned long currBuffer, bool verifying) {
+  for (int currWord = 0; currWord < 256; currWord++) {
+    word myWord = readWord_MD(currBuffer + currWord);
+    if (saveType == 3) {
+      sdBuffer[currWord * 2] = (myWord >> 8) & 0xFF;
+      sdBuffer[currWord * 2 + 1] = myWord & 0xFF;
+    } else if (saveType == 1 || saveType == 2) {
+      byte value = saveType == 2 ? (myWord >> 8) & 0xFF : myWord & 0xFF;
+      if (verifying || segaSram16bit > 0) {
+        sdBuffer[currWord * 2] = value;
+        if (!verifying)
+          sdBuffer[currWord * 2 + 1] = value;
+      } else {
+        sdBuffer[currWord] = value;
+      }
+    }
+  }
+}
+
 void readSram_MD() {
   dataIn_MD();
 
@@ -1870,30 +1682,7 @@ void readSram_MD() {
   }
 
   for (unsigned long currBuffer = sramBase; currBuffer < sramBase + sramSize; currBuffer += 256) {
-    for (int currWord = 0; currWord < 256; currWord++) {
-      word myWord = readWord_MD(currBuffer + currWord);
-
-      if (saveType == 2) {
-        // Only use the upper byte
-        if (segaSram16bit > 0) {
-          sdBuffer[(currWord * 2) + 0] = ((myWord >> 8) & 0xFF);
-          sdBuffer[(currWord * 2) + 1] = ((myWord >> 8) & 0xFF);
-        } else {
-          sdBuffer[currWord] = ((myWord >> 8) & 0xFF);
-        }
-      } else if (saveType == 1) {
-        // Only use the lower byte
-        if (segaSram16bit > 0) {
-          sdBuffer[(currWord * 2) + 0] = (myWord & 0xFF);
-          sdBuffer[(currWord * 2) + 1] = (myWord & 0xFF);
-        } else {
-          sdBuffer[currWord] = (myWord & 0xFF);
-        }
-      } else if (saveType == 3) {  // BOTH
-        sdBuffer[currWord * 2] = ((myWord >> 8) & 0xFF);
-        sdBuffer[(currWord * 2) + 1] = (myWord & 0xFF);
-      }
-    }
+    readSramBuffer_MD(currBuffer, false);
     if (saveType == 3 || segaSram16bit > 0)
       writeSdBufferBlock();
     else
@@ -1924,20 +1713,7 @@ unsigned long verifySram_MD() {
   // Open file on sd card
   if (openSelectedFileForRead()) {
     for (unsigned long currBuffer = sramBase; currBuffer < sramBase + sramSize; currBuffer += 256) {
-      for (int currWord = 0; currWord < 256; currWord++) {
-        word myWord = readWord_MD(currBuffer + currWord);
-
-        if (saveType == 2) {
-          // Only use the upper byte
-          sdBuffer[currWord * 2] = ((myWord >> 8) & 0xFF);
-        } else if (saveType == 1) {
-          // Only use the lower byte
-          sdBuffer[currWord * 2] = (myWord & 0xFF);
-        } else if (saveType == 3) {  // BOTH
-          sdBuffer[(currWord * 2) + 0] = ((myWord >> 8) & 0xFF);
-          sdBuffer[(currWord * 2) + 1] = (myWord & 0xFF);
-        }
-      }
+      readSramBuffer_MD(currBuffer, true);
       int step = saveType == 3 ? 1 : 2;
       // Check sdBuffer content against file on sd card
       for (int i = 0; i < 512; i += step) {
@@ -2286,14 +2062,15 @@ void EepromInit(byte eepmode) {    // Acclaim Type 2
           "nop\n\t");
 }
 
-void writeWord_SDA(unsigned long myAddress, word myData) { /* D0 goes to /SDA when only /LWR is asserted */
+static void writeWord_Acclaim_MD(unsigned long myAddress, word myData, byte activeSwitch, byte inactiveSwitch) __attribute__((noinline));
+static void writeWord_Acclaim_MD(unsigned long myAddress, word myData, byte activeSwitch, byte inactiveSwitch) {
   PORTF = myAddress & 0xFF;
   PORTK = (myAddress >> 8) & 0xFF;
   PORTL = (myAddress >> 16) & 0xFF;
   PORTC = myData;
   PORTH &= ~(1 << 3);  // CE LOW
-  PORTH &= ~(1 << 5);  // /LDSW LOW
-  PORTH |= (1 << 4);   // /UDSW HIGH
+  PORTH &= ~activeSwitch;
+  PORTH |= inactiveSwitch;
   PORTH |= (1 << 6);   // OE HIGH
   if (eepSize > 0x100)
     __asm__("nop\n\t"
@@ -2310,7 +2087,7 @@ void writeWord_SDA(unsigned long myAddress, word myData) { /* D0 goes to /SDA wh
             "nop\n\t");
   else
     delayMicroseconds(100);
-  PORTH |= (1 << 5);  // /LDSW HIGH
+  PORTH |= activeSwitch;
   if (eepSize > 0x100)
     __asm__("nop\n\t"
             "nop\n\t"
@@ -2328,46 +2105,12 @@ void writeWord_SDA(unsigned long myAddress, word myData) { /* D0 goes to /SDA wh
     delayMicroseconds(100);
 }
 
-void writeWord_SCL(unsigned long myAddress, word myData) { /* D0 goes to /SCL when only /UWR is asserted */
-  PORTF = myAddress & 0xFF;
-  PORTK = (myAddress >> 8) & 0xFF;
-  PORTL = (myAddress >> 16) & 0xFF;
-  PORTC = myData;
-  PORTH &= ~(1 << 3);  // CE LOW
-  PORTH &= ~(1 << 4);  // /UDSW LOW
-  PORTH |= (1 << 5);   // /LDSW HIGH
-  PORTH |= (1 << 6);   // OE HIGH
-  if (eepSize > 0x100)
-    __asm__("nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t");
-  else
-    delayMicroseconds(100);
-  PORTH |= (1 << 4);  // /UDSW HIGH
-  if (eepSize > 0x100)
-    __asm__("nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t");
-  else
-    delayMicroseconds(100);
+void writeWord_SDA(unsigned long myAddress, word myData) {
+  writeWord_Acclaim_MD(myAddress, myData, (1 << 5), (1 << 4));
+}
+
+void writeWord_SCL(unsigned long myAddress, word myData) {
+  writeWord_Acclaim_MD(myAddress, myData, (1 << 4), (1 << 5));
 }
 
 void writeWord_CM(unsigned long myAddress, word myData) {  // Codemasters
@@ -2428,11 +2171,6 @@ void EepromStart() {
     writeWord_SCL(0x100000, 0x01);  // scl high
     writeWord_SDA(0x100000, 0x00);  // sda low
     writeWord_SCL(0x100000, 0x00);  // scl low
-  } else if (eepType == 4) {        // EA
-    writeWord_MD(0x100000, 0x00);   // sda low, scl low
-    writeWord_MD(0x100000, 0xC0);   // sda, scl high
-    writeWord_MD(0x100000, 0x40);   // sda low, scl high
-    writeWord_MD(0x100000, 0x00);   // START
   } else if (eepType == 5) {        // Codemasters
     writeWord_CM(0x180000, 0x00);   // sda low, scl low
     writeWord_CM(0x180000, 0x02);   // sda low, scl high
@@ -2440,56 +2178,50 @@ void EepromStart() {
     writeWord_CM(0x180000, 0x02);   // sda low, scl high
     writeWord_CM(0x180000, 0x00);   // START
   } else {
+    const byte highValue = eepType == 4 ? 0xC0 : 0x03;
+    const byte lowValue = eepType == 4 ? 0x40 : 0x02;
     writeWord_MD(0x100000, 0x00);  // sda low, scl low
-    writeWord_MD(0x100000, 0x03);  // sda, scl high
-    writeWord_MD(0x100000, 0x02);  // sda low, scl high
+    writeWord_MD(0x100000, highValue);
+    writeWord_MD(0x100000, lowValue);
     writeWord_MD(0x100000, 0x00);  // START
   }
 }
 
-void EepromSet0() {
-  if (eepType == 2) {               // Acclaim Type 2
-    writeWord_SDA(0x100000, 0x00);  // sda low
-    writeWord_SCL(0x100000, 0x01);  // scl high
-    writeWord_SDA(0x100000, 0x00);  // sda low
-    writeWord_SCL(0x100000, 0x00);  // scl low
-  } else if (eepType == 4) {        // EA
-    writeWord_MD(0x100000, 0x00);   // sda low, scl low
-    writeWord_MD(0x100000, 0x40);   // sda low, scl high // 0
-    writeWord_MD(0x100000, 0x00);   // sda low, scl low
-  } else if (eepType == 5) {        // Codemasters
-    writeWord_CM(0x180000, 0x00);   // sda low, scl low
-    writeWord_CM(0x180000, 0x02);   // sda low, scl high // 0
-    writeWord_CM(0x180000, 0x00);   // sda low, scl low
+static void setEepromBit_MD(byte bitValue) __attribute__((noinline));
+static void setEepromBit_MD(byte bitValue) {
+  if (eepType == 2) {
+    writeWord_SDA(0x100000, bitValue);
+    writeWord_SCL(0x100000, 0x01);
+    writeWord_SDA(0x100000, bitValue);
+    writeWord_SCL(0x100000, 0x00);
+  } else if (eepType == 4) {
+    byte value = bitValue ? 0x80 : 0x00;
+    writeWord_MD(0x100000, value);
+    writeWord_MD(0x100000, value | 0x40);
+    writeWord_MD(0x100000, value);
+    if (bitValue)
+      writeWord_MD(0x100000, 0x00);
+  } else if (eepType == 5) {
+    writeWord_CM(0x180000, bitValue);
+    writeWord_CM(0x180000, bitValue | 0x02);
+    writeWord_CM(0x180000, bitValue);
+    if (bitValue)
+      writeWord_CM(0x180000, 0x00);
   } else {
-    writeWord_MD(0x100000, 0x00);  // sda low, scl low
-    writeWord_MD(0x100000, 0x02);  // sda low, scl high // 0
-    writeWord_MD(0x100000, 0x00);  // sda low, scl low
+    writeWord_MD(0x100000, bitValue);
+    writeWord_MD(0x100000, bitValue | 0x02);
+    writeWord_MD(0x100000, bitValue);
+    if (bitValue)
+      writeWord_MD(0x100000, 0x00);
   }
 }
 
+void EepromSet0() {
+  setEepromBit_MD(0);
+}
+
 void EepromSet1() {
-  if (eepType == 2) {               // Acclaim Type 2
-    writeWord_SDA(0x100000, 0x01);  // sda high
-    writeWord_SCL(0x100000, 0x01);  // scl high
-    writeWord_SDA(0x100000, 0x01);  // sda high
-    writeWord_SCL(0x100000, 0x00);  // scl low
-  } else if (eepType == 4) {        // EA
-    writeWord_MD(0x100000, 0x80);   // sda high, scl low
-    writeWord_MD(0x100000, 0xC0);   // sda high, scl high // 1
-    writeWord_MD(0x100000, 0x80);   // sda high, scl low
-    writeWord_MD(0x100000, 0x00);   // sda low, scl low
-  } else if (eepType == 5) {        // Codemasters
-    writeWord_CM(0x180000, 0x01);   // sda high, scl low
-    writeWord_CM(0x180000, 0x03);   // sda high, scl high // 1
-    writeWord_CM(0x180000, 0x01);   // sda high, scl low
-    writeWord_CM(0x180000, 0x00);   // sda low, scl low
-  } else {
-    writeWord_MD(0x100000, 0x01);  // sda high, scl low
-    writeWord_MD(0x100000, 0x03);  // sda high, scl high // 1
-    writeWord_MD(0x100000, 0x01);  // sda high, scl low
-    writeWord_MD(0x100000, 0x00);  // sda low, scl low
-  }
+  setEepromBit_MD(1);
 }
 
 void EepromDevice() {  // 24C02+
@@ -2511,16 +2243,17 @@ void EepromSetDeviceAddress(word addrhi) {  // 24C02+
 
 void EepromStatus() {  // ACK
   byte eepStatus = 1;
-  if (eepType == 1) {              // Acclaim Type 1
+  if (eepType == 1 || eepType == 3) {
+    const byte ackMask = eepType == 1 ? 0x02 : 0x01;
     writeWord_MD(0x100000, 0x01);  // sda high, scl low
     writeWord_MD(0x100000, 0x03);  // sda high, scl high
     do {
       dataIn_MD();
-      eepStatus = ((readWord_MD(0x100000) >> 1) & 0x1);
+      eepStatus = (readWord_MD(0x100000) & ackMask) != 0;
       dataOut_MD();
       delayMicroseconds(4);
     } while (eepStatus == 1);
-    writeWord_MD(0x100000, 0x01);   // sda high, scl low
+    writeWord_MD(0x100000, 0x01);  // sda high, scl low
   } else if (eepType == 2) {        // Acclaim Type 2
     writeWord_SDA(0x100000, 0x01);  // sda high
     writeWord_SCL(0x100000, 0x01);  // scl high
@@ -2531,16 +2264,6 @@ void EepromStatus() {  // ACK
       delayMicroseconds(4);
     } while (eepStatus == 1);
     writeWord_SCL(0x100000, 0x00);  // scl low
-  } else if (eepType == 3) {        // Capcom/Sega
-    writeWord_MD(0x100000, 0x01);   // sda high, scl low
-    writeWord_MD(0x100000, 0x03);   // sda high, scl high
-    do {
-      dataIn_MD();
-      eepStatus = (readWord_MD(0x100000) & 0x1);
-      dataOut_MD();
-      delayMicroseconds(4);
-    } while (eepStatus == 1);
-    writeWord_MD(0x100000, 0x01);  // sda high, scl low
   } else if (eepType == 4) {       // EA
     writeWord_MD(0x100000, 0x80);  // sda high, scl low
     writeWord_MD(0x100000, 0xC0);  // sda high, scl high
@@ -2575,11 +2298,12 @@ void EepromWriteMode() {
 }
 
 void EepromReadData() {
-  if (eepType == 1) {  // Acclaim Type 1
+  if (eepType == 1 || eepType == 3) {
+    const byte bitShift = eepType == 1 ? 1 : 0;
     for (int i = 0; i < 8; i++) {
       writeWord_MD(0x100000, 0x03);  // sda high, scl high
       dataIn_MD();
-      eepbit[i] = ((readWord_MD(0x100000) >> 1) & 0x1);  // Read 0x100000 with Mask 0x1 (bit 1)
+      eepbit[i] = (readWord_MD(0x100000) >> bitShift) & 0x1;
       dataOut_MD();
       writeWord_MD(0x100000, 0x01);  // sda high, scl low
     }
@@ -2592,14 +2316,6 @@ void EepromReadData() {
       dataOut_MD();
       writeWord_SDA(0x100000, 0x01);  // sda high
       writeWord_SCL(0x100000, 0x00);  // scl low
-    }
-  } else if (eepType == 3) {  // Capcom/Sega
-    for (int i = 0; i < 8; i++) {
-      writeWord_MD(0x100000, 0x03);  // sda high, scl high
-      dataIn_MD();
-      eepbit[i] = (readWord_MD(0x100000) & 0x1);  // Read 0x100000 with Mask 0x1 (bit 0)
-      dataOut_MD();
-      writeWord_MD(0x100000, 0x01);  // sda high, scl low
     }
   } else if (eepType == 4) {  // EA
     for (int i = 0; i < 8; i++) {
@@ -2631,94 +2347,69 @@ void EepromWriteData(byte data) {
   EepromStatus();  // ACK
 }
 
-void EepromFinish() {
-  if (eepType == 2) {               // Acclaim Type 2
-    writeWord_SDA(0x100000, 0x00);  // sda low
-    writeWord_SCL(0x100000, 0x00);  // scl low
-    writeWord_SDA(0x100000, 0x01);  // sda high
-    writeWord_SCL(0x100000, 0x00);  // scl low
-    writeWord_SDA(0x100000, 0x01);  // sda high
-    writeWord_SCL(0x100000, 0x01);  // scl high
-    writeWord_SDA(0x100000, 0x01);  // sda high
-    writeWord_SCL(0x100000, 0x00);  // scl low
-    writeWord_SDA(0x100000, 0x00);  // sda low
-    writeWord_SCL(0x100000, 0x00);  // scl low
-  } else if (eepType == 4) {        // EA
-    writeWord_MD(0x100000, 0x00);   // sda low, scl low
-    writeWord_MD(0x100000, 0x80);   // sda high, scl low
-    writeWord_MD(0x100000, 0xC0);   // sda high, scl high
-    writeWord_MD(0x100000, 0x80);   // sda high, scl low
-    writeWord_MD(0x100000, 0x00);   // sda low, scl low
-  } else if (eepType == 5) {        // Codemasters
-    writeWord_CM(0x180000, 0x00);   // sda low, scl low
-    writeWord_CM(0x180000, 0x01);   // sda high, scl low
-    writeWord_CM(0x180000, 0x03);   // sda high, scl high
-    writeWord_CM(0x180000, 0x01);   // sda high, scl low
-    writeWord_CM(0x180000, 0x00);   // sda low, scl low
+static void finishOrStopEeprom_MD(bool stop) __attribute__((noinline));
+static void finishOrStopEeprom_MD(bool stop) {
+  if (eepType == 2) {
+    writeWord_SDA(0x100000, 0x00);
+    writeWord_SCL(0x100000, stop ? 0x01 : 0x00);
+    writeWord_SDA(0x100000, 0x01);
+    writeWord_SCL(0x100000, stop ? 0x01 : 0x00);
+    if (!stop) {
+      writeWord_SDA(0x100000, 0x01);
+      writeWord_SCL(0x100000, 0x01);
+    }
+    writeWord_SDA(0x100000, 0x01);
+    writeWord_SCL(0x100000, 0x00);
+    writeWord_SDA(0x100000, 0x00);
+    writeWord_SCL(0x100000, 0x00);
+  } else if (eepType == 4) {
+    writeWord_MD(0x100000, 0x00);
+    writeWord_MD(0x100000, stop ? 0x40 : 0x80);
+    writeWord_MD(0x100000, 0xC0);
+    writeWord_MD(0x100000, 0x80);
+    writeWord_MD(0x100000, 0x00);
+  } else if (eepType == 5) {
+    writeWord_CM(0x180000, 0x00);
+    writeWord_CM(0x180000, stop ? 0x02 : 0x01);
+    writeWord_CM(0x180000, 0x03);
+    writeWord_CM(0x180000, 0x01);
+    writeWord_CM(0x180000, 0x00);
   } else {
-    writeWord_MD(0x100000, 0x00);  // sda low, scl low
-    writeWord_MD(0x100000, 0x01);  // sda high, scl low
-    writeWord_MD(0x100000, 0x03);  // sda high, scl high
-    writeWord_MD(0x100000, 0x01);  // sda high, scl low
-    writeWord_MD(0x100000, 0x00);  // sda low, scl low
+    writeWord_MD(0x100000, 0x00);
+    writeWord_MD(0x100000, stop ? 0x02 : 0x01);
+    writeWord_MD(0x100000, 0x03);
+    writeWord_MD(0x100000, 0x01);
+    writeWord_MD(0x100000, 0x00);
   }
+}
+
+void EepromFinish() {
+  finishOrStopEeprom_MD(false);
 }
 
 void EepromStop() {
-  if (eepType == 2) {               // Acclaim Type 2
-    writeWord_SDA(0x100000, 0x00);  // sda low
-    writeWord_SCL(0x100000, 0x01);  // scl high
-    writeWord_SDA(0x100000, 0x01);  // sda high
-    writeWord_SCL(0x100000, 0x01);  // scl high
-    writeWord_SDA(0x100000, 0x01);  // sda high
-    writeWord_SCL(0x100000, 0x00);  // scl low
-    writeWord_SDA(0x100000, 0x00);  // sda low
-    writeWord_SCL(0x100000, 0x00);  // scl low // STOP
-  } else if (eepType == 4) {        // EA
-    writeWord_MD(0x100000, 0x00);   // sda, scl low
-    writeWord_MD(0x100000, 0x40);   // sda low, scl high
-    writeWord_MD(0x100000, 0xC0);   // sda, scl high
-    writeWord_MD(0x100000, 0x80);   // sda high, scl low
-    writeWord_MD(0x100000, 0x00);   // STOP
-  } else if (eepType == 5) {        // Codemasters
-    writeWord_CM(0x180000, 0x00);   // sda low, scl low
-    writeWord_CM(0x180000, 0x02);   // sda low, scl high
-    writeWord_CM(0x180000, 0x03);   // sda, scl high
-    writeWord_CM(0x180000, 0x01);   // sda high, scl low
-    writeWord_CM(0x180000, 0x00);   // STOP
-  } else {
-    writeWord_MD(0x100000, 0x00);  // sda, scl low
-    writeWord_MD(0x100000, 0x02);  // sda low, scl high
-    writeWord_MD(0x100000, 0x03);  // sda, scl high
-    writeWord_MD(0x100000, 0x01);  // sda high, scl low
-    writeWord_MD(0x100000, 0x00);  // STOP
-  }
+  finishOrStopEeprom_MD(true);
 }
 
 void EepromSetAddress(word address) {
-  if (eepSize > 0x80) {  // 24C02+
-    for (int i = 0; i < 8; i++) {
-      if ((address >> 7) & 0x1)  // Bit is HIGH
-        EepromSet1();
-      else  // Bit is LOW
-        EepromSet0();
-      address <<= 1;  // rotate to the next bit
-    }
-    EepromStatus();  // ACK
-  } else {           // 24C01
-    for (int i = 0; i < 7; i++) {
-      if ((address >> 6) & 0x1)  // Bit is HIGH
-        EepromSet1();
-      else  // Bit is LOW
-        EepromSet0();
-      address <<= 1;  // rotate to the next bit
-    }
+  const bool extendedAddress = eepSize > 0x80;
+  if (!extendedAddress)
+    address <<= 1;
+  const byte bitCount = extendedAddress ? 8 : 7;
+  for (byte i = 0; i < bitCount; i++) {
+    if ((address >> 7) & 0x1)  // Bit is HIGH
+      EepromSet1();
+    else  // Bit is LOW
+      EepromSet0();
+    address <<= 1;  // rotate to the next bit
   }
+  if (extendedAddress)
+    EepromStatus();  // ACK
 }
 
-void readEepromByte(word address) {
-  addrhi = address >> 8;
-  addrlo = address & 0xFF;
+
+static void addressEepromByte_MD() __attribute__((noinline));
+static void addressEepromByte_MD() {
   dataOut_MD();
   if (eepType == 2)
     EepromInit(0);  // Enable EEPROM
@@ -2735,6 +2426,12 @@ void readEepromByte(word address) {
     }
   }
   EepromSetAddress(addrlo);
+}
+
+void readEepromByte(word address) {
+  addrhi = address >> 8;
+  addrlo = address & 0xFF;
+  addressEepromByte_MD();
   if (eepSize > 0x80) {
     EepromStart();        // START
     EepromDevice();       // DEVICE [1010]
@@ -2750,7 +2447,9 @@ void readEepromByte(word address) {
   if (eepType == 2)
     EepromInit(1);  // Disable EEPROM
   // OR 8 bits into byte
-  eeptemp = eepbit[0] << 7 | eepbit[1] << 6 | eepbit[2] << 5 | eepbit[3] << 4 | eepbit[4] << 3 | eepbit[5] << 2 | eepbit[6] << 1 | eepbit[7];
+  eeptemp = 0;
+  for (byte i = 0; i < 8; i++)
+    eeptemp = (eeptemp << 1) | eepbit[i];
   sdBuffer[addrlo] = eeptemp;
 }
 
@@ -2758,25 +2457,9 @@ void writeEepromByte(word address) {
   addrhi = address >> 8;
   addrlo = address & 0xFF;
   eeptemp = sdBuffer[addrlo];
-  dataOut_MD();
-  if (eepType == 2)
-    EepromInit(0);  // Enable EEPROM
-  EepromStart();    // START
-  if (eepSize > 0x80) {
-    EepromDevice();                    // DEVICE [1010]
-    if (eepSize > 0x800) {             // MODE 3 [24C65]
-      EepromSetDeviceAddress(0);       // [A2-A0] = 000
-      EepromWriteMode();               // WRITE
-      EepromSetAddress(addrhi);        // ADDR [A15-A8]
-    } else {                           // MODE 2 [24C02/24C08/24C16]
-      EepromSetDeviceAddress(addrhi);  // ADDR [A10-A8]
-      EepromWriteMode();               // WRITE
-    }
-    EepromSetAddress(addrlo);
-  } else {  // 24C01
-    EepromSetAddress(addrlo);
-    EepromWriteMode();  // WRITE
-  }
+  addressEepromByte_MD();
+  if (eepSize <= 0x80)
+    EepromWriteMode();  // 24C01
   EepromWriteData(eeptemp);
   EepromStop();  // STOP
   if (eepType == 2)
@@ -2784,12 +2467,8 @@ void writeEepromByte(word address) {
 }
 
 // Read EEPROM and save to the SD card
-void readEEP_MD() {
-  dataIn_MD();
-
-  // Get name, add extension and convert to char array for sd lib
-  createFolder("MD", "SAVE", romName, "eep");
-
+static void openMdBackupOutput() __attribute__((noinline));
+static void openMdBackupOutput() {
   // write new folder number back to eeprom
   foldern = foldern + 1;
   EEPROM_writeAnything(0, foldern);
@@ -2801,6 +2480,15 @@ void readEEP_MD() {
   if (!openNamedOutputFile()) {
     fatalSdError();
   }
+}
+
+void readEEP_MD() {
+  dataIn_MD();
+
+  // Get name, add extension and convert to char array for sd lib
+  createFolder("MD", "SAVE", romName, "eep");
+
+  openMdBackupOutput();
   if (eepSize > 0x100) {  // 24C04+
     for (word currByte = 0; currByte < eepSize; currByte += 256) {
       print_Msg(F("*"));
@@ -2873,17 +2561,7 @@ void readBram_MD() {
   // Get name, add extension and convert to char array for sd lib
   createFolder("MD", "RAM", "Cart", "brm");
 
-  // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
-
-  println_Msg(FS(SharedFlashText::textReading));
-  display_Update();
-
-  // Open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalSdError();
-  }
+  openMdBackupOutput();
 
   for (unsigned long currByte = 0; currByte < bramSize; currByte += 512) {
     for (int i = 0; i < 512; i++) {

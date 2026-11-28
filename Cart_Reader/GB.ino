@@ -100,6 +100,12 @@ bool gbxFlashCFI() {
 }
 #endif
 
+void writeByteSRAM_GB(int, byte);
+static void writeGBSramRegisterA000(uint8_t data) __attribute__((noinline));
+static void writeGBSramRegisterA000(uint8_t data) {
+  writeByteSRAM_GB(0xA000, data);
+}
+
 void feedbackPressAndReset() {
   // Prints string out of the common strings array either with or without newline
   promptAndWaitForButton();
@@ -137,6 +143,24 @@ void setup_GBPort() {
 }
 
 // Start menu for both GB and GBA
+static void setupGbAccessoryMenu() __attribute__((noinline));
+static void setupGbAccessoryMenu() {
+  setup_GBPort();
+
+  delay(400);
+
+  // RST(PH0) to H
+  PORTH |= (1 << 0);
+  mode = CORE_GB;
+  clearAndUpdateDisplay();
+}
+
+void writeByte_GB(int, byte);
+static void writeGBRegisterA080(uint8_t data) __attribute__((noinline));
+static void writeGBRegisterA080(uint8_t data) {
+  writeByte_GB(0xa080, data);
+}
+
 void gbxMenu() {
   // create menu with title and 5 options to choose from
   unsigned char gbType;
@@ -421,14 +445,7 @@ void gbxMenu() {
 
     case 4:
       // Read or Write a Pelican Codebreaker or MonsterBrain
-      setup_GBPort();
-
-      delay(400);
-
-      // RST(PH0) to H
-      PORTH |= (1 << 0);
-      mode = CORE_GB;
-      clearAndUpdateDisplay();
+      setupGbAccessoryMenu();
       unsigned char gbPelican;
       // Copy menuOptions out of progmem
       gbPelican = chooseFlashMenuOption(FS(SharedFlashText::textSelectOperation), menuOptionsGBPelican, 2);
@@ -437,26 +454,18 @@ void gbxMenu() {
       switch (gbPelican) {
         case 0:
           readPelican_GB();
-          feedbackPressAndReset();
           break;
 
         case 1:
           writePelican_GB();
-          feedbackPressAndReset();
           break;
       }
+      if (gbPelican < 2) feedbackPressAndReset();
       break;
 
     case 5:
       // Read or Write a Datel Device (Mega Memory Card and Gameshark)
-      setup_GBPort();
-
-      delay(400);
-
-      // RST(PH0) to H
-      PORTH |= (1 << 0);
-      mode = CORE_GB;
-      clearAndUpdateDisplay();
+      setupGbAccessoryMenu();
       unsigned char gbDatel;
       // Copy menuOptions out of progmem
       gbDatel = chooseFlashMenuOption(FS(SharedFlashText::textSelectOperation), menuOptionsGBDatel, 4);
@@ -465,24 +474,21 @@ void gbxMenu() {
       switch (gbDatel) {
         case 0:
           readMegaMem_GB();
-          feedbackPressAndReset();
           break;
 
         case 1:
           writeMegaMem_GB();
-          feedbackPressAndReset();
           break;
 
         case 2:
           readGameshark_GB();
-          feedbackPressAndReset();
           break;
 
         case 3:
           writeGameshark_GB();
-          feedbackPressAndReset();
           break;
       }
+      if (gbDatel < 4) feedbackPressAndReset();
       break;
 
     case 6:
@@ -501,9 +507,9 @@ void gbMenu() {
   mainMenu = chooseFlashMenuOption(FS(SharedFlashText::textGBCartReader), menuOptionsGB, 4);
 
   // wait for user choice to come back from the question box menu
+  if (mainMenu <= 2) display_Clear();
   switch (mainMenu) {
     case 0:
-      display_Clear();
       // Change working dir to root
       changeToStorageRoot();
       readROM_GB();
@@ -514,44 +520,30 @@ void gbMenu() {
       break;
 
     case 1:
-      display_Clear();
-      // Does cartridge have SRAM
-      if (lastByte > 0) {
-        // Change working dir to root
-        changeToStorageRoot();
-        if (romType == 32)
-          readSRAMFLASH_MBC6_GB();
-        else if (romType == 34)
-          readEEPROM_MBC7_GB();
-        else
-          readSRAM_GB();
-      } else {
-        print_Error(FS(SharedFlashText::textNoSaveOrUnsupportedType));
-      }
-      printBlankLine();
-      break;
-
     case 2:
-      display_Clear();
-      // Does cartridge have SRAM
       if (lastByte > 0) {
-        // Change working dir to root
         changeToStorageRoot();
-        filePath[0] = '\0';
-        fileBrowser(FS(SharedFlashText::textSelectSavFile));
-
-        if (romType == 32)
-          writeSRAMFLASH_MBC6_GB();
-        else if (romType == 34)
-          writeEEPROM_MBC7_GB();
-        else {
-          writeSRAM_GB();
-          unsigned long wrErrors;
-          wrErrors = verifySRAM_GB();
-          if (wrErrors == 0) {
-            showVerifiedAndUpdate();
-          } else {
-            showVerificationErrorCount(wrErrors);
+        if (mainMenu == 1) {
+          if (romType == 32)
+            readSRAMFLASH_MBC6_GB();
+          else if (romType == 34)
+            readEEPROM_MBC7_GB();
+          else
+            readSRAM_GB();
+        } else {
+          filePath[0] = '\0';
+          fileBrowser(FS(SharedFlashText::textSelectSavFile));
+          if (romType == 32)
+            writeSRAMFLASH_MBC6_GB();
+          else if (romType == 34)
+            writeEEPROM_MBC7_GB();
+          else {
+            writeSRAM_GB();
+            unsigned long wrErrors = verifySRAM_GB();
+            if (wrErrors == 0)
+              showVerifiedAndUpdate();
+            else
+              showVerificationErrorCount(wrErrors);
           }
         }
       } else {
@@ -571,6 +563,14 @@ void gbMenu() {
 /******************************************
    Setup
  *****************************************/
+static void finishMmm01Remap_GB() __attribute__((noinline));
+static void finishMmm01Remap_GB() {
+  writeByte_GB(0x5fff, 0x40);
+  writeByte_GB(0x7fff, 0x01);
+  writeByte_GB(0x1fff, 0x3a);
+  writeByte_GB(0x1fff, 0x7a);
+}
+
 void setup_GB() {
   // Request 5V
   setVoltage(VOLTS_SET_5V);
@@ -595,11 +595,14 @@ void setup_GB() {
   // MMM01 initialize
   if (romType >= 11 && romType <= 13) {
     writeByte_GB(0x3fff, 0x00);
-    writeByte_GB(0x5fff, 0x40);
-    writeByte_GB(0x7fff, 0x01);
-    writeByte_GB(0x1fff, 0x3a);
-    writeByte_GB(0x1fff, 0x7a);
+    finishMmm01Remap_GB();
   }
+}
+
+void writeByte_GB(int, byte);
+static void writeGBRegister5555(uint8_t data) __attribute__((noinline));
+static void writeGBRegister5555(uint8_t data) {
+  writeByte_GB(0x5555, data);
 }
 
 void showCartInfo_GB() {
@@ -613,76 +616,61 @@ void showCartInfo_GB() {
     showRomRevision();
 
     print_Msg(FS(FSTRING_MAPPER));
-    if ((romType == 0) || (romType == 8) || (romType == 9))
-      print_Msg(F("none"));
-    else if ((romType == 1) || (romType == 2) || (romType == 3))
-      print_Msg(F("MBC1"));
-    else if ((romType == 5) || (romType == 6))
-      print_Msg(F("MBC2"));
-    else if ((romType == 11) || (romType == 12) || (romType == 13))
-      print_Msg(F("MMM01"));
-    else if ((romType == 15) || (romType == 16) || (romType == 17) || (romType == 18) || (romType == 19))
-      print_Msg(F("MBC3"));
-    else if ((romType == 21) || (romType == 22) || (romType == 23))
-      print_Msg(F("MBC4"));
-    else if ((romType == 25) || (romType == 26) || (romType == 27) || (romType == 28) || (romType == 29) || (romType == 309))
-      print_Msg(F("MBC5"));
-    else if (romType == 32)
-      print_Msg(F("MBC6"));
-    else if (romType == 34)
-      print_Msg(F("MBC7"));
-    else if (romType == 252)
-      print_Msg(F("Camera"));
-    else if (romType == 253)
-      print_Msg(F("TAMA5"));
-    else if (romType == 254)
-      print_Msg(F("HuC-3"));
-    else if (romType == 255)
-      print_Msg(F("HuC-1"));
-    else if ((romType == 0x101) || (romType == 0x103))
-      print_Msg(F("MBC1M"));
-    else if (romType == 0x104)
-      print_Msg(F("M161"));
+    static const char mapperLabel0[] PROGMEM = "none";
+    static const char mapperLabel1[] PROGMEM = "MBC1";
+    static const char mapperLabel2[] PROGMEM = "MBC2";
+    static const char mapperLabel3[] PROGMEM = "MMM01";
+    static const char mapperLabel4[] PROGMEM = "MBC3";
+    static const char mapperLabel5[] PROGMEM = "MBC4";
+    static const char mapperLabel6[] PROGMEM = "MBC5";
+    static const char mapperLabel7[] PROGMEM = "MBC6";
+    static const char mapperLabel8[] PROGMEM = "MBC7";
+    static const char mapperLabel9[] PROGMEM = "Camera";
+    static const char mapperLabel10[] PROGMEM = "TAMA5";
+    static const char mapperLabel11[] PROGMEM = "HuC-3";
+    static const char mapperLabel12[] PROGMEM = "HuC-1";
+    static const char mapperLabel13[] PROGMEM = "MBC1M";
+    static const char mapperLabel14[] PROGMEM = "M161";
+    struct MapperRange { uint16_t first; uint16_t last; const char* label; };
+    static const MapperRange mapperRanges[] PROGMEM = {
+      {0, 0, mapperLabel0},
+      {8, 9, mapperLabel0},
+      {1, 3, mapperLabel1},
+      {5, 6, mapperLabel2},
+      {11, 13, mapperLabel3},
+      {15, 19, mapperLabel4},
+      {21, 23, mapperLabel5},
+      {25, 29, mapperLabel6},
+      {309, 309, mapperLabel6},
+      {32, 32, mapperLabel7},
+      {34, 34, mapperLabel8},
+      {252, 252, mapperLabel9},
+      {253, 253, mapperLabel10},
+      {254, 254, mapperLabel11},
+      {255, 255, mapperLabel12},
+      {257, 257, mapperLabel13},
+      {259, 259, mapperLabel13},
+      {260, 260, mapperLabel14}
+    };
+    for (byte i = 0; i < sizeof(mapperRanges) / sizeof(mapperRanges[0]); ++i) {
+      if (romType >= pgm_read_word(&mapperRanges[i].first) && romType <= pgm_read_word(&mapperRanges[i].last)) {
+        print_Msg(FS((const char*)pgm_read_ptr(&mapperRanges[i].label)));
+        break;
+      }
+    }
 
     printBlankLine();
     printRomSizeLabel();
-    switch (romSize) {
-      case 0:
-        print_Msg(FS(SharedFlashText::text32KB));
-        break;
-
-      case 1:
-        print_Msg(FS(SharedFlashText::text64KB));
-        break;
-
-      case 2:
-        print_Msg(FS(SharedFlashText::text128KB));
-        break;
-
-      case 3:
-        print_Msg(FS(SharedFlashText::text256KB));
-        break;
-
-      case 4:
-        print_Msg(FS(SharedFlashText::text512KB));
-        break;
-
-      case 5:
-        print_Msg(F("1 MB"));
-        break;
-
-      case 6:
-        print_Msg(F("2 MB"));
-        break;
-
-      case 7:
-        print_Msg(F("4 MB"));
-        break;
-
-      case 8:
-        print_Msg(F("8 MB"));
-        break;
-    }
+    static const char size1MB[] PROGMEM = "1 MB";
+    static const char size2MB[] PROGMEM = "2 MB";
+    static const char size4MB[] PROGMEM = "4 MB";
+    static const char size8MB[] PROGMEM = "8 MB";
+    static const char* const romSizeLabels[] PROGMEM = {
+      SharedFlashText::text32KB, SharedFlashText::text64KB, SharedFlashText::text128KB,
+      SharedFlashText::text256KB, SharedFlashText::text512KB, size1MB, size2MB, size4MB, size8MB
+    };
+    if (romSize < sizeof(romSizeLabels) / sizeof(romSizeLabels[0]))
+      print_Msg(FS((const char*)pgm_read_ptr(&romSizeLabels[romSize])));
 
     printBlankLine();
     //print_Msg(FS(SharedFlashText::textBanks));
@@ -781,8 +769,53 @@ byte readByte_GB(word myAddress) {
   return tempByte;
 }
 
+void writeByte_GB(int, byte);
+static void writeGBRegister2000(byte data) __attribute__((noinline));
+static void writeGBRegister2000(byte data) {
+  writeByte_GB(0x2000, data);
+}
+
+void writeByte_GB(int, byte);
+static void writeGBRegister4000(byte data) __attribute__((noinline));
+static void writeGBRegister4000(byte data) {
+  writeByte_GB(0x4000, data);
+}
+
 void writeByte_GB(int myAddress, byte myData) {
   writeByte_GB(myAddress, myData, 0);
+}
+
+void writeByte_GB(int, byte);
+static void writeGBRegister6000(byte data) __attribute__((noinline));
+static void writeGBRegister6000(byte data) {
+  writeByte_GB(0x6000, data);
+}
+
+static void writeGBRegister3000(byte data) __attribute__((noinline));
+static void writeGBRegister3000(byte data) {
+  writeByte_GB(0x3000, data);
+}
+
+static void writeGBRegister7FE1(byte data) __attribute__((noinline));
+static void writeGBRegister7FE1(byte data) {
+  writeByte_GB(0x7FE1, data);
+}
+
+
+
+static void writeGBRegister4AAA(byte data) __attribute__((noinline));
+static void writeGBRegister4AAA(byte data) {
+  writeByte_GB(0x4AAA, data);
+}
+
+static void writeGBRegister7555(byte data) __attribute__((noinline));
+static void writeGBRegister7555(byte data) {
+  writeByte_GB(0x7555, data);
+}
+
+static void writeGBRegister1000(byte data) __attribute__((noinline));
+static void writeGBRegister1000(byte data) {
+  writeByte_GB(0x1000, data);
 }
 
 void writeByte_GB(int myAddress, byte myData, boolean audio_as_WE) {
@@ -942,45 +975,16 @@ void writeByteSRAM_GB(int myAddress, byte myData) {
 *****************************************/
 // Read Cartridge Header
 void getCartInfo_GB() {
-  // Read Header into array
-  for (int currByte = 0x100; currByte < 0x150; currByte++) {
-    sdBuffer[currByte] = readByte_GB(currByte);
-  }
-
-  /* Compare Nintendo logo against known checksum, 156 bytes starting at 0x04
-    word logoChecksum = 0;
-    for (int currByte = 0x104; currByte < 0x134; currByte++) {
-    logoChecksum += sdBuffer[currByte];
-    }
-
-    if (logoChecksum != 0x1546) {
-    print_Error(F("STARTUP LOGO ERROR"));
-    printBlankLine();
-    printBlankLine();
-    printBlankLine();
-    println_Msg(FS(SharedFlashText::textPressButtonTo));
-    println_Msg(FS(SharedFlashText::textIgnoreOrPowercycle));
-    println_Msg(FS(SharedFlashText::textToTryAgain));
-    updateDisplayAndWait();
-    }
-  */
-
-  // Calculate header checksum
-  byte headerChecksum = 0;
-  for (int currByte = 0x134; currByte < 0x14D; currByte++) {
-    headerChecksum = headerChecksum - sdBuffer[currByte] - 1;
-  }
-
-  if (headerChecksum != sdBuffer[0x14D]) {
-    // Read Header into array a second time
+  byte headerChecksum;
+  for (byte attempt = 0; attempt < 2; ++attempt) {
     for (int currByte = 0x100; currByte < 0x150; currByte++) {
       sdBuffer[currByte] = readByte_GB(currByte);
     }
-    // Calculate header checksum a second time
     headerChecksum = 0;
     for (int currByte = 0x134; currByte < 0x14D; currByte++) {
       headerChecksum = headerChecksum - sdBuffer[currByte] - 1;
     }
+    if (headerChecksum == sdBuffer[0x14D]) break;
   }
 
   if (headerChecksum != sdBuffer[0x14D]) {
@@ -1016,20 +1020,9 @@ void getCartInfo_GB() {
   }
 
   // SRAM size
-  switch (sramSize) {
-    case 2:
-      sramBanks = 1;
-      break;
-    case 3:
-      sramBanks = 4;
-      break;
-    case 4:
-      sramBanks = 16;
-      break;
-    case 5:
-      sramBanks = 8;
-      break;
-  }
+  static const uint8_t bankCounts[] PROGMEM = { 1, 4, 16, 8 };
+  if (sramSize >= 2 && sramSize <= 5)
+    sramBanks = pgm_read_byte(&bankCounts[sramSize - 2]);
 
   // Last byte of SRAM
   if (romType == 6) {
@@ -1069,10 +1062,7 @@ void getCartInfo_GB() {
   cartID[0] = 0;
   if (sdBuffer[0x143] == 0x80 || sdBuffer[0x143] == 0xC0) {
     if ((romName[myLength - 4] == 'A' || romName[myLength - 4] == 'B' || romName[myLength - 4] == 'H' || romName[myLength - 4] == 'K' || romName[myLength - 4] == 'V') && (romName[myLength - 1] == 'A' || romName[myLength - 1] == 'B' || romName[myLength - 1] == 'D' || romName[myLength - 1] == 'E' || romName[myLength - 1] == 'F' || romName[myLength - 1] == 'I' || romName[myLength - 1] == 'J' || romName[myLength - 1] == 'K' || romName[myLength - 1] == 'P' || romName[myLength - 1] == 'S' || romName[myLength - 1] == 'U' || romName[myLength - 1] == 'X' || romName[myLength - 1] == 'Y')) {
-      cartID[0] = romName[myLength - 4];
-      cartID[1] = romName[myLength - 3];
-      cartID[2] = romName[myLength - 2];
-      cartID[3] = romName[myLength - 1];
+      memcpy(cartID, romName + myLength - 4, 4);
       myLength -= 4;
       romName[myLength] = 0;
     }
@@ -1087,13 +1077,7 @@ void getCartInfo_GB() {
 
   if (myLength == 0) {
     // rom name unknown
-    romName[0] = 'U';
-    romName[1] = 'N';
-    romName[2] = 'K';
-    romName[3] = 'N';
-    romName[4] = 'O';
-    romName[5] = 'W';
-    romName[6] = 'N';
+    setUnknownPrefixR49(romName);
   }
 
   // M161 (Mani 4 in 1)
@@ -1101,20 +1085,41 @@ void getCartInfo_GB() {
     romType = 0x104;
   }
 
-  // MMM01 (Mani 4 in 1)
-  if (
-    (
-      strncmp(romName, "BOUKENJIMA2 SET", 15) == 0 && sdBuffer[0x14D] == 0)
-    || (strncmp(romName, "BUBBLEBOBBLE SET", 16) == 0 && sdBuffer[0x14D] == 0xC6) || (strncmp(romName, "GANBARUGA SET", 13) == 0 && sdBuffer[0x14D] == 0x90) || (strncmp(romName, "RTYPE 2 SET", 11) == 0 && sdBuffer[0x14D] == 0x32)) {
-    romType = 0x0B;
-  }
-
-  // MBC1M
-  if (
-    (
-      strncmp(romName, "MOMOCOL", 7) == 0 && sdBuffer[0x14D] == 0x28)
-    || (strncmp(romName, "BOMCOL", 6) == 0 && sdBuffer[0x14D] == 0x86) || (strncmp(romName, "GENCOL", 6) == 0 && sdBuffer[0x14D] == 0x8A) || (strncmp(romName, "SUPERCHINESE 123", 16) == 0 && sdBuffer[0x14D] == 0xE4) || (strncmp(romName, "MORTALKOMBATI&II", 16) == 0 && sdBuffer[0x14D] == 0xB9) || (strncmp(romName, "MORTALKOMBAT DUO", 16) == 0 && sdBuffer[0x14D] == 0xA7)) {
-    romType += 0x100;
+  static const char title0[] PROGMEM = "BOUKENJIMA2 SET";
+  static const char title1[] PROGMEM = "BUBBLEBOBBLE SET";
+  static const char title2[] PROGMEM = "GANBARUGA SET";
+  static const char title3[] PROGMEM = "RTYPE 2 SET";
+  static const char title4[] PROGMEM = "MOMOCOL";
+  static const char title5[] PROGMEM = "BOMCOL";
+  static const char title6[] PROGMEM = "GENCOL";
+  static const char title7[] PROGMEM = "SUPERCHINESE 123";
+  static const char title8[] PROGMEM = "MORTALKOMBATI&II";
+  static const char title9[] PROGMEM = "MORTALKOMBAT DUO";
+  struct MulticartSignature { const char* title; byte length; byte checksum; };
+  static const MulticartSignature signatures[] PROGMEM = {
+    {title0, 15, 0},
+    {title1, 16, 0xC6},
+    {title2, 13, 0x90},
+    {title3, 11, 0x32},
+    {title4, 7, 0x28},
+    {title5, 6, 0x86},
+    {title6, 6, 0x8A},
+    {title7, 16, 0xE4},
+    {title8, 16, 0xB9},
+    {title9, 16, 0xA7}
+  };
+  // MMM01 and MBC1M: preserve the original group order.
+  for (byte i = 0; i < sizeof(signatures) / sizeof(signatures[0]); ++i) {
+    if (strncmp_P(romName, (const char*)pgm_read_ptr(&signatures[i].title), pgm_read_byte(&signatures[i].length)) == 0 &&
+        sdBuffer[0x14D] == pgm_read_byte(&signatures[i].checksum)) {
+      if (i < 4) {
+        romType = 0x0B;
+        i = 3;
+      } else {
+        romType += 0x100;
+        break;
+      }
+    }
   }
 
   // ROM revision
@@ -1125,6 +1130,19 @@ void getCartInfo_GB() {
   ROM functions
 *****************************************/
 // Read ROM
+static void dumpRomBlock_GB(word romAddress) __attribute__((noinline));
+static void dumpRomBlock_GB(word romAddress) {
+  for (int i = 0; i < 512; i++) {
+    sdBuffer[i] = readByte_GB(romAddress + i);
+  }
+  writeSdBufferBlock();
+}
+
+static void __attribute__((noinline)) writeMbc6ModeR61_GB(byte a) {
+  writeByte_GB(0x2800, a);
+  writeByte_GB(0x3800, a);
+}
+
 void readROM_GB() {
   // Get name, add extension and convert to char array for sd lib
   createFolderAndOpenFile("GB", "ROM", romName, "gb");
@@ -1167,34 +1185,28 @@ void readROM_GB() {
       PORTH &= ~(1 << 0);
       delay(50);
       PORTH |= (1 << 0);
-      writeByte_GB(0x4000, currBank & 0x7);
+      writeGBRegister4000(currBank & 0x7);
     }
 
     // Set ROM bank for MBC1M
     else if (romType == 0x101 || romType == 0x103) {
-      if (currBank < 10) {
-        writeByte_GB(0x4000, currBank >> 4);
-        writeByte_GB(0x2000, (currBank & 0x1f));
-      } else {
-        writeByte_GB(0x4000, currBank >> 4);
-        writeByte_GB(0x2000, 0x10 | (currBank & 0x1f));
-      }
+      writeGBRegister4000(currBank >> 4);
+      writeGBRegister2000((currBank & 0x1f) | (currBank >= 10 ? 0x10 : 0));
     }
 
     // Set ROM bank for MBC6
     else if (romType == 32) {
-      writeByte_GB(0x2800, 0);
-      writeByte_GB(0x3800, 0);
-      writeByte_GB(0x2000, currBank);
-      writeByte_GB(0x3000, currBank);
+      writeMbc6ModeR61_GB(0);
+      writeGBRegister2000(currBank);
+      writeGBRegister3000( currBank);
     }
 
     // Set ROM bank for TAMA5
     else if (romType == 0xFD) {
       writeByteSRAM_GB(0xA001, 0);
-      writeByteSRAM_GB(0xA000, currBank & 0x0f);
+      writeGBSramRegisterA000(currBank & 0x0f);
       writeByteSRAM_GB(0xA001, 1);
-      writeByteSRAM_GB(0xA000, (currBank >> 4) & 0x0f);
+      writeGBSramRegisterA000((currBank >> 4) & 0x0f);
     }
 
     // Set ROM bank for MBC2/3/4/5
@@ -1207,21 +1219,18 @@ void readROM_GB() {
 
           // remap to higher 4Mbits ROM
           writeByte_GB(0x3fff, 0x20);
-          writeByte_GB(0x5fff, 0x40);
-          writeByte_GB(0x7fff, 0x01);
-          writeByte_GB(0x1fff, 0x3a);
-          writeByte_GB(0x1fff, 0x7a);
+          finishMmm01Remap_GB();
 
           // for every 4Mbits ROM, restart from 0x0000
           romAddress = 0x0000;
           currBank++;
         } else {
-          writeByte_GB(0x6000, 0);
-          writeByte_GB(0x2000, (currBank & 0x1f));
+          writeGBRegister6000(0);
+          writeGBRegister2000((currBank & 0x1f));
         }
       } else {
         if ((romType >= 0x19 && romType <= 0x1E) && (currBank == 0 || currBank == 256)) {
-          writeByte_GB(0x3000, (currBank >> 8) & 0xFF);
+          writeGBRegister3000( (currBank >> 8) & 0xFF);
         }
         writeByte_GB(0x2100, currBank & 0xFF);
       }
@@ -1230,15 +1239,15 @@ void readROM_GB() {
     else {
       // Banks 0x20/0x40/0x60 are only accessible in mode 1 via 0x0000-0x3FFF.
       if (currBank == 0x20 || currBank == 0x40 || currBank == 0x60) {
-        writeByte_GB(0x6000, 1);
-        writeByte_GB(0x4000, (currBank >> 5) & 0x03);
-        writeByte_GB(0x2000, 0);
+        writeGBRegister6000(1);
+        writeGBRegister4000((currBank >> 5) & 0x03);
+        writeGBRegister2000(0);
         romAddress = 0x0000;
         endAddress = 0x3FFF;
       } else {
-        writeByte_GB(0x6000, 0);
-        writeByte_GB(0x4000, (currBank >> 5) & 0x03);
-        writeByte_GB(0x2000, currBank & 0x1F);
+        writeGBRegister6000(0);
+        writeGBRegister4000((currBank >> 5) & 0x03);
+        writeGBRegister2000(currBank & 0x1F);
         romAddress = (currBank == 1) ? 0x0000 : 0x4000;
         endAddress = 0x7FFF;
       }
@@ -1246,10 +1255,7 @@ void readROM_GB() {
 
     // Read banks and save to SD
     while (romAddress <= endAddress) {
-      for (int i = 0; i < 512; i++) {
-        sdBuffer[i] = readByte_GB(romAddress + i);
-      }
-      writeSdBufferBlock();
+      dumpRomBlock_GB(romAddress);
       romAddress += 512;
       processedProgressBar += 512;
       draw_progressbar(processedProgressBar, totalProgressBar);
@@ -1298,7 +1304,7 @@ void compare_checksums_GB() {
 
   // last used rom folder
   EEPROM_readAnything(0, foldern);
-  sprintf(folder, "GB/ROM/%s/%d", romName, foldern - 1);
+  sprintf_P(folder, PSTR("GB/ROM/%s/%d"), romName, foldern - 1);
 
   if (strcmp(folder, "root") != 0)
     sd.chdir(folder);
@@ -1324,55 +1330,76 @@ void compare_checksums_GB() {
   SRAM functions
 *****************************************/
 void disableFlashSaveMemory() {
-  writeByte_GB(0x1000, 0x01);
+  writeGBRegister1000( 0x01);
   writeByte_GB(0x0C00, 0x00);
-  writeByte_GB(0x1000, 0x00);
-  writeByte_GB(0x2800, 0x00);
-  writeByte_GB(0x3800, 0x00);
+  writeGBRegister1000( 0x00);
+  writeMbc6ModeR61_GB(0x00);
 }
 
 // Read RAM
+static void openGbSaveOutput() __attribute__((noinline));
+static void openGbSaveOutput() {
+  createFolder("GB", "SAVE", romName, "sav");
+
+  // write new folder number back to eeprom
+  foldern = foldern + 1;
+  EEPROM_writeAnything(0, foldern);
+
+  //open file on sd card
+  if (!openNamedOutputFile()) {
+    fatalSdError();
+  }
+}
+
+static void processSramBlock_GB(word sramAddress, bool verifying) __attribute__((noinline));
+static void processSramBlock_GB(word sramAddress, bool verifying) {
+  if (verifying) myFile.read(sdBuffer, 64);
+  for (byte i = 0; i < 64; i++) {
+    byte value = readByteSRAM_GB(sramAddress + i);
+    if (verifying) {
+      if (value != sdBuffer[i]) ++writeErrors;
+    } else {
+      sdBuffer[i] = value;
+    }
+  }
+  if (!verifying) myFile.write(sdBuffer, 64);
+}
+
+void writeByte_GB(int, byte);
+static void writeGBRegister0000(uint8_t data) __attribute__((noinline));
+static void writeGBRegister0000(uint8_t data) {
+  writeByte_GB(0x0000, data);
+}
+
 void readSRAM_GB() {
   // Does cartridge have RAM
   if (lastByte > 0) {
 
     // Get name, add extension and convert to char array for sd lib
-    createFolder("GB", "SAVE", romName, "sav");
-
-    // write new folder number back to eeprom
-    foldern = foldern + 1;
-    EEPROM_writeAnything(0, foldern);
-
-    //open file on sd card
-    if (!openNamedOutputFile()) {
-      fatalSdError();
-    }
+    openGbSaveOutput();
 
     // MBC2 Fix
     readByte_GB(0x0134);
 
     if (romType <= 4 || (romType >= 11 && romType <= 13)) {
-      writeByte_GB(0x6000, 1);
+      writeGBRegister6000(1);
     }
 
     // Initialise MBC
-    writeByte_GB(0x0000, 0x0A);
+    writeGBRegister0000(0x0A);
 
     // Switch SRAM banks
     for (byte currBank = 0; currBank < sramBanks; currBank++) {
-      writeByte_GB(0x4000, currBank);
+      writeGBRegister4000(currBank);
 
       // Read SRAM
       for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress += 64) {
-        for (byte i = 0; i < 64; i++) {
-          sdBuffer[i] = readByteSRAM_GB(sramAddress + i);
-        }
-        myFile.write(sdBuffer, 64);
+        processSramBlock_GB(sramAddress, false);
       }
     }
 
     // Disable SRAM
-    writeByte_GB(0x0000, 0x00);
+    writeGBRegister0000(0x00);
 
     // Close the file:
     closeCurrentFile();
@@ -1387,6 +1414,13 @@ void readSRAM_GB() {
 }
 
 // Write RAM
+static void writeSramFileBank_GB() __attribute__((noinline));
+static void writeSramFileBank_GB() {
+  for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress++) {
+    writeByteSRAM_GB(sramAddress, myFile.read());
+  }
+}
+
 void writeSRAM_GB() {
   // Does cartridge have SRAM
   if (lastByte > 0) {
@@ -1400,23 +1434,21 @@ void writeSRAM_GB() {
 
       // Enable SRAM for MBC1
       if (romType <= 4 || (romType >= 11 && romType <= 13)) {
-        writeByte_GB(0x6000, 1);
+        writeGBRegister6000(1);
       }
 
       // Initialise MBC
-      writeByte_GB(0x0000, 0x0A);
+      writeGBRegister0000(0x0A);
 
       // Switch RAM banks
       for (byte currBank = 0; currBank < sramBanks; currBank++) {
-        writeByte_GB(0x4000, currBank);
+        writeGBRegister4000(currBank);
 
         // Write RAM
-        for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress++) {
-          writeByteSRAM_GB(sramAddress, myFile.read());
-        }
+        writeSramFileBank_GB();
       }
       // Disable SRAM
-      writeByte_GB(0x0000, 0x00);
+      writeGBRegister0000(0x00);
 
       // Close the file:
       closeAndClearDisplay();
@@ -1446,29 +1478,23 @@ unsigned long verifySRAM_GB() {
     // Check SRAM size
     if (lastByte > 0) {
       if (romType <= 4) {         // MBC1
-        writeByte_GB(0x6000, 1);  // Set RAM Mode
+        writeGBRegister6000(1);  // Set RAM Mode
       }
 
       // Initialise MBC
-      writeByte_GB(0x0000, 0x0A);
+      writeGBRegister0000(0x0A);
 
       // Switch SRAM banks
       for (byte currBank = 0; currBank < sramBanks; currBank++) {
-        writeByte_GB(0x4000, currBank);
+        writeGBRegister4000(currBank);
 
         // Read SRAM
         for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress += 64) {
-          //fill sdBuffer
-          myFile.read(sdBuffer, 64);
-          for (int c = 0; c < 64; c++) {
-            if (readByteSRAM_GB(sramAddress + c) != sdBuffer[c]) {
-              writeErrors++;
-            }
-          }
+          processSramBlock_GB(sramAddress, true);
         }
       }
       // Disable RAM
-      writeByte_GB(0x0000, 0x00);
+      writeGBRegister0000(0x00);
     }
     // Close the file:
     closeCurrentFile();
@@ -1480,6 +1506,14 @@ unsigned long verifySRAM_GB() {
 }
 
 // Read SRAM + FLASH save data of MBC6
+static void enableMbc6FlashSave_GB(byte writeMode) __attribute__((noinline));
+static void enableMbc6FlashSave_GB(byte writeMode) {
+  writeGBRegister1000( 0x01);
+  writeByte_GB(0x0C00, 0x01);
+  writeGBRegister1000( writeMode);
+  writeMbc6ModeR61_GB(0x08);
+}
+
 void readSRAMFLASH_MBC6_GB() {
   // Get name, add extension and convert to char array for sd lib
   createFolderAndOpenFile("GB", "SAVE", romName, "sav");
@@ -1490,7 +1524,7 @@ void readSRAMFLASH_MBC6_GB() {
   startProgressBar(totalProgressBar);
 
   // Enable Mapper and SRAM
-  writeByte_GB(0x0000, 0x0A);
+  writeGBRegister0000(0x0A);
 
   // Switch SRAM banks
   for (byte currBank = 0; currBank < sramBanks; currBank++) {
@@ -1499,38 +1533,27 @@ void readSRAMFLASH_MBC6_GB() {
 
     // Read SRAM
     for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress += 64) {
-      for (byte i = 0; i < 64; i++) {
-        sdBuffer[i] = readByteSRAM_GB(sramAddress + i);
-      }
-      myFile.write(sdBuffer, 64);
+      processSramBlock_GB(sramAddress, false);
       processedProgressBar += 64;
       draw_progressbar(processedProgressBar, totalProgressBar);
     }
   }
 
   // Disable SRAM
-  writeByte_GB(0x0000, 0x00);
+  writeGBRegister0000(0x00);
 
-  // Enable flash save memory (map to ROM)
-  writeByte_GB(0x1000, 0x01);
-  writeByte_GB(0x0C00, 0x01);
-  writeByte_GB(0x1000, 0x00);
-  writeByte_GB(0x2800, 0x08);
-  writeByte_GB(0x3800, 0x08);
+  enableMbc6FlashSave_GB(0x00);
 
   // Switch FLASH banks
   for (byte currBank = 0; currBank < 128; currBank++) {
     word romAddress = 0x4000;
 
-    writeByte_GB(0x2000, currBank);
-    writeByte_GB(0x3000, currBank);
+    writeGBRegister2000(currBank);
+    writeGBRegister3000( currBank);
 
     // Read banks and save to SD
     while (romAddress <= 0x5FFF) {
-      for (int i = 0; i < 512; i++) {
-        sdBuffer[i] = readByte_GB(romAddress + i);
-      }
-      writeSdBufferBlock();
+      dumpRomBlock_GB(romAddress);
       romAddress += 512;
       processedProgressBar += 512;
       draw_progressbar(processedProgressBar, totalProgressBar);
@@ -1547,6 +1570,21 @@ void readSRAMFLASH_MBC6_GB() {
 }
 
 // Write RAM
+static void selectMbc6FlashBank_GB(byte bank) __attribute__((noinline));
+static void selectMbc6FlashBank_GB(byte bank) {
+  writeMbc6ModeR61_GB(0x08);
+  writeGBRegister2000(bank);
+  writeGBRegister3000( bank);
+}
+
+static void mbc6UnlockSequenceP16_GB() __attribute__((noinline));
+static void mbc6UnlockSequenceP16_GB() {
+  writeGBRegister2000(0x01);
+  writeGBRegister3000( 0x02);
+  writeGBRegister7555( 0xAA);
+  writeGBRegister4AAA( 0x55);
+}
+
 void writeSRAMFLASH_MBC6_GB() {
   // Create filepath
   appendSelectedFilePath();
@@ -1563,7 +1601,7 @@ void writeSRAMFLASH_MBC6_GB() {
     startProgressBar(totalProgressBar);
 
     // Enable Mapper and SRAM
-    writeByte_GB(0x0000, 0x0A);
+    writeGBRegister0000(0x0A);
 
     // Switch SRAM banks
     for (byte currBank = 0; currBank < sramBanks; currBank++) {
@@ -1571,43 +1609,29 @@ void writeSRAMFLASH_MBC6_GB() {
       writeByte_GB(0x0800, currBank);
 
       // Write SRAM
-      for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress++) {
-        writeByteSRAM_GB(sramAddress, myFile.read());
-      }
+      writeSramFileBank_GB();
 
       processedProgressBar += (lastByte + 1) - 0xA000;
       draw_progressbar(processedProgressBar, totalProgressBar);
     }
 
     // Disable SRAM
-    writeByte_GB(0x0000, 0x00);
+    writeGBRegister0000(0x00);
 
-    // Enable flash save memory (map to ROM)
-    writeByte_GB(0x1000, 0x01);
-    writeByte_GB(0x0C00, 0x01);
-    writeByte_GB(0x1000, 0x01);
-    writeByte_GB(0x2800, 0x08);
-    writeByte_GB(0x3800, 0x08);
+    enableMbc6FlashSave_GB(0x01);
 
     for (byte currBank = 0; currBank < 128; currBank++) {
       word romAddress = 0x4000;
 
       // Erase FLASH sector
       if (((processedProgressBar - 0x8000) % 0x20000) == 0) {
-        writeByte_GB(0x2800, 0x08);
-        writeByte_GB(0x3800, 0x08);
-        writeByte_GB(0x2000, 0x01);
-        writeByte_GB(0x3000, 0x02);
-        writeByte_GB(0x7555, 0xAA);
-        writeByte_GB(0x4AAA, 0x55);
-        writeByte_GB(0x7555, 0x80);
-        writeByte_GB(0x7555, 0xAA);
-        writeByte_GB(0x4AAA, 0x55);
-        writeByte_GB(0x2800, 0x08);
-        writeByte_GB(0x3800, 0x08);
-        writeByte_GB(0x2000, currBank);
-        writeByte_GB(0x3000, currBank);
-        writeByte_GB(0x4000, 0x30);
+        writeMbc6ModeR61_GB(0x08);
+        mbc6UnlockSequenceP16_GB();
+        writeGBRegister7555( 0x80);
+        writeGBRegister7555( 0xAA);
+        writeGBRegister4AAA( 0x55);
+        selectMbc6FlashBank_GB(currBank);
+        writeGBRegister4000(0x30);
         byte lives = 100;
         while (1) {
           byte sr = readByte_GB(0x4000);
@@ -1620,23 +1644,14 @@ void writeSRAMFLASH_MBC6_GB() {
           }
         }
       } else {
-        writeByte_GB(0x2800, 0x08);
-        writeByte_GB(0x3800, 0x08);
-        writeByte_GB(0x2000, currBank);
-        writeByte_GB(0x3000, currBank);
+        selectMbc6FlashBank_GB(currBank);
       }
 
       // Write to FLASH
       while (romAddress <= 0x5FFF) {
-        writeByte_GB(0x2000, 0x01);
-        writeByte_GB(0x3000, 0x02);
-        writeByte_GB(0x7555, 0xAA);
-        writeByte_GB(0x4AAA, 0x55);
-        writeByte_GB(0x7555, 0xA0);
-        writeByte_GB(0x2800, 0x08);
-        writeByte_GB(0x3800, 0x08);
-        writeByte_GB(0x2000, currBank);
-        writeByte_GB(0x3000, currBank);
+        mbc6UnlockSequenceP16_GB();
+        writeGBRegister7555( 0xA0);
+        selectMbc6FlashBank_GB(currBank);
         for (int i = 0; i < 128; i++) {
           writeByte_GB(romAddress++, myFile.read());
         }
@@ -1669,32 +1684,28 @@ void writeSRAMFLASH_MBC6_GB() {
   }
 }
 
+static void enableMbc7Eeprom_GB() __attribute__((noinline));
+static void enableMbc7Eeprom_GB() {
+  // enable 0xa000 - 0xbfff access
+  writeGBRegister0000(0x0a);
+  writeGBRegister4000(0x40);
+
+  // set CS high
+  writeGBRegisterA080(0x00);
+  writeGBRegisterA080(0x80);
+}
+
 void readEEPROM_MBC7_GB() {
 
   // Get name, add extension and convert to char array for sd lib
-  createFolder("GB", "SAVE", romName, "sav");
-
-  // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
-
-  //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalSdError();
-  }
+  openGbSaveOutput();
 
   clearAndShowSavingFolder();
   display_Update();
 
   uint16_t* data = (uint16_t*)sdBuffer;
 
-  // enable 0xa000 - 0xbfff access
-  writeByte_GB(0x0000, 0x0a);
-  writeByte_GB(0x4000, 0x40);
-
-  // set CS high
-  writeByte_GB(0xa080, 0x00);
-  writeByte_GB(0xa080, 0x80);
+  enableMbc7Eeprom_GB();
 
   sendMBC7EEPROM_Inst_GB(2, 0, 0);
 
@@ -1703,8 +1714,8 @@ void readEEPROM_MBC7_GB() {
     *data = 0;
 
     for (uint8_t j = 0; j < 16; j++) {
-      writeByte_GB(0xa080, 0x80);
-      writeByte_GB(0xa080, 0xc0);
+      writeGBRegisterA080(0x80);
+      writeGBRegisterA080(0xc0);
 
       *data <<= 1;
       *data |= (readByte_GB(0xa080) & 0x01);
@@ -1712,14 +1723,24 @@ void readEEPROM_MBC7_GB() {
   }
 
   // deselect chip and ram access
-  writeByte_GB(0xa080, 0x00);
-  writeByte_GB(0x0000, 0x00);
-  writeByte_GB(0x4000, 0x00);
+  writeGBRegisterA080(0x00);
+  writeGBRegister0000(0x00);
+  writeGBRegister4000(0x00);
 
   myFile.write(sdBuffer, lastByte);
   closeCurrentFile();
 
   showDoneAndUpdate();
+}
+
+static void waitMbc7EepromReady_GB() __attribute__((noinline));
+static void waitMbc7EepromReady_GB() {
+  writeGBRegisterA080(0x00);
+  writeGBRegisterA080(0x80);
+  do {
+    writeGBRegisterA080(0x80);
+    writeGBRegisterA080(0xc0);
+  } while ((readByte_GB(0xa080) & 0x01) == 0);
 }
 
 void writeEEPROM_MBC7_GB() {
@@ -1737,13 +1758,7 @@ void writeEEPROM_MBC7_GB() {
 
   uint16_t* data = (uint16_t*)sdBuffer;
 
-  // enable 0xa000 - 0xbfff access
-  writeByte_GB(0x0000, 0x0a);
-  writeByte_GB(0x4000, 0x40);
-
-  // set CS high
-  writeByte_GB(0xa080, 0x00);
-  writeByte_GB(0xa080, 0x80);
+  enableMbc7Eeprom_GB();
 
   println_Msg(F("Unlocking EEPROM..."));
   display_Update();
@@ -1751,7 +1766,7 @@ void writeEEPROM_MBC7_GB() {
   // unlock EEPROM by sending EWEN instruction
   sendMBC7EEPROM_Inst_GB(0, 0xc0, 0);
   // set CS low
-  writeByte_GB(0xa080, 0x00);
+  writeGBRegisterA080(0x00);
 
   println_Msg(F("Erasing EEPROM..."));
   display_Update();
@@ -1759,16 +1774,7 @@ void writeEEPROM_MBC7_GB() {
   // erase entire EEPROM by sending ERAL instruction
   sendMBC7EEPROM_Inst_GB(0, 0x80, 0);
 
-  // set CS low
-  writeByte_GB(0xa080, 0x00);
-  // set CS high
-  writeByte_GB(0xa080, 0x80);
-
-  // wait for erase complete
-  do {
-    writeByte_GB(0xa080, 0x80);
-    writeByte_GB(0xa080, 0xc0);
-  } while ((readByte_GB(0xa080) & 0x01) == 0);
+  waitMbc7EepromReady_GB();
 
   println_Msg(FS(SharedFlashText::textWritingEEPROM));
   display_Update();
@@ -1777,16 +1783,7 @@ void writeEEPROM_MBC7_GB() {
   for (uint16_t i = 0; i < lastByte; i += 2, data++) {
     sendMBC7EEPROM_Inst_GB(1, (i >> 1), *data);
 
-    // set CS low
-    writeByte_GB(0xa080, 0x00);
-    // set CS high
-    writeByte_GB(0xa080, 0x80);
-
-    // wait for writing complete
-    do {
-      writeByte_GB(0xa080, 0x80);
-      writeByte_GB(0xa080, 0xc0);
-    } while ((readByte_GB(0xa080) & 0x01) == 0);
+    waitMbc7EepromReady_GB();
   }
 
   println_Msg(F("Locking EEPROM..."));
@@ -1794,14 +1791,22 @@ void writeEEPROM_MBC7_GB() {
 
   // re-lock EEPROM
   sendMBC7EEPROM_Inst_GB(0, 0, 0);
-  writeByte_GB(0xa080, 0x00);
+  writeGBRegisterA080(0x00);
 
   // disable ram access
-  writeByte_GB(0x0000, 0x00);
-  writeByte_GB(0x4000, 0x00);
+  writeGBRegister0000(0x00);
+  writeGBRegister4000(0x00);
 
   // done
   showDoneAndUpdate();
+}
+
+static void sendMbc7Bit_GB() __attribute__((noinline));
+static void sendMbc7Bit_GB() {
+  eepbit[0] = (eepbit[1] | 0x80);
+  eepbit[1] |= 0xc0;
+  writeGBRegisterA080(eepbit[0]);
+  writeGBRegisterA080(eepbit[1]);
 }
 
 void sendMBC7EEPROM_Inst_GB(uint8_t op, uint8_t addr, uint16_t data) {
@@ -1819,37 +1824,25 @@ void sendMBC7EEPROM_Inst_GB(uint8_t op, uint8_t addr, uint16_t data) {
   }
 
   // send start bit
-  writeByte_GB(0xa080, 0x82);
-  writeByte_GB(0xa080, 0xc2);
+  writeGBRegisterA080(0x82);
+  writeGBRegisterA080(0xc2);
 
   // send op
   for (i = 0; i < 2; i++, op <<= 1) {
     eepbit[1] = (op & 0x02);
-    eepbit[0] = (eepbit[1] | 0x80);
-    eepbit[1] |= 0xc0;
-
-    writeByte_GB(0xa080, eepbit[0]);
-    writeByte_GB(0xa080, eepbit[1]);
+    sendMbc7Bit_GB();
   }
 
   // send addr
   for (i = 0; i < 8; i++, addr <<= 1) {
     eepbit[1] = ((addr & 0x80) >> 6);
-    eepbit[0] = (eepbit[1] | 0x80);
-    eepbit[1] |= 0xc0;
-
-    writeByte_GB(0xa080, eepbit[0]);
-    writeByte_GB(0xa080, eepbit[1]);
+    sendMbc7Bit_GB();
   }
 
   if (send_data) {
     for (i = 0; i < 16; i++, data <<= 1) {
       eepbit[1] = ((data & 0x8000) >> 14);
-      eepbit[0] = (eepbit[1] | 0x80);
-      eepbit[1] |= 0xc0;
-
-      writeByte_GB(0xa080, eepbit[0]);
-      writeByte_GB(0xa080, eepbit[1]);
+      sendMbc7Bit_GB();
     }
   }
 }
@@ -1962,9 +1955,9 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
 
     if (MBC > 0) {
       // Set ROM bank hi 0
-      writeByte_GB(0x3000, 0);
+      writeGBRegister3000( 0);
       // Set ROM bank low 0
-      writeByte_GB(0x2000, 0);
+      writeGBRegister2000(0);
       delay(100);
     }
 
@@ -2041,7 +2034,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
 
         if (MBC > 0) {
           // Set ROM bank
-          writeByte_GB(0x2000, currBank);
+          writeGBRegister2000(currBank);
         }
         blankCheckRange_GB(0x4000, 0x7FFF);
       }
@@ -2069,12 +2062,12 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
 
         // Banking Mode
         if ((currBank == 0x20) || (currBank == 0x40) || (currBank == 0x60))
-          writeByte_GB(0x6000, 1);
+          writeGBRegister6000(1);
         else
-          writeByte_GB(0x6000, 0);
+          writeGBRegister6000(0);
         //ROM Bank Number
-        writeByte_GB(0x4000, currBank >> 5);    // Set bits 5–6
-        writeByte_GB(0x2000, currBank & 0x1F);  // Set bits 0–4
+        writeGBRegister4000(currBank >> 5);    // Set bits 5–6
+        writeGBRegister2000(currBank & 0x1F);  // Set bits 0–4
         // Set address region of selected bank
         if ((currBank == 0) || (currBank == 0x20) || (currBank == 0x40) || (currBank == 0x60)) {
           currAddr = 0x0;
@@ -2133,7 +2126,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
         writeByte_GB(0x2100, currBank);
         if (romBanks > 128)
           // Map SRAM Bank to prevent getting stuck at 0x2A8000
-          writeByte_GB(0x4000, 0x0);
+          writeGBRegister4000(0x0);
 
         if (currBank > 0) {
           currAddr = 0x4000;
@@ -2183,9 +2176,9 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
         blinkLED();
 
         // Set ROM bank
-        writeByte_GB(0x2000, currBank);
+        writeGBRegister2000(currBank);
         // 0x2A8000 fix
-        writeByte_GB(0x4000, 0x0);
+        writeGBRegister4000(0x0);
 
         for (unsigned int currAddr = 0x4000; currAddr < 0x7FFF; currAddr += 512) {
           readSdBufferBlock();
@@ -2267,12 +2260,12 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
 
         // Banking Mode
         if ((currBank == 0x20) || (currBank == 0x40) || (currBank == 0x60))
-          writeByte_GB(0x6000, 1);
+          writeGBRegister6000(1);
         else
-          writeByte_GB(0x6000, 0);
+          writeGBRegister6000(0);
         //ROM Bank Number
-        writeByte_GB(0x4000, currBank >> 5);    // Set bits 5–6
-        writeByte_GB(0x2000, currBank & 0x1F);  // Set bits 0–4
+        writeGBRegister4000(currBank >> 5);    // Set bits 5–6
+        writeGBRegister2000(currBank & 0x1F);  // Set bits 0–4
         // Set address region of selected bank
         if ((currBank == 0) || (currBank == 0x20) || (currBank == 0x40) || (currBank == 0x60)) {
           currAddr = 0x0;
@@ -2304,9 +2297,9 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
           if (romType >= 5) {                   // MBC2 and above
             writeByte_GB(0x2100, bank);         // Set ROM bank
           } else {                              // MBC1
-            writeByte_GB(0x6000, 0);            // Set ROM Mode
-            writeByte_GB(0x4000, bank >> 5);    // Set bits 5 & 6 (01100000) of ROM bank
-            writeByte_GB(0x2000, bank & 0x1F);  // Set bits 0 & 4 (00011111) of ROM bank
+            writeGBRegister6000(0);            // Set ROM Mode
+            writeGBRegister4000(bank >> 5);    // Set bits 5 & 6 (01100000) of ROM bank
+            writeGBRegister2000(bank & 0x1F);  // Set bits 0 & 4 (00011111) of ROM bank
           }
 
           if (bank > 1) {
@@ -2394,9 +2387,9 @@ void startCFIMode(boolean x16Mode) {
 void identifyCFI_GB() {
   // Reset flash
   display_Clear();
-  writeByte_GB(0x6000, 0);  // Set ROM Mode
-  writeByte_GB(0x2000, 0);  // Set Bank to 0
-  writeByte_GB(0x3000, 0);
+  writeGBRegister6000(0);  // Set ROM Mode
+  writeGBRegister2000(0);  // Set Bank to 0
+  writeGBRegister3000( 0);
 
   startCFIMode(false);  // Trying x8 mode first
 
@@ -2488,9 +2481,9 @@ bool writeCFI_GB() {
     }
 
     // Set ROM bank hi 0
-    writeByte_GB(0x3000, 0);
+    writeGBRegister3000( 0);
     // Set ROM bank low 0
-    writeByte_GB(0x2000, 0);
+    writeGBRegister2000(0);
     delay(100);
 
     // Reset flash
@@ -2530,7 +2523,7 @@ bool writeCFI_GB() {
       blinkLED();
 
       // Set ROM bank
-      writeByte_GB(0x2000, currBank);
+      writeGBRegister2000(currBank);
 
       blankCheckRange_GB(0x4000, 0x7FFF);
     }
@@ -2549,7 +2542,7 @@ bool writeCFI_GB() {
       // Set ROM bank
       writeByte_GB(0x2100, currBank);
       // 0x2A8000 fix
-      writeByte_GB(0x4000, 0x0);
+      writeGBRegister4000(0x0);
 
       if (currBank > 0) {
         currAddr = 0x4000;
@@ -2610,9 +2603,9 @@ bool writeCFI_GB() {
       if (romType >= 5) {                   // MBC2 and above
         writeByte_GB(0x2100, bank);         // Set ROM bank
       } else {                              // MBC1
-        writeByte_GB(0x6000, 0);            // Set ROM Mode
-        writeByte_GB(0x4000, bank >> 5);    // Set bits 5 & 6 (01100000) of ROM bank
-        writeByte_GB(0x2000, bank & 0x1F);  // Set bits 0 & 4 (00011111) of ROM bank
+        writeGBRegister6000(0);            // Set ROM Mode
+        writeGBRegister4000(bank >> 5);    // Set bits 5 & 6 (01100000) of ROM bank
+        writeGBRegister2000(bank & 0x1F);  // Set bits 0 & 4 (00011111) of ROM bank
       }
 
       if (bank > 1) {
@@ -2643,16 +2636,22 @@ bool writeCFI_GB() {
   Pelican Gameboy Device Read Function
 **************************************************/
 void sendW29C020Command_GB(byte cmd) {
-  writeByteSRAM_GB(0xA000, 0x2);
+  writeGBSramRegisterA000(0x2);
   sendW29C020CommandSufix_GB(cmd);
 }
 
+void writeByte_GB(int, byte);
+static void writeGBRegister3555(uint8_t data) __attribute__((noinline));
+static void writeGBRegister3555(uint8_t data) {
+  writeByte_GB(0x3555, data);
+}
+
 void sendW29C020CommandSufix_GB(byte cmd) {
-  writeByte_GB(0x3555, 0xAA);
-  writeByteSRAM_GB(0xA000, 0x1);
+  writeGBRegister3555(0xAA);
+  writeGBSramRegisterA000(0x1);
   writeByte_GB(0x2AAA, 0x55);
-  writeByteSRAM_GB(0xA000, 0x2);
-  writeByte_GB(0x3555, cmd);
+  writeGBSramRegisterA000(0x2);
+  writeGBRegister3555(cmd);
 }
 
 // Read Pelican GBC Device - All Brainboys, MonsterBrains, Codebreakers
@@ -2672,16 +2671,16 @@ static void dumpAccessoryRange_GB(word& startAddress, word finalAddress, uint32_
 
 static void identifyPelicanSstFlash_GB() __attribute__((noinline));
 static void identifyPelicanSstFlash_GB() {
-  writeByteSRAM_GB(0xA000, 0x2);
-  writeByte_GB(0x3555, 0xFF);
+  writeGBSramRegisterA000(0x2);
+  writeGBRegister3555(0xFF);
   delay(100);
-  writeByteSRAM_GB(0xA000, 0x2);
-  writeByte_GB(0x3555, 0x90);
+  writeGBSramRegisterA000(0x2);
+  writeGBRegister3555(0x90);
   delay(100);
   flashid = readByte_GB(0) << 8;
   flashid |= readByte_GB(1);
-  writeByteSRAM_GB(0xA000, 0x2);
-  writeByte_GB(0x3555, 0xFF);
+  writeGBSramRegisterA000(0x2);
+  writeGBRegister3555(0xFF);
   delay(100);
   if (flashid != 0xBF04) {
     showUnknownFlashIdAndWait();
@@ -2691,11 +2690,28 @@ static void identifyPelicanSstFlash_GB() {
 
 static void showAccessoryVerifyResult_GB() __attribute__((noinline));
 static void showAccessoryVerifyResult_GB() {
-  if (writeErrors == 0) {
+  if (accessoryWriteOkR48()) {
     showTurnOffPowerAndUpdate();
   } else {
     showFatalWriteVerification();
   }
+}
+
+static void identifyPelicanW29C020_GB() __attribute__((noinline));
+static void identifyPelicanW29C020_GB() {
+  // W29C020 ID command sequence
+  sendW29C020Command_GB(0x80);
+  sendW29C020CommandSufix_GB(0x60);
+  delay(10);
+
+  // Read the two id bytes into a string
+  writeGBSramRegisterA000(0x0);
+  flashid = readByte_GB(0) << 8;
+  flashid |= readByte_GB(1);
+
+  // W29C020 Flash ID Mode Exit
+  sendW29C020Command_GB(0xF0);
+  delay(100);
 }
 
 void readPelican_GB() {
@@ -2709,19 +2725,7 @@ void readPelican_GB() {
   //Enable bank addressing in the CPLD
   readByte_GB(0x100);
 
-  // W29C020 ID command sequence
-  sendW29C020Command_GB(0x80);
-  sendW29C020CommandSufix_GB(0x60);
-  delay(10);
-
-  // Read the two id bytes into a string
-  writeByteSRAM_GB(0xA000, 0x0);
-  flashid = readByte_GB(0) << 8;
-  flashid |= readByte_GB(1);
-
-  // W29C020 Flash ID Mode Exit
-  sendW29C020Command_GB(0xF0);
-  delay(100);
+  identifyPelicanW29C020_GB();
 
   if (flashid == 0xDA45 || flashid == 0xBF10) {
     println_Msg(FS(SharedFlashText::text29EE020W29C020));
@@ -2766,7 +2770,7 @@ void readPelican_GB() {
   Pelican Gameboy Device Write Function
 *****************************************/
 void send28LF040Potection_GB(bool enable) {
-  writeByteSRAM_GB(0xA000, 0x0);
+  writeGBSramRegisterA000(0x0);
   readByte_GB(0x3823);
   readByte_GB(0x3820);
   readByte_GB(0x3822);
@@ -2777,6 +2781,47 @@ void send28LF040Potection_GB(bool enable) {
 }
 
 // Write Pelican GBC Device - All Brainboys, MonsterBrains, Codebreakers
+static void writeSst28BlockR83_GB(word address, word bank, bool megaMem) __attribute__((noinline));
+static void writeSst28BlockR83_GB(word address, word bank, bool megaMem) {
+  for (int currByte = 0; currByte < 512; currByte++) {
+    bool toggle = true;
+    if (megaMem) {
+      writeGBRegister2000(0x1);
+      writeGBRegister5555(0x10);
+      writeGBRegister2000(bank);
+    } else {
+      writeGBSramRegisterA000(0x2);
+      writeGBRegister3555(0x10);
+      writeGBSramRegisterA000(bank);
+    }
+    writeByte_GB(address + currByte, sdBuffer[currByte]);
+    byte byte1, byte2;
+    while (toggle) {
+      byte1 = readByte_GB(address + currByte);
+      byte2 = readByte_GB(address + currByte);
+      toggle = isToggle(byte1, byte2);
+    }
+    byte1 = readByte_GB(address + currByte);
+    if (byte1 != sdBuffer[currByte]) {
+      if (megaMem) {
+        writeGBRegister2000(0x1);
+        writeGBRegister5555(0x10);
+        writeGBRegister2000(bank);
+      } else {
+        writeGBSramRegisterA000(0x2);
+        writeGBRegister3555(0x10);
+        writeGBSramRegisterA000(bank);
+      }
+      writeByte_GB(address + currByte, sdBuffer[currByte]);
+      while (toggle) {
+        byte1 = readByte_GB(address + currByte);
+        byte2 = readByte_GB(address + currByte);
+        toggle = isToggle(byte1, byte2);
+      }
+    }
+  }
+}
+
 void writePelican_GB() {
   // Launch filebrowser
   browseRootFileAndClear();
@@ -2791,19 +2836,7 @@ void writePelican_GB() {
     readByte_GB(0x100);
     delay(100);
 
-    // W29C020 ID command sequence
-    sendW29C020Command_GB(0x80);
-    sendW29C020CommandSufix_GB(0x60);
-    delay(10);
-
-    // Read the two id bytes into a string
-    writeByteSRAM_GB(0xA000, 0x0);
-    flashid = readByte_GB(0) << 8;
-    flashid |= readByte_GB(1);
-
-    // W29C020 Flash ID Mode Exit
-    sendW29C020Command_GB(0xF0);
-    delay(100);
+    identifyPelicanW29C020_GB();
 
     if (flashid == 0xDA45 || flashid == 0xBF10) {
       println_Msg(FS(SharedFlashText::text29EE020W29C020));
@@ -2815,7 +2848,7 @@ void writePelican_GB() {
         // Disable BootBlock
         sendW29C020Command_GB(0x80);
         sendW29C020CommandSufix_GB(0x40);
-        writeByteSRAM_GB(0xA000, 0x1);
+        writeGBSramRegisterA000(0x1);
         writeByte_GB(0x2AAA, 0xAA);
         delay(100);
       }
@@ -2839,13 +2872,13 @@ void writePelican_GB() {
       delay(100);
 
       //Erase flash
-      writeByteSRAM_GB(0xA000, 0x2);
-      writeByte_GB(0x3555, 0x30);
-      writeByte_GB(0x3555, 0x30);
+      writeGBSramRegisterA000(0x2);
+      writeGBRegister3555(0x30);
+      writeGBRegister3555(0x30);
       delay(100);
 
-      writeByteSRAM_GB(0xA000, 0x2);
-      writeByte_GB(0x3555, 0xFF);
+      writeGBSramRegisterA000(0x2);
+      writeGBRegister3555(0xFF);
       delay(100);
     }
 
@@ -2858,7 +2891,7 @@ void writePelican_GB() {
       blinkLED();
 
       // Set ROM bank
-      writeByteSRAM_GB(0xA000, currBank);
+      writeGBSramRegisterA000(currBank);
 
       blankCheckRange_GB(0x2000, 0x4000);
     }
@@ -2869,9 +2902,6 @@ void writePelican_GB() {
   // Write flash
   word currAddr = 0x2000;
   word endAddr = 0x3FFF;
-  byte byte1;
-  byte byte2;
-  bool toggle = true;
 
   //Unprotect flash
   send28LF040Potection_GB(false);
@@ -2895,7 +2925,7 @@ void writePelican_GB() {
         sendW29C020Command_GB(0xA0);
 
         // Set ROM bank
-        writeByteSRAM_GB(0xA000, currBank);
+        writeGBSramRegisterA000(currBank);
 
         for (int currByte = 0; currByte < 128; currByte++) {
 
@@ -2913,32 +2943,7 @@ void writePelican_GB() {
       while (currAddr <= endAddr) {
         readSdBufferBlock();
 
-        for (int currByte = 0; currByte < 512; currByte++) {
-
-          toggle = true;
-          // Write current byte
-          writeByteSRAM_GB(0xA000, 0x2);
-          writeByte_GB(0x3555, 0x10);
-          writeByteSRAM_GB(0xA000, currBank);
-          writeByte_GB(currAddr + currByte, sdBuffer[currByte]);
-          while (toggle) {
-            byte1 = readByte_GB(currAddr + currByte);
-            byte2 = readByte_GB(currAddr + currByte);
-            toggle = isToggle(byte1, byte2);
-          }
-          byte1 = readByte_GB(currAddr + currByte);
-          if (byte1 != sdBuffer[currByte]) {
-            writeByteSRAM_GB(0xA000, 0x2);
-            writeByte_GB(0x3555, 0x10);
-            writeByteSRAM_GB(0xA000, currBank);
-            writeByte_GB(currAddr + currByte, sdBuffer[currByte]);
-            while (toggle) {
-              byte1 = readByte_GB(currAddr + currByte);
-              byte2 = readByte_GB(currAddr + currByte);
-              toggle = isToggle(byte1, byte2);
-            }
-          }
-        }
+        writeSst28BlockR83_GB(currAddr, currBank, false);
         currAddr += 512;
         processedProgressBar += 512;
         draw_progressbar(processedProgressBar, totalProgressBar);
@@ -2964,7 +2969,7 @@ void writePelican_GB() {
 
   // Read number of banks and switch banks
   for (word bank = 0; bank < romBanks; bank++) {
-    writeByteSRAM_GB(0xA000, bank);  // Set ROM bank
+    writeGBSramRegisterA000(bank);  // Set ROM bank
     romAddress = 0x2000;
 
     // Blink led
@@ -3020,8 +3025,7 @@ void readMegaMem_GB() {
   closeCurrentFile();
 
   // Dump the Save Data SST28LF040
-  strcpy(fileName, "SaveData");
-  strcat(fileName, ".bin");
+  strcpy_P(fileName, PSTR("SaveData.bin"));
 
   clearAndShowSavingFolder();
   println_Msg(F("SaveData.bin"));
@@ -3067,7 +3071,7 @@ void readMegaMem_GB() {
 // Keep the flash protection read sequence and final address unchanged.
 static void setMegaMemFlashProtection_GB(word finalAddress) __attribute__((noinline));
 static void setMegaMemFlashProtection_GB(word finalAddress) {
-  writeByte_GB(0x2000, 0x0);
+  writeGBRegister2000(0x0);
   readByte_GB(0x5823);
   readByte_GB(0x5820);
   readByte_GB(0x5822);
@@ -3088,17 +3092,17 @@ void writeMegaMem_GB() {
   // Open file on sd card
   if (openSelectedFileForRead()) {
 
-    writeByte_GB(0x2000, 0x1);
-    writeByte_GB(0x5555, 0xFF);
+    writeGBRegister2000(0x1);
+    writeGBRegister5555(0xFF);
     delay(100);
-    writeByte_GB(0x2000, 0x1);
-    writeByte_GB(0x5555, 0x90);
+    writeGBRegister2000(0x1);
+    writeGBRegister5555(0x90);
     delay(100);
-    writeByte_GB(0x2000, 0x0);
+    writeGBRegister2000(0x0);
     flashid = readByte_GB(0x4000) << 8;
     flashid |= readByte_GB(0x4001);
-    writeByte_GB(0x2000, 0x1);
-    writeByte_GB(0x5555, 0xFF);
+    writeGBRegister2000(0x1);
+    writeGBRegister5555(0xFF);
     delay(100);
     if (flashid != 0xBF04) {
       showUnknownFlashIdAndWait();
@@ -3115,13 +3119,13 @@ void writeMegaMem_GB() {
     setMegaMemFlashProtection_GB(0x441A);
 
     //Erase flash
-    writeByte_GB(0x2000, 0x1);
-    writeByte_GB(0x5555, 0x30);
-    writeByte_GB(0x5555, 0x30);
+    writeGBRegister2000(0x1);
+    writeGBRegister5555(0x30);
+    writeGBRegister5555(0x30);
     delay(100);
 
-    writeByte_GB(0x2000, 0x1);
-    writeByte_GB(0x5555, 0xFF);
+    writeGBRegister2000(0x1);
+    writeGBRegister5555(0xFF);
     delay(100);
   }
 
@@ -3134,7 +3138,7 @@ void writeMegaMem_GB() {
     blinkLED();
 
     // Set ROM bank
-    writeByte_GB(0x2000, currBank);
+    writeGBRegister2000(currBank);
 
     blankCheckRange_GB(0x4000, 0x8000);
   }
@@ -3144,9 +3148,6 @@ void writeMegaMem_GB() {
   // Write flash
   word currAddr = 0x4000;
   word endAddr = 0x7FFF;
-  byte byte1;
-  byte byte2;
-  bool toggle = true;
 
   //Unprotect flash
   setMegaMemFlashProtection_GB(0x441A);
@@ -3165,32 +3166,7 @@ void writeMegaMem_GB() {
       while (currAddr <= endAddr) {
         readSdBufferBlock();
 
-        for (int currByte = 0; currByte < 512; currByte++) {
-
-          toggle = true;
-          // Write current byte
-          writeByte_GB(0x2000, 0x1);
-          writeByte_GB(0x5555, 0x10);
-          writeByte_GB(0x2000, currBank);
-          writeByte_GB(currAddr + currByte, sdBuffer[currByte]);
-          while (toggle) {
-            byte1 = readByte_GB(currAddr + currByte);
-            byte2 = readByte_GB(currAddr + currByte);
-            toggle = isToggle(byte1, byte2);
-          }
-          byte1 = readByte_GB(currAddr + currByte);
-          if (byte1 != sdBuffer[currByte]) {
-            writeByte_GB(0x2000, 0x1);
-            writeByte_GB(0x5555, 0x10);
-            writeByte_GB(0x2000, currBank);
-            writeByte_GB(currAddr + currByte, sdBuffer[currByte]);
-            while (toggle) {
-              byte1 = readByte_GB(currAddr + currByte);
-              byte2 = readByte_GB(currAddr + currByte);
-              toggle = isToggle(byte1, byte2);
-            }
-          }
-        }
+        writeSst28BlockR83_GB(currAddr, currBank, true);
         currAddr += 512;
         processedProgressBar += 512;
         draw_progressbar(processedProgressBar, totalProgressBar);
@@ -3215,7 +3191,7 @@ void writeMegaMem_GB() {
 
   // Read number of banks and switch banks
   for (word bank = 0; bank < romBanks; bank++) {
-    writeByte_GB(0x2000, bank);  // Set ROM bank
+    writeGBRegister2000(bank);  // Set ROM bank
     romAddress = 0x4000;
 
     // Blink led
@@ -3234,15 +3210,38 @@ void writeMegaMem_GB() {
   Datel GBC Gameshark Gameboy Device Read Function
 ***************************************************/
 void sendGamesharkCommand_GB(byte cmd) {
-  writeByte_GB(0x7FE1, 0x2);
-  writeByte_GB(0x5555, 0xAA);
-  writeByte_GB(0x7FE1, 0x1);
-  writeByte_GB(0x4AAA, 0x55);
-  writeByte_GB(0x7FE1, 0x2);
-  writeByte_GB(0x5555, cmd);
+  writeGBRegister7FE1( 0x2);
+  writeGBRegister5555(0xAA);
+  writeGBRegister7FE1( 0x1);
+  writeGBRegister4AAA( 0x55);
+  writeGBRegister7FE1( 0x2);
+  writeGBRegister5555(cmd);
 }
 
 // Read Datel GBC Gameshark Device
+static void identifyGamesharkFlash_GB() __attribute__((noinline));
+static void identifyGamesharkFlash_GB() {
+  // SST 39SF010 ID command sequence
+  sendGamesharkCommand_GB(0x90);
+  delay(10);
+
+  // Read the two id bytes into a string
+  writeGBRegister7FE1( 0x0);
+  flashid = readByte_GB(0x4000) << 8;
+  flashid |= readByte_GB(0x4001);
+
+  // SST 39SF010 Flash ID Mode Exit
+  sendGamesharkCommand_GB(0xF0);
+}
+
+static void showUnknownFlashP17_GB() __attribute__((noinline));
+static void showUnknownFlashP17_GB() {
+  display_Clear();
+  println_Msg(FS(SharedFlashText::textUnknownFlashID));
+  println_Msg(FS(SharedFlashText::textCheckCartridgeConnection));
+  promptAndWaitForButton();
+}
+
 void readGameshark_GB() {
   word finalAddress = 0x5FFF;
   word startAddress = 0x4000;
@@ -3253,17 +3252,7 @@ void readGameshark_GB() {
   readByte_GB(0x108);
   readByte_GB(0x101);
 
-  // SST 39SF010 ID command sequence
-  sendGamesharkCommand_GB(0x90);
-  delay(10);
-
-  // Read the two id bytes into a string
-  writeByte_GB(0x7FE1, 0x0);
-  flashid = readByte_GB(0x4000) << 8;
-  flashid |= readByte_GB(0x4001);
-
-  // SST 39SF010 Flash ID Mode Exit
-  sendGamesharkCommand_GB(0xF0);
+  identifyGamesharkFlash_GB();
   delay(100);
 
   if (flashid == 0xBFB5) {
@@ -3273,10 +3262,7 @@ void readGameshark_GB() {
     println_Msg(FS(SharedFlashText::text128KB));
     display_Update();
   } else {
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textUnknownFlashID));
-    println_Msg(FS(SharedFlashText::textCheckCartridgeConnection));
-    promptAndWaitForButton();
+    showUnknownFlashP17_GB();
     mainMenu();
   }
 
@@ -3299,7 +3285,7 @@ void readGameshark_GB() {
 
     startAddress = 0x4000;
 
-    writeByte_GB(0x7FE1, (workBank & 0xFF));
+    writeGBRegister7FE1( (workBank & 0xFF));
 
     // Read banks and save to SD
     dumpAccessoryRange_GB(startAddress, finalAddress, processedProgressBar, totalProgressBar);
@@ -3320,23 +3306,10 @@ void writeGameshark_GB() {
   readByte_GB(0x101);
   delay(100);
 
-  // SST 39SF010 ID command sequence
-  sendGamesharkCommand_GB(0x90);
-  delay(10);
-
-  // Read the two id bytes into a string
-  writeByte_GB(0x7FE1, 0x0);
-  flashid = readByte_GB(0x4000) << 8;
-  flashid |= readByte_GB(0x4001);
-
-  // SST 39SF010 Flash ID Mode Exit
-  sendGamesharkCommand_GB(0xF0);
+  identifyGamesharkFlash_GB();
 
   if (flashid != 0xBFB5) {
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textUnknownFlashID));
-    println_Msg(FS(SharedFlashText::textCheckCartridgeConnection));
-    promptAndWaitForButton();
+    showUnknownFlashP17_GB();
     mainMenu();
   }
 
@@ -3372,7 +3345,7 @@ void writeGameshark_GB() {
     blinkLED();
 
     // Set ROM bank
-    writeByte_GB(0x7FE1, currBank);
+    writeGBRegister7FE1( currBank);
 
     blankCheckRange_GB(0x4000, 0x6000);
   }
@@ -3402,7 +3375,7 @@ void writeGameshark_GB() {
         sendGamesharkCommand_GB(0xA0);
 
         // Set ROM bank
-        writeByte_GB(0x7FE1, currBank);
+        writeGBRegister7FE1( currBank);
 
         toggle = true;
 
@@ -3433,7 +3406,7 @@ void writeGameshark_GB() {
 
   // Read number of banks and switch banks
   for (word bank = 0; bank < romBanks; bank++) {
-    writeByte_GB(0x7FE1, bank);  // Set ROM bank
+    writeGBRegister7FE1( bank);  // Set ROM bank
     romAddress = 0x4000;
 
     // Blink led

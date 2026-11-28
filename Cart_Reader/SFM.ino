@@ -73,6 +73,12 @@ void sfmMenu() {
   }
 }
 
+static void reportPowercycleP22_SFM() __attribute__((noinline));
+static void reportPowercycleP22_SFM() {
+  printBlankLine();
+  print_FatalError(FS(SharedFlashText::textPowercycleSFMCart));
+}
+
 void sfmGameMenu() {
   char menuOptionsSFMGames[8][20];
   byte numGames;
@@ -108,8 +114,7 @@ void sfmGameMenu() {
           print_Msg(gameSubMenu + 0x80, HEX);
           println_Msg(F(" Timeout"));
           println_Msg(readBank_SFM(0, 0x2400), HEX);
-          printBlankLine();
-          print_FatalError(FS(SharedFlashText::textPowercycleSFMCart));
+          reportPowercycleP22_SFM();
         }
       }
       // Copy gameCode to romName in case of japanese chars in romName
@@ -144,42 +149,31 @@ void sfmGameOptions() {
 
   // wait for user choice to come back from the question box menu
   switch (gameSubMenu) {
-    // Read sram
     case 0:
-      display_Clear();
-      // Change working dir to root
-      changeToStorageRoot();
-      readSRAM();
-      break;
-
-    // Read rom
     case 1:
-      display_Clear();
-      // Change working dir to root
-      changeToStorageRoot();
-      readROM_SFM();
-      if (!PcLink::usingPcStorage()) {
-        compare_checksum();
-        compareCRC("snes.txt", 0, 1, 0);
-      }
-      break;
-
-    // Write sram
     case 2:
       display_Clear();
-      // Change working dir to root
       changeToStorageRoot();
-      writeSRAM(1);
-      unsigned long wrErrors;
-      wrErrors = verifySRAM();
-      if (wrErrors == 0) {
-        println_Msg(FS(SharedFlashText::textVerifiedOK));
-        display_Update();
+      if (gameSubMenu == 0) {
+        readSRAM();
+      } else if (gameSubMenu == 1) {
+        readROM_SFM();
+        if (!PcLink::usingPcStorage()) {
+          compare_checksum();
+          compareCRC("snes.txt", 0, 1, 0);
+        }
       } else {
-        print_STR(error_STR, 0);
-        print_Msg(wrErrors);
-        printBytesLine();
-        reportVerificationError();
+        writeSRAM(1);
+        unsigned long wrErrors = verifySRAM();
+        if (wrErrors == 0) {
+          println_Msg(FS(SharedFlashText::textVerifiedOK));
+          display_Update();
+        } else {
+          print_STR(error_STR, 0);
+          print_Msg(wrErrors);
+          printBytesLine();
+          reportVerificationError();
+        }
       }
       break;
 
@@ -597,8 +591,7 @@ void setup_SFM() {
     if (timeout == 5) {
       println_Msg(F("Hirom All Timeout"));
       printBlankLine();
-      printBlankLine();
-      print_FatalError(FS(SharedFlashText::textPowercycleSFMCart));
+      reportPowercycleP22_SFM();
     }
   }
 }
@@ -834,13 +827,7 @@ boolean checkcart_SFM() {
     }
     if (myLength == 0) {
       // Rom code unknown
-      romName[0] = 'U';
-      romName[1] = 'N';
-      romName[2] = 'K';
-      romName[3] = 'N';
-      romName[4] = 'O';
-      romName[5] = 'W';
-      romName[6] = 'N';
+      setUnknownPrefixR49(romName);
     }
   }
 

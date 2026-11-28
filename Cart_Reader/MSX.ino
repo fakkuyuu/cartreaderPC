@@ -72,6 +72,24 @@
 //******************************************
 // Supported Mapper Array
 // Format = {msxmapper,msxlo,msxhi,msxramlo,msxramhi}
+static const char* const msxMapperLabels[] PROGMEM = {
+  SharedFlashText::textNONE,
+  SharedFlashText::textASCII8,
+  SharedFlashText::textASCII16,
+  SharedFlashText::textCROSSBLAIM,
+  SharedFlashText::textGAMEMASTER2,
+  SharedFlashText::textHALNOTE,
+  SharedFlashText::textHARRYFOXYUKI,
+  SharedFlashText::textKOEI,
+  SharedFlashText::textKONAMI,
+  SharedFlashText::textKONAMISCC,
+  SharedFlashText::textMSXDOS2,
+  SharedFlashText::textPACFMPAC,
+  SharedFlashText::textRTYPE,
+  SharedFlashText::textSUPERLODERUNNER,
+  SharedFlashText::textHUDSONSOFTBEEPACK
+};
+
 static const byte PROGMEM msxmapsize[] = {
   0, 1, 4, 0, 0,   // No Mapper
   1, 4, 7, 0, 2,   // ASCII8                                 [sram r/w] 2K (Dires), 8K (Xanadu/Wizardry)
@@ -137,35 +155,30 @@ static bool pcMSXReadOption(char code, byte low, byte high, byte skip, byte* sel
   return false;
 }
 
+static void printOptionPrefixP31_MSX(byte i) __attribute__((noinline));
+static void printOptionPrefixP31_MSX(byte i) {
+  PcConsole.print('\t');
+  PcConsole.print(i, HEX);
+  PcConsole.print('=');
+}
+
+static void finishPcOptionsP32_MSX() __attribute__((noinline));
+static void finishPcOptionsP32_MSX() {
+  PcConsole.println();
+  PcLink::menuReady();
+}
+
 static void pcMSXMapperReady() {
   PcConsole.print(F("[Control] msx-options\tX\tMSX Mapper"));
   for (byte i = 0; i < msxmapcount; i++) {
     byte mapper = pgm_read_byte(msxmapsize + i * 5);
-    PcConsole.print('\t');
-    PcConsole.print(i, HEX);
-    PcConsole.print('=');
+    printOptionPrefixP31_MSX(i);
     PcConsole.print(mapper);
     PcConsole.print(F("  "));
-    switch (mapper) {
-      case 0: PcConsole.print(FS(SharedFlashText::textNONE)); break;
-      case 1: PcConsole.print(FS(SharedFlashText::textASCII8)); break;
-      case 2: PcConsole.print(FS(SharedFlashText::textASCII16)); break;
-      case 3: PcConsole.print(FS(SharedFlashText::textCROSSBLAIM)); break;
-      case 4: PcConsole.print(FS(SharedFlashText::textGAMEMASTER2)); break;
-      case 5: PcConsole.print(FS(SharedFlashText::textHALNOTE)); break;
-      case 6: PcConsole.print(FS(SharedFlashText::textHARRYFOXYUKI)); break;
-      case 7: PcConsole.print(FS(SharedFlashText::textKOEI)); break;
-      case 8: PcConsole.print(FS(SharedFlashText::textKONAMI)); break;
-      case 9: PcConsole.print(FS(SharedFlashText::textKONAMISCC)); break;
-      case 10: PcConsole.print(FS(SharedFlashText::textMSXDOS2)); break;
-      case 11: PcConsole.print(FS(SharedFlashText::textPACFMPAC)); break;
-      case 12: PcConsole.print(FS(SharedFlashText::textRTYPE)); break;
-      case 13: PcConsole.print(FS(SharedFlashText::textSUPERLODERUNNER)); break;
-      case 14: PcConsole.print(FS(SharedFlashText::textHUDSONSOFTBEEPACK)); break;
-    }
+    if (mapper < sizeof(msxMapperLabels) / sizeof(msxMapperLabels[0]))
+      PcConsole.print(FS((const char*)pgm_read_ptr(&msxMapperLabels[mapper])));
   }
-  PcConsole.println();
-  PcLink::menuReady();
+  finishPcOptionsP32_MSX();
 }
 
 static void pcMSXSizeReady(char code, const __FlashStringHelper* title,
@@ -176,14 +189,11 @@ static void pcMSXSizeReady(char code, const __FlashStringHelper* title,
   PcConsole.print(title);
   for (byte i = low; i <= high; i++) {
     if (endpointsOnly && i != low && i != high) continue;
-    PcConsole.print('\t');
-    PcConsole.print(i, HEX);
-    PcConsole.print('=');
+    printOptionPrefixP31_MSX(i);
     PcConsole.print(ramValues ? MSXRAM[i] : MSX[i]);
     PcConsole.print(FS(SharedFlashText::unitKBWithSpace));
   }
-  PcConsole.println();
-  PcLink::menuReady();
+  finishPcOptionsP32_MSX();
 }
 #endif
 
@@ -253,21 +263,7 @@ void setup_MSX() {
   // Set Address Pins to Output
   // MSX uses A0-A15
   //A0-A7
-  DDRF = 0xFF;
-  //A8-A15
-  DDRK = 0xFF;
-  //A16-A23 - Use A16-A18 for /CS1, /CS2, /CS12
-  DDRL = 0xFF;
-
-  // Set Control Pins to Output
-  //       /RST(PH0) CLOCK(PH1) /SLTSL(PH3) /MERQ(PH4) /WR(PH5)   /RD(PH6)
-  DDRH |= (1 << 0) | (1 << 1) | (1 << 3) | (1 << 4) | (1 << 5) | (1 << 6);
-
-  // Set TIME(PJ0) to Output (UNUSED)
-  DDRJ |= (1 << 0);
-
-  // Set Pins (D0-D7) to Input
-  DDRC = 0x00;
+  setupSharedBusR49();
 
   // Setting Control Pins to HIGH
   //       /RST(PH0) CLOCK(PH1) /SLTSL(PH3) /MERQ(PH4) /WR(PH5)   /RD(PH6)
@@ -335,6 +331,27 @@ void readSegment_MSX(uint32_t startaddr, uint32_t endaddr) {
 //******************************************
 // WRITE DATA
 //******************************************
+void writeData_MSX(uint16_t, uint8_t);
+static void writeMSXRegister7000(uint8_t data) __attribute__((noinline));
+static void writeMSXRegister7000(uint8_t data) {
+  writeData_MSX(0x7000, data);
+}
+
+static void writeMSXRegister6000(uint8_t data) __attribute__((noinline));
+static void writeMSXRegister6000(uint8_t data) {
+  writeData_MSX(0x6000, data);
+}
+
+static void writeMSXRegisterA000(uint8_t data) __attribute__((noinline));
+static void writeMSXRegisterA000(uint8_t data) {
+  writeData_MSX(0xA000, data);
+}
+
+static void writeMSXRegister4FFF(uint8_t data) __attribute__((noinline));
+static void writeMSXRegister4FFF(uint8_t data) {
+  writeData_MSX(0x4FFF, data);
+}
+
 void writeData_MSX(uint16_t addr, uint8_t data) {
   PORTF = addr & 0xFF;         // A0-A7
   PORTK = (addr >> 8) & 0xFF;  // A8-A15
@@ -367,7 +384,7 @@ void writeData_MSX(uint16_t addr, uint8_t data) {
 void setCS()  // Set CS Line
 {
   chipselect = 0;
-  for (int x = 0; x < 4; x++) {
+  for (uint8_t x = 0; x < 4; x++) {
     uint8_t check0 = readData_MSX(0x4000);
     uint8_t check1 = readData_MSX(0x4001);
     if ((check0 == 0x41) && (check1 == 0x42))
@@ -408,6 +425,25 @@ void disableCS() {
 //******************************************
 // READ ROM
 //******************************************
+static void finishReadP28_MSX() __attribute__((noinline));
+static void finishReadP28_MSX() {
+  closeCurrentFile();
+  printCRC(fileName, NULL, 0);
+  printBlankLine();
+  printPressButtonPrompt();
+  updateDisplayAndWait();
+}
+
+static void readPairedRomR40_MSX(int banks) __attribute__((noinline));
+static void readPairedRomR40_MSX(int banks) {
+  for (int x = 2; x < banks; x += 2) {
+    writeData_MSX(0x8000, x);
+    readSegment_MSX(0x8000, 0xA000);  // 8K
+    writeMSXRegisterA000( x + 1);
+    readSegment_MSX(0xA000, 0xC000);  // 8K
+  }
+}
+
 void readROM_MSX() {
   if (msxsize == 0) {
     display_Clear();
@@ -438,24 +474,22 @@ void readROM_MSX() {
       case 7:  // Koei (256K/512K/1024K)
         msxbanks = int_pow(2, msxsize - 1);
         for (int x = 0; x < msxbanks; x += 4) {
-          writeData_MSX(0x6000, x);
-          readSegment_MSX(0x4000, 0x6000);  // 8K Init Bank 0
-          writeData_MSX(0x6800, x + 1);
-          readSegment_MSX(0x6000, 0x8000);  // 8K Init Bank 0
-          writeData_MSX(0x7000, x + 2);
-          readSegment_MSX(0x8000, 0xA000);  // 8K Init Bank 0
-          writeData_MSX(0x7800, x + 3);
-          readSegment_MSX(0xA000, 0xC000);  // 8K Init Bank 0
+          for (byte j = 0; j < 4; ++j) {
+            word start = 0x4000U + j * 0x2000U;
+            writeData_MSX(0x6000U + j * 0x800U, x + j);
+            readSegment_MSX(start, start + 0x2000U);
+          }
         }
         break;
 
       case 2:  // ASCII16 (64K/128K/256K/512K)
         msxbanks = int_pow(2, msxsize - 1) / 2;
         for (int x = 0; x < msxbanks; x += 2) {
-          writeData_MSX(0x6000, x);
-          readSegment_MSX(0x4000, 0x8000);  // 16K Init Bank 0
-          writeData_MSX(0x7000, x + 1);
-          readSegment_MSX(0x8000, 0xC000);  // 16K Init Bank 0
+          for (byte j = 0; j < 2; ++j) {
+            word start = 0x4000U + j * 0x4000U;
+            writeData_MSX(0x6000U + j * 0x1000U, x + j);
+            readSegment_MSX(start, start + 0x4000U);
+          }
         }
         break;
 
@@ -464,7 +498,7 @@ void readROM_MSX() {
         readSegment_MSX(0x4000, 0x8000);  // 16K Fixed Bank 0
         CS1_DISABLE;
         CS2_ENABLE;
-        for (int x = 1; x < 4; x++) {
+        for (uint8_t x = 1; x < 4; x++) {
           writeData_MSX(0x4045, x);
           readSegment_MSX(0x8000, 0xC000);  // 16K Init Bank 1
         }
@@ -473,27 +507,22 @@ void readROM_MSX() {
 
       case 4:  // Game Master 2 (128K)
         readSegment_MSX(0x4000, 0x6000);  // 8K Fixed Bank 0
-        writeData_MSX(0x6000, 1);         // Set Bank 1 for subsequent reads
+        writeMSXRegister6000( 1);         // Set Bank 1 for subsequent reads
         readSegment_MSX(0x6000, 0x8000);  // 8K Init Bank 1
-        for (int x = 2; x < 16; x += 2) {
-          writeData_MSX(0x8000, x);
-          readSegment_MSX(0x8000, 0xA000);  // 8K
-          writeData_MSX(0xA000, x + 1);
-          readSegment_MSX(0xA000, 0xC000);  // 8K
-        }
+        readPairedRomR40_MSX(16);
         break;
 
       case 5:  // HAL Note (1024K)
         MERQ_ENABLE;
         // Dummy Read - Needed to prevent random bytes
-        for (int y = 0; y < 32; y++) {
-          writeData_MSX(0x4FFF, y);
+        for (uint8_t y = 0; y < 32; y++) {
+          writeMSXRegister4FFF( y);
           for (uint32_t addr = 0x4000; addr < 0x6000; addr++)
             readData_MSX(addr);  // Dummy Read
         }
         // READ
-        for (int x = 0; x < 128; x++) {
-          writeData_MSX(0x4FFF, x);
+        for (uint8_t x = 0; x < 128; x++) {
+          writeMSXRegister4FFF( x);
           readSegment_MSX(0x4000, 0x6000);  // 8K Init Bank 0
         }
         MERQ_DISABLE;
@@ -501,22 +530,22 @@ void readROM_MSX() {
 
       case 6:  // Harry Fox (64K)
         CS1_ENABLE;
-        writeData_MSX(0x6000, 0);
+        writeMSXRegister6000( 0);
         readSegment_MSX(0x4000, 0x8000);  // 16K Init Bank 0
         CS1_DISABLE;
 
         CS2_ENABLE;
-        writeData_MSX(0x7000, 0);
+        writeMSXRegister7000(0);
         readSegment_MSX(0x8000, 0xC000);  // 16K Init Bank 1
         CS2_DISABLE;
 
         CS1_ENABLE;
-        writeData_MSX(0x6000, 1);
+        writeMSXRegister6000( 1);
         readSegment_MSX(0x4000, 0x8000);  // 16K
         CS1_DISABLE;
 
         CS2_ENABLE;
-        writeData_MSX(0x7000, 1);
+        writeMSXRegister7000(1);
         readSegment_MSX(0x8000, 0xC000);  // 16K
         CS2_DISABLE;
         break;
@@ -525,32 +554,24 @@ void readROM_MSX() {
         readSegment_MSX(0x4000, 0x6000);  // 8K Fixed Bank 0
         readSegment_MSX(0x6000, 0x8000);  // 8K Init Bank 1
         msxbanks = int_pow(2, msxsize - 1);
-        for (int x = 2; x < msxbanks; x += 2) {
-          writeData_MSX(0x8000, x);
-          readSegment_MSX(0x8000, 0xA000);  // 8K
-          writeData_MSX(0xA000, x + 1);
-          readSegment_MSX(0xA000, 0xC000);  // 8K
-        }
+        readPairedRomR40_MSX(msxbanks);
         break;
 
       case 9:  // Konami MegaROM with SCC
         msxbanks = int_pow(2, msxsize - 1);
         for (int x = 0; x < msxbanks; x += 4) {
-          writeData_MSX(0x5000, x);
-          readSegment_MSX(0x4000, 0x6000);  // 8K
-          writeData_MSX(0x7000, x + 1);
-          readSegment_MSX(0x6000, 0x8000);  // 8K
-          writeData_MSX(0x9000, x + 2);
-          readSegment_MSX(0x8000, 0xA000);  // 8K
-          writeData_MSX(0xB000, x + 3);
-          readSegment_MSX(0xA000, 0xC000);  // 8K
+          for (byte j = 0; j < 4; ++j) {
+            word start = 0x4000U + j * 0x2000U;
+            writeData_MSX(0x5000U + j * 0x2000U, x + j);
+            readSegment_MSX(start, start + 0x2000U);
+          }
         }
         break;
 
       case 10:  // MSX-DOS2 (64K)
         MERQ_ENABLE;
         CS1_ENABLE;
-        for (int x = 0; x < 4; x++) {
+        for (uint8_t x = 0; x < 4; x++) {
           writeData_MSX(0x7FFE, x);         // Official v2.20
           readSegment_MSX(0x4000, 0x8000);  // 16K Init Bank 0
         }
@@ -560,7 +581,7 @@ void readROM_MSX() {
 
       case 11:  // FM-PAC (64K)
         CS1_ENABLE;
-        for (int x = 0; x < 4; x++) {
+        for (uint8_t x = 0; x < 4; x++) {
           writeData_MSX(0x7FF7, x);
           readSegment_MSX(0x4000, 0x8000);  // 16K
         }
@@ -569,7 +590,7 @@ void readROM_MSX() {
 
       case 12:  // R-TYPE (384K)
         for (int x = 0; x < 23; x++) {
-          writeData_MSX(0x7000, x);
+          writeMSXRegister7000(x);
           readSegment_MSX(0x8000, 0xC000);  // 16K Init Bank 0
         }
         readSegment_MSX(0x4000, 0x8000);  // 16K Init Bank 0F
@@ -597,14 +618,7 @@ void readROM_MSX() {
         }
         break;
     }
-    closeCurrentFile();
-
-    printCRC(fileName, NULL, 0);
-
-    printBlankLine();
-    // Prints string out of the common strings array either with or without newline
-    printPressButtonPrompt();
-    updateDisplayAndWait();
+    finishReadP28_MSX();
   }
 }
 
@@ -614,9 +628,9 @@ void readROM_MSX() {
 boolean testRAM(byte enable1, byte enable2) {
   boolean testbit = false;
   for (int x = 0; x < 0x10; x++) {  // Test 16 Bytes
-    writeData_MSX(0x7000, enable1);
+    writeMSXRegister7000(enable1);
     byte test1 = readData_MSX(0x8000 + x);
-    writeData_MSX(0x7000, enable2);
+    writeMSXRegister7000(enable2);
     byte test2 = readData_MSX(0x8000 + x);
     if (test1 == test2)
       testbit = true;
@@ -688,38 +702,35 @@ void readRAM_MSX() {
         // Bit 4 (0x10) - Dires (2K)
         // Bit 5 (0x20) - Xanadu
         // Bit 7 (0x80) - Wizardry
-        if (msxramsize == 1) {              // Dires (2K)
-          writeData_MSX(0x7000, 0x10);      // Bit 4
-          readSegment_MSX(0x8000, 0x8800);  // 2K
-        } else {
-          // Combine SRAM Enable Bit 5 + Bit 7 = 0xA0
-          writeData_MSX(0x7000, 0xA0);      // Bit 5 + Bit 7
-          readSegment_MSX(0x8000, 0xA000);  // 8K
+        {
+          const bool small = msxramsize == 1;
+          writeMSXRegister7000(small ? 0x10 : 0xA0);
+          readSegment_MSX(0x8000, small ? 0x8800 : 0xA000);
         }
-        writeData_MSX(0x7000, 0);  // SRAM Disable
+        writeMSXRegister7000(0);  // SRAM Disable
         break;
 
       case 2:  // ASCII16 (2K/8K)
-        writeData_MSX(0x7000, 0x10);        // Bit 4 Enable
+        writeMSXRegister7000(0x10);        // Bit 4 Enable
         readSegment_MSX(0x8000, 0x8800);    // 2K - Hydlide 2 & Daisenryaku (2K)
         if (msxramsize == 2)                // A-Train (8K)
           readSegment_MSX(0x8800, 0xA000);  // +6K = 8K
-        writeData_MSX(0x7000, 0);           // SRAM Disable
+        writeMSXRegister7000(0);           // SRAM Disable
         break;
 
       case 4:  // Game Master 2 (8K)
-        writeData_MSX(0xA000, 0x10);      // Bit 4 Enable, Bit 5 SRAM Segment 0
-        readSegment_MSX(0xB000, 0xC000);  // 4K
-        writeData_MSX(0xA000, 0x30);      // Bit 4 Enable, Bit 5 SRAM Segment 1
-        readSegment_MSX(0xB000, 0xC000);  // 4K
-        writeData_MSX(0xA000, 0);         // SRAM Disable
+        for (uint8_t bank = 0x10; bank <= 0x30; bank += 0x20) {
+          writeMSXRegisterA000( bank);
+          readSegment_MSX(0xB000, 0xC000);
+        }
+        writeMSXRegisterA000( 0);         // SRAM Disable
         break;
 
       case 5:  // HAL Note (16K)
         MERQ_ENABLE;
-        writeData_MSX(0x4FFF, 0x80);      // Bit 7 Enable
+        writeMSXRegister4FFF( 0x80);      // Bit 7 Enable
         readSegment_MSX(0x0000, 0x4000);  // 16K
-        writeData_MSX(0x4FFF, 0);         // SRAM Disable
+        writeMSXRegister4FFF( 0);         // SRAM Disable
         MERQ_DISABLE;
         break;
 
@@ -731,21 +742,11 @@ void readRAM_MSX() {
         // Use Combined Bits:  0xA0 (Bit 5 + Bit 7) and 0xC0 (Bit 6 + Bit 7)
         // Note:  Combined 0xE0 (Bit 5 + Bit 6 + Bit 7) does not work
         checkRAM();
-        if (srambit6)
-          writeData_MSX(0x7000, 0xC0);  // Bit 6 + Bit 7 Enable
-        else
-          writeData_MSX(0x7000, 0xA0);    // Bit 5 + Bit 7 Enable
-        readSegment_MSX(0x8000, 0xA000);  // 8K
-        if (msxramsize > 2) {
-          for (int x = 1; x < 4; x++) {
-            if (srambit6)
-              writeData_MSX(0x7000, 0xC0 + x);  // Bit 6 + Bit 7 Enable
-            else
-              writeData_MSX(0x7000, 0xA0 + x);  // Bit 5 + Bit 7 Enable
-            readSegment_MSX(0x8000, 0xA000);    // 8K
-          }
+        for (int x = 0; x < (msxramsize > 2 ? 4 : 1); x++) {
+          writeMSXRegister7000((srambit6 ? 0xC0 : 0xA0) + x);
+          readSegment_MSX(0x8000, 0xA000);
         }
-        writeData_MSX(0x7000, 0);  // SRAM Disable
+        writeMSXRegister7000(0);  // SRAM Disable
         break;
 
       case 11:  // PAC/FM-PAC (8K)
@@ -755,20 +756,21 @@ void readRAM_MSX() {
         writeData_MSX(0x5FFE, 0);         // SRAM Disable
         break;
     }
-    closeCurrentFile();
-
-    printCRC(fileName, NULL, 0);
-
-    printBlankLine();
-    // Prints string out of the common strings array either with or without newline
-    printPressButtonPrompt();
-    updateDisplayAndWait();
+    finishReadP28_MSX();
   }
 }
 
 //******************************************
 // WRITE RAM
 //******************************************
+static void writeSramBlock_MSX(word address) __attribute__((noinline));
+static void writeSramBlock_MSX(word address) {
+  readSdBufferBlock();
+  for (int x = 0; x < 512; x++) {
+    writeData_MSX(address + x, sdBuffer[x]);
+  }
+}
+
 void writeRAM_MSX() {
   display_Clear();
 
@@ -789,93 +791,56 @@ void writeRAM_MSX() {
 
       switch (msxmapper) {
         case 1:  // ASCII8 (2K/8K)
-          for (word address = 0x0; address < (0x800 * msxramsize * msxramsize); address += 512) {  // 2K/8K
-            if (msxramsize == 1)
-              writeData_MSX(0x7000, 0x10);  // Bit 4
-            else
-              writeData_MSX(0x7000, 0xA0);  // Bit 5 + Bit 7
-            readSdBufferBlock();
-            for (int x = 0; x < 512; x++) {
-              writeData_MSX(0x8000 + address + x, sdBuffer[x]);
-            }
-          }
-          writeData_MSX(0x7000, 0);  // SRAM Disable
-          break;
-
         case 2:  // ASCII16 (2K/8K)
-          writeData_MSX(0x7000, 0x10);  // Bit 4 Enable
-          for (word address = 0x0; address < (0x800 * msxramsize * msxramsize); address += 512) {  // 2K/8K
-            readSdBufferBlock();
-            for (int x = 0; x < 512; x++) {
-              writeData_MSX(0x8000 + address + x, sdBuffer[x]);
-            }
+          if (msxmapper == 2)
+            writeMSXRegister7000(0x10);
+          for (word address = 0x0; address < (0x800 * msxramsize * msxramsize); address += 512) {
+            if (msxmapper == 1)
+              writeMSXRegister7000(msxramsize == 1 ? 0x10 : 0xA0);
+            writeSramBlock_MSX(0x8000 + address);
           }
-          writeData_MSX(0x7000, 0);  // SRAM Disable
+          writeMSXRegister7000(0);
           break;
 
         case 4:  // Game Master 2 (8K)
           for (int y = 0; y < 2; y++) {
-            writeData_MSX(0xA000, 0x10 + (y * 0x20));  // Bit 4 Enable, Bit 5 SRAM Segment 0/1
+            writeMSXRegisterA000( 0x10 + (y * 0x20));  // Bit 4 Enable, Bit 5 SRAM Segment 0/1
             for (word address = 0x0; address < 0x1000; address += 512) {  // 4K
-              readSdBufferBlock();
-              for (int x = 0; x < 512; x++) {
-                writeData_MSX(0xB000 + address + x, sdBuffer[x]);
-              }
+              writeSramBlock_MSX(0xB000 + address);
             }
           }
-          writeData_MSX(0xA000, 0);  // SRAM Disable
+          writeMSXRegisterA000( 0);  // SRAM Disable
           break;
 
         case 5:  // HAL Note (16K)
           MERQ_ENABLE;
-          writeData_MSX(0x4FFF, 0x80);  // Bit 7 Enable
+          writeMSXRegister4FFF( 0x80);  // Bit 7 Enable
           for (word address = 0; address < 0x4000; address += 512) {  // 16K
-            readSdBufferBlock();
-            for (int x = 0; x < 512; x++) {
-              writeData_MSX(address + x, sdBuffer[x]);
-            }
+            writeSramBlock_MSX(address);
           }
-          writeData_MSX(0x4FFF, 0);  // SRAM Disable
+          writeMSXRegister4FFF( 0);  // SRAM Disable
           MERQ_DISABLE;
           break;
 
         case 7:  // Koei (8K/32K)
           checkRAM();
-          if (srambit6)
-            writeData_MSX(0x7000, 0xC0);  // Bit 6 + Bit 7 Enable
-          else
-            writeData_MSX(0x7000, 0xA0);  // Bit 5 + Bit 7 Enable
-          for (word address = 0x0; address < 0x2000; address += 512) {  // 8K
-            readSdBufferBlock();
-            for (int x = 0; x < 512; x++) {
-              writeData_MSX(0x8000 + address + x, sdBuffer[x]);
+          for (int y = 0; y < (msxramsize > 2 ? 4 : 1); y++) {
+            if (srambit6)
+              writeMSXRegister7000(0xC0 + y);
+            else
+              writeMSXRegister7000(0xA0 + y);
+            for (word address = 0x0; address < 0x2000; address += 512) {
+              writeSramBlock_MSX(0x8000 + address);
             }
           }
-          if (msxramsize > 2) {
-            for (int y = 1; y < 4; y++) {
-              if (srambit6)
-                writeData_MSX(0x7000, 0xC0 + y);  // Bit 6 + Bit 7 Enable
-              else
-                writeData_MSX(0x7000, 0xA0 + y);  // Bit 5 + Bit 7 Enable
-              for (word address = 0x0; address < 0x2000; address += 512) {  // 8K
-                readSdBufferBlock();
-                for (int x = 0; x < 512; x++) {
-                  writeData_MSX(0x8000 + address + x, sdBuffer[x]);
-                }
-              }
-            }
-          }
-          writeData_MSX(0x7000, 0);  // SRAM Disable
+          writeMSXRegister7000(0);  // SRAM Disable
           break;
 
         case 11:  // PAC/FM-PAC (8K)
           writeData_MSX(0x5FFE, 0x4D);  // SRAM Enable Step 1
           writeData_MSX(0x5FFF, 0x69);  // SRAM Enable Step 2
           for (word address = 0x0; address < 0x2000; address += 512) {  // 8K
-            readSdBufferBlock();
-            for (int x = 0; x < 512; x++) {
-              writeData_MSX(0x4000 + address + x, sdBuffer[x]);
-            }
+            writeSramBlock_MSX(0x4000 + address);
           }
           writeData_MSX(0x5FFE, 0);  // SRAM Disable
           break;
@@ -960,14 +925,14 @@ setmapper:
 }
 
 void checkMapperSize_MSX() {
-  for (int i = 0; i < msxmapcount; i++) {
+  const uint8_t *entry = msxmapsize;
+  for (int i = 0; i < msxmapcount; i++, entry += 5) {
     msxindex = i * 5;
-    byte mapcheck = pgm_read_byte(msxmapsize + msxindex);
-    if (mapcheck == msxmapper) {
-      msxlo = pgm_read_byte(msxmapsize + msxindex + 1);
-      msxhi = pgm_read_byte(msxmapsize + msxindex + 2);
-      msxramlo = pgm_read_byte(msxmapsize + msxindex + 3);
-      msxramhi = pgm_read_byte(msxmapsize + msxindex + 4);
+    if (pgm_read_byte(entry) == msxmapper) {
+      msxlo = pgm_read_byte(entry + 1);
+      msxhi = pgm_read_byte(entry + 2);
+      msxramlo = pgm_read_byte(entry + 3);
+      msxramhi = pgm_read_byte(entry + 4);
       break;
     }
   }
@@ -984,6 +949,13 @@ void printRomSize_MSX(uint8_t index) {
   println_Msg(MSX[index]);
 }
 #endif
+
+static void finishSizeDisplayP19_MSX() __attribute__((noinline));
+static void finishSizeDisplayP19_MSX() {
+  println_Msg(FS(SharedFlashText::unitK));
+  display_Update();
+  delay(1000);
+}
 
 void setROMSize_MSX() {
   byte newmsxsize;
@@ -1017,33 +989,15 @@ void setROMSize_MSX() {
       }
 #endif
       b = checkButton();
-      if (b == 2) {             // Previous (doubleclick)
-        if (msxmapper == 11) {  // PAC/FM-PAC 0K/64K
-          if (i == msxlo)
-            i = msxhi;  // 64K
-          else
-            i = msxlo;  // 0K
+      if (b == 1 || b == 2) {
+        if (msxmapper == 11) {
+          i = (i == msxlo) ? msxhi : msxlo;
+        } else if (b == 2) {
+          if (i == msxlo) i = msxhi;
+          else i--;
         } else {
-          if (i == msxlo)
-            i = msxhi;
-          else
-            i--;
-        }
-        // Update and re-arm PC input after either normal or special stepping.
-        printRomSize_MSX(i);
-        printInstructions();
-      }
-      if (b == 1) {             // Next (press)
-        if (msxmapper == 11) {  // PAC/FM-PAC 0K/64K
-          if (i == msxlo)
-            i = msxhi;  // 64K
-          else
-            i = msxlo;  // 0K
-        } else {
-          if (i == msxhi)
-            i = msxlo;
-          else
-            i++;
+          if (i == msxhi) i = msxlo;
+          else i++;
         }
         printRomSize_MSX(i);
         printInstructions();
@@ -1063,9 +1017,7 @@ void setROMSize_MSX() {
     print_Msg(F("384"));
   else
     print_Msg(MSX[newmsxsize]);
-  println_Msg(FS(SharedFlashText::unitK));
-  display_Update();
-  delay(1000);
+  finishSizeDisplayP19_MSX();
 #else
   if (msxlo == msxhi)
     newmsxsize = msxlo;
@@ -1151,32 +1103,15 @@ void setRAMSize_MSX() {
       }
 #endif
       b = checkButton();
-      if (b == 2) {            // Previous (doubleclick)
-        if (msxmapper == 7) {  // Koei 8K/32K
-          if (i == msxramlo)
-            i = msxramhi;  // 32K
-          else
-            i = msxramlo;  // 8K
+      if (b == 1 || b == 2) {
+        if (msxmapper == 7) {
+          i = (i == msxramlo) ? msxramhi : msxramlo;
+        } else if (b == 2) {
+          if (i == msxramlo) i = msxramhi;
+          else i--;
         } else {
-          if (i == msxramlo)
-            i = msxramhi;
-          else
-            i--;
-        }
-        printRamSize_MSX(i);
-        printInstructions();
-      }
-      if (b == 1) {            // Next (press)
-        if (msxmapper == 7) {  // Koei 8K/32K
-          if (i == msxramlo)
-            i = msxramhi;  // 32K
-          else
-            i = msxramlo;  // 8K
-        } else {
-          if (i == msxramhi)
-            i = msxramlo;
-          else
-            i++;
+          if (i == msxramhi) i = msxramlo;
+          else i++;
         }
         printRamSize_MSX(i);
         printInstructions();
@@ -1193,9 +1128,7 @@ void setRAMSize_MSX() {
   }
   print_Msg(FS(SharedFlashText::textRAMSIZE));
   print_Msg(MSXRAM[newmsxramsize]);
-  println_Msg(FS(SharedFlashText::unitK));
-  display_Update();
-  delay(1000);
+  finishSizeDisplayP19_MSX();
 #else
   if (msxramlo == msxramhi)
     newmsxramsize = msxramlo;
@@ -1291,53 +1224,9 @@ void checkStatus_MSX() {
 
 void printMapper(byte msxmaplabel) {
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
-  switch (msxmaplabel) {
-    case 0:
-      println_Msg(FS(SharedFlashText::textNONE));
-      break;
-    case 1:
-      println_Msg(FS(SharedFlashText::textASCII8));
-      break;
-    case 2:
-      println_Msg(FS(SharedFlashText::textASCII16));
-      break;
-    case 3:
-      println_Msg(FS(SharedFlashText::textCROSSBLAIM));
-      break;
-    case 4:
-      println_Msg(FS(SharedFlashText::textGAMEMASTER2));
-      break;
-    case 5:
-      println_Msg(FS(SharedFlashText::textHALNOTE));
-      break;
-    case 6:
-      println_Msg(FS(SharedFlashText::textHARRYFOXYUKI));
-      break;
-    case 7:
-      println_Msg(FS(SharedFlashText::textKOEI));
-      break;
-    case 8:
-      println_Msg(FS(SharedFlashText::textKONAMI));
-      break;
-    case 9:
-      println_Msg(FS(SharedFlashText::textKONAMISCC));
-      break;
-    case 10:
-      println_Msg(FS(SharedFlashText::textMSXDOS2));
-      break;
-    case 11:
-      println_Msg(FS(SharedFlashText::textPACFMPAC));
-      break;
-    case 12:
-      println_Msg(FS(SharedFlashText::textRTYPE));
-      break;
-    case 13:
-      println_Msg(FS(SharedFlashText::textSUPERLODERUNNER));
-      break;
-    case 14:
-      println_Msg(FS(SharedFlashText::textHUDSONSOFTBEEPACK));
-      break;
-  }
+
+  if (msxmaplabel < sizeof(msxMapperLabels) / sizeof(msxMapperLabels[0]))
+    println_Msg(FS((const char*)pgm_read_ptr(&msxMapperLabels[msxmaplabel])));
 #else
   PcConsole.println(F("0 = NONE"));
   PcConsole.println(F("1 = ASCII8"));

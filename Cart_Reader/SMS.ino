@@ -56,37 +56,13 @@ void smsMenu() {
   unsigned char SMSSetup;
   SMSSetup = chooseFlashMenuOption(F("Select your setup"), SMSAdapterMenu, 6);
 
-  switch (SMSSetup) {
-    case 0:
-      // SMS or MarkIII with raphnet adapter
-      system_sms = true;
-      adapter_raphnet = true;
-      break;
-    case 1:
-      // SMS with Retrode adapter
-      system_sms = true;
-      adapter_retrode = true;
-      break;
-    case 2:
-      // SMS with Retron 3in1 adapter
-      system_sms = true;
-      adapter_retron = true;
-      break;
-    case 3:
-      // GameGear with Retrode adapter
-      system_gg = true;
-      adapter_retrode = true;
-      break;
-    case 4:
-      // GameGear with Retron 3in1 adapter
-      system_gg = true;
-      adapter_retron = true;
-      break;
-    case 5:
-      // SG-1000 with raphnet adapter
-      system_sg1000 = true;
-      adapter_raphnet = true;
-      break;
+  if (SMSSetup < 6) {
+    if (SMSSetup < 3) system_sms = true;
+    else if (SMSSetup < 5) system_gg = true;
+    else system_sg1000 = true;
+    if (SMSSetup == 0 || SMSSetup == 5) adapter_raphnet = true;
+    else if (SMSSetup == 1 || SMSSetup == 3) adapter_retrode = true;
+    else adapter_retron = true;
   }
   for (;;) operationsMenu();
 }
@@ -99,61 +75,43 @@ void operationsMenu() {
 
   if (system_sg1000) {
     SMSOperation = chooseFlashMenuOption(FS(SMSAdapterItem6), SGOperationsMenu, 2);
-    switch (SMSOperation) {
-      case 0: // Read ROM
-        mode = CORE_SMS;
-        setup_SMS();
-        readROM_SMS();
-        break;
-      default:
-      case 1:
-        // Reset
-        resetArduino();
-        break;
-    }
+    if (SMSOperation != 0) SMSOperation = 4;
   } else {
     convertPgm(SMSOperationMenu, 5);
+    const __FlashStringHelper* label = NULL;
     if (system_sms) {
-      if (adapter_raphnet) {
-        SMSOperation = chooseMenuOption(FS(SMSAdapterItem1), 5);
-      } else if (adapter_retrode) {
-        SMSOperation = chooseMenuOption(FS(SMSAdapterItem2), 5);
-      } else if (adapter_retron) {
-        SMSOperation = chooseMenuOption(FS(SMSAdapterItem3), 5);
-      }
+      if (adapter_raphnet) label = FS(SMSAdapterItem1);
+      else if (adapter_retrode) label = FS(SMSAdapterItem2);
+      else if (adapter_retron) label = FS(SMSAdapterItem3);
     } else if (system_gg) {
-      if (adapter_retrode) {
-        SMSOperation = chooseMenuOption(FS(SMSAdapterItem4), 5);
-      } else if (adapter_retron) {
-        SMSOperation = chooseMenuOption(FS(SMSAdapterItem5), 5);
-      }
+      if (adapter_retrode) label = FS(SMSAdapterItem4);
+      else if (adapter_retron) label = FS(SMSAdapterItem5);
     }
+    if (label) SMSOperation = chooseMenuOption(label, 5);
 
-    switch (SMSOperation) {
-      case 0: // Read ROM
-        mode = CORE_SMS;
-        setup_SMS();
+  }
+
+  switch (SMSOperation) {
+    case 0:
+    case 1:
+    case 2:
+      mode = CORE_SMS;
+      setup_SMS();
+      if (SMSOperation == 0)
         readROM_SMS();
-        break;
-      case 1: // Read SRAM
-        mode = CORE_SMS;
-        setup_SMS();
+      else if (SMSOperation == 1)
         readSRAM_SMS();
-        break;
-      case 2: // Write SRAM
-        mode = CORE_SMS;
-        setup_SMS();
+      else
         writeSRAM_SMS();
-        break;
-      case 3: // Select ROM Size
-        manual_selectRomSize();
-        break;
-      default:
-      case 4:
-        // Reset
-        resetArduino();
-        break;
-    }
+      break;
+    case 3: // Select ROM Size
+      manual_selectRomSize();
+      break;
+    default:
+    case 4:
+      // Reset
+      resetArduino();
+      break;
   }
 
   updateDisplayAndWait();
@@ -366,48 +324,23 @@ byte readNibble(byte data, byte number) {
 //*****************************************
 //  Cartridges functions
 //*****************************************
+static void showSizeP21_SMS() __attribute__((noinline));
+static void showSizeP21_SMS() {
+  print_Msg(cartSize / 1024);
+  println_Msg(FS(SharedFlashText::unitKB));
+}
+
 void getCartInfo_SMS() {
   byte cartNib = readNibble(readByte_SMS(0x7FFF), 0);
 
   // Get rom size from header
   //    Note: Common for this value to be smaller than the actual value.
   //          Normally used for BIOS checksum calculations on export hardware (non JP).
-  switch (cartNib) {
-    case 0xa:
-      cartSize = 8192; // 8 KiB
-      break;
-    case 0xb:
-      cartSize = 16384; // 16 KiB
-      break;
-    case 0xc:
-      cartSize = 32768; // 32 KiB
-      break;
-    case 0xd:
-      cartSize = 49152; // 48 KiB
-      break;
-    case 0xe:
-      cartSize = 65536; // 64 KiB
-      break;
-    case 0xf:
-      cartSize = 131072; // 128 KiB
-      break;
-    case 0x0:
-      cartSize = 262144; // 256 KiB
-      break;
-    case 0x1:
-    case 0x2:
-      cartSize = 524288; // 512 KiB
-      break;
-    case 0x3:
-      // 0x3 is (only?) used in The Pro Yakyuu '91 (Game Gear)
-      cartSize = 131072; // 128 KiB
-      break;
-    default:
-      cartSize = 49152; // 48 KiB
-      // LED Error
-      rgbLed(blue_color);
-      break;
-  }
+  // Header size in 8 KiB units; zero denotes an unsupported code.
+  static const uint8_t romSizeUnits[] PROGMEM = { 32, 64, 64, 16, 0, 0, 0, 0, 0, 0, 1, 2, 4, 6, 8, 16 };
+  const byte units = cartNib < sizeof(romSizeUnits) ? pgm_read_byte(&romSizeUnits[cartNib]) : 0;
+  cartSize = (uint32_t)(units ? units : 6) * 8192UL;
+  if (!units) rgbLed(blue_color);
 
   // Get rom name (expecting "TMR SEGA" string)
   for (byte i = 0; i < 8; i++) {
@@ -483,8 +416,7 @@ void getCartInfo_SMS() {
 
   println_Msg(FS(FSTRING_SPACE));
   showRomNameLine();
-  print_Msg(cartSize / 1024);
-  println_Msg(FS(SharedFlashText::unitKB));
+  showSizeP21_SMS();
   println_Msg(FS(FSTRING_SPACE));
 
   // Wait for user input
@@ -504,49 +436,15 @@ void manual_selectRomSize() {
   if (system_sg1000) {
     // Rom sizes for SG-1000
     SMSRomSize = chooseFlashMenuOption(F("Select ROM size"), SG1RomSizeMenu, 4);
-    switch (SMSRomSize) {
-      case 0:
-        cartSize = 8192;   // 8 KiB
-        break;
-      case 1:
-        cartSize = 16384;  // 16 KiB
-        break;
-      case 2:
-        cartSize = 24576;  // 24 KiB
-        break;
-      case 3:
-        cartSize = 32768;  // 32 KiB
-        break;
-        //case 4:
-        //  cartSize = 40960; // 40KB
-        //  break;
-        //case 5:
-        //  cartSize = 49152; // 48KB
-        //  break;
-    }
+    if (SMSRomSize < 4)
+      cartSize = (uint32_t)(SMSRomSize + 1) * 8192UL;
+
   } else {
     // Rom sizes for SMS and GG
     SMSRomSize = chooseFlashMenuOption(F("Select ROM size"), SMSRomSizeMenu, 6);
-    switch (SMSRomSize) {
-      case 0:
-        cartSize = 32768;    // 32 KiB
-        break;
-      case 1:
-        cartSize = 65536;    // 64 KiB
-        break;
-      case 2:
-        cartSize = 131072;   // 128 KiB
-        break;
-      case 3:
-        cartSize = 262144;   // 256 KiB
-        break;
-      case 4:
-        cartSize = 524288;   // 512 KiB
-        break;
-      case 5:
-        cartSize = 1048576;  // 1 MiB
-        break;
-    }
+    if (SMSRomSize < 6)
+      cartSize = 32768UL << SMSRomSize;
+
   }
   strcpy(romName, "UNKNOWN"); // Use default UNKNOWN rom name upon manual selection
   manRomSizeSelected = true; // This ensures manually selected value is used upon read from the menu
@@ -554,8 +452,7 @@ void manual_selectRomSize() {
   // Display info
   display_Clear();
   print_Msg(F("Selected Size: "));
-  print_Msg(cartSize / 1024);
-  println_Msg(FS(SharedFlashText::unitKB));
+  showSizeP21_SMS();
 
   printPressButtonPrompt();
 }
@@ -563,21 +460,24 @@ void manual_selectRomSize() {
 //******************************************
 //  Read ROM and save it to the SD card
 //******************************************
+static void readSaveBlockR38_SMS(word start) __attribute__((noinline));
+static void readSaveBlockR38_SMS(word start) {
+  for (int currByte = 0; currByte < 512; currByte++) {
+    sdBuffer[currByte] = readByte_SMS(start + currByte);
+  }
+  writeSdBufferBlock();
+}
+
 void readROM_SMS() {
   changeToStorageRoot();
   // Get name, add extension depending on the system and convert to char array for sd lib
-  if (system_sms) {
-    createFolder("SMS", "ROM", romName, "sms");
-  } else if (system_gg) {
-    createFolder("GG", "ROM", romName, "gg");
-  } else {
-    createFolder("SG1000", "ROM", romName, "sg");
-  }
+  const char* system = system_sms ? "SMS" : (system_gg ? "GG" : "SG1000");
+  const char* extension = system_sms ? "sms" : (system_gg ? "gg" : "sg");
+  createFolder(system, "ROM", romName, extension);
   printAndIncrementFolder(true);
 
   print_Msg(F("ROM Size: "));
-  print_Msg(cartSize / 1024);
-  println_Msg(FS(SharedFlashText::unitKB));
+  showSizeP21_SMS();
 
   // Open file on sd card
   if (!openNamedOutputFile()) {
@@ -608,26 +508,7 @@ void readROM_SMS() {
 
     // Read 16KB from slot 2 which starts at 0x8000
     for (word currBuffer = 0; currBuffer < bankSize; currBuffer += 512) {
-      // Fill SD buffer
-      for (int currByte = 0; currByte < 512; currByte++) {
-        sdBuffer[currByte] = readByte_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer + currByte);
-      }
-      // hexdump for debugging:
-      // if (currBank == 0 && currBuffer == 0) {
-      //   for (word xi = 0; xi < 0x100; xi++) {
-      //     if (xi%16==0) {
-      //       print_Msg_PaddedHex16(xi);
-      //       print_Msg(FS(FSTRING_SPACE));
-      //     }
-      //     print_Msg_PaddedHexByte(sdBuffer[xi]);
-      //     if (xi>0&&((xi+1)%16)==0) {
-      //       printBlankLine();
-      //     } else {
-      //       print_Msg(FS(FSTRING_SPACE));
-      //     }
-      //   }
-      // }
-      writeSdBufferBlock();
+      readSaveBlockR38_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer);
     }
 
     // Update progress bar
@@ -639,13 +520,7 @@ void readROM_SMS() {
   closeCurrentFile();
 
   // Compare dump checksum with database values
-  if (system_sms) {
-    compareCRC("sms.txt", 0, 1, 0);
-  } else if (system_gg) {
-    compareCRC("gg.txt", 0, 1, 0);
-  } else {
-    compareCRC("sg1000.txt", 0, 1, 0);
-  }
+  compareCRC(system_sms ? "sms.txt" : (system_gg ? "gg.txt" : "sg1000.txt"), 0, 1, 0);
 
 #ifdef ENABLE_GLOBAL_LOG
   save_log();
@@ -679,11 +554,7 @@ void readSRAM_SMS() {
 
     // Read 16 KiB from slot 2 which starts at 0x8000
     for (word currBuffer = 0; currBuffer < bankSize; currBuffer += 512) {
-      // Fill SD buffer
-      for (int currByte = 0; currByte < 512; currByte++) {
-        sdBuffer[currByte] = readByte_SMS(0x8000 + currBuffer + currByte);
-      }
-      writeSdBufferBlock();
+      readSaveBlockR38_SMS(0x8000 + currBuffer);
     }
   }
   // Close file
