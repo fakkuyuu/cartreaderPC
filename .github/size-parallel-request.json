@@ -1,37 +1,42 @@
 {
-  "id": "round81c-auto",
-  "base": "9ec4bfc6e05c6c2f4b45b3d817c652372c765f34",
-  "expected_base_flash": 201722,
+  "id": "round81-final-auto",
+  "base": "d12b3fddc26b6413366376a9b7ce55c544832eb1",
+  "expected_base_flash": 201038,
   "expected_base_ram": 6059,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r81c-gb-1000",
-      "head": "1409bf4ff425bf31aea06784e0b137608bd82d68",
+      "id": "r81-final-gb-pair",
+      "head": "9e865133b8f3e49d4251da8a9cf14ee90c4d822b",
       "reviewed": true,
-      "retest": true,
-      "retest_reason": "Round 81 conflict recovery. The identical 0x1000 patch was independently measured at -6 B in runs 46137434350 and 46138617909 but remained pending because it conflicted with the accepted 0x7555 edit in GB.ino. This retest moves only the same four exact 0x1000 call-site substitutions onto the measured accepted 0x7555 firmware base (201722 B / 6059 B), preserving both original candidate intents and resolving the remaining Round 81 hold.",
       "target": "GB",
       "functions": [
         "writeByte_GB",
+        "writeGBRegister7555",
         "writeGBRegister1000"
       ],
-      "description": "Round 81 final conflict recovery: apply the four exact 0x1000 fixed-register writes on top of the already measured/adopted 0x7555 candidate.",
-      "resubmission": {
-        "original_run_id": "46137434350",
-        "original_candidate_id": "r81-gb-1000",
-        "original_candidate_sha": "fe45505fcb0873bf7e87e6580e19e3b67ec23b30",
-        "original_independent_flash_delta": -6,
-        "previous_resubmission_run_id": "46138617909",
-        "previous_resubmission_candidate_sha": "e458d9e0f81d5682ae3f067f5865cd63be001952",
-        "conflict_files": [
-          "Cart_Reader/GB.ino"
-        ],
-        "conflict_onto": "992d1ac5e379a1121359451acfeca19708e9e651",
-        "target_base_sha": "9ec4bfc6e05c6c2f4b45b3d817c652372c765f34",
-        "candidate_sha": "1409bf4ff425bf31aea06784e0b137608bd82d68"
-      }
+      "description": "Joint final recovery of Round 81's two held GB candidates: preserve the original four exact 0x7555 calls (original r81-gb-7555, SHA 5cb8c796e5b7796fe8ae8ea152a5607b23ddf596; independent -6 B; prior rebased measurement -8 B and cumulative adopted) and the four exact 0x1000 calls (original r81-gb-1000, SHA fe45505fcb0873bf7e87e6580e19e3b67ec23b30; independent -6 B; prior rebased measurement -6 B but conflict-pending). Both changes are measured together on the current published firmware after Round 82, with no other source edits.",
+      "source_lineage": [
+        {
+          "original_run_id": "46137434350",
+          "original_candidate_id": "r81-gb-7555",
+          "original_candidate_sha": "5cb8c796e5b7796fe8ae8ea152a5607b23ddf596",
+          "previous_resubmission_run_id": "46138617909",
+          "previous_resubmission_candidate_sha": "9ec4bfc6e05c6c2f4b45b3d817c652372c765f34",
+          "previous_decision": "adopted",
+          "previous_incremental_flash_delta": -8
+        },
+        {
+          "original_run_id": "46137434350",
+          "original_candidate_id": "r81-gb-1000",
+          "original_candidate_sha": "fe45505fcb0873bf7e87e6580e19e3b67ec23b30",
+          "previous_resubmission_run_id": "46138617909",
+          "previous_resubmission_candidate_sha": "e458d9e0f81d5682ae3f067f5865cd63be001952",
+          "previous_decision": "pending_conflict",
+          "previous_independent_flash_delta": -6
+        }
+      ]
     }
   ]
 }
