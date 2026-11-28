@@ -1,0 +1,48 @@
+{
+  "schema": 3,
+  "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+  "id": "round84-retry-auto",
+  "run_id": "46160599745",
+  "run_attempt": "1",
+  "base": "cce3d19eee8553115dc312864effb0ec92c1de75",
+  "start": "e65d133ec28dda480e57c00aed6516abad6527fc",
+  "dry_run": false,
+  "status": "measured",
+  "candidates": [
+    {
+      "id": "r84-retry-n64-rom-read",
+      "head": "80cdfce31268c4cf58c9742efb5f851825a523d8",
+      "order": 1,
+      "resubmission": null,
+      "independent_flash": 200530,
+      "independent_ram": 6059,
+      "independent_delta": 74,
+      "independent_ram_delta": 0,
+      "decision": "rejected",
+      "reason": "Independent Flash/RAM policy rejected",
+      "before_flash": null,
+      "before_ram": null,
+      "trial_flash": null,
+      "trial_ram": null,
+      "incremental_delta": null,
+      "incremental_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "conflict_onto": null
+    }
+  ],
+  "hardware_validation": "pending",
+  "baseline": {
+    "ram": 6059,
+    "flash": 200456
+  },
+  "final": {
+    "ram": 6059,
+    "flash": 200456
+  },
+  "delta": 0,
+  "ram_delta": 0,
+  "firmware_commit": "e65d133ec28dda480e57c00aed6516abad6527fc",
+  "pending_count": 0,
+  "pending": []
+}
