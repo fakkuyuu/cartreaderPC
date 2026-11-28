@@ -1687,6 +1687,19 @@ static void printMenuIndexP20_NES(uint8_t i) {
 }
 #endif
 
+#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
+static uint8_t finishSizeNavigationR86_NES(int lo, int hi, void (*show)(int)) __attribute__((noinline));
+static uint8_t finishSizeNavigationR86_NES(int lo, int hi, void (*show)(int)) {
+  uint8_t selected = navigateMenu(lo, hi, show);
+#ifdef PC_MENU
+  pcDirectMenuCode = 0;
+  pcCustomControlActive = false;
+#endif
+  display.setCursor(0, 56);
+  return selected;
+}
+#endif
+
 static void setRomSize_NES(bool chr) {
   const uint8_t lo = chr ? chrlo : prglo;
   const uint8_t hi = chr ? chrhi : prghi;
@@ -1717,13 +1730,7 @@ static void setRomSize_NES(bool chr) {
       finishPcMenuP30_NES();
     }
 #endif
-    selected = navigateMenu(lo, hi, (chr ? &printChrSize_NES : &printPrgSize_NES));
-#ifdef PC_MENU
-    pcDirectMenuCode = 0;
-    pcCustomControlActive = false;
-#endif
-
-    display.setCursor(0, 56);  // Display selection at bottom
+    selected = finishSizeNavigationR86_NES(lo, hi, chr ? &printChrSize_NES : &printPrgSize_NES);
   }
   print_Msg((chr ? F("CHR SIZE ") : F("PRG SIZE ")));
   print_Msg(pgm_read_word(&(table[selected])));
@@ -1825,13 +1832,7 @@ void setRAMSize() {
       finishPcMenuP30_NES();
     }
 #endif
-    newramsize = navigateMenu(0, ramhi, &printRamSize_NES);
-#ifdef PC_MENU
-    pcDirectMenuCode = 0;
-    pcCustomControlActive = false;
-#endif
-
-    display.setCursor(0, 56);  // Display selection at bottom
+    newramsize = finishSizeNavigationR86_NES(0, ramhi, &printRamSize_NES);
   }
   const bool eeprom = mapper == 16 || mapper == 159;
   print_Msg(eeprom ? F("EEPROM SIZE ") : FS(SharedFlashText::textRAMSIZE));
