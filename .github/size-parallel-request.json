@@ -1,90 +1,22 @@
 {
-  "id": "round84-auto",
-  "base": "0d7accb8a4eccfcc1537b54bac08aa5e9b2ab0ff",
-  "expected_base_flash": 200556,
+  "id": "round84-retry-auto",
+  "base": "cce3d19eee8553115dc312864effb0ec92c1de75",
+  "expected_base_flash": 200456,
   "expected_base_ram": 6059,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r84-n64-cart-menu",
-      "head": "ca667d342319120df6d8ed8cab05604e6935a726",
-      "reviewed": true,
-      "target": "N64",
-      "functions": [
-        "n64CartMenu"
-      ],
-      "description": "Test explicit noinline forward declaration for n64CartMenu in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
-    },
-    {
-      "id": "r84-n64-rom-read",
-      "head": "2c5722b4f5fd4f3e11b2599079c3f4aeb18431fb",
+      "id": "r84-retry-n64-rom-read",
+      "head": "80cdfce31268c4cf58c9742efb5f851825a523d8",
       "reviewed": true,
       "target": "N64",
       "functions": [
         "readRom_N64"
       ],
-      "description": "Test explicit noinline forward declaration for readRom_N64 in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
-    },
-    {
-      "id": "r84-snes-cart-info",
-      "head": "377884c6ce12fcbd473264fabd4e592b3088c934",
-      "reviewed": true,
-      "target": "SNES",
-      "functions": [
-        "getCartInfo_SNES"
-      ],
-      "description": "Test explicit noinline forward declaration for getCartInfo_SNES in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
-    },
-    {
-      "id": "r84-snes-setup",
-      "head": "da42a3bd5acff67f1fece3e11138e65ce90c7d94",
-      "reviewed": true,
-      "target": "SNES",
-      "functions": [
-        "setup_Snes"
-      ],
-      "description": "Test explicit noinline forward declaration for setup_Snes in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
-    },
-    {
-      "id": "r84-sms-cart-info",
-      "head": "ceb8a7800108bdb840342fbcc204b3a3b29f3aac",
-      "reviewed": true,
-      "target": "SMS",
-      "functions": [
-        "getCartInfo_SMS"
-      ],
-      "description": "Test explicit noinline forward declaration for getCartInfo_SMS in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
-    },
-    {
-      "id": "r84-main-menu",
-      "head": "bd0273e772e426a85da1496f7761bd8c24035481",
-      "reviewed": true,
-      "target": "Common",
-      "functions": [
-        "mainMenu"
-      ],
-      "description": "Test explicit noinline forward declaration for mainMenu in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
-    },
-    {
-      "id": "r84-pce-menu",
-      "head": "565de6a0088a5f2a8fb1ba58e25799b1b13e8574",
-      "reviewed": true,
-      "target": "PCE",
-      "functions": [
-        "pceMenu"
-      ],
-      "description": "Test explicit noinline forward declaration for pceMenu in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
-    },
-    {
-      "id": "r84-n64-write-mpk",
-      "head": "240c8cbd54e55ccffaa6abbe6aa05a540b42e987",
-      "reviewed": true,
-      "target": "N64",
-      "functions": [
-        "writeMPK"
-      ],
-      "description": "Test explicit noinline forward declaration for writeMPK in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
+      "description": "Conditional explicit noinline declaration matching existing FASTCRC uint32_t and non-FASTCRC void definitions; fixes return type mismatch in original failed candidate.",
+      "retest": true,
+      "retest_reason": "Original candidate r84-n64-rom-read failed compilation because it unconditionally declared void; no size result. Match both compile-time signatures."
     }
   ]
 }
