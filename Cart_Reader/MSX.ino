@@ -1003,6 +1003,38 @@ static byte selectDisplaySizeR85_MSX(bool ram) {
 }
 #endif
 
+#if !(defined(ENABLE_OLED) || defined(ENABLE_LCD))
+static byte selectSerialSizeR86_MSX(bool ram) __attribute__((noinline));
+static byte selectSerialSizeR86_MSX(bool ram) {
+  const byte lo = ram ? msxramlo : msxlo;
+  const byte hi = ram ? msxramhi : msxhi;
+  while (true) {
+    String input;
+    for (int i = 0; i < (hi - lo + 1); i++) {
+      PcConsole.print(ram ? FS(SharedFlashText::textSelectRAMSize) : FS(SharedFlashText::textSelectROMSize));
+      PcConsole.print(i);
+      PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
+      if (ram) PcConsole.print(MSXRAM[i + lo]);
+      else if (msxmapper == 12) PcConsole.print(F("384"));
+      else PcConsole.print(MSX[i + lo]);
+      PcConsole.println(FS(SharedFlashText::unitK));
+    }
+    PcConsole.print(ram ? FS(SharedFlashText::textEnterRAMSize) : FS(SharedFlashText::textEnterROMSize));
+    while (PcConsole.available() == 0) {}
+    input = PcConsole.readStringUntil('\n');
+    PcConsole.println(input);
+    byte selected = input.toInt() + lo;
+    if ((ram && msxmapper == 7 && selected == 3) ||
+        (!ram && msxmapper == 11 && selected > 0 && selected < 4) || selected > hi) {
+      PcConsole.println(FS(SharedFlashText::textSIZENOTSUPPORTED));
+      PcConsole.println(FS(FSTRING_EMPTY));
+      continue;
+    }
+    return selected;
+  }
+}
+#endif
+
 void setROMSize_MSX() {
   byte newmsxsize;
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
@@ -1023,35 +1055,7 @@ void setROMSize_MSX() {
   if (msxlo == msxhi)
     newmsxsize = msxlo;
   else {
-setrom:
-    String sizeROM;
-    for (int i = 0; i < (msxhi - msxlo + 1); i++) {
-      PcConsole.print(FS(SharedFlashText::textSelectROMSize));
-      PcConsole.print(i);
-      PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
-      if (msxmapper == 12)  // R-Type
-        PcConsole.print(F("384"));
-      else
-        PcConsole.print(MSX[i + msxlo]);
-      PcConsole.println(FS(SharedFlashText::unitK));
-    }
-    PcConsole.print(FS(SharedFlashText::textEnterROMSize));
-    while (PcConsole.available() == 0) {}
-    sizeROM = PcConsole.readStringUntil('\n');
-    PcConsole.println(sizeROM);
-    newmsxsize = sizeROM.toInt() + msxlo;
-    if (msxmapper == 11) {  // PAC/FM-PAC 0K/64K
-      if ((newmsxsize > 0) && (newmsxsize < 4)) {
-        PcConsole.println(FS(SharedFlashText::textSIZENOTSUPPORTED));
-        PcConsole.println(FS(FSTRING_EMPTY));
-        goto setrom;
-      }
-    }
-    if (newmsxsize > msxhi) {
-      PcConsole.println(FS(SharedFlashText::textSIZENOTSUPPORTED));
-      PcConsole.println(FS(FSTRING_EMPTY));
-      goto setrom;
-    }
+    newmsxsize = selectSerialSizeR86_MSX(false);
   }
   PcConsole.print(FS(SharedFlashText::textROMSize));
   if (msxmapper == 12)  // R-Type
@@ -1093,32 +1097,7 @@ void setRAMSize_MSX() {
   if (msxramlo == msxramhi)
     newmsxramsize = msxramlo;
   else {
-setram:
-    String sizeRAM;
-    for (int i = 0; i < (msxramhi - msxramlo + 1); i++) {
-      PcConsole.print(FS(SharedFlashText::textSelectRAMSize));
-      PcConsole.print(i);
-      PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
-      PcConsole.print(MSXRAM[i + msxramlo]);
-      PcConsole.println(FS(SharedFlashText::unitK));
-    }
-    PcConsole.print(FS(SharedFlashText::textEnterRAMSize));
-    while (PcConsole.available() == 0) {}
-    sizeRAM = PcConsole.readStringUntil('\n');
-    PcConsole.println(sizeRAM);
-    newmsxramsize = sizeRAM.toInt() + msxramlo;
-    if (msxmapper == 7) {        // Koei 8K/32K
-      if (newmsxramsize == 3) {  // 16K
-        PcConsole.println(FS(SharedFlashText::textSIZENOTSUPPORTED));
-        PcConsole.println(FS(FSTRING_EMPTY));
-        goto setram;
-      }
-    }
-    if (newmsxramsize > msxramhi) {
-      PcConsole.println(FS(SharedFlashText::textSIZENOTSUPPORTED));
-      PcConsole.println(FS(FSTRING_EMPTY));
-      goto setram;
-    }
+    newmsxramsize = selectSerialSizeR86_MSX(true);
   }
   PcConsole.print(FS(SharedFlashText::textRAMSize));
   PcConsole.print(MSXRAM[newmsxramsize]);
