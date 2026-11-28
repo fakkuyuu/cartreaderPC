@@ -2781,6 +2781,47 @@ void send28LF040Potection_GB(bool enable) {
 }
 
 // Write Pelican GBC Device - All Brainboys, MonsterBrains, Codebreakers
+static void writeSst28BlockR83_GB(word address, word bank, bool megaMem) __attribute__((noinline));
+static void writeSst28BlockR83_GB(word address, word bank, bool megaMem) {
+  for (int currByte = 0; currByte < 512; currByte++) {
+    bool toggle = true;
+    if (megaMem) {
+      writeGBRegister2000(0x1);
+      writeGBRegister5555(0x10);
+      writeGBRegister2000(bank);
+    } else {
+      writeGBSramRegisterA000(0x2);
+      writeGBRegister3555(0x10);
+      writeGBSramRegisterA000(bank);
+    }
+    writeByte_GB(address + currByte, sdBuffer[currByte]);
+    byte byte1, byte2;
+    while (toggle) {
+      byte1 = readByte_GB(address + currByte);
+      byte2 = readByte_GB(address + currByte);
+      toggle = isToggle(byte1, byte2);
+    }
+    byte1 = readByte_GB(address + currByte);
+    if (byte1 != sdBuffer[currByte]) {
+      if (megaMem) {
+        writeGBRegister2000(0x1);
+        writeGBRegister5555(0x10);
+        writeGBRegister2000(bank);
+      } else {
+        writeGBSramRegisterA000(0x2);
+        writeGBRegister3555(0x10);
+        writeGBSramRegisterA000(bank);
+      }
+      writeByte_GB(address + currByte, sdBuffer[currByte]);
+      while (toggle) {
+        byte1 = readByte_GB(address + currByte);
+        byte2 = readByte_GB(address + currByte);
+        toggle = isToggle(byte1, byte2);
+      }
+    }
+  }
+}
+
 void writePelican_GB() {
   // Launch filebrowser
   browseRootFileAndClear();
@@ -2861,9 +2902,6 @@ void writePelican_GB() {
   // Write flash
   word currAddr = 0x2000;
   word endAddr = 0x3FFF;
-  byte byte1;
-  byte byte2;
-  bool toggle = true;
 
   //Unprotect flash
   send28LF040Potection_GB(false);
@@ -2905,32 +2943,7 @@ void writePelican_GB() {
       while (currAddr <= endAddr) {
         readSdBufferBlock();
 
-        for (int currByte = 0; currByte < 512; currByte++) {
-
-          toggle = true;
-          // Write current byte
-          writeGBSramRegisterA000(0x2);
-          writeGBRegister3555(0x10);
-          writeGBSramRegisterA000(currBank);
-          writeByte_GB(currAddr + currByte, sdBuffer[currByte]);
-          while (toggle) {
-            byte1 = readByte_GB(currAddr + currByte);
-            byte2 = readByte_GB(currAddr + currByte);
-            toggle = isToggle(byte1, byte2);
-          }
-          byte1 = readByte_GB(currAddr + currByte);
-          if (byte1 != sdBuffer[currByte]) {
-            writeGBSramRegisterA000(0x2);
-            writeGBRegister3555(0x10);
-            writeGBSramRegisterA000(currBank);
-            writeByte_GB(currAddr + currByte, sdBuffer[currByte]);
-            while (toggle) {
-              byte1 = readByte_GB(currAddr + currByte);
-              byte2 = readByte_GB(currAddr + currByte);
-              toggle = isToggle(byte1, byte2);
-            }
-          }
-        }
+        writeSst28BlockR83_GB(currAddr, currBank, false);
         currAddr += 512;
         processedProgressBar += 512;
         draw_progressbar(processedProgressBar, totalProgressBar);
@@ -3135,9 +3148,6 @@ void writeMegaMem_GB() {
   // Write flash
   word currAddr = 0x4000;
   word endAddr = 0x7FFF;
-  byte byte1;
-  byte byte2;
-  bool toggle = true;
 
   //Unprotect flash
   setMegaMemFlashProtection_GB(0x441A);
@@ -3156,32 +3166,7 @@ void writeMegaMem_GB() {
       while (currAddr <= endAddr) {
         readSdBufferBlock();
 
-        for (int currByte = 0; currByte < 512; currByte++) {
-
-          toggle = true;
-          // Write current byte
-          writeGBRegister2000(0x1);
-          writeGBRegister5555(0x10);
-          writeGBRegister2000(currBank);
-          writeByte_GB(currAddr + currByte, sdBuffer[currByte]);
-          while (toggle) {
-            byte1 = readByte_GB(currAddr + currByte);
-            byte2 = readByte_GB(currAddr + currByte);
-            toggle = isToggle(byte1, byte2);
-          }
-          byte1 = readByte_GB(currAddr + currByte);
-          if (byte1 != sdBuffer[currByte]) {
-            writeGBRegister2000(0x1);
-            writeGBRegister5555(0x10);
-            writeGBRegister2000(currBank);
-            writeByte_GB(currAddr + currByte, sdBuffer[currByte]);
-            while (toggle) {
-              byte1 = readByte_GB(currAddr + currByte);
-              byte2 = readByte_GB(currAddr + currByte);
-              toggle = isToggle(byte1, byte2);
-            }
-          }
-        }
+        writeSst28BlockR83_GB(currAddr, currBank, true);
         currAddr += 512;
         processedProgressBar += 512;
         draw_progressbar(processedProgressBar, totalProgressBar);
