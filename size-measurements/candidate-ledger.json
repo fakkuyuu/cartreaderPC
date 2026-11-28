@@ -25606,7 +25606,14 @@
       "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46150841619",
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "missing_or_invalid",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Program \"git.exe\" ended with non-zero exit code: 128 (0x00000080).",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "1650487b2e7bb38bed390a886461ad906e52868c"
     },
     {
       "patch_id": "e69e25be8c23857144a5ab807cbb218e66b4eddc",
@@ -25638,7 +25645,14 @@
       "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46150841619",
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "missing_or_invalid",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Program \"git.exe\" ended with non-zero exit code: 128 (0x00000080).",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "1650487b2e7bb38bed390a886461ad906e52868c"
     },
     {
       "patch_id": "8f8b72ec96b5a5090a86b5baa0649adfb533e8df",
@@ -25668,7 +25682,14 @@
       "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46150841619",
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "missing_or_invalid",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Program \"git.exe\" ended with non-zero exit code: 128 (0x00000080).",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "1650487b2e7bb38bed390a886461ad906e52868c"
     },
     {
       "patch_id": "f9572042ef0f6a37043d5cd2c924500c5f414de4",
@@ -25704,7 +25725,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -82,
+      "integration_ram_delta": 0,
+      "accepted_commit": "ef95a4ec47040dcda160fc564fd7a967f56837a6",
+      "conflict_paths": [],
+      "integration_base_sha": "1650487b2e7bb38bed390a886461ad906e52868c"
     },
     {
       "patch_id": "644fd34eac943bc58639cadb0019d7e072ad819e",
@@ -25738,7 +25766,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent Flash/RAM policy rejected",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "1650487b2e7bb38bed390a886461ad906e52868c"
     },
     {
       "patch_id": "ed9d9181cf7ff2790e243a849b3980fcb4fe9ff0",
@@ -25772,7 +25807,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent Flash/RAM policy rejected",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "1650487b2e7bb38bed390a886461ad906e52868c"
     },
     {
       "patch_id": "5b9ca047a86de8fac2667254c96508cd2173fb1b",
@@ -25806,7 +25848,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "unchanged",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent Flash/RAM policy rejected",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "1650487b2e7bb38bed390a886461ad906e52868c"
     },
     {
       "patch_id": "13b5faa2a5187a720dca932243908c74d474cf55",
@@ -25840,7 +25889,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -4,
+      "integration_ram_delta": 0,
+      "accepted_commit": "588ad12ebe5be810fcc88e8c4797225ae0f1aa0c",
+      "conflict_paths": [],
+      "integration_base_sha": "1650487b2e7bb38bed390a886461ad906e52868c"
     }
   ],
   "duplicate_attempts": [
