@@ -2473,6 +2473,49 @@ int32_t initializeClockOffset() {
 /******************************************
    Setup
  *****************************************/
+#ifdef ENABLE_GLOBAL_LOG
+static void setupGlobalLogR83() __attribute__((noinline));
+static void setupGlobalLogR83() {
+  // Physical SD keeps upstream logging.  In PC mode the host builds the
+  // companion TXT; opening a second streamed PC file corrupts ROM transfer.
+  if (!PcLink::usingPcStorage()) {
+    if (!myLog.open("OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
+      fatalSdError();
+    }
+
+    // Start new log if file is too big
+    EEPROM_readAnything(0, foldern);
+    if ((myLog.fileSize() > 262144) && (foldern < 9999) && (foldern > 0)) {
+      sprintf(folder, "%s%d%s", "OSCR_LOG_", foldern, ".txt");
+      foldern = foldern + 1;
+      EEPROM_writeAnything(0, foldern);
+      myLog.rename(folder);
+      myLog.close();
+      if (!myLog.open("OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
+        fatalSdError();
+      }
+    }
+  }
+
+  printBlankLine();
+#if defined(HW1)
+  print_Msg(F("OSCR HW1"));
+#elif defined(HW2)
+  print_Msg(F("OSCR HW2"));
+#elif defined(HW3)
+  print_Msg(F("OSCR HW3"));
+#elif defined(HW4)
+  print_Msg(F("OSCR HW4"));
+#elif defined(HW5)
+  print_Msg(F("OSCR HW5"));
+#elif defined(SERIAL_MONITOR)
+  print_Msg(F("OSCR PcConsole"));
+#endif /* HWn */
+  print_Msg(FS(FSTRING_SPACE));
+  println_Msg(FS(FSTRING_VERSION));
+}
+#endif /* ENABLE_GLOBAL_LOG */
+
 void setup() {
   // Set Button Pin PG2 to Input
   DDRG &= ~(1 << 2);
@@ -2618,43 +2661,7 @@ void setup() {
 #endif /* ENABLE_CONFIG */
 
 #ifdef ENABLE_GLOBAL_LOG
-  // Physical SD keeps upstream logging.  In PC mode the host builds the
-  // companion TXT; opening a second streamed PC file corrupts ROM transfer.
-  if (!PcLink::usingPcStorage()) {
-    if (!myLog.open("OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
-      fatalSdError();
-    }
-
-    // Start new log if file is too big
-    EEPROM_readAnything(0, foldern);
-    if ((myLog.fileSize() > 262144) && (foldern < 9999) && (foldern > 0)) {
-      sprintf(folder, "%s%d%s", "OSCR_LOG_", foldern, ".txt");
-      foldern = foldern + 1;
-      EEPROM_writeAnything(0, foldern);
-      myLog.rename(folder);
-      myLog.close();
-      if (!myLog.open("OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
-        fatalSdError();
-      }
-    }
-  }
-
-  printBlankLine();
-#if defined(HW1)
-  print_Msg(F("OSCR HW1"));
-#elif defined(HW2)
-  print_Msg(F("OSCR HW2"));
-#elif defined(HW3)
-  print_Msg(F("OSCR HW3"));
-#elif defined(HW4)
-  print_Msg(F("OSCR HW4"));
-#elif defined(HW5)
-  print_Msg(F("OSCR HW5"));
-#elif defined(SERIAL_MONITOR)
-  print_Msg(F("OSCR PcConsole"));
-#endif /* HWn */
-  print_Msg(FS(FSTRING_SPACE));
-  println_Msg(FS(FSTRING_VERSION));
+  setupGlobalLogR83();
 #endif /* ENABLE_GLOBAL_LOG */
 
   // Turn status LED on
