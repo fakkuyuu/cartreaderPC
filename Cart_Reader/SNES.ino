@@ -1238,6 +1238,12 @@ static unsigned int checksumBlock_SNES() {
   return sum;
 }
 
+static unsigned int sumChecksumBlocksR85_SNES(unsigned long blocks, unsigned int sum) __attribute__((noinline));
+static unsigned int sumChecksumBlocksR85_SNES(unsigned long blocks, unsigned int sum) {
+  for (unsigned long k = 0; k < blocks; ++k) sum += checksumBlock_SNES();
+  return sum;
+}
+
 unsigned int calc_checksum(char* fileName, char* folder) {
   unsigned int calcChecksum = 0;
   unsigned int calcChecksumChunk = 0;
@@ -1255,10 +1261,8 @@ unsigned int calc_checksum(char* fileName, char* folder) {
     // Nintendo Power (SF Memory Cassette)
     // Read up to 0x60000 then add FFs to 0x80000
     if (NP == true) {
-      for (i = 0; i < (0x60000 / 512); i++) {
-        calcChecksumChunk += checksumBlock_SNES();
-        calcChecksum = calcChecksumChunk;
-      }
+      calcChecksumChunk = sumChecksumBlocksR85_SNES(0x60000 / 512, calcChecksumChunk);
+      calcChecksum = calcChecksumChunk;
       calcChecksum += 0xF47C;  // FFs from 0x60000-0x80000
     } else if ((calcFilesize == 10) || (calcFilesize == 12) || (calcFilesize == 20) || (calcFilesize == 24)) {
       unsigned long calcBase = 0;
@@ -1279,23 +1283,17 @@ unsigned int calc_checksum(char* fileName, char* folder) {
         calcChecksum = 2 * calcChecksumChunk;
       } else {
         // Base 8/16 Mbit chunk
-        for (j = 0; j < (calcBase / 512); j++) {
-          calcChecksumChunk += checksumBlock_SNES();
-        }
+        calcChecksumChunk = sumChecksumBlocksR85_SNES(calcBase / 512, calcChecksumChunk);
         calcChecksum = calcChecksumChunk;
         calcChecksumChunk = 0;
         // Add the mirrored chunk
-        for (j = 0; j < (calcMirror / 512); j++) {
-          calcChecksumChunk += checksumBlock_SNES();
-        }
+        calcChecksumChunk = sumChecksumBlocksR85_SNES(calcMirror / 512, calcChecksumChunk);
         calcChecksum += calcMirrorCount * calcChecksumChunk;
       }
     } else if (((calcFilesize == 40) && (romChips == 85)) || calcFilesize == 48) {
       // Daikaijuu Monogatari 2 (5MB), Star Ocean/Tales of Phantasia (6MB)
-      for (j = 0; j < (4194304 / 512); j++) {
-        calcChecksumChunk += checksumBlock_SNES();
-        calcChecksum = calcChecksumChunk;
-      }
+      calcChecksumChunk = sumChecksumBlocksR85_SNES(4194304 / 512, calcChecksumChunk);
+      calcChecksum = calcChecksumChunk;
       calcChecksumChunk = 0;
       const unsigned long mirrorBlocks = calcFilesize == 40 ? (1048576UL / 512) : (2097152UL / 512);
       for (j = 0; j < mirrorBlocks; j++) {
