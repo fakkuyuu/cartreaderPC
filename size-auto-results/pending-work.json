@@ -371,7 +371,49 @@
       },
       "created_by_run_id": "46137434350",
       "key": "46137434350/r81-gb-7555",
-      "status": "pending"
+      "status": "resolved",
+      "latest_resubmission": {
+        "request_id": "round81-final-auto",
+        "run_id": "46147841225",
+        "candidate_id": "r81-final-gb-pair",
+        "candidate_sha": "9e865133b8f3e49d4251da8a9cf14ee90c4d822b",
+        "target_base_sha": "d12b3fddc26b6413366376a9b7ce55c544832eb1",
+        "measurement_record": "size-measurements/round81-final-auto-46147841225-1.json",
+        "integration_record": "size-auto-results/round81-final-auto-46147841225-1.json",
+        "decision": "adopted_joint",
+        "accepted_commit": "8f258ff744096b908485c154c4d82a6b94188a3e"
+      },
+      "resubmission_history": [
+        {
+          "request_id": "round81b-auto",
+          "run_id": "46138617909",
+          "candidate_sha": "9ec4bfc6e05c6c2f4b45b3d817c652372c765f34",
+          "target_base_sha": "bf224c6198128ac85a93d1402bec8d2e6dfef866",
+          "independent_flash_delta": -8,
+          "decision": "adopted",
+          "incremental_flash_delta": -8,
+          "accepted_commit": "992d1ac5e379a1121359451acfeca19708e9e651",
+          "artifact": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46138617909/artifacts/15260504551"
+        }
+      ],
+      "result": {
+        "decision": "adopted",
+        "resolution_mode": "joint_candidate",
+        "reason": "Included in the Round 81 joint GB recovery candidate. The combined 0x7555 + 0x1000 source change passed independent and cumulative measurement; individual final incremental deltas were not separated.",
+        "independent_flash_delta": -6,
+        "joint_incremental_flash_delta": -14,
+        "joint_incremental_ram_delta": 0,
+        "accepted_commit": "8f258ff744096b908485c154c4d82a6b94188a3e",
+        "final_firmware_commit": "8f258ff744096b908485c154c4d82a6b94188a3e",
+        "final_flash": 201024,
+        "final_ram": 6059,
+        "hardware_validation": "pending",
+        "combined_candidate_id": "r81-final-gb-pair",
+        "combined_candidate_sha": "9e865133b8f3e49d4251da8a9cf14ee90c4d822b",
+        "measurement_record": "size-measurements/round81-final-auto-46147841225-1.json",
+        "integration_record": "size-auto-results/round81-final-auto-46147841225-1.json"
+      },
+      "updated_by_run_id": "46147841225"
     },
     {
       "candidate_id": "r81-gb-1000",
@@ -390,7 +432,68 @@
       },
       "created_by_run_id": "46137434350",
       "key": "46137434350/r81-gb-1000",
-      "status": "pending"
+      "status": "resolved",
+      "latest_resubmission": {
+        "request_id": "round81-final-auto",
+        "run_id": "46147841225",
+        "candidate_id": "r81-final-gb-pair",
+        "candidate_sha": "9e865133b8f3e49d4251da8a9cf14ee90c4d822b",
+        "target_base_sha": "d12b3fddc26b6413366376a9b7ce55c544832eb1",
+        "measurement_record": "size-measurements/round81-final-auto-46147841225-1.json",
+        "integration_record": "size-auto-results/round81-final-auto-46147841225-1.json",
+        "decision": "adopted_joint",
+        "accepted_commit": "8f258ff744096b908485c154c4d82a6b94188a3e"
+      },
+      "resubmission_history": [
+        {
+          "request_id": "round81b-auto",
+          "run_id": "46138617909",
+          "candidate_sha": "e458d9e0f81d5682ae3f067f5865cd63be001952",
+          "target_base_sha": "bf224c6198128ac85a93d1402bec8d2e6dfef866",
+          "independent_flash_delta": -6,
+          "decision": "pending_conflict",
+          "conflict_files": [
+            "Cart_Reader/GB.ino"
+          ]
+        }
+      ],
+      "result": {
+        "decision": "adopted",
+        "resolution_mode": "joint_candidate",
+        "reason": "Included in the Round 81 joint GB recovery candidate. The combined 0x7555 + 0x1000 source change passed independent and cumulative measurement; individual final incremental deltas were not separated.",
+        "independent_flash_delta": -6,
+        "joint_incremental_flash_delta": -14,
+        "joint_incremental_ram_delta": 0,
+        "accepted_commit": "8f258ff744096b908485c154c4d82a6b94188a3e",
+        "final_firmware_commit": "8f258ff744096b908485c154c4d82a6b94188a3e",
+        "final_flash": 201024,
+        "final_ram": 6059,
+        "hardware_validation": "pending",
+        "combined_candidate_id": "r81-final-gb-pair",
+        "combined_candidate_sha": "9e865133b8f3e49d4251da8a9cf14ee90c4d822b",
+        "measurement_record": "size-measurements/round81-final-auto-46147841225-1.json",
+        "integration_record": "size-auto-results/round81-final-auto-46147841225-1.json"
+      },
+      "updated_by_run_id": "46147841225"
     }
-  ]
+  ],
+  "last_round81_resolution": {
+    "request_id": "round81-final-auto",
+    "run_id": "46147841225",
+    "candidate_id": "r81-final-gb-pair",
+    "candidate_sha": "9e865133b8f3e49d4251da8a9cf14ee90c4d822b",
+    "base": "d12b3fddc26b6413366376a9b7ce55c544832eb1",
+    "firmware_commit": "8f258ff744096b908485c154c4d82a6b94188a3e",
+    "baseline_flash": 201038,
+    "final_flash": 201024,
+    "flash_delta": -14,
+    "baseline_ram": 6059,
+    "final_ram": 6059,
+    "ram_delta": 0,
+    "hardware_validation": "pending",
+    "measurement_record": "size-measurements/round81-final-auto-46147841225-1.json",
+    "integration_record": "size-auto-results/round81-final-auto-46147841225-1.json",
+    "original_pending_count": 2,
+    "resolved_count": 2
+  }
 }
