@@ -2473,6 +2473,59 @@ int32_t initializeClockOffset() {
 /******************************************
    Setup
  *****************************************/
+static void setupDisplayHardwareR83() __attribute__((noinline));
+static void setupDisplayHardwareR83() {
+#ifdef ENABLE_LCD
+  display.begin();
+  display.setContrast(40);
+  display.setFont(u8g2_font_haxrcorp4089_tr);
+#endif /* ENABLE_LCD */
+
+#ifdef ENABLE_NEOPIXEL
+  pixels.begin();
+  setColor_RGB(0, 0, 100);
+
+  // Set TX0 LED Pin(PE1) to Output for status indication during flashing for HW4
+#if !(defined(ENABLE_SERIAL) || defined(HW5))
+  DDRE |= (1 << 1);
+#endif /* ENABLE_SERIAL */
+#else  /* !ENABLE_NEOPIXEL */
+#ifndef ENABLE_LCD
+#ifdef ENABLE_CA_LED
+  // Turn LED off
+  digitalWrite(12, 1);
+  digitalWrite(11, 1);
+  digitalWrite(10, 1);
+#endif /* ENABLE_CA_LED */
+  // Configure 4 Pin RGB LED pins as output
+  DDRB |= (1 << DDB6);  // Red LED (pin 12)
+  DDRB |= (1 << DDB5);  // Green LED (pin 11)
+  DDRB |= (1 << DDB4);  // Blue LED (pin 10)
+#endif /* ENABLE_LCD */
+#endif /* ENABLE_NEOPIXEL */
+
+#ifdef ENABLE_RTC
+  // Start RTC
+  RTCStart();
+
+  // Set Date/Time Callback Funtion
+  SdFile::dateTimeCallback(dateTime);
+#endif /* ENABLE_RTC */
+
+#ifdef ENABLE_OLED
+  display.begin();
+  //isplay.setContrast(40);
+  display.setFont(u8g2_font_haxrcorp4089_tr);
+#endif /* ENABLE_OLED */
+
+#ifdef ENABLE_SERIAL
+  // PcConsole Begin
+  PcConsole.begin(9600);
+  // LED Error
+  rgbLed(blue_color);
+#endif /* ENABLE_SERIAL */
+}
+
 void setup() {
   // Set Button Pin PG2 to Input
   DDRG &= ~(1 << 2);
@@ -2528,55 +2581,7 @@ void setup() {
     EEPROM_writeAnything(0, foldern);
   }
 
-#ifdef ENABLE_LCD
-  display.begin();
-  display.setContrast(40);
-  display.setFont(u8g2_font_haxrcorp4089_tr);
-#endif /* ENABLE_LCD */
-
-#ifdef ENABLE_NEOPIXEL
-  pixels.begin();
-  setColor_RGB(0, 0, 100);
-
-  // Set TX0 LED Pin(PE1) to Output for status indication during flashing for HW4
-#if !(defined(ENABLE_SERIAL) || defined(HW5))
-  DDRE |= (1 << 1);
-#endif /* ENABLE_SERIAL */
-#else  /* !ENABLE_NEOPIXEL */
-#ifndef ENABLE_LCD
-#ifdef ENABLE_CA_LED
-  // Turn LED off
-  digitalWrite(12, 1);
-  digitalWrite(11, 1);
-  digitalWrite(10, 1);
-#endif /* ENABLE_CA_LED */
-  // Configure 4 Pin RGB LED pins as output
-  DDRB |= (1 << DDB6);  // Red LED (pin 12)
-  DDRB |= (1 << DDB5);  // Green LED (pin 11)
-  DDRB |= (1 << DDB4);  // Blue LED (pin 10)
-#endif /* ENABLE_LCD */
-#endif /* ENABLE_NEOPIXEL */
-
-#ifdef ENABLE_RTC
-  // Start RTC
-  RTCStart();
-
-  // Set Date/Time Callback Funtion
-  SdFile::dateTimeCallback(dateTime);
-#endif /* ENABLE_RTC */
-
-#ifdef ENABLE_OLED
-  display.begin();
-  //isplay.setContrast(40);
-  display.setFont(u8g2_font_haxrcorp4089_tr);
-#endif /* ENABLE_OLED */
-
-#ifdef ENABLE_SERIAL
-  // PcConsole Begin
-  PcConsole.begin(9600);
-  // LED Error
-  rgbLed(blue_color);
-#endif /* ENABLE_SERIAL */
+  setupDisplayHardwareR83();
 
   // Init SD card
   if (!sd.begin(SS)) {
