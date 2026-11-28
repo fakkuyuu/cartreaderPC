@@ -1340,6 +1340,41 @@ static word advanceLockonBufferR39_MD(word d) {
   return d;
 }
 
+static void readMdBufferBlockR83_MD(unsigned long addressBase, uint16_t* checksum, bool skipHeader, bool toggleClock) __attribute__((noinline));
+static void readMdBufferBlockR83_MD(unsigned long addressBase, uint16_t* checksum, bool skipHeader, bool toggleClock) {
+  word d = 0;
+  for (int currWord = 0; currWord < 512; currWord++) {
+    unsigned long myAddress = addressBase + currWord;
+    PORTF = myAddress & 0xFF;
+    PORTK = (myAddress >> 8) & 0xFF;
+    PORTL = (myAddress >> 16) & 0xFF;
+    NOP;
+    PORTH &= ~(1 << 3);
+    PORTH &= ~(1 << 6);
+    PORTJ &= ~(1 << 1);
+    PORTG &= ~(1 << 5);
+    if (isSVP) {
+      if (toggleClock) PORTH ^= (1 << 1);
+      else pulse_clock(10);
+    }
+    NOP; NOP; NOP; NOP; NOP; NOP;
+    sdBuffer[d] = PINA;
+    sdBuffer[d + 1] = PINC;
+    PORTH |= (1 << 3);
+    PORTH |= (1 << 6);
+    PORTJ |= (1 << 1);
+    PORTG |= (1 << 5);
+    if (isSVP) {
+      if (toggleClock) PORTH ^= (1 << 1);
+      else pulse_clock(10);
+    }
+    if (!skipHeader || currWord >= 256) {
+      *checksum += ((sdBuffer[d] << 8) | sdBuffer[d + 1]);
+    }
+    d = advanceLockonBufferR39_MD(d);
+  }
+}
+
 void readROM_MD() {
   // Checksum
   uint16_t calcCKS = 0;
@@ -1362,7 +1397,6 @@ void readROM_MD() {
     writeSSF2PairR60_MD(6);
   }
   byte offsetSSF2Bank = 0;
-  word d = 0;
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
@@ -1470,58 +1504,8 @@ void readROM_MD() {
       offsetSSF2Bank = 11;
     }
 
-    d = 0;
 
-    for (int currWord = 0; currWord < 512; currWord++) {
-      unsigned long myAddress = currBuffer + currWord - (offsetSSF2Bank * 0x80000);
-      PORTF = myAddress & 0xFF;
-      PORTK = (myAddress >> 8) & 0xFF;
-      PORTL = (myAddress >> 16) & 0xFF;
-
-      // Arduino running at 16Mhz -> one nop = 62.5ns
-      NOP;
-      // Setting CS(PH3) LOW
-      PORTH &= ~(1 << 3);
-      // Setting OE(PH6) LOW
-      PORTH &= ~(1 << 6);
-      // Setting AS(PJ1) LOW
-      PORTJ &= ~(1 << 1);
-      // Setting ASEL(PG5) LOW
-      PORTG &= ~(1 << 5);
-      // Pulse CLK(PH1)
-      if (isSVP)
-        pulse_clock(10);
-
-      // most MD ROMs are 200ns, comparable to SNES > use similar access delay of 6 x 62.5 = 375ns
-      NOP;
-      NOP;
-      NOP;
-      NOP;
-      NOP;
-      NOP;
-
-      // Read
-      sdBuffer[d] = PINA;
-      sdBuffer[d + 1] = PINC;
-
-      // Setting CS(PH3) HIGH
-      PORTH |= (1 << 3);
-      // Setting OE(PH6) HIGH
-      PORTH |= (1 << 6);
-      // Setting AS(PJ1) HIGH
-      PORTJ |= (1 << 1);
-      // Setting ASEL(PG5) HIGH
-      PORTG |= (1 << 5);
-      // Pulse CLK(PH1)
-      if (isSVP)
-        pulse_clock(10);
-
-      // Skip first 256 words
-      if (((currBuffer == 0) && (currWord >= 256)) || (currBuffer > 0)) {
-        calcCKS += ((sdBuffer[d] << 8) | sdBuffer[d + 1]);
-      }
-      d = advanceLockonBufferR39_MD(d);
-    }
+    readMdBufferBlockR83_MD(currBuffer - ((unsigned long)offsetSSF2Bank * 0x80000UL), &calcCKS, currBuffer == 0, false);
 
     // update progress bar
     processedProgressBar += 1024;
@@ -1533,58 +1517,8 @@ void readROM_MD() {
       if (currBuffer % 16384 == 0)
         blinkLED();
 
-      d = 0;
 
-      for (int currWord = 0; currWord < 512; currWord++) {
-        unsigned long myAddress = currBuffer + currWord + cartSize / 2;
-        PORTF = myAddress & 0xFF;
-        PORTK = (myAddress >> 8) & 0xFF;
-        PORTL = (myAddress >> 16) & 0xFF;
-
-        // Arduino running at 16Mhz -> one nop = 62.5ns
-        NOP;
-        // Setting CS(PH3) LOW
-        PORTH &= ~(1 << 3);
-        // Setting OE(PH6) LOW
-        PORTH &= ~(1 << 6);
-        // Setting AS(PJ1) LOW
-        PORTJ &= ~(1 << 1);
-        // Setting ASEL(PG5) LOW
-        PORTG &= ~(1 << 5);
-        // Pulse CLK(PH1)
-        if (isSVP)
-          pulse_clock(10);
-
-        // most MD ROMs are 200ns, comparable to SNES > use similar access delay of 6 x 62.5 = 375ns
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-
-        // Read
-        sdBuffer[d] = PINA;
-        sdBuffer[d + 1] = PINC;
-
-        // Setting CS(PH3) HIGH
-        PORTH |= (1 << 3);
-        // Setting OE(PH6) HIGH
-        PORTH |= (1 << 6);
-        // Setting AS(PJ1) HIGH
-        PORTJ |= (1 << 1);
-        // Setting ASEL(PG5) HIGH
-        PORTG |= (1 << 5);
-        // Pulse CLK(PH1)
-        if (isSVP)
-          pulse_clock(10);
-
-        // Skip first 256 words
-        if (((currBuffer == 0) && (currWord >= 256)) || (currBuffer > 0)) {
-          calcCKSLockon += ((sdBuffer[d] << 8) | sdBuffer[d + 1]);
-        }
-        d = advanceLockonBufferR39_MD(d);
-      }
+      readMdBufferBlockR83_MD(currBuffer + cartSize / 2, &calcCKSLockon, currBuffer == 0, false);
 
       // update progress bar
       processedProgressBar += 1024;
@@ -1597,55 +1531,8 @@ void readROM_MD() {
       if (currBuffer % 16384 == 0)
         blinkLED();
 
-      d = 0;
 
-      for (int currWord = 0; currWord < 512; currWord++) {
-        unsigned long myAddress = currBuffer + currWord + (cartSize + cartSizeLockon) / 2;
-        PORTF = myAddress & 0xFF;
-        PORTK = (myAddress >> 8) & 0xFF;
-        PORTL = (myAddress >> 16) & 0xFF;
-
-        // Arduino running at 16Mhz -> one nop = 62.5ns
-        NOP;
-        // Setting CS(PH3) LOW
-        PORTH &= ~(1 << 3);
-        // Setting OE(PH6) LOW
-        PORTH &= ~(1 << 6);
-        // Setting AS(PJ1) LOW
-        PORTJ &= ~(1 << 1);
-        // Setting ASEL(PG5) LOW
-        PORTG &= ~(1 << 5);
-        // Pulse CLK(PH1)
-        if (isSVP)
-          PORTH ^= (1 << 1);
-
-        // most MD ROMs are 200ns, comparable to SNES > use similar access delay of 6 x 62.5 = 375ns
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-        NOP;
-
-        // Read
-        sdBuffer[d] = PINA;
-        sdBuffer[d + 1] = PINC;
-
-        // Setting CS(PH3) HIGH
-        PORTH |= (1 << 3);
-        // Setting OE(PH6) HIGH
-        PORTH |= (1 << 6);
-        // Setting AS(PJ1) HIGH
-        PORTJ |= (1 << 1);
-        // Setting ASEL(PG5) HIGH
-        PORTG |= (1 << 5);
-        // Pulse CLK(PH1)
-        if (isSVP)
-          PORTH ^= (1 << 1);
-
-        calcCKSSonic2 += ((sdBuffer[d] << 8) | sdBuffer[d + 1]);
-        d = advanceLockonBufferR39_MD(d);
-      }
+      readMdBufferBlockR83_MD(currBuffer + (cartSize + cartSizeLockon) / 2, &calcCKSSonic2, false, true);
 
       // update progress bar
       processedProgressBar += 1024;
