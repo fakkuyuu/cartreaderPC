@@ -1699,33 +1699,18 @@ void writeFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, boolea
     // Output a LOW signal on CE_FLASH(PH0)
     PORTH &= ~(1 << 0);
 
-    if (!isAtmel) {
-      for (uint32_t currAddress = 0; currAddress < flashSize; currAddress += 512) {
-        //fill sdBuffer
-        readSdBufferBlock();
+    const uint16_t blockSize = isAtmel ? 128 : 512;
+    for (uint32_t currAddress = 0; currAddress < flashSize; currAddress += blockSize) {
+      if (isAtmel) readSdBuffer128();
+      else readSdBufferBlock();
 
-        for (int c = 0; c < 512 && (currAddress + c) < flashSize; c++) {
-          // Write command sequence
-          beginSaveFlashProgram_GBA();
-          // Write current byte
-          writeByteFlash_GBA(currAddress + c, sdBuffer[c]);
-
-          // Wait
-          busyCheck_GBA(c);
-        }
+      if (isAtmel) beginSaveFlashProgram_GBA();
+      for (uint16_t c = 0; c < blockSize && (isAtmel || (currAddress + c) < flashSize); c++) {
+        if (!isAtmel) beginSaveFlashProgram_GBA();
+        writeByteFlash_GBA(currAddress + c, sdBuffer[c]);
+        if (!isAtmel) busyCheck_GBA(c);
       }
-    } else {
-      for (uint32_t currAddress = 0; currAddress < flashSize; currAddress += 128) {
-        //fill sdBuffer
-        readSdBuffer128();
-
-        // Write command sequence
-        beginSaveFlashProgram_GBA();
-        for (int c = 0; c < 128; c++) {
-          writeByteFlash_GBA(currAddress + c, sdBuffer[c]);
-        }
-        delay(15);
-      }
+      if (isAtmel) delay(15);
     }
     // Set CS_FLASH(PH0) high
     PORTH |= (1 << 0);
