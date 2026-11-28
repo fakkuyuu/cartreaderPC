@@ -25417,6 +25417,41 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "bf224c6198128ac85a93d1402bec8d2e6dfef866"
+    },
+    {
+      "patch_id": "5440b5c4db79190f41d3f478ed36717f8761aa2a",
+      "diff_sha256": "14574cead90250b5d7fbcfa731e895a9ad37c92c5ac0c997a8e0792847ad4d85",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "writeByte_GB",
+        "writeGBRegister1000"
+      ],
+      "function_contexts": [
+        "static void writeGBRegister7555(byte data) {",
+        "void compare_checksums_GB() {",
+        "unsigned long verifySRAM_GB() {"
+      ],
+      "target": "GB",
+      "description": "Round 81 final conflict recovery: apply the four exact 0x1000 fixed-register writes on top of the already measured/adopted 0x7555 candidate.",
+      "subject": "Round 81 resubmission: GB 0x1000 on accepted 0x7555 base",
+      "candidate_id": "r81c-gb-1000",
+      "base_sha": "9ec4bfc6e05c6c2f4b45b3d817c652372c765f34",
+      "head_sha": "1409bf4ff425bf31aea06784e0b137608bd82d68",
+      "run_id": "46147601969",
+      "run_attempt": "1",
+      "round_id": "round81c-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46147601969",
+      "independent_flash_delta": -6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
