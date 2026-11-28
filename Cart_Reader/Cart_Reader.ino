@@ -2473,6 +2473,36 @@ int32_t initializeClockOffset() {
 /******************************************
    Setup
  *****************************************/
+static void initializeSdCardR83() __attribute__((noinline));
+static void initializeSdCardR83() {
+  if (!sd.begin(SS)) {
+    display_Clear();
+#ifdef ENABLE_VSELECT
+    print_STR(sd_error_STR, 1);
+    printBlankLine();
+    println_Msg(F("Press button to enable 5V for"));
+    println_Msg(F("  updating firmware..."));
+    updateDisplayAndWait();
+    display_Clear();
+    setVoltage(VOLTS_SET_5V);  // Set voltage high for flashing
+    println_Msg(F(" ======== UPDATE MODE ======== "));
+    println_Msg(F("Waiting for update..."));
+    printBlankLine();
+    println_Msg(F("Press button to cancel/restart."));
+    updateDisplayAndWait();
+    resetArduino();
+#else  /* !ENABLE_VSELECT */
+    println_Msg(F("SD INIT"));
+    print_Msg(F("Code: "));
+    print_Msg(sd.physicalErrorCode(), HEX);
+    print_Msg(F(" Data: "));
+    println_Msg(sd.physicalErrorData(), HEX);
+    _print_FatalError();
+#endif /* ENABLE_VSELECT */
+  }
+
+}
+
 void setup() {
   // Set Button Pin PG2 to Input
   DDRG &= ~(1 << 2);
@@ -2578,33 +2608,7 @@ void setup() {
   rgbLed(blue_color);
 #endif /* ENABLE_SERIAL */
 
-  // Init SD card
-  if (!sd.begin(SS)) {
-    display_Clear();
-#ifdef ENABLE_VSELECT
-    print_STR(sd_error_STR, 1);
-    printBlankLine();
-    println_Msg(F("Press button to enable 5V for"));
-    println_Msg(F("  updating firmware..."));
-    updateDisplayAndWait();
-    display_Clear();
-    setVoltage(VOLTS_SET_5V);  // Set voltage high for flashing
-    println_Msg(F(" ======== UPDATE MODE ======== "));
-    println_Msg(F("Waiting for update..."));
-    printBlankLine();
-    println_Msg(F("Press button to cancel/restart."));
-    updateDisplayAndWait();
-    resetArduino();
-#else  /* !ENABLE_VSELECT */
-    println_Msg(F("SD INIT"));
-    print_Msg(F("Code: "));
-    print_Msg(sd.physicalErrorCode(), HEX);
-    print_Msg(F(" Data: "));
-    println_Msg(sd.physicalErrorData(), HEX);
-    _print_FatalError();
-#endif /* ENABLE_VSELECT */
-  }
-
+  initializeSdCardR83();
 #if defined(ENABLE_CONFIG)
   configInit();
 #if defined(ENABLE_GLOBAL_LOG)
