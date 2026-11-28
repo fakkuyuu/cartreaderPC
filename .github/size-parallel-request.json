@@ -1,22 +1,95 @@
 {
-  "id": "round84-retry-auto",
-  "base": "cce3d19eee8553115dc312864effb0ec92c1de75",
+  "id": "round85-auto",
+  "base": "e85ebada2ecf25a68b4305c3dcb3e94370e9018b",
   "expected_base_flash": 200456,
   "expected_base_ram": 6059,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r84-retry-n64-rom-read",
-      "head": "80cdfce31268c4cf58c9742efb5f851825a523d8",
-      "reviewed": true,
+      "id": "r85-snes-checksum-ranges",
+      "target": "SNES",
+      "functions": [
+        "calc_checksum",
+        "sumChecksumBlocksR85_SNES"
+      ],
+      "head": "00da844e8058ad80559dbbd6d79a8f372ac1ce70",
+      "description": "Share four checksum block accumulation loops with fixed or local bounds; preserve 16-bit sum and dynamic file-size loops.",
+      "reviewed": true
+    },
+    {
+      "id": "r85-md-lockon-outline",
+      "target": "MD",
+      "functions": [
+        "getCartInfo_MD",
+        "detectLockonR85_MD"
+      ],
+      "head": "a0d2e8312525bcb5a5574facc57a0ef45be7d93c",
+      "description": "Outline Sonic and Knuckles lock-on detection without changing reads, comparisons or bank writes.",
+      "reviewed": true
+    },
+    {
+      "id": "r85-md-save-detection-outline",
+      "target": "MD",
+      "functions": [
+        "getCartInfo_MD",
+        "detectSerialSaveR85_MD"
+      ],
+      "head": "1d1d8400cf8d4710321b4d5aacccaf5914482a1b",
+      "description": "Outline serial EEPROM detection and exceptions, preserving original order.",
+      "reviewed": true
+    },
+    {
+      "id": "r85-msx-size-selection-common",
+      "target": "MSX",
+      "functions": [
+        "setROMSize_MSX",
+        "setRAMSize_MSX",
+        "selectDisplaySizeR85_MSX"
+      ],
+      "head": "518d481fc716e28bb9f1b5dbdf2725d86e9c65dc",
+      "description": "Share display-mode ROM/RAM selection loop, preserve endpoint validation, PC menu commands, button behavior and console-only branches.",
+      "reviewed": true
+    },
+    {
+      "id": "r85-snes-alt-db-noinline",
+      "target": "SNES",
+      "functions": [
+        "checkAltConf"
+      ],
+      "head": "38763b12e7584a9fcf2a3c2dc3699fe232e9208a",
+      "description": "Explicit noinline declaration for alternative database config lookup.",
+      "reviewed": true
+    },
+    {
+      "id": "r85-snes-header-noinline",
+      "target": "SNES",
+      "functions": [
+        "checkcart_SNES"
+      ],
+      "head": "97571ae789e34b9275ca0569dd44e3f70eb86e1d",
+      "description": "Explicit noinline declaration with boolean return for header check.",
+      "reviewed": true
+    },
+    {
+      "id": "r85-pce-size-detect-noinline",
+      "target": "PCE",
+      "functions": [
+        "detect_rom_size_PCE"
+      ],
+      "head": "83225b7e656bcd195f2fed2e882e021a8bdd2df6",
+      "description": "Add noinline to existing uint32_t declaration for ROM size detection.",
+      "reviewed": true
+    },
+    {
+      "id": "r85-n64-save-summary-noinline",
       "target": "N64",
       "functions": [
-        "readRom_N64"
+        "savesummary_N64"
       ],
-      "description": "Conditional explicit noinline declaration matching existing FASTCRC uint32_t and non-FASTCRC void definitions; fixes return type mismatch in original failed candidate.",
-      "retest": true,
-      "retest_reason": "Original candidate r84-n64-rom-read failed compilation because it unconditionally declared void; no size result. Match both compile-time signatures."
+      "head": "0cbcfa2bab255d5ecf00618a19d878e3139847e2",
+      "description": "Explicit noinline declaration matching save summary signature.",
+      "reviewed": true
     }
   ]
 }
