@@ -2510,17 +2510,26 @@ void mapBlock369in1(u32 offset) {
   setROM_GBA();
 }
 
+static void printBlockChoiceR86_GBA(int index, bool block) __attribute__((noinline));
+static void printBlockChoiceR86_GBA(int index, bool block) {
+  if (block) {
+    print_Msg(FS(SharedFlashText::textBlockNumber));
+    println_Msg(index);
+  } else {
+    print_Msg(FS(SharedFlashText::textFilesize));
+    print_Msg(index);
+    println_Msg(FS(SharedFlashText::unitMB));
+  }
+}
+
 void printblockNumber(int index) {
   display_Clear();
-  print_Msg(FS(SharedFlashText::textBlockNumber));
-  println_Msg(index);
+  printBlockChoiceR86_GBA(index, true);
 }
 
 void printFileSize(int index) {
   display_Clear();
-  print_Msg(FS(SharedFlashText::textFilesize));
-  print_Msg(index);
-  println_Msg(FS(SharedFlashText::unitMB));
+  printBlockChoiceR86_GBA(index, false);
 }
 
 byte selectBlockNumber(boolean option) {
@@ -2532,14 +2541,7 @@ byte selectBlockNumber(boolean option) {
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   display.setCursor(0, 56);  // Display selection at bottom
 #endif
-  if (option) {
-    print_Msg(FS(SharedFlashText::textBlockNumber));
-    println_Msg(blockNumber);
-  } else {
-    print_Msg(FS(SharedFlashText::textFilesize));
-    print_Msg(blockNumber);
-    println_Msg(FS(SharedFlashText::unitMB));
-  }
+  printBlockChoiceR86_GBA(blockNumber, option);
   display_Update();
   delay(200);
   return blockNumber;
