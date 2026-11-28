@@ -64,6 +64,7 @@
 #include "BootDumpCursor.h"
 
 void getCartInfo_MD() __attribute__((noinline));
+void n64CartMenu() __attribute__((noinline));
 void showCartInfo_GB() __attribute__((noinline));
 void pcVerificationResult(uint8_t code);
 void appendPathAndShowWritingProgress() __attribute__((noinline));
