@@ -1,48 +1,90 @@
 {
-  "id": "round83-retry-auto",
-  "base": "93b71544368d734e3563d54fad93ac21afd267a9",
-  "expected_base_flash": 200938,
+  "id": "round84-auto",
+  "base": "0d7accb8a4eccfcc1537b54bac08aa5e9b2ab0ff",
+  "expected_base_flash": 200556,
   "expected_base_ram": 6059,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r83-retry-gb-flash-byte",
-      "head": "f95881fbb195d1d38a10e9da38607ea11d71b171",
+      "id": "r84-n64-cart-menu",
+      "head": "ca667d342319120df6d8ed8cab05604e6935a726",
       "reviewed": true,
-      "retest": true,
-      "retest_reason": "The original Round 83 attempt failed with fatal: bad object before compilation, so this candidate has no measurement. Retry the same reviewed change on the accepted 93b7154 base using a reachable branch head.",
-      "target": "GB",
+      "target": "N64",
       "functions": [
-        "writeFlash_GB",
-        "writeFlashByte_GB"
+        "n64CartMenu"
       ],
-      "description": "Retry the unmeasured Round 83 GB Flash byte-programming helper candidate; preserve mapper bank selection and progress handling."
+      "description": "Test explicit noinline forward declaration for n64CartMenu in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
     },
     {
-      "id": "r83-retry-md-read-block",
-      "head": "a88820049112c1e271123e59a3fd6d482b5bfcdc",
+      "id": "r84-n64-rom-read",
+      "head": "2c5722b4f5fd4f3e11b2599079c3f4aeb18431fb",
       "reviewed": true,
-      "retest": true,
-      "retest_reason": "The original Round 83 attempt failed with fatal: bad object before compilation, so this candidate has no measurement. Retry the same reviewed change on the accepted 93b7154 base using a reachable branch head.",
-      "target": "MD",
+      "target": "N64",
       "functions": [
-        "readROM_MD",
-        "readMdBufferBlockR83_MD"
+        "readRom_N64"
       ],
-      "description": "Retry the unmeasured Round 83 MD repeated 512-word block reader candidate, preserving address bases, checksum header skipping and SVP clock behavior."
+      "description": "Test explicit noinline forward declaration for readRom_N64 in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
     },
     {
-      "id": "r83-retry-gba-flash-loop",
-      "head": "2993d943be09cf39e1aa88d3666a4544615a0ec9",
+      "id": "r84-snes-cart-info",
+      "head": "377884c6ce12fcbd473264fabd4e592b3088c934",
       "reviewed": true,
-      "retest": true,
-      "retest_reason": "The original Round 83 attempt failed with fatal: bad object before compilation, so this candidate has no measurement. Retry the same reviewed change on the accepted 93b7154 base using a reachable branch head.",
-      "target": "GBA",
+      "target": "SNES",
       "functions": [
-        "writeFLASH_GBA"
+        "getCartInfo_SNES"
       ],
-      "description": "Retry the unmeasured Round 83 GBA Flash programming loop candidate, preserving distinct Atmel and non-Atmel buffer reads, command cadence, busy checks and final-block behavior."
+      "description": "Test explicit noinline forward declaration for getCartInfo_SNES in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
+    },
+    {
+      "id": "r84-snes-setup",
+      "head": "da42a3bd5acff67f1fece3e11138e65ce90c7d94",
+      "reviewed": true,
+      "target": "SNES",
+      "functions": [
+        "setup_Snes"
+      ],
+      "description": "Test explicit noinline forward declaration for setup_Snes in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
+    },
+    {
+      "id": "r84-sms-cart-info",
+      "head": "ceb8a7800108bdb840342fbcc204b3a3b29f3aac",
+      "reviewed": true,
+      "target": "SMS",
+      "functions": [
+        "getCartInfo_SMS"
+      ],
+      "description": "Test explicit noinline forward declaration for getCartInfo_SMS in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
+    },
+    {
+      "id": "r84-main-menu",
+      "head": "bd0273e772e426a85da1496f7761bd8c24035481",
+      "reviewed": true,
+      "target": "Common",
+      "functions": [
+        "mainMenu"
+      ],
+      "description": "Test explicit noinline forward declaration for mainMenu in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
+    },
+    {
+      "id": "r84-pce-menu",
+      "head": "565de6a0088a5f2a8fb1ba58e25799b1b13e8574",
+      "reviewed": true,
+      "target": "PCE",
+      "functions": [
+        "pceMenu"
+      ],
+      "description": "Test explicit noinline forward declaration for pceMenu in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
+    },
+    {
+      "id": "r84-n64-write-mpk",
+      "head": "240c8cbd54e55ccffaa6abbe6aa05a540b42e987",
+      "reviewed": true,
+      "target": "N64",
+      "functions": [
+        "writeMPK"
+      ],
+      "description": "Test explicit noinline forward declaration for writeMPK in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction."
     }
   ]
 }
