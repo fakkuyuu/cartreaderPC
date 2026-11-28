@@ -2096,8 +2096,8 @@ void getCartInfo_N64() {
   }
 }
 
-void printSlotNumber(int index) {
-  display_Clear();
+static void showSlotChoiceR86_N64(int index) __attribute__((noinline));
+static void showSlotChoiceR86_N64(int index) {
   print_Msg(FS(SharedFlashText::textSlotNumber));
   if (index == 0)
     println_Msg(FS(SharedFlashText::textMenu));
@@ -2107,19 +2107,18 @@ void printSlotNumber(int index) {
     println_Msg(index);
 }
 
+void printSlotNumber(int index) {
+  display_Clear();
+  showSlotChoiceR86_N64(index);
+}
+
 byte selectSlotNumber() {
   byte slotNumber;
   slotNumber = navigateMenu(0, 21, &printSlotNumber);
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   display.setCursor(0, 56);  // Display selection at bottom
 #endif
-  print_Msg(FS(SharedFlashText::textSlotNumber));
-  if (slotNumber == 0)
-    println_Msg(FS(SharedFlashText::textMenu));
-  else if (slotNumber == 21)
-    println_Msg(FS(SharedFlashText::text2ndHalf));
-  else
-    println_Msg(slotNumber);
+  showSlotChoiceR86_N64(slotNumber);
   display_Update();
 #if defined(SERIAL_MONITOR)
   printBlankLine();
