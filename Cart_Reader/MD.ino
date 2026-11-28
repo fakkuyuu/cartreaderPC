@@ -845,6 +845,48 @@ static void readHeaderWords_MD(uint32_t startWord, void* destination, uint8_t by
   }
 }
 
+static void detectLockonR85_MD(const char* id) __attribute__((noinline));
+static void detectLockonR85_MD(const char* id) {
+  // Sonic & Knuckles checks
+  SnKmode = 0;
+  if (!strcmp("GM MK-1563 -00", id) && (chksum == 0xDFB3)) {
+    char labelLockon[17];
+    labelLockon[16] = '\0';
+
+    // Get labelLockon
+    readHeaderWords_MD(0x200100UL / 2, labelLockon, 16);
+
+    // check Lock-on game presence
+    if (!(strcmp("SEGA MEGA DRIVE ", labelLockon) & strcmp("SEGA GENESIS    ", labelLockon))) {
+      char idLockon[15];
+      idLockon[14] = '\0';
+
+      // Lock-on cart checksum
+      chksumLockon = readWord_MD(0x1000C7);
+      // Lock-on cart size
+      cartSizeLockon = ((long(readWord_MD(0x1000D2)) << 16) | readWord_MD(0x1000D3)) + 1;
+
+      // Get IdLockon
+      readHeaderWords_MD(0x200180UL / 2, idLockon, 14);
+
+      if (!strncmp("GM 00001009-0", idLockon, 13) || !strncmp("GM 00004049-0", idLockon, 13)) { // Sonic1 ID:GM 00001009-0? or GM 00004049-0?
+        SnKmode = 2;
+      } else if (!strcmp("GM 00001051-00", idLockon) || !strcmp("GM 00001051-01", idLockon) || !strcmp("GM 00001051-02", idLockon)) { // Sonic2 ID:GM 00001051-00 or GM 00001051-01 or GM 00001051-02
+        SnKmode = 3;
+        // Prepare Sonic2 Banks
+        writeSSF2Map(0x509878, 1);  // 0xA130F1
+      } else if (!strcmp("GM MK-1079 -00", idLockon)) { // Sonic3 ID:GM MK-1079 -00
+        SnKmode = 4;
+      } else { // Other game
+        SnKmode = 5;
+      }
+
+    } else {
+      SnKmode = 1;
+    }
+  }
+}
+
 void getCartInfo_MD() {
   // Set control
   dataIn_MD();
@@ -898,44 +940,7 @@ void getCartInfo_MD() {
     cartSize = 0x200000;
   }
 
-  // Sonic & Knuckles checks
-  SnKmode = 0;
-  if (!strcmp("GM MK-1563 -00", id) && (chksum == 0xDFB3)) {
-    char labelLockon[17];
-    labelLockon[16] = '\0';
-
-    // Get labelLockon
-    readHeaderWords_MD(0x200100UL / 2, labelLockon, 16);
-
-    // check Lock-on game presence
-    if (!(strcmp("SEGA MEGA DRIVE ", labelLockon) & strcmp("SEGA GENESIS    ", labelLockon))) {
-      char idLockon[15];
-      idLockon[14] = '\0';
-
-      // Lock-on cart checksum
-      chksumLockon = readWord_MD(0x1000C7);
-      // Lock-on cart size
-      cartSizeLockon = ((long(readWord_MD(0x1000D2)) << 16) | readWord_MD(0x1000D3)) + 1;
-
-      // Get IdLockon
-      readHeaderWords_MD(0x200180UL / 2, idLockon, 14);
-
-      if (!strncmp("GM 00001009-0", idLockon, 13) || !strncmp("GM 00004049-0", idLockon, 13)) { // Sonic1 ID:GM 00001009-0? or GM 00004049-0?
-        SnKmode = 2;
-      } else if (!strcmp("GM 00001051-00", idLockon) || !strcmp("GM 00001051-01", idLockon) || !strcmp("GM 00001051-02", idLockon)) { // Sonic2 ID:GM 00001051-00 or GM 00001051-01 or GM 00001051-02
-        SnKmode = 3;
-        // Prepare Sonic2 Banks
-        writeSSF2Map(0x509878, 1);  // 0xA130F1
-      } else if (!strcmp("GM MK-1079 -00", idLockon)) { // Sonic3 ID:GM MK-1079 -00
-        SnKmode = 4;
-      } else { // Other game
-        SnKmode = 5;
-      }
-
-    } else {
-      SnKmode = 1;
-    }
-  }
+  detectLockonR85_MD(id);
 
   // PcConsole EEPROM Check
   for (int i = 0; i < eepcount; i++) {
