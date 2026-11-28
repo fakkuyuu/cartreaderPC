@@ -957,6 +957,52 @@ static void finishSizeDisplayP19_MSX() {
   delay(1000);
 }
 
+#if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
+void printRamSize_MSX(uint8_t index);
+static byte selectDisplaySizeR85_MSX(bool ram) __attribute__((noinline));
+static byte selectDisplaySizeR85_MSX(bool ram) {
+  const byte lo = ram ? msxramlo : msxlo;
+  const byte hi = ram ? msxramhi : msxhi;
+  const bool endpoints = msxmapper == (ram ? 7 : 11);
+  int i = lo;
+  if (ram) printRamSize_MSX(i); else printRomSize_MSX(i);
+#ifdef PC_MENU
+  const char command = ram ? 'Z' : 'Y';
+  pcCustomControlActive = true;
+  if (ram) pcMSXSizeReady(command, F("MSX RAMサイズ"), lo, hi, endpoints, true);
+  else pcMSXSizeReady(command, F("MSX ROMサイズ"), lo, hi, endpoints, false);
+#endif
+  printInstructions();
+  byte selection;
+  while (1) {
+#ifdef PC_MENU
+    byte directSelection;
+    byte skip = endpoints ? (ram ? 3 : 1) : 255;
+    if (pcMSXReadOption(command, lo, hi, skip, &directSelection)) {
+      if (ram || !endpoints || directSelection == lo || directSelection == hi) {
+        selection = directSelection;
+        break;
+      }
+      PcLink::menuReady();
+    }
+#endif
+    uint8_t b = checkButton();
+    if (b == 1 || b == 2) {
+      if (endpoints) i = i == lo ? hi : lo;
+      else if (b == 2) i = i == lo ? hi : i - 1;
+      else i = i == hi ? lo : i + 1;
+      if (ram) printRamSize_MSX(i); else printRomSize_MSX(i);
+      printInstructions();
+    }
+    if (b == 3) { selection = i; break; }
+  }
+#ifdef PC_MENU
+  pcCustomControlActive = false;
+#endif
+  return selection;
+}
+#endif
+
 void setROMSize_MSX() {
   byte newmsxsize;
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
@@ -964,52 +1010,7 @@ void setROMSize_MSX() {
   if (msxlo == msxhi)
     newmsxsize = msxlo;
   else {
-    uint8_t b = 0;
-    int i = msxlo;
-
-    printRomSize_MSX(i);
-#ifdef PC_MENU
-    pcCustomControlActive = true;
-    pcMSXSizeReady('Y', F("MSX ROMサイズ"), msxlo, msxhi,
-                   msxmapper == 11, false);
-#endif
-    printInstructions();
-
-    while (1) {
-#ifdef PC_MENU
-      byte directSelection;
-      byte skip = msxmapper == 11 ? 1 : 255;
-      if (pcMSXReadOption('Y', msxlo, msxhi, skip, &directSelection)) {
-        // PAC/FM-PAC only permits the two endpoints (0K and 64K).
-        if (msxmapper != 11 || directSelection == msxlo || directSelection == msxhi) {
-          newmsxsize = directSelection;
-          break;
-        }
-        PcLink::menuReady();
-      }
-#endif
-      b = checkButton();
-      if (b == 1 || b == 2) {
-        if (msxmapper == 11) {
-          i = (i == msxlo) ? msxhi : msxlo;
-        } else if (b == 2) {
-          if (i == msxlo) i = msxhi;
-          else i--;
-        } else {
-          if (i == msxhi) i = msxlo;
-          else i++;
-        }
-        printRomSize_MSX(i);
-        printInstructions();
-      }
-      if (b == 3) {  // Long Press - Execute (hold)
-        newmsxsize = i;
-        break;
-      }
-    }
-#ifdef PC_MENU
-    pcCustomControlActive = false;
-#endif
+    newmsxsize = selectDisplaySizeR85_MSX(false);
     display.setCursor(0, 56);  // Display selection at bottom
   }
   printRomSizeLabel();
@@ -1082,48 +1083,7 @@ void setRAMSize_MSX() {
   if (msxramlo == msxramhi)
     newmsxramsize = msxramlo;
   else {
-    uint8_t b = 0;
-    int i = msxramlo;
-
-    printRamSize_MSX(i);
-#ifdef PC_MENU
-    pcCustomControlActive = true;
-    pcMSXSizeReady('Z', F("MSX RAMサイズ"), msxramlo, msxramhi,
-                   msxmapper == 7, true);
-#endif
-    printInstructions();
-
-    while (1) {
-#ifdef PC_MENU
-      byte directSelection;
-      byte skip = msxmapper == 7 ? 3 : 255;
-      if (pcMSXReadOption('Z', msxramlo, msxramhi, skip, &directSelection)) {
-        newmsxramsize = directSelection;
-        break;
-      }
-#endif
-      b = checkButton();
-      if (b == 1 || b == 2) {
-        if (msxmapper == 7) {
-          i = (i == msxramlo) ? msxramhi : msxramlo;
-        } else if (b == 2) {
-          if (i == msxramlo) i = msxramhi;
-          else i--;
-        } else {
-          if (i == msxramhi) i = msxramlo;
-          else i++;
-        }
-        printRamSize_MSX(i);
-        printInstructions();
-      }
-      if (b == 3) {  // Long Press - Execute (hold)
-        newmsxramsize = i;
-        break;
-      }
-    }
-#ifdef PC_MENU
-    pcCustomControlActive = false;
-#endif
+    newmsxramsize = selectDisplaySizeR85_MSX(true);
     display.setCursor(0, 56);  // Display selection at bottom
   }
   print_Msg(FS(SharedFlashText::textRAMSIZE));
