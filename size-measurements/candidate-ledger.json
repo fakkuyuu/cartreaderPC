@@ -26368,6 +26368,271 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "cce3d19eee8553115dc312864effb0ec92c1de75"
+    },
+    {
+      "patch_id": "2e9ed0e15516b9b2af741f0461b2a50284f01fa8",
+      "diff_sha256": "624f3630294e42477f645bfa503ab206f0bff1c3d0a64c7f05cc6cf6985f45e1",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "calc_checksum",
+        "sumChecksumBlocksR85_SNES"
+      ],
+      "function_contexts": [
+        "static unsigned int checksumBlock_SNES() {",
+        "unsigned int calc_checksum(char* fileName, char* folder) {"
+      ],
+      "target": "SNES",
+      "description": "Share four checksum block accumulation loops with fixed or local bounds; preserve 16-bit sum and dynamic file-size loops.",
+      "subject": "Round 85: snes-checksum-ranges [skip ci]",
+      "candidate_id": "r85-snes-checksum-ranges",
+      "base_sha": "e85ebada2ecf25a68b4305c3dcb3e94370e9018b",
+      "head_sha": "00da844e8058ad80559dbbd6d79a8f372ac1ce70",
+      "run_id": "46192967631",
+      "run_attempt": "1",
+      "round_id": "round85-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46192967631",
+      "independent_flash_delta": 44,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "ec926f5c19a39666256a91d437db394086c0d617",
+      "diff_sha256": "bfab775082a4892dcd2e9d9112b902437040977b214980c0ba5fe8b8d383b6b0",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "getCartInfo_MD",
+        "detectLockonR85_MD"
+      ],
+      "function_contexts": [
+        "static void readHeaderWords_MD(uint32_t startWord, void* destination, uint8_t by",
+        "void getCartInfo_MD() {"
+      ],
+      "target": "MD",
+      "description": "Outline Sonic and Knuckles lock-on detection without changing reads, comparisons or bank writes.",
+      "subject": "Round 85: md-lockon-outline [skip ci]",
+      "candidate_id": "r85-md-lockon-outline",
+      "base_sha": "e85ebada2ecf25a68b4305c3dcb3e94370e9018b",
+      "head_sha": "a0d2e8312525bcb5a5574facc57a0ef45be7d93c",
+      "run_id": "46192967631",
+      "run_attempt": "1",
+      "round_id": "round85-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46192967631",
+      "independent_flash_delta": 22,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "0a26e22387c9f7890b02075be875aad490596651",
+      "diff_sha256": "955b12c183bc26c153709ad0119587b999efec903182a3b486c285a6298dcea5",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "getCartInfo_MD",
+        "detectSerialSaveR85_MD"
+      ],
+      "function_contexts": [
+        "static void readHeaderWords_MD(uint32_t startWord, void* destination, uint8_t by",
+        "void getCartInfo_MD() {"
+      ],
+      "target": "MD",
+      "description": "Outline serial EEPROM detection and exceptions, preserving original order.",
+      "subject": "Round 85: md-save-detection-outline [skip ci]",
+      "candidate_id": "r85-md-save-detection-outline",
+      "base_sha": "e85ebada2ecf25a68b4305c3dcb3e94370e9018b",
+      "head_sha": "1d1d8400cf8d4710321b4d5aacccaf5914482a1b",
+      "run_id": "46192967631",
+      "run_attempt": "1",
+      "round_id": "round85-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46192967631",
+      "independent_flash_delta": 34,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "771bd6655ed619900c7f54e940927989c8cd9c64",
+      "diff_sha256": "50ccfd72a649a55a89a527b48d8ad32dd9b592563c69a52fe3b2776b6ecb59df",
+      "files": [
+        "Cart_Reader/MSX.ino"
+      ],
+      "functions": [
+        "setROMSize_MSX",
+        "setRAMSize_MSX",
+        "selectDisplaySizeR85_MSX"
+      ],
+      "function_contexts": [
+        "static void finishSizeDisplayP19_MSX() {",
+        "void setRAMSize_MSX() {"
+      ],
+      "target": "MSX",
+      "description": "Share display-mode ROM/RAM selection loop, preserve endpoint validation, PC menu commands, button behavior and console-only branches.",
+      "subject": "Round 85: msx-size-selection-common [skip ci]",
+      "candidate_id": "r85-msx-size-selection-common",
+      "base_sha": "e85ebada2ecf25a68b4305c3dcb3e94370e9018b",
+      "head_sha": "518d481fc716e28bb9f1b5dbdf2725d86e9c65dc",
+      "run_id": "46192967631",
+      "run_attempt": "1",
+      "round_id": "round85-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46192967631",
+      "independent_flash_delta": -188,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "2659cbeb3de8cf885f2cfa47bae64d7cde82230d",
+      "diff_sha256": "8629f104103473b74e835cd2fbb56ac794ed2eff03a01a9e3542676a06572231",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "checkAltConf"
+      ],
+      "function_contexts": [
+        "void browseRootFileWithPathAndClear(const __FlashStringHelper* label) __attribut"
+      ],
+      "target": "SNES",
+      "description": "Explicit noinline declaration for alternative database config lookup.",
+      "subject": "Round 85: snes-alt-db-noinline [skip ci]",
+      "candidate_id": "r85-snes-alt-db-noinline",
+      "base_sha": "e85ebada2ecf25a68b4305c3dcb3e94370e9018b",
+      "head_sha": "38763b12e7584a9fcf2a3c2dc3699fe232e9208a",
+      "run_id": "46192967631",
+      "run_attempt": "1",
+      "round_id": "round85-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46192967631",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e90fc25b718286fde53405f1eaa988429d06c96a",
+      "diff_sha256": "4831ddca110df6f48b218dabc6e1fbc2b33caf10b64a86c5416d022b298a1d71",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "checkcart_SNES"
+      ],
+      "function_contexts": [
+        "void showSearchingDatabase() __attribute__((noinline));"
+      ],
+      "target": "SNES",
+      "description": "Explicit noinline declaration with boolean return for header check.",
+      "subject": "Round 85: snes-header-noinline [skip ci]",
+      "candidate_id": "r85-snes-header-noinline",
+      "base_sha": "e85ebada2ecf25a68b4305c3dcb3e94370e9018b",
+      "head_sha": "97571ae789e34b9275ca0569dd44e3f70eb86e1d",
+      "run_id": "46192967631",
+      "run_attempt": "1",
+      "round_id": "round85-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46192967631",
+      "independent_flash_delta": 76,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "8b56d896c0b3356611271364f4be401a4124f41f",
+      "diff_sha256": "b4d25f89848f7e4c8b257e2ef9ae64cdb6d3127fb82361f5c8e4c49a4bc8a0d7",
+      "files": [
+        "Cart_Reader/PCE.ino"
+      ],
+      "functions": [
+        "detect_rom_size_PCE"
+      ],
+      "function_contexts": [
+        "void setup_cart_PCE(void);"
+      ],
+      "target": "PCE",
+      "description": "Add noinline to existing uint32_t declaration for ROM size detection.",
+      "subject": "Round 85: pce-size-detect-noinline [skip ci]",
+      "candidate_id": "r85-pce-size-detect-noinline",
+      "base_sha": "e85ebada2ecf25a68b4305c3dcb3e94370e9018b",
+      "head_sha": "83225b7e656bcd195f2fed2e882e021a8bdd2df6",
+      "run_id": "46192967631",
+      "run_attempt": "1",
+      "round_id": "round85-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46192967631",
+      "independent_flash_delta": 120,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "acf33fe437148fafc8c2b1d60c2a25a44b73cb16",
+      "diff_sha256": "9fb4c001bcd244b5c688bdb3b01317a2b88d8dff724c13df011c569de929688f",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "savesummary_N64"
+      ],
+      "function_contexts": [
+        "void readROM_MD() __attribute__((noinline));"
+      ],
+      "target": "N64",
+      "description": "Explicit noinline declaration matching save summary signature.",
+      "subject": "Round 85: n64-save-summary-noinline [skip ci]",
+      "candidate_id": "r85-n64-save-summary-noinline",
+      "base_sha": "e85ebada2ecf25a68b4305c3dcb3e94370e9018b",
+      "head_sha": "0cbcfa2bab255d5ecf00618a19d878e3139847e2",
+      "run_id": "46192967631",
+      "run_attempt": "1",
+      "round_id": "round85-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46192967631",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
