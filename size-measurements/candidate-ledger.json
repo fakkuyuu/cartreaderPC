@@ -25897,6 +25897,109 @@
       "accepted_commit": "588ad12ebe5be810fcc88e8c4797225ae0f1aa0c",
       "conflict_paths": [],
       "integration_base_sha": "1650487b2e7bb38bed390a886461ad906e52868c"
+    },
+    {
+      "patch_id": "6047aafc550f8e321979bdeed39b197766f94365",
+      "diff_sha256": "393659f10d6e0879f2a400ec1122485d8dd9e4d7a4f9121ac3dcdf6ae32fa682",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "writeFlash_GB",
+        "writeFlashByte_GB"
+      ],
+      "function_contexts": [
+        "static void showFlashBankCount_GB(const __FlashStringHelper* suffix) {",
+        "void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {",
+        "void send28LF040Potection_GB(bool enable) {"
+      ],
+      "target": "GB",
+      "description": "Retry the unmeasured Round 83 GB Flash byte-programming helper candidate; preserve mapper bank selection and progress handling.",
+      "subject": "Round 83 retry: rebase GB candidate onto 93b7154",
+      "candidate_id": "r83-retry-gb-flash-byte",
+      "base_sha": "93b71544368d734e3563d54fad93ac21afd267a9",
+      "head_sha": "f95881fbb195d1d38a10e9da38607ea11d71b171",
+      "run_id": "46152877750",
+      "run_attempt": "1",
+      "round_id": "round83-retry-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46152877750",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "8cda3a36c0a5c8a96947d4dbbe451784eb954c47",
+      "diff_sha256": "ca42c01caf09cf57810bdc71b990a14a85166acf0d80225a9b3927a0d556c8a7",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "readROM_MD",
+        "readMdBufferBlockR83_MD"
+      ],
+      "function_contexts": [
+        "static word advanceLockonBufferR39_MD(word d) {",
+        "void readROM_MD() {"
+      ],
+      "target": "MD",
+      "description": "Retry the unmeasured Round 83 MD repeated 512-word block reader candidate, preserving address bases, checksum header skipping and SVP clock behavior.",
+      "subject": "Round 83 retry: rebase MD candidate onto 93b7154",
+      "candidate_id": "r83-retry-md-read-block",
+      "base_sha": "93b71544368d734e3563d54fad93ac21afd267a9",
+      "head_sha": "a88820049112c1e271123e59a3fd6d482b5bfcdc",
+      "run_id": "46152877750",
+      "run_attempt": "1",
+      "round_id": "round83-retry-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46152877750",
+      "independent_flash_delta": -382,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "6b284b10a0b4a657bf3f16a9e2216747cd3e958a",
+      "diff_sha256": "699641358ad7c35f4e7f95c92dcd04c6d78cfb1472b61cbde953727cb66dc9ca",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "writeFLASH_GBA"
+      ],
+      "function_contexts": [
+        "byte checksumHeader_GBA(const byte* header) {",
+        "if (myFile.open(\"gba.txt\", O_READ)) {",
+        "void writeFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, boolea"
+      ],
+      "target": "GBA",
+      "description": "Retry the unmeasured Round 83 GBA Flash programming loop candidate, preserving distinct Atmel and non-Atmel buffer reads, command cadence, busy checks and final-block behavior.",
+      "subject": "Round 83 retry: rebase GBA candidate onto 93b7154",
+      "candidate_id": "r83-retry-gba-flash-loop",
+      "base_sha": "93b71544368d734e3563d54fad93ac21afd267a9",
+      "head_sha": "2993d943be09cf39e1aa88d3666a4544615a0ec9",
+      "run_id": "46152877750",
+      "run_attempt": "1",
+      "round_id": "round83-retry-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46152877750",
+      "independent_flash_delta": 2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
