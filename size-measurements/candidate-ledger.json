@@ -25575,6 +25575,272 @@
       "accepted_commit": "8f258ff744096b908485c154c4d82a6b94188a3e",
       "conflict_paths": [],
       "integration_base_sha": "d12b3fddc26b6413366376a9b7ce55c544832eb1"
+    },
+    {
+      "patch_id": "e90725fc891529d2ad898544387e651efb0e2a75",
+      "diff_sha256": "cca2711168802d3ce5977d8fa34eba013af6e56691472f93b0d2cc8ad3a4ced5",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "writeFlash_GB",
+        "writeFlashByte_GB"
+      ],
+      "function_contexts": [
+        "static void showFlashBankCount_GB(const __FlashStringHelper* suffix) {",
+        "void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {"
+      ],
+      "target": "GB",
+      "description": "Replace the four repeated 512-byte MBC1/MBC3/MBC5/MBC0 flash-programming byte loops with one noinline byte-program helper, retaining each mapper's bank selection and progress handling.",
+      "subject": "Round 83: rebase GB flash candidate onto current base",
+      "candidate_id": "r83-gb-flash-byte",
+      "base_sha": "1650487b2e7bb38bed390a886461ad906e52868c",
+      "head_sha": "cb01ec057891e37ffda73170a47ec4ec57d29edb",
+      "run_id": "46150841619",
+      "run_attempt": "1",
+      "round_id": "round83-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46150841619",
+      "independent_decision": "build_failed_or_missing",
+      "measurement_status": "missing_or_invalid",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e69e25be8c23857144a5ab807cbb218e66b4eddc",
+      "diff_sha256": "3b3a9a72c2a8c0c879222c22d0ccc55d59c945bd85081a76d6d244a9a71cadf9",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "readROM_MD",
+        "readMdBufferBlockR83_MD"
+      ],
+      "function_contexts": [
+        "static word advanceLockonBufferR39_MD(word d) {",
+        "void readROM_MD() {"
+      ],
+      "target": "MD",
+      "description": "Consolidate the three duplicated 512-word bus-read loops for main ROM, lock-on ROM and Sonic 2 into one block reader; retain address bases, checksum header skipping and SVP clock behavior.",
+      "subject": "Round 83: remove obsolete MD block offset variable",
+      "candidate_id": "r83-md-read-block",
+      "base_sha": "1650487b2e7bb38bed390a886461ad906e52868c",
+      "head_sha": "1153557e7d01f2658d4b995c98336ed258911efa",
+      "run_id": "46150841619",
+      "run_attempt": "1",
+      "round_id": "round83-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46150841619",
+      "independent_decision": "build_failed_or_missing",
+      "measurement_status": "missing_or_invalid",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "8f8b72ec96b5a5090a86b5baa0649adfb533e8df",
+      "diff_sha256": "4ba657018386f987780af4597a50bab6fab5676a454cdae1d626a57779f0185a",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "writeFLASH_GBA"
+      ],
+      "function_contexts": [
+        "void writeFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, boolea"
+      ],
+      "target": "GBA",
+      "description": "Unify the 512-byte non-Atmel and 128-byte Atmel flash programming loops while preserving their distinct buffer reads, command cadence, busy checks and final-block behavior.",
+      "subject": "Round 83: preserve Atmel flash final block behavior",
+      "candidate_id": "r83-gba-flash-loop",
+      "base_sha": "1650487b2e7bb38bed390a886461ad906e52868c",
+      "head_sha": "c9af5e5bc04f58d0d8fff51cee435a71621669a8",
+      "run_id": "46150841619",
+      "run_attempt": "1",
+      "round_id": "round83-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46150841619",
+      "independent_decision": "build_failed_or_missing",
+      "measurement_status": "missing_or_invalid",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "f9572042ef0f6a37043d5cd2c924500c5f414de4",
+      "diff_sha256": "2342f4521816f7b9703e4aefaeba2064d1061bd51a58f7bb3e279324132aee7b",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "writePelican_GB",
+        "writeMegaMem_GB",
+        "writeSst28BlockR83_GB"
+      ],
+      "function_contexts": [
+        "void send28LF040Potection_GB(bool enable) {",
+        "void writePelican_GB() {",
+        "void writeMegaMem_GB() {"
+      ],
+      "target": "GB",
+      "description": "Share the duplicated 512-byte SST28LF040 write/toggle/retry block used by Pelican and Mega Memory; retain each device's distinct bank-register sequence.",
+      "subject": "Round 83: remove unused SST28 block locals",
+      "candidate_id": "r83-gb-sst28-loop",
+      "base_sha": "1650487b2e7bb38bed390a886461ad906e52868c",
+      "head_sha": "108ac1ab19c7193bfde84b2378c3f80d3d90f95e",
+      "run_id": "46150841619",
+      "run_attempt": "1",
+      "round_id": "round83-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46150841619",
+      "independent_flash_delta": -82,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "644fd34eac943bc58639cadb0019d7e072ad819e",
+      "diff_sha256": "17568138f0df37a6c2d9a88c61da2e9f95dc6b27f8c8c743f693578bec589d20",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "setup",
+        "setupGlobalLogR83"
+      ],
+      "function_contexts": [
+        "int32_t initializeClockOffset() {",
+        "void setup() {"
+      ],
+      "target": "Setup",
+      "description": "Move the ENABLE_GLOBAL_LOG initialization and hardware/version banner block out of setup into a noinline helper, preserving its compile-time guard and order.",
+      "subject": "Round 83: fix global log helper preprocessor scope",
+      "candidate_id": "r83-setup-log-init",
+      "base_sha": "1650487b2e7bb38bed390a886461ad906e52868c",
+      "head_sha": "45842e39f0d208fd2bc7d5bbd8e3e972f29d7cb9",
+      "run_id": "46150841619",
+      "run_attempt": "1",
+      "round_id": "round83-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46150841619",
+      "independent_flash_delta": 10,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "ed9d9181cf7ff2790e243a849b3980fcb4fe9ff0",
+      "diff_sha256": "4d47f9b403f66a173e5777b10dcdee55ba585f6f1945b93d110d438046640024",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "setup",
+        "setupDisplayHardwareR83"
+      ],
+      "function_contexts": [
+        "int32_t initializeClockOffset() {",
+        "void setup() {"
+      ],
+      "target": "Setup",
+      "description": "Move the complete LCD/NeoPixel/LED/RTC/OLED/PC-console initialization block out of setup into one noinline helper, preserving all preprocessor branches and initialization order.",
+      "subject": "Round 83: extract complete display hardware setup block",
+      "candidate_id": "r83-setup-display-init",
+      "base_sha": "1650487b2e7bb38bed390a886461ad906e52868c",
+      "head_sha": "65208013e14d0a0834d51b99f53f03c67ba57359",
+      "run_id": "46150841619",
+      "run_attempt": "1",
+      "round_id": "round83-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46150841619",
+      "independent_flash_delta": 54,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "5b9ca047a86de8fac2667254c96508cd2173fb1b",
+      "diff_sha256": "3cf708bb301f8ee029cb7f34e13c0d7f376baa8c104055e581da6437f5416e2e",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "setup",
+        "initializeSdCardR83"
+      ],
+      "function_contexts": [
+        "int32_t initializeClockOffset() {",
+        "void setup() {"
+      ],
+      "target": "Setup",
+      "description": "Move SD startup and its existing VSELECT/update-mode or fatal-error path into a noinline helper without changing the failure handling.",
+      "subject": "Round 83: isolate SD startup error handling from setup",
+      "candidate_id": "r83-setup-sd-init",
+      "base_sha": "1650487b2e7bb38bed390a886461ad906e52868c",
+      "head_sha": "584ae39de1985fe74fe46f1590d607bd25fc5e0c",
+      "run_id": "46150841619",
+      "run_attempt": "1",
+      "round_id": "round83-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46150841619",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "13b5faa2a5187a720dca932243908c74d474cf55",
+      "diff_sha256": "a4eb7c7daad546a241048d24877692235adf6426c3556d2a5be680daeb7ff890",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "getCartInfo_GBA",
+        "findGbaSaveInfoR83_GBA"
+      ],
+      "function_contexts": [
+        "byte checksumHeader_GBA(const byte* header) {",
+        "void getCartInfo_GBA() {"
+      ],
+      "target": "GBA",
+      "description": "Extract the large GBA save-database scan and interactive entry-selection block into a noinline helper, keeping the temporary buffer local and preserving file/PC-storage handling.",
+      "subject": "Round 83: keep GBA database parser temporary buffer local",
+      "candidate_id": "r83-gba-db-lookup",
+      "base_sha": "1650487b2e7bb38bed390a886461ad906e52868c",
+      "head_sha": "a4507f1934f176704c7a7179321b488e959ba06d",
+      "run_id": "46150841619",
+      "run_attempt": "1",
+      "round_id": "round83-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46150841619",
+      "independent_flash_delta": -4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
