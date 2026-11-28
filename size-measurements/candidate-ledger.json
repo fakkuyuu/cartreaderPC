@@ -26021,6 +26021,258 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "93b71544368d734e3563d54fad93ac21afd267a9"
+    },
+    {
+      "patch_id": "0ba3cd4eb90ee76d620e3581a038953914901bcf",
+      "diff_sha256": "fd1e4a2104bfac7079044d7fcd1aad84ae9bedf4fd081739e295ab8ebf474ba4",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "n64CartMenu"
+      ],
+      "function_contexts": [],
+      "target": "N64",
+      "description": "Test explicit noinline forward declaration for n64CartMenu in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction.",
+      "subject": "Round 84: explicit noinline declaration for n64CartMenu [skip ci]",
+      "candidate_id": "r84-n64-cart-menu",
+      "base_sha": "0d7accb8a4eccfcc1537b54bac08aa5e9b2ab0ff",
+      "head_sha": "ca667d342319120df6d8ed8cab05604e6935a726",
+      "run_id": "46157409833",
+      "run_attempt": "1",
+      "round_id": "round84-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46157409833",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "40bb6f00cd745d1994c015c7dbe40518e4b8bf73",
+      "diff_sha256": "550ad34421a8a4a2bb15eb49a6468f9cade1bad06dd553b2d0573ef46e53b15f",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "readRom_N64"
+      ],
+      "function_contexts": [
+        "void clearAndShowVerifying() __attribute__((noinline));"
+      ],
+      "target": "N64",
+      "description": "Test explicit noinline forward declaration for readRom_N64 in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction.",
+      "subject": "Round 84: explicit noinline declaration for readRom_N64 [skip ci]",
+      "candidate_id": "r84-n64-rom-read",
+      "base_sha": "0d7accb8a4eccfcc1537b54bac08aa5e9b2ab0ff",
+      "head_sha": "2c5722b4f5fd4f3e11b2599079c3f4aeb18431fb",
+      "run_id": "46157409833",
+      "run_attempt": "1",
+      "round_id": "round84-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46157409833",
+      "independent_decision": "build_failed_or_missing",
+      "measurement_status": "build_failed",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c93a85ab9aba737ade97118b8aeb12ceafff5fbd",
+      "diff_sha256": "48b569b12db6ac510685544b5ffda97761092a55a0f16d9f91e267f72b5325d6",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "getCartInfo_SNES"
+      ],
+      "function_contexts": [
+        "void browseRootFileWithPathAndClear(const __FlashStringHelper* label) __attribut"
+      ],
+      "target": "SNES",
+      "description": "Test explicit noinline forward declaration for getCartInfo_SNES in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction.",
+      "subject": "Round 84: explicit noinline declaration for getCartInfo_SNES [skip ci]",
+      "candidate_id": "r84-snes-cart-info",
+      "base_sha": "0d7accb8a4eccfcc1537b54bac08aa5e9b2ab0ff",
+      "head_sha": "377884c6ce12fcbd473264fabd4e592b3088c934",
+      "run_id": "46157409833",
+      "run_attempt": "1",
+      "round_id": "round84-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46157409833",
+      "independent_flash_delta": -20,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e88cc9587bdf6c3cf2b518cc2f8f8e693c26f8e3",
+      "diff_sha256": "155ae824bb149f39fab6e44ad099a94cd0942e8b062f7b131e31a4bade0ce11a",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "setup_Snes"
+      ],
+      "function_contexts": [
+        "void showEraseLabelAndUpdate() __attribute__((noinline));"
+      ],
+      "target": "SNES",
+      "description": "Test explicit noinline forward declaration for setup_Snes in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction.",
+      "subject": "Round 84: explicit noinline declaration for setup_Snes [skip ci]",
+      "candidate_id": "r84-snes-setup",
+      "base_sha": "0d7accb8a4eccfcc1537b54bac08aa5e9b2ab0ff",
+      "head_sha": "da42a3bd5acff67f1fece3e11138e65ce90c7d94",
+      "run_id": "46157409833",
+      "run_attempt": "1",
+      "round_id": "round84-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46157409833",
+      "independent_flash_delta": -50,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "3df434f0c6c84a9caa87f6684c17f1758f4d8c9d",
+      "diff_sha256": "42fa6d4e1317cbfaf0b191c22654479a95fbbeec243e496d35a455fd1d1fb032",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "getCartInfo_SMS"
+      ],
+      "function_contexts": [
+        "void showPathEllipsisAndUpdate() __attribute__((noinline));"
+      ],
+      "target": "SMS",
+      "description": "Test explicit noinline forward declaration for getCartInfo_SMS in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction.",
+      "subject": "Round 84: explicit noinline declaration for getCartInfo_SMS [skip ci]",
+      "candidate_id": "r84-sms-cart-info",
+      "base_sha": "0d7accb8a4eccfcc1537b54bac08aa5e9b2ab0ff",
+      "head_sha": "ceb8a7800108bdb840342fbcc204b3a3b29f3aac",
+      "run_id": "46157409833",
+      "run_attempt": "1",
+      "round_id": "round84-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46157409833",
+      "independent_flash_delta": 52,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "ba8fd20888f53f2ceff6ff5edf8fb9007ad45a73",
+      "diff_sha256": "19424fdc7d6ae69d60560e02983656f4b1a1c18bd69504bce8912f3bb00c0530",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "mainMenu"
+      ],
+      "function_contexts": [
+        "void closeAndShowSramWritten() __attribute__((noinline));"
+      ],
+      "target": "Common",
+      "description": "Test explicit noinline forward declaration for mainMenu in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction.",
+      "subject": "Round 84: explicit noinline declaration for mainMenu [skip ci]",
+      "candidate_id": "r84-main-menu",
+      "base_sha": "0d7accb8a4eccfcc1537b54bac08aa5e9b2ab0ff",
+      "head_sha": "bd0273e772e426a85da1496f7761bd8c24035481",
+      "run_id": "46157409833",
+      "run_attempt": "1",
+      "round_id": "round84-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46157409833",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "aac35bf4899b73186d651b0cbe3dabb15acf45e7",
+      "diff_sha256": "de43e1f7ef4a9647f2138b574e936908ab49176f830a3a1ff23f0715c6854c53",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "pceMenu"
+      ],
+      "function_contexts": [
+        "void showWritingFilePath() __attribute__((noinline));"
+      ],
+      "target": "PCE",
+      "description": "Test explicit noinline forward declaration for pceMenu in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction.",
+      "subject": "Round 84: explicit noinline declaration for pceMenu [skip ci]",
+      "candidate_id": "r84-pce-menu",
+      "base_sha": "0d7accb8a4eccfcc1537b54bac08aa5e9b2ab0ff",
+      "head_sha": "565de6a0088a5f2a8fb1ba58e25799b1b13e8574",
+      "run_id": "46157409833",
+      "run_attempt": "1",
+      "round_id": "round84-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46157409833",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "dc1fa55a754bd5ae769a1b708f179415b604cff2",
+      "diff_sha256": "a6cbea695b648812877cce4307ace3a22d80a4b7f68269419303c43a5f8696ff",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "writeMPK"
+      ],
+      "function_contexts": [
+        "void showPressButtonAndUpdate() __attribute__((noinline));"
+      ],
+      "target": "N64",
+      "description": "Test explicit noinline forward declaration for writeMPK in Cart_Reader.ino, keeping definition, signature and behavior unchanged; measure LTO code size interaction.",
+      "subject": "Round 84: explicit noinline declaration for writeMPK [skip ci]",
+      "candidate_id": "r84-n64-write-mpk",
+      "base_sha": "0d7accb8a4eccfcc1537b54bac08aa5e9b2ab0ff",
+      "head_sha": "240c8cbd54e55ccffaa6abbe6aa05a540b42e987",
+      "run_id": "46157409833",
+      "run_attempt": "1",
+      "round_id": "round84-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46157409833",
+      "independent_flash_delta": -50,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
