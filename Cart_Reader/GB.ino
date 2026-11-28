@@ -808,6 +808,16 @@ static void writeGBRegister4AAA(byte data) {
   writeByte_GB(0x4AAA, data);
 }
 
+static void writeGBRegister7555(byte data) __attribute__((noinline));
+static void writeGBRegister7555(byte data) {
+  writeByte_GB(0x7555, data);
+}
+
+static void writeGBRegister1000(byte data) __attribute__((noinline));
+static void writeGBRegister1000(byte data) {
+  writeByte_GB(0x1000, data);
+}
+
 void writeByte_GB(int myAddress, byte myData, boolean audio_as_WE) {
   // Set address
   PORTF = myAddress & 0xFF;
@@ -1320,9 +1330,9 @@ void compare_checksums_GB() {
   SRAM functions
 *****************************************/
 void disableFlashSaveMemory() {
-  writeByte_GB(0x1000, 0x01);
+  writeGBRegister1000( 0x01);
   writeByte_GB(0x0C00, 0x00);
-  writeByte_GB(0x1000, 0x00);
+  writeGBRegister1000( 0x00);
   writeMbc6ModeR61_GB(0x00);
 }
 
@@ -1498,9 +1508,9 @@ unsigned long verifySRAM_GB() {
 // Read SRAM + FLASH save data of MBC6
 static void enableMbc6FlashSave_GB(byte writeMode) __attribute__((noinline));
 static void enableMbc6FlashSave_GB(byte writeMode) {
-  writeByte_GB(0x1000, 0x01);
+  writeGBRegister1000( 0x01);
   writeByte_GB(0x0C00, 0x01);
-  writeByte_GB(0x1000, writeMode);
+  writeGBRegister1000( writeMode);
   writeMbc6ModeR61_GB(0x08);
 }
 
@@ -1571,7 +1581,7 @@ static void mbc6UnlockSequenceP16_GB() __attribute__((noinline));
 static void mbc6UnlockSequenceP16_GB() {
   writeGBRegister2000(0x01);
   writeGBRegister3000( 0x02);
-  writeByte_GB(0x7555, 0xAA);
+  writeGBRegister7555( 0xAA);
   writeGBRegister4AAA( 0x55);
 }
 
@@ -1617,8 +1627,8 @@ void writeSRAMFLASH_MBC6_GB() {
       if (((processedProgressBar - 0x8000) % 0x20000) == 0) {
         writeMbc6ModeR61_GB(0x08);
         mbc6UnlockSequenceP16_GB();
-        writeByte_GB(0x7555, 0x80);
-        writeByte_GB(0x7555, 0xAA);
+        writeGBRegister7555( 0x80);
+        writeGBRegister7555( 0xAA);
         writeGBRegister4AAA( 0x55);
         selectMbc6FlashBank_GB(currBank);
         writeGBRegister4000(0x30);
@@ -1640,7 +1650,7 @@ void writeSRAMFLASH_MBC6_GB() {
       // Write to FLASH
       while (romAddress <= 0x5FFF) {
         mbc6UnlockSequenceP16_GB();
-        writeByte_GB(0x7555, 0xA0);
+        writeGBRegister7555( 0xA0);
         selectMbc6FlashBank_GB(currBank);
         for (int i = 0; i < 128; i++) {
           writeByte_GB(romAddress++, myFile.read());
