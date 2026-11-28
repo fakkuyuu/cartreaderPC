@@ -26689,6 +26689,279 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "e85ebada2ecf25a68b4305c3dcb3e94370e9018b"
+    },
+    {
+      "patch_id": "5cf4a10810fa8c88edf8e06249e2e08df4dc8829",
+      "diff_sha256": "73314dae09a374996a968cecd1624299d3d30e0f33b4d8162e11468ff670f4b6",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "setRomSize_NES",
+        "setRAMSize",
+        "finishSizeNavigationR86_NES"
+      ],
+      "function_contexts": [
+        "static void printMenuIndexP20_NES(uint8_t i) {",
+        "static void setRomSize_NES(bool chr) {",
+        "void setRAMSize() {"
+      ],
+      "target": "NES",
+      "description": "Share ROM/RAM display-mode navigation and PC menu cleanup with exact original bounds and callback.",
+      "subject": "Round 86: nes-size-navigation [skip ci]",
+      "candidate_id": "r86-nes-size-navigation",
+      "base_sha": "7d0128f498534a3d4602d04f4789883a505eb543",
+      "head_sha": "31c5ce887c9bfd3b56dd7f3827bc7d05593b7fcc",
+      "run_id": "46202512734",
+      "run_attempt": "1",
+      "round_id": "round86-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46202512734",
+      "independent_flash_delta": -20,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "db92632bf10473c2f3e2b0fd65f631c58272ce4b",
+      "diff_sha256": "52015f13c4831a420c8470d312c3a5e43c7323c457718dda3bc72a621eadc0c3",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "printblockNumber",
+        "printFileSize",
+        "selectBlockNumber",
+        "printBlockChoiceR86_GBA"
+      ],
+      "function_contexts": [
+        "byte checksumHeader_GBA(const byte* header) {",
+        "if (myFile.open(\"gba.txt\", O_READ)) {",
+        "void mapBlock369in1(u32 offset) {",
+        "byte selectBlockNumber(boolean option) {"
+      ],
+      "target": "GBA",
+      "description": "Share block number and file-size display with final selection labels, retain cursor and delay.",
+      "subject": "Round 86: gba-block-label [skip ci]",
+      "candidate_id": "r86-gba-block-label",
+      "base_sha": "7d0128f498534a3d4602d04f4789883a505eb543",
+      "head_sha": "64b581f1023547cec432799d8ab8189fcfd3abd1",
+      "run_id": "46202512734",
+      "run_attempt": "1",
+      "round_id": "round86-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46202512734",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "a9976e3c684362b1b2dbb0376b4d33622c365097",
+      "diff_sha256": "7bf84501db91a8ffdb2c5fcbf0e7a4dde389d8e09b0331226ee73a39004acdf0",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "printSlotNumber",
+        "selectSlotNumber",
+        "showSlotChoiceR86_N64"
+      ],
+      "function_contexts": [
+        "void getCartInfo_N64() {",
+        "void printSlotNumber(int index) {"
+      ],
+      "target": "N64",
+      "description": "Share slot selection labels including special slots 0 and 21.",
+      "subject": "Round 86: n64-slot-label [skip ci]",
+      "candidate_id": "r86-n64-slot-label",
+      "base_sha": "7d0128f498534a3d4602d04f4789883a505eb543",
+      "head_sha": "6255037ad1895956ae79f9def2829de08095c85b",
+      "run_id": "46202512734",
+      "run_attempt": "1",
+      "round_id": "round86-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46202512734",
+      "independent_flash_delta": -6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "d3b81fc932e7f50edf6ff4c07c7cb39f3217b3b3",
+      "diff_sha256": "9186ef2a0bc9a7e552aacd62c53e41d795256c9a7cc02cdb46f5a9599af98edd",
+      "files": [
+        "Cart_Reader/MSX.ino"
+      ],
+      "functions": [
+        "setROMSize_MSX",
+        "setRAMSize_MSX",
+        "selectSerialSizeR86_MSX"
+      ],
+      "function_contexts": [
+        "static byte selectDisplaySizeR85_MSX(bool ram) {",
+        "void setROMSize_MSX() {",
+        "void setRAMSize_MSX() {"
+      ],
+      "target": "MSX",
+      "description": "Share serial-only ROM/RAM selection with original range and special mapper validation; may be inactive under standard display build.",
+      "subject": "Round 86: msx-serial-size [skip ci]",
+      "candidate_id": "r86-msx-serial-size",
+      "base_sha": "7d0128f498534a3d4602d04f4789883a505eb543",
+      "head_sha": "6525fe43d4c1b1f9b5e4124db3a1a782e6fad59f",
+      "run_id": "46202512734",
+      "run_attempt": "1",
+      "round_id": "round86-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46202512734",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "6fbf6492698a2c7afe40230f9cc5aa60e0d0d72d",
+      "diff_sha256": "e1cc7d4ea2e27e5fb839739305b69065c55dd966edebd3e0b5b768ddd1cbd794",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "navigateMenu"
+      ],
+      "function_contexts": [
+        "void browseRootFileWithPathAndClear(const __FlashStringHelper* label) __attribut"
+      ],
+      "target": "Common",
+      "description": "Measure explicit noinline for common navigation function, matching int return and callback parameters.",
+      "subject": "Round 86: navigate-menu-noinline [skip ci]",
+      "candidate_id": "r86-navigate-menu-noinline",
+      "base_sha": "7d0128f498534a3d4602d04f4789883a505eb543",
+      "head_sha": "3725492d32c6aa3527c3083fcc251c07ec5462bb",
+      "run_id": "46202512734",
+      "run_attempt": "1",
+      "round_id": "round86-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46202512734",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "ba710218e36ec4bf93eb18d772d440d3726ac927",
+      "diff_sha256": "167ff7f684cda71d6bd3022a6f5034338734f4450be62644265c06b402f6dc6c",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "gbaMenu"
+      ],
+      "function_contexts": [
+        "void showSearchingDatabase() __attribute__((noinline));"
+      ],
+      "target": "GBA",
+      "description": "Measure explicit noinline for GBA menu.",
+      "subject": "Round 86: gba-menu-noinline [skip ci]",
+      "candidate_id": "r86-gba-menu-noinline",
+      "base_sha": "7d0128f498534a3d4602d04f4789883a505eb543",
+      "head_sha": "ad669c54c724bc7edc30dce3c26c5fd130609a1a",
+      "run_id": "46202512734",
+      "run_attempt": "1",
+      "round_id": "round86-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46202512734",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "81fa5b54720035dee9267c6a333c0ee93bd532ef",
+      "diff_sha256": "4cafaa4133026fa47f128fdb4ea80c8287969c1d12f7637095eeb0baa9c8ad01",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "gbxMenu"
+      ],
+      "function_contexts": [
+        "void readROM_MD() __attribute__((noinline));"
+      ],
+      "target": "GB",
+      "description": "Measure explicit noinline for GB accessory menu.",
+      "subject": "Round 86: gbx-menu-noinline [skip ci]",
+      "candidate_id": "r86-gbx-menu-noinline",
+      "base_sha": "7d0128f498534a3d4602d04f4789883a505eb543",
+      "head_sha": "2d19ed38ea76a0fdc6e32f0bfbe6ced3965a16db",
+      "run_id": "46202512734",
+      "run_attempt": "1",
+      "round_id": "round86-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46202512734",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "0b8001afb44fcf4bb12b9651e36a9a3b2fee3f04",
+      "diff_sha256": "8b1d361899e3bea77ff108b397c518977d1e80c4824744131cc6f225350e7677",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "mdCartMenu"
+      ],
+      "function_contexts": [
+        "void closeAndShowSramWritten() __attribute__((noinline));"
+      ],
+      "target": "MD",
+      "description": "Measure explicit noinline for MD cart menu.",
+      "subject": "Round 86: md-cart-menu-noinline [skip ci]",
+      "candidate_id": "r86-md-cart-menu-noinline",
+      "base_sha": "7d0128f498534a3d4602d04f4789883a505eb543",
+      "head_sha": "3500f29768e509920f164f47e4f9e06b24ee4697",
+      "run_id": "46202512734",
+      "run_attempt": "1",
+      "round_id": "round86-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46202512734",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
