@@ -26329,6 +26329,38 @@
       "accepted_commit": "108018eef564ffa1ad387ce8499df2d7d0e5a8d0",
       "conflict_paths": [],
       "integration_base_sha": "0d7accb8a4eccfcc1537b54bac08aa5e9b2ab0ff"
+    },
+    {
+      "patch_id": "c2ad7d656d50fd4ba606f8fed343c33373693650",
+      "diff_sha256": "2a01bd842ddb34a4e9895ebcb089c392271dc92a547a4a8a3581aa423837e856",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "readRom_N64"
+      ],
+      "function_contexts": [
+        "void clearAndShowVerifying() __attribute__((noinline));"
+      ],
+      "target": "N64",
+      "description": "Conditional explicit noinline declaration matching existing FASTCRC uint32_t and non-FASTCRC void definitions; fixes return type mismatch in original failed candidate.",
+      "subject": "Round 84 retry: match N64 ROM return type for both FASTCRC configurations [skip ci]",
+      "candidate_id": "r84-retry-n64-rom-read",
+      "base_sha": "cce3d19eee8553115dc312864effb0ec92c1de75",
+      "head_sha": "80cdfce31268c4cf58c9742efb5f851825a523d8",
+      "run_id": "46160599745",
+      "run_attempt": "1",
+      "round_id": "round84-retry-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46160599745",
+      "independent_flash_delta": 74,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
