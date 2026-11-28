@@ -611,6 +611,141 @@ byte checksumHeader_GBA(const byte* header) {
 }
 
 // Read info out of rom header
+static void findGbaSaveInfoR83_GBA(char* cartID, char* saveTypeStr) __attribute__((noinline));
+static void findGbaSaveInfoR83_GBA(char* cartID, char* saveTypeStr) {
+  char tempStr[5];
+  tempStr[4] = 0;
+showSearchingDatabase();
+display_Update();
+
+//go to root
+resetStorageDirectory();
+if (myFile.open("gba.txt", O_READ)) {
+  char gamename[100];
+  bool entrySelected = false;
+  if (myFile.isPc()) myFile.findRecord(1, cartID);
+
+#ifdef ENABLE_GLOBAL_LOG
+  // Disable log to prevent unnecessary logging
+  dont_log = true;
+#endif
+
+  // Loop through file
+  while (myFile.available()) {
+    // Skip first line with name
+    skip_line(&myFile);
+
+    // Skip over the CRC checksum
+    myFile.seekCur(9);
+
+    // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
+    for (byte i = 0; i < 4; i++) {
+      tempStr[i] = char(myFile.read());
+    }
+
+    // Check if string is a match
+    if (strcmp(tempStr, cartID) == 0) {
+      // Rewind to start of entry
+      rewind_line(myFile);
+
+      // Display database
+      while (myFile.available()) {
+        display_Clear();
+
+        // Read game name
+        get_line(gamename, &myFile, 96);
+
+        // Skip over the CRC checksum
+        myFile.seekCur(9);
+
+        // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
+        for (byte i = 0; i < 4; i++) {
+          tempStr[i] = char(myFile.read());
+        }
+
+        // Skip the , in the file
+        myFile.seekCur(1);
+
+        // Read the next ascii character and subtract 48 to convert to decimal
+        cartSize = ((myFile.read() - 48) * 10) + (myFile.read() - 48);
+
+        // Skip the , in the file
+        myFile.seekCur(1);
+
+        // Read save type into string
+        get_line(saveTypeStr, &myFile, 14);
+
+        // skip third empty line
+        skip_line(&myFile);
+
+        // Print current database entry
+        println_Msg(gamename);
+        print_Msg(FS(FSTRING_SERIAL));
+        println_Msg(tempStr);
+        printRomSizeLabel();
+        showReproCartSizeMb();
+        print_Msg(F("Save Lib: "));
+        println_Msg(saveTypeStr);
+
+        printInstructions();
+
+        uint8_t b = 0;
+        while (1) {
+          // Check button input
+          b = standaloneCandidate(2) ? 3 : checkButton();
+
+          // Next
+          if (b == 1) {
+            // Break out of loop to read next entry
+            break;
+          }
+
+          // Previous
+          else if (b == 2) {
+            rewind_line(myFile, 6);
+            break;
+          }
+
+          // Selection made
+          else if (b == 3) {
+            // Mark the selection and unwind both database loops before
+            // closing the file.  Closing here only exited the innermost
+            // button loop; the PC-backed FsFile could then be queried
+            // again with an invalid handle and leave the display blank.
+            if (strcmp(tempStr, cartID) == 0)
+              setDbSaveTitle(gamename);
+            entrySelected = true;
+            break;
+          }
+        }
+        if (entrySelected)
+          break;
+      }
+    }
+    // If no match advance and try again
+    else {
+      // skip rest of line
+      skip_line(&myFile);
+      // skip third empty line
+      skip_line(&myFile);
+    }
+    if (entrySelected)
+      break;
+  }
+  // Close the file:
+  closeCurrentFile();
+
+#ifdef ENABLE_GLOBAL_LOG
+  // Enable log again
+  dont_log = false;
+#endif
+} else {
+  print_FatalError(F("GBA.txt missing"));
+}
+
+
+}
+
 void getCartInfo_GBA() {
   dbSaveTitle[0] = '\0';
   char saveTypeStr[14];
@@ -641,8 +776,6 @@ void getCartInfo_GBA() {
     println_Msg(FS(SharedFlashText::textToTryAgain));
     updateDisplayAndWait();
   } else {
-    char tempStr[5];
-    tempStr[4] = 0;
 
     // cart not in list
     cartSize = 0;
@@ -661,133 +794,7 @@ void getCartInfo_GBA() {
       cartID[3] = '0';
     }
 
-    showSearchingDatabase();
-    display_Update();
-
-    //go to root
-    resetStorageDirectory();
-    if (myFile.open("gba.txt", O_READ)) {
-      char gamename[100];
-      bool entrySelected = false;
-      if (myFile.isPc()) myFile.findRecord(1, cartID);
-
-#ifdef ENABLE_GLOBAL_LOG
-      // Disable log to prevent unnecessary logging
-      dont_log = true;
-#endif
-
-      // Loop through file
-      while (myFile.available()) {
-        // Skip first line with name
-        skip_line(&myFile);
-
-        // Skip over the CRC checksum
-        myFile.seekCur(9);
-
-        // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
-        for (byte i = 0; i < 4; i++) {
-          tempStr[i] = char(myFile.read());
-        }
-
-        // Check if string is a match
-        if (strcmp(tempStr, cartID) == 0) {
-          // Rewind to start of entry
-          rewind_line(myFile);
-
-          // Display database
-          while (myFile.available()) {
-            display_Clear();
-
-            // Read game name
-            get_line(gamename, &myFile, 96);
-
-            // Skip over the CRC checksum
-            myFile.seekCur(9);
-
-            // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
-            for (byte i = 0; i < 4; i++) {
-              tempStr[i] = char(myFile.read());
-            }
-
-            // Skip the , in the file
-            myFile.seekCur(1);
-
-            // Read the next ascii character and subtract 48 to convert to decimal
-            cartSize = ((myFile.read() - 48) * 10) + (myFile.read() - 48);
-
-            // Skip the , in the file
-            myFile.seekCur(1);
-
-            // Read save type into string
-            get_line(saveTypeStr, &myFile, 14);
-
-            // skip third empty line
-            skip_line(&myFile);
-
-            // Print current database entry
-            println_Msg(gamename);
-            print_Msg(FS(FSTRING_SERIAL));
-            println_Msg(tempStr);
-            printRomSizeLabel();
-            showReproCartSizeMb();
-            print_Msg(F("Save Lib: "));
-            println_Msg(saveTypeStr);
-
-            printInstructions();
-
-            uint8_t b = 0;
-            while (1) {
-              // Check button input
-              b = standaloneCandidate(2) ? 3 : checkButton();
-
-              // Next
-              if (b == 1) {
-                // Break out of loop to read next entry
-                break;
-              }
-
-              // Previous
-              else if (b == 2) {
-                rewind_line(myFile, 6);
-                break;
-              }
-
-              // Selection made
-              else if (b == 3) {
-                // Mark the selection and unwind both database loops before
-                // closing the file.  Closing here only exited the innermost
-                // button loop; the PC-backed FsFile could then be queried
-                // again with an invalid handle and leave the display blank.
-                if (strcmp(tempStr, cartID) == 0)
-                  setDbSaveTitle(gamename);
-                entrySelected = true;
-                break;
-              }
-            }
-            if (entrySelected)
-              break;
-          }
-        }
-        // If no match advance and try again
-        else {
-          // skip rest of line
-          skip_line(&myFile);
-          // skip third empty line
-          skip_line(&myFile);
-        }
-        if (entrySelected)
-          break;
-      }
-      // Close the file:
-      closeCurrentFile();
-
-#ifdef ENABLE_GLOBAL_LOG
-      // Enable log again
-      dont_log = false;
-#endif
-    } else {
-      print_FatalError(F("GBA.txt missing"));
-    }
+    findGbaSaveInfoR83_GBA(cartID, saveTypeStr);
 
     // Get name
     buildRomName(romName, &sdBuffer[0xA0], 12);
