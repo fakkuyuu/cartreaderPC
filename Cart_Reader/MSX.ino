@@ -378,6 +378,17 @@ void writeData_MSX(uint16_t addr, uint8_t data) {
   DDRC = 0x00;  // Reset to Input
 }
 
+static void readMappedBanksR89_MSX(uint16_t registerAddress, uint8_t firstBank,
+                                    uint8_t bankCount, uint16_t windowStart) __attribute__((noinline));
+static void readMappedBanksR89_MSX(uint16_t registerAddress, uint8_t firstBank,
+                                    uint8_t bankCount, uint16_t windowStart) {
+  const uint16_t windowEnd = windowStart + 0x4000U;
+  for (uint8_t bankOffset = 0; bankOffset < bankCount; ++bankOffset) {
+    writeData_MSX(registerAddress, (uint8_t)(firstBank + bankOffset));
+    readSegment_MSX(windowStart, windowEnd);
+  }
+}
+
 //******************************************
 // CS CODE
 //******************************************
@@ -498,10 +509,7 @@ void readROM_MSX() {
         readSegment_MSX(0x4000, 0x8000);  // 16K Fixed Bank 0
         CS1_DISABLE;
         CS2_ENABLE;
-        for (uint8_t x = 1; x < 4; x++) {
-          writeData_MSX(0x4045, x);
-          readSegment_MSX(0x8000, 0xC000);  // 16K Init Bank 1
-        }
+        readMappedBanksR89_MSX(0x4045, 1, 3, 0x8000U);
         CS2_DISABLE;
         break;
 
@@ -571,38 +579,26 @@ void readROM_MSX() {
       case 10:  // MSX-DOS2 (64K)
         MERQ_ENABLE;
         CS1_ENABLE;
-        for (uint8_t x = 0; x < 4; x++) {
-          writeData_MSX(0x7FFE, x);         // Official v2.20
-          readSegment_MSX(0x4000, 0x8000);  // 16K Init Bank 0
-        }
+        readMappedBanksR89_MSX(0x7FFE, 0, 4, 0x4000U);
         CS1_DISABLE;
         MERQ_DISABLE;
         break;
 
       case 11:  // FM-PAC (64K)
         CS1_ENABLE;
-        for (uint8_t x = 0; x < 4; x++) {
-          writeData_MSX(0x7FF7, x);
-          readSegment_MSX(0x4000, 0x8000);  // 16K
-        }
+        readMappedBanksR89_MSX(0x7FF7, 0, 4, 0x4000U);
         CS1_DISABLE;
         break;
 
       case 12:  // R-TYPE (384K)
-        for (int x = 0; x < 23; x++) {
-          writeMSXRegister7000(x);
-          readSegment_MSX(0x8000, 0xC000);  // 16K Init Bank 0
-        }
+        readMappedBanksR89_MSX(0x7000, 0, 23, 0x8000U);
         readSegment_MSX(0x4000, 0x8000);  // 16K Init Bank 0F
         break;
 
       case 13:  // Super Lode Runner (128K)
         MERQ_ENABLE;
         CS2_ENABLE;
-        for (int x = 0; x < 8; x++) {
-          writeData_MSX(0x0000, x);
-          readSegment_MSX(0x8000, 0xC000);  // 16K Init Bank 0
-        }
+        readMappedBanksR89_MSX(0x0000, 0, 8, 0x8000U);
         CS2_DISABLE;
         MERQ_DISABLE;
         break;
