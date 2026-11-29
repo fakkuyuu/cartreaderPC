@@ -282,9 +282,9 @@ void n64CartMenu() {
 #endif
       if (timeSd) {
         const unsigned long elapsedMs = millis() - startedMs;
-        PcConsole.print(F("[N64 SD D] total_ms="));
+        PcConsole.print(F("[N64 SD E] total_ms="));
         PcConsole.println(elapsedMs);
-        print_Msg(F("SD D ms "));
+        print_Msg(F("SD E ms "));
         println_Msg(elapsedMs);
         display_Update();
       }
@@ -2799,6 +2799,25 @@ void readRom_N64() {
 #else
 static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) __attribute__((noinline));
 static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {
+  uint32_t crc = oldcrc32;
+  uint32_t correction = 0xEDB88320UL;
+  // Keep one register copy of the correction across this block.
+  asm volatile("" : "+r"(correction));
+  const auto update = [&](uint8_t byte) __attribute__((always_inline)) {
+    const uint8_t index = static_cast<uint8_t>(crc ^ byte);
+    crc = (crc >> 8) ^ pgm_read_dword(crc_32_tab + (index & 0x7F));
+    asm(
+        "sbrs %[index], 7\n\t"
+        "rjmp 1f\n\t"
+        "eor %A[value], %A[constant]\n\t"
+        "eor %B[value], %B[constant]\n\t"
+        "eor %C[value], %C[constant]\n\t"
+        "eor %D[value], %D[constant]\n\t"
+        "1:"
+        : [value] "+&r"(crc)
+        : [index] "r"(index), [constant] "r"(correction)
+        : "cc");
+  };
   for (int c = 0; c < 512; c += 2) {
     // Pull read(PH6) low
     PORTH &= ~(1 << 6);
@@ -2818,10 +2837,11 @@ static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {
 
     // crc32 update
     if (calculateOnReader) {
-      UPDATE_CRC(oldcrc32, sdBuffer[c]);
-      UPDATE_CRC(oldcrc32, sdBuffer[c + 1]);
+      update(sdBuffer[c]);
+      update(sdBuffer[c + 1]);
     }
   }
+  if (calculateOnReader) oldcrc32 = crc;
 }
 
 // dumping rom fast
