@@ -618,11 +618,16 @@ void controlIn_SNES() {
 /******************************************
    Low level functions
  *****************************************/
-// Write one byte of data to a location specified by bank and address, 00:0000
-void writeBank_SNES(byte myBank, word myAddress, byte myData) {
+static void setBankAddress_SNES(byte myBank, word myAddress) __attribute__((noinline));
+static void setBankAddress_SNES(byte myBank, word myAddress) {
   PORTL = myBank;
   PORTF = myAddress & 0xFF;
   PORTK = (myAddress >> 8) & 0xFF;
+}
+
+// Write one byte of data to a location specified by bank and address, 00:0000
+void writeBank_SNES(byte myBank, word myAddress, byte myData) {
+  setBankAddress_SNES(myBank, myAddress);
   PORTC = myData;
 
   // Arduino running at 16Mhz -> one nop = 62.5ns
@@ -681,9 +686,7 @@ void writeBank_SNES(byte myBank, word myAddress, byte myData) {
 
 // Read one byte of data from a location specified by bank and address, 00:0000
 byte readBank_SNES(byte myBank, word myAddress) {
-  PORTL = myBank;
-  PORTF = myAddress & 0xFF;
-  PORTK = (myAddress >> 8) & 0xFF;
+  setBankAddress_SNES(myBank, myAddress);
 
   // Wait for the Byte to appear on the data bus
   // Arduino running at 16Mhz -> one nop = 62.5ns
