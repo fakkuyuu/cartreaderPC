@@ -2180,6 +2180,16 @@ static void writeAndDump235R64_NES(word address, word base) {
 
 static void initMapper19Ram_NES();
 
+static bool __attribute__((noinline)) findNesBusConflictR90(unsigned int base, size_t bank) {
+  for (size_t x = 0; x < 0x8000; x++) {
+    if (read_prg_byte(base + x) == bank) {
+      write_prg_byte(base + x, bank);
+      return true;
+    }
+  }
+  return false;
+}
+
 void readPRG(bool readrom) {
   if (!readrom) {
     clearAndUpdateDisplay();
@@ -2240,12 +2250,8 @@ void readPRG(bool readrom) {
         banks = prgBanks16K;
         busConflict = true;
         for (size_t i = 0; i < banks; i++) {
-          for (size_t x = 0; x < 0x8000; x++) {
-            if (read_prg_byte(0xC000 + x) == i) {
-              write_prg_byte(0xC000 + x, i);
-              busConflict = false;
-              break;
-            }
+          if (findNesBusConflictR90(0xC000, i)) {
+            busConflict = false;
           }
           if (busConflict) {
             write_prg_byte(0xC000 + i, i);
@@ -3493,12 +3499,8 @@ void readCHR(bool readrom) {
           banks = chrBanks4K / 2;
           busConflict = true;
           for (size_t i = 0; i < banks; i++) {
-            for (size_t x = 0; x < 0x8000; x++) {
-              if (read_prg_byte(0x8000 + x) == i) {
-                write_prg_byte(0x8000 + x, i);
-                busConflict = false;
-                break;
-              }
+            if (findNesBusConflictR90(0x8000, i)) {
+              busConflict = false;
             }
             if (busConflict) {
               write_prg_byte(0x8000 + i, i);
