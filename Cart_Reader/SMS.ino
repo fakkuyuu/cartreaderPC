@@ -187,14 +187,16 @@ void setup_SMS() {
 //*****************************************
 //  Low level functions
 //*****************************************
-void writeByte_SMS(word myAddress, byte myData) {
+static void setDataDirection_SMS(byte direction) {
   if (adapter_retrode && system_gg) {
-    // Set Data Pins (D8-D15) to Output
-    DDRA = 0xFF;
+    DDRA = direction;
   } else {
-    // Set Data Pins (D0-D7) to Output
-    DDRC = 0xFF;
+    DDRC = direction;
   }
+}
+
+void writeByte_SMS(word myAddress, byte myData) {
+  setDataDirection_SMS(0xFF);
 
   // Set address
   PORTF = myAddress & 0xFF;
@@ -250,23 +252,11 @@ void writeByte_SMS(word myAddress, byte myData) {
           "nop\n\t"
           "nop\n\t");
 
-  if (adapter_retrode && system_gg) {
-    // Set Data Pins (D8-D15) to Input
-    DDRA = 0x00;
-  } else {
-    // Set Data Pins (D0-D7) to Input
-    DDRC = 0x00;
-  }
+  setDataDirection_SMS(0x00);
 }
 
 byte readByte_SMS(word myAddress) {
-  if (adapter_retrode && system_gg) {
-    // Set Data Pins (D8-D15) to Input
-    DDRA = 0x00;
-  } else {
-    // Set Data Pins (D0-D7) to Input
-    DDRC = 0x00;
-  }
+  setDataDirection_SMS(0x00);
 
   // Set Address
   PORTF = myAddress & 0xFF;
