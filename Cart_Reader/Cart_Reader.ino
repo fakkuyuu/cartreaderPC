@@ -3585,17 +3585,12 @@ void rgbLed(byte Color) {
   if (PcLink::connected() && lastReportedColor != Color) {
     lastReportedColor = Color;
     PcConsole.print(F("[LED]\t"));
-    switch (Color) {
-      case blue_color: PcConsole.println(F("blue")); break;
-      case red_color: PcConsole.println(F("red")); break;
-      case purple_color: PcConsole.println(F("purple")); break;
-      case green_color: PcConsole.println(F("green")); break;
-      case turquoise_color: PcConsole.println(F("turquoise")); break;
-      case yellow_color: PcConsole.println(F("yellow")); break;
-      case white_color: PcConsole.println(F("white")); break;
-      case black_color: PcConsole.println(F("off")); break;
-      default: PcConsole.println(F("unknown")); break;
-    }
+    static const char ledLabels[] PROGMEM = "blue\0red\0purple\0green\0turquoise\0yellow\0white\0off";
+    static const byte ledOffsets[] PROGMEM = { 0, 5, 9, 16, 22, 32, 39, 45 };
+    if (Color < sizeof(ledOffsets))
+      PcConsole.println((const __FlashStringHelper*)(ledLabels + pgm_read_byte(&ledOffsets[Color])));
+    else
+      PcConsole.println(F("unknown"));
   }
 #endif
 }
