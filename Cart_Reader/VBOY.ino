@@ -107,8 +107,10 @@ void vboyMenu() {
       break;
 
     case 1:
-      // Read SRAM
-      if (sramSize) {
+    case 2:
+      if (!sramSize) {
+        print_Error(FS(SharedFlashText::textCartHasNoSRAM));
+      } else if (mainMenu == 1) {
         changeToStorageRoot();
         display_Clear();
         println_Msg(FS(SharedFlashText::textReadingSRAM));
@@ -116,19 +118,6 @@ void vboyMenu() {
         readSRAM_VB();
         changeToStorageRoot();
       } else {
-        print_Error(FS(SharedFlashText::textCartHasNoSRAM));
-      }
-#if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
-      // Wait for user input
-      // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
-#endif
-      break;
-
-    case 2:
-      // Write SRAM
-      if (sramSize) {
         // Change working dir to root
         changeToStorageRoot();
         fileBrowser(FS(SharedFlashText::textSelectSRMFile));
@@ -144,8 +133,6 @@ void vboyMenu() {
           printBytesLine();
           reportVerificationError();
         }
-      } else {
-        print_Error(FS(SharedFlashText::textCartHasNoSRAM));
       }
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
       // Wait for user input
