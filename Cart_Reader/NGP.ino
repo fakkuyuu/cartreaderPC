@@ -331,10 +331,14 @@ void changeSize_NGP() {
   }
 }
 
-void writeByte_NGP(uint32_t addr, uint8_t data) {
+static void outputAddress_NGP(uint32_t addr) {
   PORTF = addr & 0xff;
   PORTK = (addr >> 8) & 0xff;
   PORTL = (addr >> 16) & 0x1f;
+}
+
+void writeByte_NGP(uint32_t addr, uint8_t data) {
+  outputAddress_NGP(addr);
   PORTC = data;
 
   // which chip to select
@@ -355,9 +359,7 @@ void writeByte_NGP(uint32_t addr, uint8_t data) {
 uint8_t readByte_NGP(uint32_t addr) {
   uint8_t data;
 
-  PORTF = addr & 0xff;
-  PORTK = (addr >> 8) & 0xff;
-  PORTL = (addr >> 16) & 0x1f;
+  outputAddress_NGP(addr);
 
   // which chip to select
   // 0x000000 - 0x1fffff -> /CE0
