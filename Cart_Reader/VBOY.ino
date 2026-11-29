@@ -489,9 +489,11 @@ void writeSRAM_VB() {
   display_Update();
 
   if (openSelectedFileForRead()) {
-    for (unsigned long currByte = 0; currByte < sramSize; currByte++) {
-      //        writeWord_VB(currByte, ((myFile.read() << 8 ) & 0xFF));
-      writeByte_VB(currByte, (myFile.read()));
+    for (unsigned long currBuffer = 0; currBuffer < sramSize; currBuffer += 512) {
+      readSdBufferBlock();
+      for (int currByte = 0; currByte < 512 && currBuffer + currByte < sramSize; currByte++) {
+        writeByte_VB(currBuffer + currByte, sdBuffer[currByte]);
+      }
     }
     closeCurrentFile();
     printDoneLine();
