@@ -1,101 +1,31 @@
 {
-  "id": "round87-auto",
-  "base": "765803e31f23b2746272bfa1b3e4605036d5685d",
-  "expected_base_flash": 200242,
+  "id": "round88-auto",
+  "base": "4167eac50177c13bb3822af15af4e6ac23158aca",
+  "expected_base_flash": 200208,
   "expected_base_ram": 6059,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r87-intpow-shifts",
-      "target": "GB/NES size math",
+      "id": "r88-menu-next-wrap",
+      "target": "Common menu navigation",
       "functions": [
-        "calculateMemorySizes_NES",
-        "readPRG",
-        "readCHR",
-        "readRAM",
-        "writeRAM",
-        "getCartInfo_GB",
-        "writeFlash_GB",
-        "writeCFI_GB",
-        "writeMegaMem_GB"
+        "questionBox_Display"
       ],
-      "head": "4335c0c6f9a32178ce7868b2e130c7d598d85973",
-      "description": "Replace all active GB/NES int_pow(2, exponent) calls with same-width integer left shifts; preserve int_pow for optional cores.",
+      "head": "b08d7d2ee92a6efbb69eafc31b918380ecbf9af2",
+      "description": "Replace the variable modulo used to advance the menu cursor with an increment-and-range check that wraps to zero. The preceding next-page condition remains unchanged; the operation is equivalent for every valid non-empty menu.",
       "reviewed": true
     },
     {
-      "id": "r87-filebrowser-division",
-      "target": "Common file browser",
+      "id": "r88-sv-sram-counter-width",
+      "target": "Satellaview SRAM read/write/verify",
       "functions": [
-        "fileBrowser"
+        "readSRAM_SV",
+        "writeSRAM_SV",
+        "verifySRAM_SV"
       ],
-      "head": "ff196f20fc16b28c7ed5e2a060e90d135951244f",
-      "description": "Replace runtime div(currFile, 7) with constant-divisor quotient and remainder arithmetic for file-browser page counts.",
-      "reviewed": true
-    },
-    {
-      "id": "r87-alphabet-wrap",
-      "target": "Common alphabet selector",
-      "functions": [
-        "starting_letter"
-      ],
-      "head": "0c5c78f4b263efabcdc7c6ce9b08a11391b2a31c",
-      "description": "Simplify previous/next navigation on the 4x7 alphabet grid to one edge test per direction while preserving wraparound and the PC '?' selection.",
-      "reviewed": true
-    },
-    {
-      "id": "r87-crc-scan-result",
-      "target": "Common CRC lookup",
-      "functions": [
-        "compareCRC"
-      ],
-      "head": "bb64b73a5a8d8806d5eacf35cbdb742065643ad5",
-      "description": "Remove the redundant post-scan strcmp: a matching entry already returns success inside the loop, so loop completion always means not found; also avoids comparing an uninitialized buffer for an empty database.",
-      "reviewed": true
-    },
-    {
-      "id": "r87-database-rewind",
-      "target": "Common database selector",
-      "functions": [
-        "checkCartSelection"
-      ],
-      "head": "de2fc165388de9128850b9244ecb3616b59553d3",
-      "description": "Use fastScrolling * 3 + 3 for previous-record rewind; this equals the existing six-row normal step and 93-row fast step for the only legal states 1 and 30.",
-      "reviewed": true
-    },
-    {
-      "id": "r87-database-toggle",
-      "target": "Common database selector",
-      "functions": [
-        "checkCartSelection"
-      ],
-      "head": "bf44b2545065050ab782623496cd1a96400f131c",
-      "description": "Replace the branch-based toggle with 31 - fastScrolling, exactly mapping the only two reachable values 1 and 30 to each other.",
-      "reviewed": true
-    },
-    {
-      "id": "r87-sms-shared-read-range",
-      "target": "SMS/GG/SG-1000",
-      "functions": [
-        "readROM_SMS",
-        "readSRAM_SMS",
-        "readSaveBlockR38_SMS",
-        "readSaveRangeR87_SMS"
-      ],
-      "head": "686bec053fce3cc77d93cbf9906573f0ec46d9a0",
-      "description": "Share the duplicated 512-byte save-block traversal used by SMS ROM and SRAM reads, preserving their distinct base addresses and ROM bank size.",
-      "reviewed": true
-    },
-    {
-      "id": "r87-sms-bank-map-loop",
-      "target": "SMS/GG",
-      "functions": [
-        "setup_SMS",
-        "writeByte_SMS"
-      ],
-      "head": "84018fc3361206eb88b470d4e48ff1cf6e92cc01",
-      "description": "Replace three consecutive initial bank-register writes with a three-iteration register/value loop, preserving the exact FFFD-FFFF mapping.",
+      "head": "a87e5bd9694b5c51b8e5998d1a10cc9a54719831",
+      "description": "Narrow the SRAM byte-offset counters from 32-bit long to uint16_t because their full range is 0x5000..0x5FFF, and the inner 0..511 counters to uint16_t. All calculated addresses remain within 0x5000..0x61FF and fit the existing 16-bit bus address.",
       "reviewed": true
     }
   ]
