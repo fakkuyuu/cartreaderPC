@@ -1,0 +1,164 @@
+{
+  "schema": 3,
+  "mode": "parallel-independent",
+  "run_id": "46253541270",
+  "run_attempt": "1",
+  "workflow_commit": "fa4d66e4f785c63ef85c2b5edbbdbfbdd67bfbbc",
+  "request": {
+    "id": "round96-a29040b-shared-erase",
+    "base": "94ccde689a4976ccf8a90cb948538670005ae536",
+    "auto_integrate": false,
+    "dry_run": false,
+    "candidates": [
+      {
+        "id": "r96-a29040b-shared-erase",
+        "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+        "functions": [
+          "A29040B_PRG_SectorErase(uint16_t sec)",
+          "A29040B_PRG_ChipErase()",
+          "A29040B_CHR_SectorErase(uint16_t sec)",
+          "A29040B_CHR_ChipErase()",
+          "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+        ],
+        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+        "profile": "hw3-flash-off",
+        "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+        "reviewed": true
+      }
+    ]
+  },
+  "ledger_precheck": {
+    "schema": 1,
+    "applicable": true,
+    "base_sha": "94ccde689a4976ccf8a90cb948538670005ae536",
+    "request_id": "round96-a29040b-shared-erase",
+    "ledger_entries_seen": 757,
+    "candidate_count": 1,
+    "eligible_count": 0,
+    "candidates": [
+      {
+        "id": "r96-a29040b-shared-erase",
+        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+        "candidate": {
+          "id": "r96-a29040b-shared-erase",
+          "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+          "functions": [
+            "A29040B_PRG_SectorErase(uint16_t sec)",
+            "A29040B_PRG_ChipErase()",
+            "A29040B_CHR_SectorErase(uint16_t sec)",
+            "A29040B_CHR_ChipErase()",
+            "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+          ],
+          "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+          "profile": "hw3-flash-off",
+          "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+          "reviewed": true,
+          "skip": true,
+          "precheck_status": "duplicate",
+          "ledger_identity": {
+            "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729",
+            "diff_sha256": "8b031f2c232cd97a2022b242f917373c35f2368bf7dd71eb0912aa68c323a3ee",
+            "files": [
+              "Cart_Reader/NES.ino"
+            ],
+            "functions": [
+              "A29040B_PRG_SectorErase(uint16_t sec)",
+              "A29040B_PRG_ChipErase()",
+              "A29040B_CHR_SectorErase(uint16_t sec)",
+              "A29040B_CHR_ChipErase()",
+              "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+            ],
+            "function_contexts": [
+              "void A29040B_PRG_Write(uint16_t address, uint8_t data) {",
+              "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+            ],
+            "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+            "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+            "subject": "Round 96 candidate: share A29040B erase sequence"
+          },
+          "retest_of": []
+        },
+        "identity": {
+          "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729",
+          "diff_sha256": "8b031f2c232cd97a2022b242f917373c35f2368bf7dd71eb0912aa68c323a3ee",
+          "files": [
+            "Cart_Reader/NES.ino"
+          ],
+          "functions": [
+            "A29040B_PRG_SectorErase(uint16_t sec)",
+            "A29040B_PRG_ChipErase()",
+            "A29040B_CHR_SectorErase(uint16_t sec)",
+            "A29040B_CHR_ChipErase()",
+            "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+          ],
+          "function_contexts": [
+            "void A29040B_PRG_Write(uint16_t address, uint8_t data) {",
+            "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+          ],
+          "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+          "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+          "subject": "Round 96 candidate: share A29040B erase sequence"
+        },
+        "status": "duplicate",
+        "reason": "Identical candidate already exists on this base.",
+        "matches": [
+          {
+            "candidate_id": "r96-a29040b-shared-erase",
+            "round_id": "round96-a29040b-shared-erase",
+            "base_sha": "94ccde689a4976ccf8a90cb948538670005ae536",
+            "head_sha": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
+            "decision": "build_failed_or_missing",
+            "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729"
+          }
+        ],
+        "related_candidates": [
+          {
+            "candidate_id": "nes-chr-unlock",
+            "round_id": "round63-independent",
+            "head_sha": "944f7e599aec7015051b49a6b8527829975093ca",
+            "functions": [
+              "A29040B_PRG_ChipErase()",
+              "A29040B_CHR_Write(uint16_t address, uint8_t data)",
+              "A29040B_CHR_SectorErase(uint16_t sec)"
+            ]
+          }
+        ],
+        "skip": true
+      }
+    ],
+    "eligible": []
+  },
+  "status": "ok",
+  "candidates": [
+    {
+      "candidate": {
+        "id": "r96-a29040b-shared-erase",
+        "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+        "functions": [
+          "A29040B_PRG_SectorErase(uint16_t sec)",
+          "A29040B_PRG_ChipErase()",
+          "A29040B_CHR_SectorErase(uint16_t sec)",
+          "A29040B_CHR_ChipErase()",
+          "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+        ],
+        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+        "profile": "hw3-flash-off",
+        "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+        "reviewed": true
+      },
+      "status": "duplicate_skipped",
+      "error": "Identical candidate already exists on this base.",
+      "duplicate_matches": [
+        {
+          "candidate_id": "r96-a29040b-shared-erase",
+          "round_id": "round96-a29040b-shared-erase",
+          "base_sha": "94ccde689a4976ccf8a90cb948538670005ae536",
+          "head_sha": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
+          "decision": "build_failed_or_missing",
+          "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729"
+        }
+      ],
+      "results": []
+    }
+  ]
+}
