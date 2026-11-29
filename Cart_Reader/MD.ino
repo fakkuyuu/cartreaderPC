@@ -2348,6 +2348,14 @@ void EepromWriteData(byte data) {
 }
 
 static void finishOrStopEeprom_MD(bool stop) __attribute__((noinline));
+static void finishEepromSequence_MD(void (*writer)(unsigned long, word), unsigned long address, byte clockMask, byte dataMask, bool stop) {
+  writer(address, 0x00);
+  writer(address, stop ? clockMask : dataMask);
+  writer(address, clockMask | dataMask);
+  writer(address, dataMask);
+  writer(address, 0x00);
+}
+
 static void finishOrStopEeprom_MD(bool stop) {
   if (eepType == 2) {
     writeWord_SDA(0x100000, 0x00);
@@ -2363,23 +2371,11 @@ static void finishOrStopEeprom_MD(bool stop) {
     writeWord_SDA(0x100000, 0x00);
     writeWord_SCL(0x100000, 0x00);
   } else if (eepType == 4) {
-    writeWord_MD(0x100000, 0x00);
-    writeWord_MD(0x100000, stop ? 0x40 : 0x80);
-    writeWord_MD(0x100000, 0xC0);
-    writeWord_MD(0x100000, 0x80);
-    writeWord_MD(0x100000, 0x00);
+    finishEepromSequence_MD(writeWord_MD, 0x100000, 0x40, 0x80, stop);
   } else if (eepType == 5) {
-    writeWord_CM(0x180000, 0x00);
-    writeWord_CM(0x180000, stop ? 0x02 : 0x01);
-    writeWord_CM(0x180000, 0x03);
-    writeWord_CM(0x180000, 0x01);
-    writeWord_CM(0x180000, 0x00);
+    finishEepromSequence_MD(writeWord_CM, 0x180000, 0x02, 0x01, stop);
   } else {
-    writeWord_MD(0x100000, 0x00);
-    writeWord_MD(0x100000, stop ? 0x02 : 0x01);
-    writeWord_MD(0x100000, 0x03);
-    writeWord_MD(0x100000, 0x01);
-    writeWord_MD(0x100000, 0x00);
+    finishEepromSequence_MD(writeWord_MD, 0x100000, 0x02, 0x01, stop);
   }
 }
 
