@@ -1,0 +1,225 @@
+{
+  "schema": 3,
+  "mode": "parallel-independent",
+  "run_id": "46244758891",
+  "run_attempt": "1",
+  "workflow_commit": "abd2c68ee6fa3727d7fceb5a2e92ae1a7cd6fa9b",
+  "request": {
+    "id": "round93-flash16-retry",
+    "base": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+    "auto_integrate": false,
+    "dry_run": false,
+    "candidates": [
+      {
+        "id": "r93-flash16-29f1601-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+        "functions": [
+          "writeFlash16Common(boolean repeatLastWord)",
+          "writeFlash16()",
+          "writeFlash16_29F1601()"
+        ],
+        "head": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+        "profile": "hw3-flash16",
+        "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+        "reviewed": true
+      }
+    ]
+  },
+  "ledger_precheck": {
+    "schema": 1,
+    "applicable": true,
+    "base_sha": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+    "request_id": "round93-flash16-retry",
+    "ledger_entries_seen": 751,
+    "candidate_count": 1,
+    "eligible_count": 1,
+    "candidates": [
+      {
+        "id": "r93-flash16-29f1601-common-write",
+        "head": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+        "candidate": {
+          "id": "r93-flash16-29f1601-common-write",
+          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+          "functions": [
+            "writeFlash16Common(boolean repeatLastWord)",
+            "writeFlash16()",
+            "writeFlash16_29F1601()"
+          ],
+          "head": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+          "profile": "hw3-flash16",
+          "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+          "reviewed": true,
+          "skip": false,
+          "precheck_status": "new",
+          "ledger_identity": {
+            "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
+            "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
+            "files": [
+              "Cart_Reader/FLASH.ino"
+            ],
+            "functions": [
+              "writeFlash16Common(boolean repeatLastWord)",
+              "writeFlash16()",
+              "writeFlash16_29F1601()"
+            ],
+            "function_contexts": [
+              "void resetFlash16() {"
+            ],
+            "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+            "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+            "subject": "Share duplicated 16-bit Flash page write routines"
+          },
+          "retest_of": []
+        },
+        "identity": {
+          "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
+          "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
+          "files": [
+            "Cart_Reader/FLASH.ino"
+          ],
+          "functions": [
+            "writeFlash16Common(boolean repeatLastWord)",
+            "writeFlash16()",
+            "writeFlash16_29F1601()"
+          ],
+          "function_contexts": [
+            "void resetFlash16() {"
+          ],
+          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+          "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+          "subject": "Share duplicated 16-bit Flash page write routines"
+        },
+        "status": "new",
+        "reason": "No identical patch or commit was found in the ledger.",
+        "related_candidates": [],
+        "skip": false
+      }
+    ],
+    "eligible": [
+      {
+        "id": "r93-flash16-29f1601-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+        "functions": [
+          "writeFlash16Common(boolean repeatLastWord)",
+          "writeFlash16()",
+          "writeFlash16_29F1601()"
+        ],
+        "head": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+        "profile": "hw3-flash16",
+        "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+        "reviewed": true,
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
+          "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
+          "files": [
+            "Cart_Reader/FLASH.ino"
+          ],
+          "functions": [
+            "writeFlash16Common(boolean repeatLastWord)",
+            "writeFlash16()",
+            "writeFlash16_29F1601()"
+          ],
+          "function_contexts": [
+            "void resetFlash16() {"
+          ],
+          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+          "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+          "subject": "Share duplicated 16-bit Flash page write routines"
+        },
+        "retest_of": []
+      }
+    ]
+  },
+  "status": "partial_or_failed",
+  "candidates": [
+    {
+      "schema": 1,
+      "run_id": "46244758891",
+      "run_attempt": "1",
+      "workflow_commit": "abd2c68ee6fa3727d7fceb5a2e92ae1a7cd6fa9b",
+      "config": "HW3; FLASH16 ON; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "status": "build_failed",
+      "request": {
+        "id": "r93-flash16-29f1601-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+        "functions": [
+          "writeFlash16Common(boolean repeatLastWord)",
+          "writeFlash16()",
+          "writeFlash16_29F1601()"
+        ],
+        "head": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+        "profile": "hw3-flash16",
+        "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+        "reviewed": true,
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
+          "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
+          "files": [
+            "Cart_Reader/FLASH.ino"
+          ],
+          "functions": [
+            "writeFlash16Common(boolean repeatLastWord)",
+            "writeFlash16()",
+            "writeFlash16_29F1601()"
+          ],
+          "function_contexts": [
+            "void resetFlash16() {"
+          ],
+          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+          "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+          "subject": "Share duplicated 16-bit Flash page write routines"
+        },
+        "retest_of": [],
+        "base": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+        "expected_base_flash": null,
+        "expected_base_ram": null,
+        "endpoints_only": false
+      },
+      "baseline_matches_local": null,
+      "head_matches_local": null,
+      "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+      "results": [
+        {
+          "commit": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+          "subject": "Retry Round 92 with repaired FLASH profile workflow",
+          "status": "failed",
+          "flash": null,
+          "ram": null,
+          "delta_previous": null,
+          "delta_base": null,
+          "classification": "unavailable",
+          "error": "Program \"arduino-builder.exe\" ended with non-zero exit code: 1 (0x00000001)."
+        },
+        {
+          "commit": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+          "subject": "Share duplicated 16-bit Flash page write routines",
+          "status": "failed",
+          "flash": null,
+          "ram": null,
+          "delta_previous": null,
+          "delta_base": null,
+          "classification": "unavailable",
+          "error": "Program \"arduino-builder.exe\" ended with non-zero exit code: 1 (0x00000001)."
+        }
+      ],
+      "fatal_error": null,
+      "candidate": {
+        "id": "r93-flash16-29f1601-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+        "functions": [
+          "writeFlash16Common(boolean repeatLastWord)",
+          "writeFlash16()",
+          "writeFlash16_29F1601()"
+        ],
+        "head": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+        "profile": "hw3-flash16",
+        "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+        "reviewed": true
+      }
+    }
+  ]
+}
