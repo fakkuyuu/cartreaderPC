@@ -231,7 +231,12 @@ jobs:
                   }
                 }
                 $active = [regex]::Replace($cfg, '(?s)/\*.*?\*/', '')
-                $active = [regex]::Replace($active, '(?m)//.*
+                $active = [regex]::Replace($active, '(?m)//.*$', '')
+                if ($active -match '(?m)^\s*#define\s+HW[1245]\b') { throw 'Unexpected board define' }
+                foreach ($feature in @('ENABLE_FLASH','ENABLE_FLASH8','ENABLE_FLASH16')) {
+                  $isActive = [regex]::IsMatch($active, '(?m)^\s*#define\s+' + $feature + '\b')
+                  if ($isActive -ne ($feature -in $flashDefines)) { throw "FLASH profile mismatch: $feature / $profile" }
+                }
                 [IO.File]::WriteAllText($config, $cfg)
                 Write-Host "=== Config: $short (comments excluded; conditional defines still listed) ==="
                 $active -split "`n" | Select-String '^\s*#define\s+(HW\d|ENABLE_|OPTION_|PC_)'
