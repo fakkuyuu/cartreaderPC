@@ -4309,6 +4309,10 @@ static void setMapper80SramAccess_NES(byte value) {
   write_prg_byte(0x7EF9, value);
 }
 
+static size_t getEepromSize_NES() {
+  return mapper == 159 ? 128 : 256;
+}
+
 void readRAM() {
   clearAndUpdateDisplay();
 
@@ -4349,11 +4353,7 @@ void readRAM() {
         case 16:  // 256-byte EEPROM 24C02
         case 159:
           { // 128-byte EEPROM 24C01 [Little Endian]
-            size_t eepsize;
-            if (mapper == 159)
-              eepsize = 128;
-            else
-              eepsize = 256;
+            size_t eepsize = getEepromSize_NES();
             for (size_t address = 0; address < eepsize; address++) {
               EepromREAD(address);
             }
@@ -4475,11 +4475,7 @@ void writeRAM() {
         case 16:  // 256-byte EEPROM 24C02
         case 159:
           { // 128-byte EEPROM 24C01 [Little Endian]
-            size_t eepsize;
-            if (mapper == 159)
-              eepsize = 128;
-            else
-              eepsize = 256;
+            size_t eepsize = getEepromSize_NES();
             myFile.read(sdBuffer, eepsize);
             for (size_t address = 0; address < eepsize; address++) {
               EepromWRITE(address);
