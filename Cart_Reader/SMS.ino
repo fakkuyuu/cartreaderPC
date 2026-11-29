@@ -171,9 +171,9 @@ void setup_SMS() {
     writeByte_SMS(0xFFFC, 0);
 
     // Map first 3 banks so we can read-out the header info
-    writeByte_SMS(0xFFFD, 0);
-    writeByte_SMS(0xFFFE, 1);
-    writeByte_SMS(0xFFFF, 2);
+    for (byte bank = 0; bank < 3; bank++) {
+      writeByte_SMS(0xFFFD + bank, bank);
+    }
   }
 
   delay(400);
