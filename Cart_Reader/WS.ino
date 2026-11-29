@@ -687,6 +687,12 @@ static uint32_t eepromGeometry_WS(uint32_t& eepromSize) {
   return eepromSize < 512 ? eepromSize : 512;
 }
 
+static void readEepromWord_WS(uint16_t address, byte& lowByte, byte& highByte) {
+  issueEepromRead_WS(address);
+  lowByte = readByte_WSPort(0xc4);
+  highByte = readByte_WSPort(0xc5);
+}
+
 static void readEEPROM_WS() {
   // generate fullname of eep file
   createFolderAndOpenFile("WS", "SAVE", romName, "eep");
@@ -700,9 +706,7 @@ static void readEEPROM_WS() {
       if ((j & 0x1f) == 0x00)
         blinkLED();
 
-      issueEepromRead_WS((i + j) >> 1);
-      sdBuffer[j] = readByte_WSPort(0xc4);
-      sdBuffer[j + 1] = readByte_WSPort(0xc5);
+      readEepromWord_WS((i + j) >> 1, sdBuffer[j], sdBuffer[j + 1]);
     }
 
     myFile.write(sdBuffer, bufSize);
@@ -729,12 +733,10 @@ static void verifyEEPROM_WS() {
         if ((j & 0x1f) == 0x00)
           blinkLED();
 
-        issueEepromRead_WS((i + j) >> 1);
-        if (readByte_WSPort(0xc4) != sdBuffer[j])
-          write_errors++;
-
-        if (readByte_WSPort(0xc5) != sdBuffer[j + 1])
-          write_errors++;
+        byte lowByte, highByte;
+        readEepromWord_WS((i + j) >> 1, lowByte, highByte);
+        if (lowByte != sdBuffer[j]) write_errors++;
+        if (highByte != sdBuffer[j + 1]) write_errors++;
       }
     }
 
