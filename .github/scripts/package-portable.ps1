@@ -26,6 +26,8 @@ foreach ($file in @('arduino.exe', 'java/bin/javaw.exe', 'examples/01.Basics/Bar
     }
 }
 $sketchbook = Join-Path $ide 'portable/sketchbook'
+$platformLocal = Join-Path $ide 'hardware/arduino/avr/platform.local.txt'
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'portable-platform.local.txt') -Destination $platformLocal -Force
 
 function Remove-IdeDirectory([string]$Path) {
     if (!(Test-Path -LiteralPath $Path)) { return }

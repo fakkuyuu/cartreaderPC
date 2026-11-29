@@ -7,19 +7,15 @@
 #ifndef CONFIG_H_
 #define CONFIG_H_
 
-// Optional AVR GCC 15.2 size tuning (Windows Portable V15.5, HW3).
-// In Arduino IDE/hardware/arduino/avr/platform.local.txt, edit the
-// existing entries. In the tested IDE, the three lines are:
-// compiler.c.extra_flags=-mcall-prologues -fno-tree-tail-merge -fno-split-wide-types
-// compiler.cpp.extra_flags=-mcall-prologues -fno-tree-tail-merge -fno-split-wide-types
-// compiler.c.elf.extra_flags=-Wl,--relax -flto-partition=none -fno-tree-tail-merge -fno-split-wide-types
-// Preserve other existing flags. arduino-builder -prefs replaces the entire value.
-// Baseline for the following comparisons includes -mcall-prologues,
-// --relax and -flto-partition=none. Only the two -fno-* flags were added.
-// PC133 (8b677a5d): 242996 -> 242414 B (-582 B), static RAM 6487 B.
-// Round 35 (3b962cb): 208274 -> 208014 B (-260 B), static RAM 6105 B.
-// Round 83 integration (f7a9db98): 200556 -> 200326 B (-230 B), static RAM 6059 B.
-// Optional flag measurements are build-only. Hardware timing remains untested.
+// Windows Portable releases ship the AVR GCC 15.2 settings in
+// Arduino IDE/hardware/arduino/avr/platform.local.txt.
+// For a separate Arduino IDE installation, use the following entries:
+// compiler.c.extra_flags=-mcall-prologues -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion
+// compiler.cpp.extra_flags=-mcall-prologues -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion
+// compiler.c.elf.extra_flags=-Wl,--relax -flto-partition=none -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion
+// Preserve other flags. arduino-builder -prefs replaces each entire value.
+// HW3 comparison at 3a023b81: Flash 200556 -> 200194 B, static RAM 6059 -> 6023 B.
+// The three flags were build-tested. Hardware timing remains untested.
 
 /***** FIRMWARE CONFIGURATION **************************************
 
