@@ -27517,6 +27517,38 @@
       "accepted_commit": "df9ff6a633a212df7b3022ddca1371b0bc412509",
       "conflict_paths": [],
       "integration_base_sha": "8163bd344bc6dcaba032f0f44151b9aa8f53ef3b"
+    },
+    {
+      "patch_id": "271eeb6ed094793cedb1a9cc5adb42c830142773",
+      "diff_sha256": "190ae86c0c14fc879b8f2c2d4bb4b2ec3198b0bbdee29566e62933e448ae92b3",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "readPRG",
+        "readCHR",
+        "findNesBusConflictR90"
+      ],
+      "function_contexts": [],
+      "target": "NES mapper 2/30 PRG and mapper 3/29/66/70/148/152 CHR bus-conflict scan",
+      "description": "Extract the identical 0x8000-byte PRG bus-conflict search/read-write loop shared by readPRG mapper 2/30 and readCHR mapper 3/29/66/70/148/152 into one noinline helper parameterized by base address and bank value. Preserve 16-bit AVR address arithmetic, immediate return on first match, and the existing busConflict latch behavior (it is initialized once before each mapper loop, not reset for every bank).",
+      "subject": "Measure shared NES bus-conflict scan helper",
+      "candidate_id": "r90-nes-bus-conflict-scan-helper",
+      "base_sha": "1e1be954986ea2a5653fde56f35af4c050c96096",
+      "head_sha": "6fc30ccb1046fba3bd7ee1e0ed3f728742aec579",
+      "run_id": "46220033651",
+      "run_attempt": "1",
+      "round_id": "round90-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46220033651",
+      "independent_flash_delta": 32,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
