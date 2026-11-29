@@ -1927,11 +1927,18 @@ void readSRAM() {
 // Check if the SRAM was written without any error
 static void verifySramRange_SNES(byte bank, long start, long end, bool fromFile, byte value) __attribute__((noinline));
 static void verifySramRange_SNES(byte bank, long start, long end, bool fromFile, byte value) {
-  for (long address = start; address < end; address += 512) {
-    if (fromFile) readSdBufferBlock();
-    for (int c = 0; c < 512; ++c) {
-      byte expected = fromFile ? sdBuffer[c] : value;
-      if (readBank_SNES(bank, address + c) != expected) ++writeErrors;
+  if (fromFile) {
+    for (long address = start; address < end; address += 512) {
+      readSdBufferBlock();
+      for (int c = 0; c < 512; ++c) {
+        if (readBank_SNES(bank, address + c) != sdBuffer[c]) ++writeErrors;
+      }
+    }
+  } else {
+    for (long address = start; address < end; address += 512) {
+      for (int c = 0; c < 512; ++c) {
+        if (readBank_SNES(bank, address + c) != value) ++writeErrors;
+      }
     }
   }
 }
