@@ -28281,6 +28281,284 @@
       "independent_decision": "unchanged",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "8b00e305a381fe2faa04562efe981719f380b34c",
+      "diff_sha256": "dc8a83e69d05c0e479ea9f5d2dc63eeea9edfc1141b6122157f43c4fccac2ce9",
+      "files": [
+        "Cart_Reader/GBM.ino"
+      ],
+      "functions": [
+        "send_GBM(byte)"
+      ],
+      "function_contexts": [
+        "void readROM_GBM(word numBanks) {",
+        "void send_GBM(byte myCommand) {"
+      ],
+      "target": "Cart_Reader/GBM.ino: send_GBM(byte) identical command cases",
+      "description": "Merge the eight identical send_GBM(byte) cases (0x01-0x05, 0x08, 0x10, 0x11) that write the command to 0x0120 and 0xA5 to 0x013F into one case label list. Preserve write order and values. Do not touch the FLASH-only three-argument overload.",
+      "subject": "Round 99: gbm-send-common-cmd",
+      "candidate_id": "r99-gbm-send-common-cmd",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "7e29b645ecee8b0d220e6bdc1e600f9198a852c2",
+      "run_id": "46266568563",
+      "run_attempt": "1",
+      "round_id": "round99-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46266568563",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "66f09f660d7493f4e58c43c7d85f0c23041879d3",
+      "diff_sha256": "7852933100e399cb2d9816a536180d23cfac0da6323a9294ea8fcf03bff89e33",
+      "files": [
+        "Cart_Reader/SV.ino"
+      ],
+      "functions": [
+        "eraseCheck_SV()",
+        "supplyCheck_SV()",
+        "writeCheck_SV()"
+      ],
+      "function_contexts": [
+        "void writeBank_SV(byte myBank, word myAddress, byte myData) {",
+        "void writeROM_SV(void) {",
+        "void eraseCheck_SV(void) {"
+      ],
+      "target": "Cart_Reader/SV.ino: shared CE-toggling status poll",
+      "description": "Share the CE-toggling status polling loop by parameterizing register, mask and wait value. Preserve GPIO order and NOP counts.",
+      "subject": "Round 99: sv-status-poll",
+      "candidate_id": "r99-sv-status-poll",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "9224a5e029b177abfa3d64e868a44d31483f2931",
+      "run_id": "46266568563",
+      "run_attempt": "1",
+      "round_id": "round99-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46266568563",
+      "independent_flash_delta": -84,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c01e66cdb396ae88415b7c8de1f70db8624b6eb9",
+      "diff_sha256": "bc8518ab01ea2bfa814620c884fa924f617fe6d45006eb82c36d6b25ef44c190",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "readFLASH_GBA(boolean, uint32_t, uint32_t, bool)",
+        "blankcheckFLASH_GBA(uint32_t)"
+      ],
+      "function_contexts": [
+        "byte checksumHeader_GBA(const byte* header) {",
+        "if (myFile.open(\"gba.txt\", O_READ)) {",
+        "void eraseFLASH_GBA() {",
+        "boolean blankcheckFLASH_GBA(uint32_t flashSize) {",
+        "void switchBank_GBA(byte bankNum) {"
+      ],
+      "target": "Cart_Reader/GBA.ino: GBA flash save read and blank-check bus prologue",
+      "description": "Share the identical PORTH, DDRF/DDRK, PORTF/PORTK and DDRC setup sequence at the start of both functions. Preserve statement order.",
+      "subject": "Round 99: gba-flash-read-prologue",
+      "candidate_id": "r99-gba-flash-read-prologue",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "771156f4c49ac6a1ae293aee14ee7f68e5ae4778",
+      "run_id": "46266568563",
+      "run_attempt": "1",
+      "round_id": "round99-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46266568563",
+      "independent_flash_delta": -12,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "6f35a9b08fc005496f2c1a4864248904f85f4651",
+      "diff_sha256": "46a202ec79b1eafdda99a5244470862e765de7795f11a0fd94d7d83a14844be7",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "readEeprom_GBA(word)",
+        "verifyEEP_GBA(word)"
+      ],
+      "function_contexts": [
+        "byte checksumHeader_GBA(const byte* header) {",
+        "if (myFile.open(\"gba.txt\", O_READ)) {",
+        "void writeEeprom_GBA(word eepSize) {",
+        "void readEeprom_GBA(word eepSize) {",
+        "unsigned long verifyEEP_GBA(word eepSize) {"
+      ],
+      "target": "Cart_Reader/GBA.ino: atomic EEPROM block read for dump and verify",
+      "description": "Share the noInterrupts(), readBlock_EEP(), interrupts() sequence used by the EEPROM dump and verify loops. Preserve interrupt disable window and address stepping.",
+      "subject": "Round 99: gba-eeprom-block-read",
+      "candidate_id": "r99-gba-eeprom-block-read",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "c6c477006047de340424af0240cce2caeaddb9cb",
+      "run_id": "46266568563",
+      "run_attempt": "1",
+      "round_id": "round99-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46266568563",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "fbbac93bd744b2bfc84bd4a97a7a0dc4290c6b2a",
+      "diff_sha256": "7cce4be419ed4ceeaa19d455cdcef935d90aa08eadf31d0323719b12514dd215",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "readRomBlock_GBA(uint32_t)",
+        "prefetchWordGBA(uint8_t*)"
+      ],
+      "function_contexts": [
+        "byte checksumHeader_GBA(const byte* header) {",
+        "if (myFile.open(\"gba.txt\", O_READ)) {",
+        "void getCartInfo_GBA() {",
+        "static bool retryPaddingGBA = false;"
+      ],
+      "target": "Cart_Reader/GBA.ino: single-word ROM read transaction",
+      "description": "Extract the identical DDR setup, address output, CS/RD sequence and PINK/PINF read into one helper used by both functions. Preserve order of port operations; measure size and note possible ROM read speed impact.",
+      "subject": "Round 99: gba-word-transaction",
+      "candidate_id": "r99-gba-word-transaction",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "a5bd5f9996418db9c5b62ab8a89b20b7ab87f7a4",
+      "run_id": "46266568563",
+      "run_attempt": "1",
+      "round_id": "round99-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46266568563",
+      "independent_flash_delta": -52,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "747fb97a37325d145319f12b764972ed7e6953fb",
+      "diff_sha256": "b66c67ded9fa9e9425c3010fe6b98067c093f98e3c4aa00ee7f238cd4931c56e",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "setup_N64_Cart()",
+        "adOut_N64()"
+      ],
+      "function_contexts": [
+        "void setup_N64_Cart() {"
+      ],
+      "target": "Cart_Reader/N64.ino: address pin output setup in setup_N64_Cart",
+      "description": "Replace the DDRF/PORTF/DDRK/PORTK statements in setup_N64_Cart with a call to adOut_N64(), which contains the same statements in the same order.",
+      "subject": "Round 99: n64-adout-setup",
+      "candidate_id": "r99-n64-adout-setup",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "408da963e9eb10e6b2adfb00da980b78671cf528",
+      "run_id": "46266568563",
+      "run_attempt": "1",
+      "round_id": "round99-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46266568563",
+      "independent_flash_delta": 20,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "8cb88672ae0f70be1a5b5134b2b9ea733673d6a0",
+      "diff_sha256": "2fb68949edd5f1bdd89dba0f7aecbaf8766426377b65ea3bd089fc58215d0706",
+      "files": [
+        "Cart_Reader/VBOY.ino"
+      ],
+      "functions": [
+        "vboyMenu()"
+      ],
+      "function_contexts": [
+        "void vboyMenu() {"
+      ],
+      "target": "Cart_Reader/VBOY.ino: no-SRAM error and prompt tail in vboyMenu",
+      "description": "Share the identical no-SRAM error call and the OLED/LCD button-prompt tail in the Read SRAM and Write SRAM cases. Preserve the ENABLE_OLED/ENABLE_LCD guard.",
+      "subject": "Round 99: vboy-menu-no-sram",
+      "candidate_id": "r99-vboy-menu-no-sram",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "3b38b2a9c9fc3d458345128b15e2ccc528048edb",
+      "run_id": "46266568563",
+      "run_attempt": "1",
+      "round_id": "round99-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46266568563",
+      "independent_flash_delta": -16,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "dc68c360559f332db6b740c39dbb3c2396a28df4",
+      "diff_sha256": "55f59ca5d5bb8850ef4cce3644aaea9c2467a6268ffa35cb5aa8bf74ef2760ff",
+      "files": [
+        "Cart_Reader/SMS.ino"
+      ],
+      "functions": [
+        "readByte_SMS(word)",
+        "writeByte_SMS(word, byte)"
+      ],
+      "function_contexts": [
+        "void setup_SMS() {",
+        "void writeByte_SMS(word myAddress, byte myData) {"
+      ],
+      "target": "Cart_Reader/SMS.ino: Retrode/Game Gear data bus direction selection",
+      "description": "Share the repeated adapter_retrode && system_gg selection between DDRA and DDRC for data direction. Keep address output order and NOP counts unchanged; measure size and note per-byte read path impact.",
+      "subject": "Round 99: sms-data-direction",
+      "candidate_id": "r99-sms-data-direction",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "efb85ad35ddd6067e45ce5705074275f066917c1",
+      "run_id": "46266568563",
+      "run_attempt": "1",
+      "round_id": "round99-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46266568563",
+      "independent_flash_delta": 28,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
