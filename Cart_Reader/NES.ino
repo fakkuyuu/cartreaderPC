@@ -2180,6 +2180,129 @@ static void writeAndDump235R64_NES(word address, word base) {
 
 static void initMapper19Ram_NES();
 
+// Share the MMC3-family outer-bank register setup used by PRG and CHR reads.
+static void configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr) __attribute__((noinline));
+static void configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr) {
+  switch (mapperValue) {
+    case 37:
+      if (bank == 0)
+        writeNESRegister6000(0);
+      else if (bank == (chr ? 64 : 8))
+        writeNESRegister6000(3);
+      else if (bank == (chr ? 128 : 16))
+        writeNESRegister6000(4);
+      break;
+    case 44:
+      writeNESRegisterA001(0x80 | ((bank >> (chr ? 7 : 4)) & 0x07));
+      break;
+    case 47:
+      if (chr) write_prg_byte(0x6800 + ((bank & 0x180) >> 7), 0);
+      else write_prg_byte(0x6000 + (bank >> 4), 0);
+      break;
+    case 49:
+      if (chr) write_prg_byte(0x6800, ((bank & 0x180) >> 1) | 1);
+      else writeNESRegister6000(((bank & 0x30) << 2) | 1);
+      break;
+    case 52:
+      if (chr) writeNESRegister6000((bank & 0x180) >> 3 | (bank & 0x200) >> 7);
+      else writeNESRegister6000((bank & 0x70) >> 4);
+      break;
+    case 115:
+    case 248:
+      if (chr) writeNESRegister6001((bank & 0x100) >> 8);
+      else writeNESRegister6000((bank & 0x20) << 1);
+      break;
+    case 116:
+      write_prg_byte(0x4100, chr ? (0x01 | ((bank & 0x100) >> 6)) : 0x01);
+      break;
+    case 126:
+      if (chr)
+        write_prg_byte(0x6800, (bank & 0x200) >> 5 | (bank & 0x100) >> 3);
+      else
+        write_prg_byte(0x6800, (bank & 0x300) >> 4 | (bank & 0x70) >> 4);
+      break;
+    case 422:
+    case 534:
+      if (chr)
+        write_prg_byte(0x6800, (bank & 0x380) >> 4);
+      else
+        write_prg_byte(0x6800, (bank & 0x300) >> 4 | (bank & 0x70) >> 4);
+      break;
+    case 134:
+      if (chr) {
+        writeNESRegister6000((bank & 0x200) >> 4);
+        writeNESRegister6001((bank & 0x180) >> 3);
+      } else {
+        writeNESRegister6000((bank & 0x40) >> 2);
+        writeNESRegister6001((bank & 0x30) >> 4);
+      }
+      break;
+    case 176:
+      if (chr) write_prg_byte(0x5FF2, (bank & 0x700) >> 3);
+      else write_prg_byte(0x5FF1, (bank & 0xE0) >> 1);
+      break;
+    case 224:
+    case 268:
+      if (chr) {
+        const uint8_t value = ((bank & 0x380) >> 4) | ((bank & 0xC00) >> 9);
+        writeNESRegister5000(value);
+        writeNESRegister6000(value);
+      } else {
+        writeOuterPairR59_NES(((bank & 0x70) >> 4) | ((bank & 0xC00) >> 6),
+                              ((bank & 0x80) >> 3) | ((bank & 0x300) >> 6) | 0x60);
+      }
+      break;
+    case 995:
+      if (chr) {
+        const uint8_t value = ((bank & 0x380) >> 4) | ((bank & 0xC00) >> 9);
+        writeNESRegister5000(value);
+        writeNESRegister6000(value);
+      } else {
+        writeOuterPairR59_NES(((bank & 0x70) >> 4) | ((bank & 0xC00) >> 6),
+                              ((bank & 0x80) >> 4) | ((bank & 0x100) >> 6) | ((bank & 0x200) >> 8) | 0x60);
+      }
+      break;
+    case 996:
+      if (chr) {
+        const uint8_t value = ((bank & 0x380) >> 4) | ((bank & 0xC00) >> 9);
+        writeNESRegister5000(value);
+        writeNESRegister6000(value);
+      } else {
+        writeOuterPairR59_NES(((bank & 0x70) >> 4) | ((bank & 0x180) >> 3), 0x60);
+      }
+      break;
+    case 997:
+      if (chr) {
+        const uint8_t value = ((bank & 0x380) >> 4) | ((bank & 0xC00) >> 9);
+        writeNESRegister5000(value);
+        writeNESRegister6000(value);
+      }
+      break;
+    case 315:
+      if (chr) write_prg_byte(0x6800, ((bank & 0x100) >> 8) | ((bank & 0x80) >> 6) | ((bank & 0x40) >> 3));
+      else write_prg_byte(0x6800, (bank & 30) >> 3);
+      break;
+    case 351:
+      if (chr) writeNESRegister5000((bank >> 1) & 0xFC);
+      else write_prg_byte(0x5001, bank << 1);
+      break;
+    case 366:
+      if (chr) write_prg_byte(0x6800 + ((bank & 0x380) >> 3), bank);
+      else write_prg_byte(0x6800 + (bank & 0x70), bank);
+      break;
+    case 998:
+    case 999:
+      if (chr) {
+        const uint8_t value = (bank & 0x80) >> 4;
+        writeNESRegister5000(value);
+        writeNESRegister6000(value);
+      } else {
+        writeOuterPairR59_NES((bank & 0x70) >> 4, 0x60);
+      }
+      break;
+  }
+}
+
 void readPRG(bool readrom) {
   if (!readrom) {
     clearAndUpdateDisplay();
@@ -2301,44 +2424,7 @@ void readPRG(bool readrom) {
           banks = prgBanks16K * 2;
           initMmc3OuterBanks_NES();
           for (size_t i = 0; i < banks; i++) {
-            if (mapper == 37) {
-              if (i == 0) {
-                writeNESRegister6000(0);  // Switch to Lower Block ($0000-$FFFF)
-              } else if (i == 8) {
-                writeNESRegister6000(3);  // Switch to 2nd 64K Block ($10000-$1FFFF)
-              } else if (i == 16) {
-                writeNESRegister6000(4);  // Switch to 128K Block ($20000-$3FFFF)
-              }
-            }
-            if (mapper == 44) {
-              writeNESRegisterA001(0x80 | ((i >> 4) & 0x07));
-            }
-            if (mapper == 47) {
-              write_prg_byte(0x6000 + (i >> 4), 0);
-            }
-            if (mapper == 49) {
-              writeNESRegister6000(((i & 0x30) << 2) | 1);
-            }
-            if (mapper == 52) {
-              writeNESRegister6000((i & 0x70) >> 4);
-            }
-            if ((mapper == 115) || (mapper == 248)) {
-              writeNESRegister6000((i & 0x20) << 1);  // A18
-            }
-            if (mapper == 116) {
-              write_prg_byte(0x4100, 0x01);  // MMC3 mode
-            }
-            if ((mapper == 126) || (mapper == 422) || (mapper == 534)) {
-              write_prg_byte(0x6800, (i & 0x300) >> 4 | (i & 0x70) >> 4);  // submapper 0
-              // write_prg_byte(0x6800, (i & 0x80) >> 2 | (i & 0x70) >> 4); // submapper 1
-            }
-            if (mapper == 134) {
-              writeNESRegister6000((i & 0x40) >> 2);  // A19
-              writeNESRegister6001( (i & 0x30) >> 4);  // A18-17
-            }
-            if (mapper == 176) {
-              write_prg_byte(0x5FF1, (i & 0xE0) >> 1);
-            }
+            configureMmc3OuterBankR97_NES(mapper, i, false);
             if (mapper == 245) {  // uses CHR A11 as PRG A19
               if (i == 0) {
                 writeMmc3PairR59_NES(0, 0);
@@ -2346,24 +2432,6 @@ void readPRG(bool readrom) {
               if (i == 64) {
                 writeMmc3PairR59_NES(0, 0xFF);
               }
-            }
-            if ((mapper == 224) || (mapper == 268)) {
-              writeOuterPairR59_NES(((i & 0x70) >> 4) | ((i & 0xC00) >> 6), ((i & 0x80) >> 3) | ((i & 0x300) >> 6) | 0x60);
-            }
-            if (mapper == 315) {
-              write_prg_byte(0x6800, (i & 30) >> 3);
-            }
-            if (mapper == 351) {
-              write_prg_byte(0x5001, i << 1);
-            }
-            if (mapper == 366) {
-              write_prg_byte(0x6800 + (i & 0x70), i);
-            }
-            if (mapper == 995) {
-              writeOuterPairR59_NES(((i & 0x70) >> 4) | ((i & 0xC00) >> 6), ((i & 0x80) >> 4) | ((i & 0x100) >> 6) | ((i & 0x200) >> 8) | 0x60);
-            }
-            if (mapper == 996) {
-              writeOuterPairR59_NES(((i & 0x70) >> 4) | ((i & 0x180) >> 3), 0x60);
             }
             if (mapper == 997) {
               if (i >= banks / 2) {
@@ -3544,63 +3612,7 @@ void readCHR(bool readrom) {
             if (mapperForMmc3 == 12) {
               write_prg_byte(0x4132, (i & 0x100) >> 8 | (i & 0x100) >> 4);
             }
-            if (mapperForMmc3 == 37) {
-              if (i == 0) {
-                writeNESRegister6000(0);
-              } else if (i == 64) {
-                writeNESRegister6000(3);
-              } else if (i == 128) {
-                writeNESRegister6000(4);
-              }
-            }
-            if (mapperForMmc3 == 44) {
-              writeNESRegisterA001(0x80 | ((i >> 7) & 0x07));
-            }
-            if (mapperForMmc3 == 47) {
-              write_prg_byte(0x6800 + ((i & 0x180) >> 7), 0);
-            }
-            if (mapperForMmc3 == 49) {
-              write_prg_byte(0x6800, ((i & 0x180) >> 1) | 1);
-            }
-            if (mapperForMmc3 == 52) {
-              writeNESRegister6000((i & 0x180) >> 3 | (i & 0x200) >> 7);
-            }
-            if ((mapperForMmc3 == 115) || (mapperForMmc3 == 248)) {
-              writeNESRegister6001( (i & 0x100) >> 8);  // A18
-            }
-            if (mapperForMmc3 == 116) {
-              write_prg_byte(0x4100, 0x01 | ((i & 0x100) >> 6));  // A18
-            }
-            if (mapperForMmc3 == 126) {
-              write_prg_byte(0x6800, (i & 0x200) >> 5 | (i & 0x100) >> 3);  // select outer bank
-            }
-            if (mapperForMmc3 == 134) {
-              writeNESRegister6000((i & 0x200) >> 4);  // A19
-              writeNESRegister6001( (i & 0x180) >> 3);  // A18-17
-            }
-            if (mapperForMmc3 == 176) {
-              write_prg_byte(0x5FF2, (i & 0x700) >> 3);  // outer 256k bank
-            }
-            if ((mapperForMmc3 == 224) || (mapperForMmc3 == 268) || (mapperForMmc3 == 995) || (mapperForMmc3 == 996) || (mapperForMmc3 == 997)) {
-              writeNESRegister5000(((i & 0x380) >> 4) | ((i & 0xC00) >> 9));
-              writeNESRegister6000(((i & 0x380) >> 4) | ((i & 0xC00) >> 9));
-            }
-            if (mapperForMmc3 == 315) {
-              write_prg_byte(0x6800, ((i & 0x100) >> 8) | ((i & 0x80) >> 6) | ((i & 0x40) >> 3));
-            }
-            if (mapperForMmc3 == 351) {
-              writeNESRegister5000((i >> 1) & 0xFC);
-            }
-            if (mapperForMmc3 == 366) {
-              write_prg_byte(0x6800 + ((i & 0x380) >> 3), i);
-            }
-            if ((mapperForMmc3 == 422) || (mapperForMmc3 == 534)) {
-              write_prg_byte(0x6800, (i & 0x380) >> 4);
-            }
-            if ((mapperForMmc3 == 998) || (mapperForMmc3 == 999)) {
-              writeNESRegister5000((i & 0x80) >> 4);
-              writeNESRegister6000((i & 0x80) >> 4);
-            }
+            configureMmc3OuterBankR97_NES(mapperForMmc3, i, true);
             writeMmc3PairR59_NES(0x02, i);
             dumpBankCHR(0x1000, 0x1400);
           }
