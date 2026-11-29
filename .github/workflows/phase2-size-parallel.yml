@@ -141,16 +141,16 @@ jobs:
           $out = Join-Path $repo 'size-measurement-output'
           New-Item -ItemType Directory -Force -Path $temp,$out | Out-Null
           $request = $env:SIZE_CANDIDATE | ConvertFrom-Json
+          $profile = if ($request.profile) { [string]$request.profile } else { 'hw3-flash-off' }
+          $profileConfigs = @{
+            'hw3-flash-off' = 'HW3; FLASH OFF'
+            'hw3-flash8' = 'HW3; FLASH8 ON'
+            'hw3-flash16' = 'HW3; FLASH16 ON'
+          }
+          if (!$profileConfigs.ContainsKey($profile)) { throw "Unsupported measurement profile: $profile" }
           $report = [ordered]@{
             schema = 1; run_id = $env:GITHUB_RUN_ID; run_attempt = $env:GITHUB_RUN_ATTEMPT
             workflow_commit = $env:GITHUB_SHA
-            $profile = if ($request.profile) { [string]$request.profile } else { 'hw3-flash-off' }
-            $profileConfigs = @{
-              'hw3-flash-off' = 'HW3; FLASH OFF'
-              'hw3-flash8' = 'HW3; FLASH8 ON'
-              'hw3-flash16' = 'HW3; FLASH16 ON'
-            }
-            if (!$profileConfigs.ContainsKey($profile)) { throw "Unsupported measurement profile: $profile" }
             config = $profileConfigs[$profile] + '; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2'
             status = 'running'; request = $null; baseline_matches_local = $null
             head_matches_local = $null; compiler_version = $null; results = @(); fatal_error = $null
