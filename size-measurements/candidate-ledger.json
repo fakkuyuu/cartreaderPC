@@ -29130,6 +29130,41 @@
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "6cf62d4da2637140b52640e560410e35b422f5fc",
+      "diff_sha256": "b6d6310bd640695d58bf1c411bec98187bd3b966bd2ab2ff6a69e112e85ba1b7",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "rgbLed",
+        "ledLabels",
+        "ledOffsets",
+        "PcConsole"
+      ],
+      "function_contexts": [
+        "void rgbLed(byte Color) {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
+      "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
+      "subject": "Round 101 recovery: compact PC LED label strings",
+      "candidate_id": "r101-core-pc-led-name-table-fix",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "900ece5c110aaea56597658374edc7054922c261",
+      "run_id": "46274074707",
+      "run_attempt": "1",
+      "round_id": "round101-core-pc-led-name-recovery",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46274074707",
+      "independent_flash_delta": -54,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
