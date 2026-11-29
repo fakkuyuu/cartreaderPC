@@ -523,10 +523,15 @@ void setup_MD() {
 /******************************************
   Low level functions
 *****************************************/
-void writeWord_MD(unsigned long myAddress, word myData) {
+static void setAddressBus_MD(unsigned long myAddress) __attribute__((noinline));
+static void setAddressBus_MD(unsigned long myAddress) {
   PORTF = myAddress & 0xFF;
   PORTK = (myAddress >> 8) & 0xFF;
   PORTL = (myAddress >> 16) & 0xFF;
+}
+
+void writeWord_MD(unsigned long myAddress, word myData) {
+  setAddressBus_MD(myAddress);
   PORTC = myData;
   PORTA = (myData >> 8) & 0xFF;
 
@@ -569,9 +574,7 @@ void writeWord_MD(unsigned long myAddress, word myData) {
 }
 
 word readWord_MD(unsigned long myAddress) {
-  PORTF = myAddress & 0xFF;
-  PORTK = (myAddress >> 8) & 0xFF;
-  PORTL = (myAddress >> 16) & 0xFF;
+  setAddressBus_MD(myAddress);
 
   // Arduino running at 16Mhz -> one nop = 62.5ns
   NOP;
@@ -2064,9 +2067,7 @@ void EepromInit(byte eepmode) {    // Acclaim Type 2
 
 static void writeWord_Acclaim_MD(unsigned long myAddress, word myData, byte activeSwitch, byte inactiveSwitch) __attribute__((noinline));
 static void writeWord_Acclaim_MD(unsigned long myAddress, word myData, byte activeSwitch, byte inactiveSwitch) {
-  PORTF = myAddress & 0xFF;
-  PORTK = (myAddress >> 8) & 0xFF;
-  PORTL = (myAddress >> 16) & 0xFF;
+  setAddressBus_MD(myAddress);
   PORTC = myData;
   PORTH &= ~(1 << 3);  // CE LOW
   PORTH &= ~activeSwitch;
@@ -2114,9 +2115,7 @@ void writeWord_SCL(unsigned long myAddress, word myData) {
 }
 
 void writeWord_CM(unsigned long myAddress, word myData) {  // Codemasters
-  PORTF = myAddress & 0xFF;
-  PORTK = (myAddress >> 8) & 0xFF;
-  PORTL = (myAddress >> 16) & 0xFF;
+  setAddressBus_MD(myAddress);
   PORTC = myData;
   PORTA = (myData >> 8) & 0xFF;
 
