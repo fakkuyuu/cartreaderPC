@@ -28559,6 +28559,288 @@
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "4ee6ec94dcfdb23e80bc0ab3eeceab8189dd1a79",
+      "diff_sha256": "7b6e192fb90e1166155e5316695adc891c78f6725214017fb331fcd79cc410d2",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "readMPK",
+        "verifyCRC",
+        "writeMPK",
+        "verifyMPK"
+      ],
+      "function_contexts": [
+        "byte readBlock(byte* output, word myAddress) {",
+        "void readMPK() {",
+        "void verifyCRC() {",
+        "void writeMPK() {",
+        "void verifyMPK() {"
+      ],
+      "target": "Cart_Reader/N64.ino: readMPK, verifyCRC, writeMPK, verifyMPK",
+      "description": "Share Controller Pak progress updates with the same local counter and 0x7FFF limit.",
+      "subject": "Round 100: n64-mpk-progress",
+      "candidate_id": "r100-n64-mpk-progress",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "f1d630307146ba618fac63c6215801556b1512b0",
+      "run_id": "46268212701",
+      "run_attempt": "1",
+      "round_id": "round100-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46268212701",
+      "independent_flash_delta": 18,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b0ecf26b645af0d253bfd687fcdf653820e05aee",
+      "diff_sha256": "6cac78d2014794a05553d5287a92ac8d498b851ea6d60a8965f030e767edaaff",
+      "files": [
+        "Cart_Reader/PCE.ino"
+      ],
+      "functions": [
+        "pin_read_write_PCE",
+        "pin_init_PCE"
+      ],
+      "function_contexts": [
+        "void pcsMenu(void) {",
+        "void pin_read_write_PCE(void) {",
+        "void pin_init_PCE(void) {"
+      ],
+      "target": "Cart_Reader/PCE.ino: pin_read_write_PCE, pin_init_PCE",
+      "description": "Share the IRQ and data pin setup, preserving register order.",
+      "subject": "Round 100: pce-pin-tail",
+      "candidate_id": "r100-pce-pin-tail",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "e0507d1befe9dd96f0de86b38dce2579b6a7492c",
+      "run_id": "46268212701",
+      "run_attempt": "1",
+      "round_id": "round100-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46268212701",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "d3143847fa701715d6aad4a4ce573b28d30bddc9",
+      "diff_sha256": "9e59e3f23153e84ccf1f0e29eab0da02a86fef95a34ce22c7bfe55f36263786d",
+      "files": [
+        "Cart_Reader/PCE.ino"
+      ],
+      "functions": [
+        "read_tennokoe_bank_PCE",
+        "read_rom_PCE"
+      ],
+      "function_contexts": [
+        "static void finishRamMenuP30_PCE() {",
+        "void read_tennokoe_bank_PCE(int bank_index) {",
+        "void read_rom_PCE(void) {"
+      ],
+      "target": "Cart_Reader/PCE.ino: read_tennokoe_bank_PCE, read_rom_PCE",
+      "description": "Share the dump file open, failure handling and bus setup sequence.",
+      "subject": "Round 100: pce-dump-open",
+      "candidate_id": "r100-pce-dump-open",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "d8cf95ddf66c7ffa62ba5733adc03fda0a43a169",
+      "run_id": "46268212701",
+      "run_attempt": "1",
+      "round_id": "round100-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46268212701",
+      "independent_flash_delta": -6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "2e2a988ccb2ecc95dd426f47f7032339135db84e",
+      "diff_sha256": "9f84e35f4ffc933c66e123ac352ec982c27c702b01cc58a835562fbd9addc995",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "writeSRAM",
+        "eraseSRAM"
+      ],
+      "function_contexts": [
+        "static void writeSa1SramBlocks_SNES(bool fromFile, byte value) {",
+        "void writeSRAM(boolean browseFile) {",
+        "boolean eraseSRAM(byte b) {"
+      ],
+      "target": "Cart_Reader/SNES.ino: writeSRAM, eraseSRAM",
+      "description": "Share conditional CPU clock shutdown in SRAM write and erase paths.",
+      "subject": "Round 100: snes-clock-disable",
+      "candidate_id": "r100-snes-clock-disable",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "976dd48ec5e7406eaccd5488f2608bae1a12baaa",
+      "run_id": "46268212701",
+      "run_attempt": "1",
+      "round_id": "round100-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46268212701",
+      "independent_flash_delta": -10,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "110fe970c16a92baac214445c896cf38587ba4cd",
+      "diff_sha256": "ce5d6c46ea1c72e040870c7a3ed7f6c54f21cd67f4ae22027ee0b69fed1b4b3a",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "readRAM",
+        "writeRAM"
+      ],
+      "function_contexts": [
+        "static void setMapper80SramAccess_NES(byte value) {",
+        "void readRAM() {",
+        "void writeRAM() {",
+        "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+      ],
+      "target": "Cart_Reader/NES.ino: readRAM, writeRAM",
+      "description": "Share the EEPROM size selection while preserving both mapper dispatches and loop bodies.",
+      "subject": "Round 100: nes-eeprom-mapper-list",
+      "candidate_id": "r100-nes-eeprom-mapper-list",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "677cdf7b89d650ecb5430f125ad462f137af857b",
+      "run_id": "46268212701",
+      "run_attempt": "1",
+      "round_id": "round100-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46268212701",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "68d215bea5449d74c64fcab7632d1b3ca7e5b0c1",
+      "diff_sha256": "faa3eeaa0776b66937c0716e801ffb49609024bacb301e7f5b02b58f0e52af28",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "readPRG"
+      ],
+      "function_contexts": [
+        "void readPRG(bool readrom) {",
+        "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+      ],
+      "target": "Cart_Reader/NES.ino: readPRG",
+      "description": "For mapper 997, compute the shared outer register value once and retain the existing write order.",
+      "subject": "Round 100: nes-mmc3-997-outer-value",
+      "candidate_id": "r100-nes-mmc3-997-outer-value",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "78c62a382ec2a1582cdc65d3c45a013806d501c5",
+      "run_id": "46268212701",
+      "run_attempt": "1",
+      "round_id": "round100-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46268212701",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "9a87ded8420698b1e87c0de4a9e55fbbb51d4339",
+      "diff_sha256": "362b6769a46e4f017a01e53fcbd4d8f134436bf73aac54cd936b3ced52d7437f",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "readByte_GB",
+        "readByteSRAM_GB"
+      ],
+      "function_contexts": [
+        "void showCartInfo_GB() {",
+        "void writeByte_GB(int myAddress, byte myData, boolean audio_as_WE) {",
+        "void send28LF040Potection_GB(bool enable) {"
+      ],
+      "target": "Cart_Reader/GB.ino: readByte_GB, readByteSRAM_GB",
+      "description": "Share address and data input setup before both read strobes.",
+      "subject": "Round 100: gb-sram-byte-address",
+      "candidate_id": "r100-gb-sram-byte-address",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "2e4ef46c2ee4e3b6d284dfa226180166dda17fef",
+      "run_id": "46268212701",
+      "run_attempt": "1",
+      "round_id": "round100-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46268212701",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "2ff4b64b625264f9cf11b16a2a664091704a3b13",
+      "diff_sha256": "0c218218c4cfb85e2d41182f0096f0d22154b7a8b6f159a0a9a45a7ea0ac9aa3",
+      "files": [
+        "Cart_Reader/NGP.ino"
+      ],
+      "functions": [
+        "readByte_NGP",
+        "writeByte_NGP"
+      ],
+      "function_contexts": [
+        "void changeSize_NGP() {",
+        "void writeByte_NGP(uint32_t addr, uint8_t data) {"
+      ],
+      "target": "Cart_Reader/NGP.ino: readByte_NGP, writeByte_NGP",
+      "description": "Share the three address port writes before the read and write strobes.",
+      "subject": "Round 100: ngp-byte-address",
+      "candidate_id": "r100-ngp-byte-address",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "1a86efac4c276658aa9fd00861d720fdb0216bfe",
+      "run_id": "46268212701",
+      "run_attempt": "1",
+      "round_id": "round100-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46268212701",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
