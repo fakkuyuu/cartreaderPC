@@ -733,14 +733,18 @@ void showCartInfo_GB() {
 /******************************************
   Low level functions
 *****************************************/
-byte readByte_GB(word myAddress) {
-  // Set address
+static void prepareReadBus_GB(word myAddress) {
   PORTF = myAddress & 0xFF;
   PORTK = (myAddress >> 8) & 0xFF;
   // Switch data pins to input
   DDRC = 0x00;
   // Enable pullups
   PORTC = 0xFF;
+}
+
+byte readByte_GB(word myAddress) {
+  // Set address
+  prepareReadBus_GB(myAddress);
 
   __asm__("nop\n\t"
           "nop\n\t"
@@ -867,12 +871,7 @@ void writeByte_GB(int myAddress, byte myData, boolean audio_as_WE) {
 
 // Triggers CS and CLK pin
 byte readByteSRAM_GB(word myAddress) {
-  PORTF = myAddress & 0xFF;
-  PORTK = (myAddress >> 8) & 0xFF;
-  // Switch data pins to input
-  DDRC = 0x00;
-  // Enable pullups
-  PORTC = 0xFF;
+  prepareReadBus_GB(myAddress);
 
   __asm__("nop\n\t"
           "nop\n\t"
