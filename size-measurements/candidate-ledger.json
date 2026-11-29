@@ -28841,6 +28841,295 @@
       "independent_decision": "unchanged",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "44c5ddd7bc601d032f80adfc5fdb1b9d48764497",
+      "diff_sha256": "78b497c34ee11f85f7b15f043a65ff5811296e911c1ac8d4604b75c346824dee",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "writeEepromBits_MD",
+        "EepromSetDeviceAddress",
+        "EepromSetAddress",
+        "EepromWriteData"
+      ],
+      "function_contexts": [
+        "void EepromSet1() {",
+        "void EepromDevice() {  // 24C02+",
+        "void EepromReadData() {",
+        "void EepromSetAddress(word address) {"
+      ],
+      "target": "Cart_Reader/MD.ino: EepromSetDeviceAddress, EepromSetAddress, EepromWriteData",
+      "description": "Share the MSB-first EEPROM bit loop across 3-bit device address, 7/8-bit word address and 8-bit data sends; preserve bit order, bit counts and separate ACK timing.",
+      "subject": "Round 101: md-eeprom-bitstream",
+      "candidate_id": "r101-md-eeprom-bitstream",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "24295f20e2310809fdba6e64bb896cd854b4a256",
+      "run_id": "46273571286",
+      "run_attempt": "1",
+      "round_id": "round101-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46273571286",
+      "independent_flash_delta": 12,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c81c6722cfd4222fac81b3799716c050d350db63",
+      "diff_sha256": "097aec717524476d4c923f74a494b47cab7b72ec015b63d380af86176a03d3ba",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "setupWordWriteBus_MD",
+        "writeWord_MD",
+        "writeWord_Acclaim_MD",
+        "writeWord_CM"
+      ],
+      "function_contexts": [
+        "void setup_MD() {",
+        "void EepromInit(byte eepmode) {    // Acclaim Type 2",
+        "void writeWord_SCL(unsigned long myAddress, word myData) {"
+      ],
+      "target": "Cart_Reader/MD.ino: writeWord_MD, writeWord_Acclaim_MD, writeWord_CM",
+      "description": "Share common address and low-byte data port setup across standard, Acclaim and Codemasters 16-bit writes. Keep PORTA upper-data handling and per-protocol strobe order unchanged.",
+      "subject": "Round 101: md-word-write-bus",
+      "candidate_id": "r101-md-word-write-bus",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "0cd9d1a550c0e5bfae780db802245fabcd529bd1",
+      "run_id": "46273571286",
+      "run_attempt": "1",
+      "round_id": "round101-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46273571286",
+      "independent_flash_delta": 52,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "3394e91e56908c0598920d39b919bdcdd7492770",
+      "diff_sha256": "efa56987f79a82db7aa2279767307ded99c608adc55ced2ea29f03ffdbe12add",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "setupWriteBus_GB",
+        "writeByte_GB",
+        "writeByteSRAM_GB"
+      ],
+      "function_contexts": [
+        "static void writeGBRegister1000(byte data) {",
+        "byte readByteSRAM_GB(word myAddress) {"
+      ],
+      "target": "Cart_Reader/GB.ino: writeByte_GB, writeByteSRAM_GB",
+      "description": "Share identical address/data port setup and data-direction switch between normal GB writes and SRAM/FRAM writes, preserving following timing and strobes.",
+      "subject": "Round 101: gb-write-bus-prefix",
+      "candidate_id": "r101-gb-write-bus-prefix",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "cc66419943d0bc26a9231d290176afab077fc24f",
+      "run_id": "46273571286",
+      "run_attempt": "1",
+      "round_id": "round101-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46273571286",
+      "independent_flash_delta": -2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "8572a3b361858594db75853e8794be767407080b",
+      "diff_sha256": "71467f2bf10640a3c6002a38cb57802870521e9fef658f18cafa1bae3ac37069",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "rgbLed",
+        "setColor_RGB"
+      ],
+      "function_contexts": [
+        "void display_Clear_Slow() {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: rgbLed hardware color dispatch",
+      "description": "Replace eight RGB switch arms with a PROGMEM channel-bit table and one setColor_RGB call, preserving enum mapping and invalid-color no-op behavior.",
+      "subject": "Round 101: core-rgb-channel-table",
+      "candidate_id": "r101-core-rgb-channel-table",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "8812ca9354a970ce03dfb11cc57e360e0e96fd50",
+      "run_id": "46273571286",
+      "run_attempt": "1",
+      "round_id": "round101-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46273571286",
+      "independent_flash_delta": -46,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "1ae8297752e87cc6879eea8203ad2b28c4e58220",
+      "diff_sha256": "4962f592bc682a4ef5ae3d365b2f147d754d9377fe4233c71d37d039d91281ae",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "rgbLed",
+        "PcConsole"
+      ],
+      "function_contexts": [
+        "void rgbLed(byte Color) {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
+      "description": "Replace eight-case PC LED label switch with a PROGMEM string-pointer table, retaining exact labels and unknown-color fallback.",
+      "subject": "Round 101: core-pc-led-name-table",
+      "candidate_id": "r101-core-pc-led-name-table",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "54567cd87e65efb9e27550453d15d01b4ce4b6e2",
+      "run_id": "46273571286",
+      "run_attempt": "1",
+      "round_id": "round101-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46273571286",
+      "independent_decision": "build_failed_or_missing",
+      "measurement_status": "build_failed",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "8c914c97294b0b3d9272bb2c66a34514128c38a5",
+      "diff_sha256": "e342244df332cd86443d50ca8172a34454d26274e7e706a2653f6baba451bb7b",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "initMapper19Ram_NES",
+        "readPRG",
+        "enableDefaultSram_NES",
+        "readRAM",
+        "writeRAM"
+      ],
+      "function_contexts": [
+        "static void writeAndDump235R64_NES(word address, word base) {",
+        "void readPRG(bool readrom) {",
+        "static void setMapper82SramAccess_NES(bool enabled) {",
+        "static void enableDefaultSram_NES(bool writing) {",
+        "void readRAM() {",
+        "void writeRAM() {"
+      ],
+      "target": "Cart_Reader/NES.ino: initMapper19Ram_NES, readPRG, readRAM, writeRAM",
+      "description": "Parameterize the 64-write Mapper 19 RAM init loop for ROM/PRG-RAM reads and SRAM writes, preserving both addresses, values, extra write-enable strobe and subsequent transfer.",
+      "subject": "Round 101: nes-mapper19-init-loop",
+      "candidate_id": "r101-nes-mapper19-init-loop",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "e4ee31f68a7afa2f4f6d4a09a9a74686f946c47a",
+      "run_id": "46273571286",
+      "run_attempt": "1",
+      "round_id": "round101-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46273571286",
+      "independent_flash_delta": 42,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "fe61e2e4f7c26f788f6eb65cf88588d0310b1c0f",
+      "diff_sha256": "7e44852b2bbe8938ce2fdc469a7e784119b5ab2d67739d4c80afc1fbdce8e053",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "setBankAddress_SNES",
+        "readBank_SNES",
+        "writeBank_SNES"
+      ],
+      "function_contexts": [
+        "void controlIn_SNES() {",
+        "void writeBank_SNES(byte myBank, word myAddress, byte myData) {"
+      ],
+      "target": "Cart_Reader/SNES.ino: readBank_SNES, writeBank_SNES",
+      "description": "Share identical bank/address port assignment prefix in SNES byte read/write primitives; retain bus directions, wait states and strobes.",
+      "subject": "Round 101: snes-bank-address-setup",
+      "candidate_id": "r101-snes-bank-address-setup",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "ed839d4b27797d6107388c4cbbbb345c812d8949",
+      "run_id": "46273571286",
+      "run_attempt": "1",
+      "round_id": "round101-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46273571286",
+      "independent_flash_delta": 136,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "bedf396aa677f033928ea5790ace4dfdf8cf5163",
+      "diff_sha256": "67c90030e11f9cfaaa483cfa5f23682d078c399105773cf75d2a74a095405d9e",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "setAddressBus_MD",
+        "readWord_MD",
+        "writeWord_MD",
+        "writeWord_Acclaim_MD",
+        "writeWord_CM"
+      ],
+      "function_contexts": [
+        "void setup_MD() {",
+        "void writeWord_MD(unsigned long myAddress, word myData) {",
+        "void EepromInit(byte eepmode) {    // Acclaim Type 2",
+        "void writeWord_SCL(unsigned long myAddress, word myData) {"
+      ],
+      "target": "Cart_Reader/MD.ino: readWord_MD, writeWord_MD, writeWord_Acclaim_MD, writeWord_CM",
+      "description": "Share identical three-port 24-bit address setup across MD word read and standard/Acclaim/Codemasters write primitives, preserving each protocol's data and strobe logic.",
+      "subject": "Round 101: md-address-bus-setup",
+      "candidate_id": "r101-md-address-bus-setup",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "a12cff903e91bf895b2062e3b1a98a47dbbc6238",
+      "run_id": "46273571286",
+      "run_attempt": "1",
+      "round_id": "round101-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46273571286",
+      "independent_flash_delta": 72,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
