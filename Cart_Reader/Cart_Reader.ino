@@ -4488,8 +4488,9 @@ browserstart:
   }
   myDir.close();
 
-  page_layout = div(currFile, 7);
-  numPages = page_layout.quot + (page_layout.rem ? 1 : 0);
+  page_layout.quot = currFile / 7;
+  page_layout.rem = currFile - page_layout.quot * 7;
+  numPages = page_layout.quot + (page_layout.rem != 0);
 
   // Fill the array "answers" with 7 options to choose from in the file browser
   char answers[7][20];
