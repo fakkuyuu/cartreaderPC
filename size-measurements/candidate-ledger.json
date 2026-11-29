@@ -29199,7 +29199,14 @@
       "measurement_status": "error",
       "failure_stage": "candidate_history",
       "failure_reason": "Program \"git.exe\" ended with non-zero exit code: 128 (0x00000080).",
-      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+      "integration_decision": "rejected",
+      "integration_reason": "Invalid or stale independent result",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c"
     },
     {
       "patch_id": "3394e91e56908c0598920d39b919bdcdd7492770",
@@ -29236,7 +29243,14 @@
       "measurement_status": "error",
       "failure_stage": "candidate_history",
       "failure_reason": "Program \"git.exe\" ended with non-zero exit code: 128 (0x00000080).",
-      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+      "integration_decision": "rejected",
+      "integration_reason": "Invalid or stale independent result",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c"
     },
     {
       "patch_id": "6cf62d4da2637140b52640e560410e35b422f5fc",
@@ -29273,7 +29287,14 @@
       "measurement_status": "error",
       "failure_stage": "candidate_history",
       "failure_reason": "Program \"git.exe\" ended with non-zero exit code: 128 (0x00000080).",
-      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+      "integration_decision": "rejected",
+      "integration_reason": "Invalid or stale independent result",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c"
     }
   ],
   "duplicate_attempts": [
