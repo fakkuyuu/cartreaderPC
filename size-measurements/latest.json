@@ -1,164 +1,146 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46246516895",
+  "run_id": "46250414687",
   "run_attempt": "1",
-  "workflow_commit": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
+  "workflow_commit": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
   "request": {
-    "id": "round93-flash16-lean-capacity-retest",
-    "base": "dfa1b707ebea20877d432bb4618cf468cc068774",
+    "id": "round94-sfm-sv-shared-bank-read",
+    "base": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
     "auto_integrate": false,
     "dry_run": false,
     "candidates": [
       {
-        "id": "r93-flash16-29f1601-common-write-retest",
-        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+        "id": "r94-sfm-sv-shared-bank-read",
+        "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
         "functions": [
-          "writeFlash16Common(boolean repeatLastWord)",
-          "writeFlash16()",
-          "writeFlash16_29F1601()"
+          "readBank_SFM(byte myBank, word myAddress)",
+          "readBank_SV(byte myBank, word myAddress)",
+          "readBankR94_SFM_SV(byte myBank, word myAddress)"
         ],
-        "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
-        "profile": "hw3-flash16-lean",
-        "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
-        "reviewed": true,
-        "retest": true,
-        "retest_reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment."
+        "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
+        "profile": "hw3-flash-off",
+        "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
+        "reviewed": true
       }
     ]
   },
   "ledger_precheck": {
     "schema": 1,
     "applicable": true,
-    "base_sha": "dfa1b707ebea20877d432bb4618cf468cc068774",
-    "request_id": "round93-flash16-lean-capacity-retest",
-    "ledger_entries_seen": 753,
+    "base_sha": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
+    "request_id": "round94-sfm-sv-shared-bank-read",
+    "ledger_entries_seen": 754,
     "candidate_count": 1,
     "eligible_count": 1,
     "candidates": [
       {
-        "id": "r93-flash16-29f1601-common-write-retest",
-        "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
+        "id": "r94-sfm-sv-shared-bank-read",
+        "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
         "candidate": {
-          "id": "r93-flash16-29f1601-common-write-retest",
-          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+          "id": "r94-sfm-sv-shared-bank-read",
+          "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
           "functions": [
-            "writeFlash16Common(boolean repeatLastWord)",
-            "writeFlash16()",
-            "writeFlash16_29F1601()"
+            "readBank_SFM(byte myBank, word myAddress)",
+            "readBank_SV(byte myBank, word myAddress)",
+            "readBankR94_SFM_SV(byte myBank, word myAddress)"
           ],
-          "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
-          "profile": "hw3-flash16-lean",
-          "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
+          "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
+          "profile": "hw3-flash-off",
+          "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
           "reviewed": true,
-          "retest": true,
-          "retest_reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment.",
           "skip": false,
-          "precheck_status": "retest_approved",
+          "precheck_status": "new",
           "ledger_identity": {
-            "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
-            "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
+            "patch_id": "40db146654d580599aaeb566734ee46454ca1c83",
+            "diff_sha256": "cfaac7e3c2c74de62f17894999b96711e552d93c9dbc0d2da38a334af0a56a86",
             "files": [
-              "Cart_Reader/FLASH.ino"
+              "Cart_Reader/Cart_Reader.ino",
+              "Cart_Reader/SFM.ino",
+              "Cart_Reader/SV.ino"
             ],
             "functions": [
-              "writeFlash16Common(boolean repeatLastWord)",
-              "writeFlash16()",
-              "writeFlash16_29F1601()"
+              "readBank_SFM(byte myBank, word myAddress)",
+              "readBank_SV(byte myBank, word myAddress)",
+              "readBankR94_SFM_SV(byte myBank, word myAddress)"
             ],
             "function_contexts": [
-              "void resetFlash16() {"
+              "void __attribute__((noinline)) setupSnesTailR49() {",
+              "void writeBank_SFM(byte myBank, word myAddress, byte myData) {",
+              "void writeBank_SV(byte myBank, word myAddress, byte myData) {"
             ],
-            "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
-            "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
-            "subject": "Round 93: share FLASH16 write routines (retest)"
+            "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
+            "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
+            "subject": "Round 94: share SFM and Satellaview bank reads"
           },
-          "retest_of": [
-            "c8eeafbd95c6e99068c2a324676cb34537160a15",
-            "2a49715f4117b7b2abfef9cab21ed56b7e6098c2"
-          ]
+          "retest_of": []
         },
         "identity": {
-          "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
-          "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
+          "patch_id": "40db146654d580599aaeb566734ee46454ca1c83",
+          "diff_sha256": "cfaac7e3c2c74de62f17894999b96711e552d93c9dbc0d2da38a334af0a56a86",
           "files": [
-            "Cart_Reader/FLASH.ino"
+            "Cart_Reader/Cart_Reader.ino",
+            "Cart_Reader/SFM.ino",
+            "Cart_Reader/SV.ino"
           ],
           "functions": [
-            "writeFlash16Common(boolean repeatLastWord)",
-            "writeFlash16()",
-            "writeFlash16_29F1601()"
+            "readBank_SFM(byte myBank, word myAddress)",
+            "readBank_SV(byte myBank, word myAddress)",
+            "readBankR94_SFM_SV(byte myBank, word myAddress)"
           ],
           "function_contexts": [
-            "void resetFlash16() {"
+            "void __attribute__((noinline)) setupSnesTailR49() {",
+            "void writeBank_SFM(byte myBank, word myAddress, byte myData) {",
+            "void writeBank_SV(byte myBank, word myAddress, byte myData) {"
           ],
-          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
-          "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
-          "subject": "Round 93: share FLASH16 write routines (retest)"
+          "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
+          "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
+          "subject": "Round 94: share SFM and Satellaview bank reads"
         },
-        "status": "retest_approved",
-        "reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment.",
-        "retest_of": [
-          "c8eeafbd95c6e99068c2a324676cb34537160a15",
-          "2a49715f4117b7b2abfef9cab21ed56b7e6098c2"
-        ],
-        "matches": [
-          {
-            "candidate_id": "r93-flash16-29f1601-common-write",
-            "round_id": "round93-flash16-retry",
-            "base_sha": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
-            "head_sha": "c8eeafbd95c6e99068c2a324676cb34537160a15"
-          },
-          {
-            "candidate_id": "r93-flash16-29f1601-common-write-retest",
-            "round_id": "round93-flash16-capacity-retest2",
-            "base_sha": "2899d0afa4490e5f4a338abf5c2218a94d4855b7",
-            "head_sha": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2"
-          }
-        ],
+        "status": "new",
+        "reason": "No identical patch or commit was found in the ledger.",
         "related_candidates": [],
         "skip": false
       }
     ],
     "eligible": [
       {
-        "id": "r93-flash16-29f1601-common-write-retest",
-        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+        "id": "r94-sfm-sv-shared-bank-read",
+        "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
         "functions": [
-          "writeFlash16Common(boolean repeatLastWord)",
-          "writeFlash16()",
-          "writeFlash16_29F1601()"
+          "readBank_SFM(byte myBank, word myAddress)",
+          "readBank_SV(byte myBank, word myAddress)",
+          "readBankR94_SFM_SV(byte myBank, word myAddress)"
         ],
-        "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
-        "profile": "hw3-flash16-lean",
-        "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
+        "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
+        "profile": "hw3-flash-off",
+        "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
         "reviewed": true,
-        "retest": true,
-        "retest_reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment.",
         "skip": false,
-        "precheck_status": "retest_approved",
+        "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
-          "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
+          "patch_id": "40db146654d580599aaeb566734ee46454ca1c83",
+          "diff_sha256": "cfaac7e3c2c74de62f17894999b96711e552d93c9dbc0d2da38a334af0a56a86",
           "files": [
-            "Cart_Reader/FLASH.ino"
+            "Cart_Reader/Cart_Reader.ino",
+            "Cart_Reader/SFM.ino",
+            "Cart_Reader/SV.ino"
           ],
           "functions": [
-            "writeFlash16Common(boolean repeatLastWord)",
-            "writeFlash16()",
-            "writeFlash16_29F1601()"
+            "readBank_SFM(byte myBank, word myAddress)",
+            "readBank_SV(byte myBank, word myAddress)",
+            "readBankR94_SFM_SV(byte myBank, word myAddress)"
           ],
           "function_contexts": [
-            "void resetFlash16() {"
+            "void __attribute__((noinline)) setupSnesTailR49() {",
+            "void writeBank_SFM(byte myBank, word myAddress, byte myData) {",
+            "void writeBank_SV(byte myBank, word myAddress, byte myData) {"
           ],
-          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
-          "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
-          "subject": "Round 93: share FLASH16 write routines (retest)"
+          "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
+          "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
+          "subject": "Round 94: share SFM and Satellaview bank reads"
         },
-        "retest_of": [
-          "c8eeafbd95c6e99068c2a324676cb34537160a15",
-          "2a49715f4117b7b2abfef9cab21ed56b7e6098c2"
-        ]
+        "retest_of": []
       }
     ]
   },
@@ -166,50 +148,49 @@
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46246516895",
+      "run_id": "46250414687",
       "run_attempt": "1",
-      "workflow_commit": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
-      "config": "HW3; FLASH16 ON; MSX/WS cores disabled for capacity; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "workflow_commit": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
+      "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r93-flash16-29f1601-common-write-retest",
-        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+        "id": "r94-sfm-sv-shared-bank-read",
+        "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
         "functions": [
-          "writeFlash16Common(boolean repeatLastWord)",
-          "writeFlash16()",
-          "writeFlash16_29F1601()"
+          "readBank_SFM(byte myBank, word myAddress)",
+          "readBank_SV(byte myBank, word myAddress)",
+          "readBankR94_SFM_SV(byte myBank, word myAddress)"
         ],
-        "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
-        "profile": "hw3-flash16-lean",
-        "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
+        "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
+        "profile": "hw3-flash-off",
+        "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
         "reviewed": true,
-        "retest": true,
-        "retest_reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment.",
         "skip": false,
-        "precheck_status": "retest_approved",
+        "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
-          "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
+          "patch_id": "40db146654d580599aaeb566734ee46454ca1c83",
+          "diff_sha256": "cfaac7e3c2c74de62f17894999b96711e552d93c9dbc0d2da38a334af0a56a86",
           "files": [
-            "Cart_Reader/FLASH.ino"
+            "Cart_Reader/Cart_Reader.ino",
+            "Cart_Reader/SFM.ino",
+            "Cart_Reader/SV.ino"
           ],
           "functions": [
-            "writeFlash16Common(boolean repeatLastWord)",
-            "writeFlash16()",
-            "writeFlash16_29F1601()"
+            "readBank_SFM(byte myBank, word myAddress)",
+            "readBank_SV(byte myBank, word myAddress)",
+            "readBankR94_SFM_SV(byte myBank, word myAddress)"
           ],
           "function_contexts": [
-            "void resetFlash16() {"
+            "void __attribute__((noinline)) setupSnesTailR49() {",
+            "void writeBank_SFM(byte myBank, word myAddress, byte myData) {",
+            "void writeBank_SV(byte myBank, word myAddress, byte myData) {"
           ],
-          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
-          "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
-          "subject": "Round 93: share FLASH16 write routines (retest)"
+          "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
+          "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
+          "subject": "Round 94: share SFM and Satellaview bank reads"
         },
-        "retest_of": [
-          "c8eeafbd95c6e99068c2a324676cb34537160a15",
-          "2a49715f4117b7b2abfef9cab21ed56b7e6098c2"
-        ],
-        "base": "dfa1b707ebea20877d432bb4618cf468cc068774",
+        "retest_of": [],
+        "base": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
         "expected_base_flash": null,
         "expected_base_ram": null,
         "endpoints_only": false
@@ -219,11 +200,11 @@
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
         {
-          "commit": "dfa1b707ebea20877d432bb4618cf468cc068774",
-          "subject": "Prepare clean FLASH16 baseline for reduced-core capacity profile",
+          "commit": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
+          "subject": "Remeasure Round 93 with MSX and WS disabled for capacity",
           "status": "ok",
-          "flash": 243660,
-          "ram": 6297,
+          "flash": 199820,
+          "ram": 6059,
           "delta_previous": null,
           "delta_base": 0,
           "classification": "baseline",
@@ -232,7 +213,7 @@
           "board_capacity_exceeded": false,
           "elf_analysis": {
             "status": "ok",
-            "symbol_count": 2537,
+            "symbol_count": 2160,
             "top_flash_symbols": [
               {
                 "name": "_Z7readPRGb",
@@ -240,24 +221,14 @@
                 "bytes": 7156
               },
               {
-                "name": "_Z7n64Menuv",
+                "name": "_Z7gbxMenuv",
                 "kind": "t",
-                "bytes": 6466
-              },
-              {
-                "name": "_Z7nesMenuv",
-                "kind": "t",
-                "bytes": 5282
+                "bytes": 4108
               },
               {
                 "name": "_ZL20handlePcMenuInputR82chRbRh",
                 "kind": "t",
-                "bytes": 4052
-              },
-              {
-                "name": "_Z7gbxMenuv",
-                "kind": "t",
-                "bytes": 4032
+                "bytes": 4048
               },
               {
                 "name": "_Z7readCHRb",
@@ -265,24 +236,19 @@
                 "bytes": 4016
               },
               {
-                "name": "_Z6mdMenuv",
-                "kind": "t",
-                "bytes": 3262
-              },
-              {
-                "name": "_Z13flashromMenu8v",
-                "kind": "t",
-                "bytes": 3256
-              },
-              {
                 "name": "_Z7gbaMenuv",
                 "kind": "t",
-                "bytes": 3154
+                "bytes": 3160
               },
               {
                 "name": "main",
                 "kind": "T",
-                "bytes": 3030
+                "bytes": 3026
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
               },
               {
                 "name": "_Z14getCartInfo_MDv",
@@ -290,34 +256,24 @@
                 "bytes": 2818
               },
               {
-                "name": "_Z14flashRepro_GBAb",
+                "name": "_Z6gbMenuv",
                 "kind": "t",
-                "bytes": 2638
+                "bytes": 2784
               },
               {
-                "name": "_Z7gbmMenuv",
+                "name": "_Z6wsMenuv",
                 "kind": "t",
-                "bytes": 2610
+                "bytes": 2718
               },
               {
-                "name": "_Z12sfmFlashMenuv",
+                "name": "_Z7n64Menuv",
                 "kind": "t",
-                "bytes": 2294
+                "bytes": 2440
               },
               {
                 "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
                 "kind": "t",
                 "bytes": 2244
-              },
-              {
-                "name": "_Z10getMappingv",
-                "kind": "t",
-                "bytes": 2144
-              },
-              {
-                "name": "_Z13writeFlash_GBhhb",
-                "kind": "t",
-                "bytes": 2134
               },
               {
                 "name": "_Z11n64CartMenuv",
@@ -330,14 +286,14 @@
                 "bytes": 2028
               },
               {
-                "name": "_Z6svMenuv",
+                "name": "_ZL20enterWsSystemMenuR51v",
                 "kind": "t",
-                "bytes": 1872
+                "bytes": 1896
               },
               {
-                "name": "_Z7pceMenuv",
+                "name": "_Z6svMenuv",
                 "kind": "t",
-                "bytes": 1866
+                "bytes": 1874
               },
               {
                 "name": "_Z10readROM_MDv",
@@ -345,19 +301,19 @@
                 "bytes": 1830
               },
               {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
                 "name": "_Z10mdCartMenuv",
                 "kind": "t",
-                "bytes": 1678
+                "bytes": 1676
               },
               {
                 "name": "_Z7smsMenuv",
                 "kind": "t",
                 "bytes": 1668
-              },
-              {
-                "name": "_Z14flashromMenu16v",
-                "kind": "t",
-                "bytes": 1656
               },
               {
                 "name": "_Z10setup_Snesv",
@@ -370,11 +326,6 @@
                 "bytes": 1614
               },
               {
-                "name": "_Z11gbxFlashCFIv",
-                "kind": "t",
-                "bytes": 1572
-              },
-              {
                 "name": "_Z11fileBrowserPK19__FlashStringHelper",
                 "kind": "t",
                 "bytes": 1550
@@ -385,19 +336,9 @@
                 "bytes": 1540
               },
               {
-                "name": "_Z6gbMenuv",
-                "kind": "t",
-                "bytes": 1524
-              },
-              {
                 "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
                 "kind": "t",
-                "bytes": 1512
-              },
-              {
-                "name": "_Z9id_Flash8v",
-                "kind": "t",
-                "bytes": 1446
+                "bytes": 1506
               },
               {
                 "name": "_Z7ngpMenuv",
@@ -410,29 +351,69 @@
                 "bytes": 1350
               },
               {
-                "name": "_Z9write_SFMim",
+                "name": "_ZL21enterNesSystemMenuR51v",
                 "kind": "t",
-                "bytes": 1342
+                "bytes": 1280
               },
               {
-                "name": "_Z9epromMenuv",
+                "name": "_Z11readROM_MSXv",
                 "kind": "t",
-                "bytes": 1308
-              },
-              {
-                "name": "_Z16gbSmartFlashMenuv",
-                "kind": "t",
-                "bytes": 1302
+                "bytes": 1268
               },
               {
                 "name": "_ZL22configureMapperP16_NESv",
                 "kind": "t",
-                "bytes": 1264
+                "bytes": 1252
               },
               {
                 "name": "_Z8vboyMenuv",
                 "kind": "t",
-                "bytes": 1242
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1046
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZL7mapsize",
+                "kind": "t",
+                "bytes": 980
               }
             ],
             "top_ram_symbols": [
@@ -512,11 +493,6 @@
                 "bytes": 53
               },
               {
-                "name": "signature",
-                "kind": "b",
-                "bytes": 48
-              },
-              {
                 "name": "folder",
                 "kind": "b",
                 "bytes": 38
@@ -567,7 +543,12 @@
                 "bytes": 22
               },
               {
-                "name": "CSWTCH.3461",
+                "name": "CSWTCH.2775",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
                 "kind": "d",
                 "bytes": 18
               },
@@ -641,20 +622,20 @@
           }
         },
         {
-          "commit": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
-          "subject": "Round 93: share FLASH16 write routines (retest)",
+          "commit": "87c0987a686f81c4b5b4487467d2caab250322d8",
+          "subject": "Round 94: share SFM and Satellaview bank reads",
           "status": "ok",
-          "flash": 243592,
-          "ram": 6297,
-          "delta_previous": -68,
-          "delta_base": -68,
-          "classification": "reduced",
+          "flash": 199822,
+          "ram": 6059,
+          "delta_previous": 2,
+          "delta_base": 2,
+          "classification": "increased",
           "error": null,
           "build_exit_code": 0,
           "board_capacity_exceeded": false,
           "elf_analysis": {
             "status": "ok",
-            "symbol_count": 2538,
+            "symbol_count": 2159,
             "top_flash_symbols": [
               {
                 "name": "_Z7readPRGb",
@@ -662,24 +643,14 @@
                 "bytes": 7156
               },
               {
-                "name": "_Z7n64Menuv",
+                "name": "_Z7gbxMenuv",
                 "kind": "t",
-                "bytes": 6466
-              },
-              {
-                "name": "_Z7nesMenuv",
-                "kind": "t",
-                "bytes": 5282
+                "bytes": 4108
               },
               {
                 "name": "_ZL20handlePcMenuInputR82chRbRh",
                 "kind": "t",
-                "bytes": 4052
-              },
-              {
-                "name": "_Z7gbxMenuv",
-                "kind": "t",
-                "bytes": 4032
+                "bytes": 4048
               },
               {
                 "name": "_Z7readCHRb",
@@ -687,24 +658,19 @@
                 "bytes": 4016
               },
               {
-                "name": "_Z6mdMenuv",
-                "kind": "t",
-                "bytes": 3262
-              },
-              {
-                "name": "_Z13flashromMenu8v",
-                "kind": "t",
-                "bytes": 3256
-              },
-              {
                 "name": "_Z7gbaMenuv",
                 "kind": "t",
-                "bytes": 3154
+                "bytes": 3160
               },
               {
                 "name": "main",
                 "kind": "T",
-                "bytes": 3030
+                "bytes": 3026
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
               },
               {
                 "name": "_Z14getCartInfo_MDv",
@@ -712,34 +678,24 @@
                 "bytes": 2818
               },
               {
-                "name": "_Z14flashRepro_GBAb",
+                "name": "_Z6gbMenuv",
                 "kind": "t",
-                "bytes": 2638
+                "bytes": 2784
               },
               {
-                "name": "_Z7gbmMenuv",
+                "name": "_Z6wsMenuv",
                 "kind": "t",
-                "bytes": 2610
+                "bytes": 2718
               },
               {
-                "name": "_Z12sfmFlashMenuv",
+                "name": "_Z7n64Menuv",
                 "kind": "t",
-                "bytes": 2294
+                "bytes": 2440
               },
               {
                 "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
                 "kind": "t",
                 "bytes": 2244
-              },
-              {
-                "name": "_Z10getMappingv",
-                "kind": "t",
-                "bytes": 2144
-              },
-              {
-                "name": "_Z13writeFlash_GBhhb",
-                "kind": "t",
-                "bytes": 2134
               },
               {
                 "name": "_Z11n64CartMenuv",
@@ -752,14 +708,14 @@
                 "bytes": 2028
               },
               {
-                "name": "_Z6svMenuv",
+                "name": "_ZL20enterWsSystemMenuR51v",
                 "kind": "t",
-                "bytes": 1872
+                "bytes": 1896
               },
               {
-                "name": "_Z7pceMenuv",
+                "name": "_Z6svMenuv",
                 "kind": "t",
-                "bytes": 1866
+                "bytes": 1874
               },
               {
                 "name": "_Z10readROM_MDv",
@@ -767,9 +723,14 @@
                 "bytes": 1830
               },
               {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
                 "name": "_Z10mdCartMenuv",
                 "kind": "t",
-                "bytes": 1678
+                "bytes": 1676
               },
               {
                 "name": "_Z7smsMenuv",
@@ -787,11 +748,6 @@
                 "bytes": 1614
               },
               {
-                "name": "_Z11gbxFlashCFIv",
-                "kind": "t",
-                "bytes": 1572
-              },
-              {
                 "name": "_Z11fileBrowserPK19__FlashStringHelper",
                 "kind": "t",
                 "bytes": 1550
@@ -802,19 +758,9 @@
                 "bytes": 1540
               },
               {
-                "name": "_Z6gbMenuv",
-                "kind": "t",
-                "bytes": 1524
-              },
-              {
                 "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
                 "kind": "t",
-                "bytes": 1512
-              },
-              {
-                "name": "_Z9id_Flash8v",
-                "kind": "t",
-                "bytes": 1446
+                "bytes": 1506
               },
               {
                 "name": "_Z7ngpMenuv",
@@ -827,34 +773,69 @@
                 "bytes": 1350
               },
               {
-                "name": "_Z9write_SFMim",
+                "name": "_ZL21enterNesSystemMenuR51v",
                 "kind": "t",
-                "bytes": 1342
+                "bytes": 1280
               },
               {
-                "name": "_Z14flashromMenu16v",
+                "name": "_Z11readROM_MSXv",
                 "kind": "t",
-                "bytes": 1324
-              },
-              {
-                "name": "_Z9epromMenuv",
-                "kind": "t",
-                "bytes": 1308
-              },
-              {
-                "name": "_Z16gbSmartFlashMenuv",
-                "kind": "t",
-                "bytes": 1302
+                "bytes": 1268
               },
               {
                 "name": "_ZL22configureMapperP16_NESv",
                 "kind": "t",
-                "bytes": 1264
+                "bytes": 1252
               },
               {
                 "name": "_Z8vboyMenuv",
                 "kind": "t",
-                "bytes": 1242
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1046
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZL7mapsize",
+                "kind": "t",
+                "bytes": 980
               }
             ],
             "top_ram_symbols": [
@@ -934,11 +915,6 @@
                 "bytes": 53
               },
               {
-                "name": "signature",
-                "kind": "b",
-                "bytes": 48
-              },
-              {
                 "name": "folder",
                 "kind": "b",
                 "bytes": 38
@@ -989,7 +965,12 @@
                 "bytes": 22
               },
               {
-                "name": "CSWTCH.3458",
+                "name": "CSWTCH.2775",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
                 "kind": "d",
                 "bytes": 18
               },
@@ -1060,51 +1041,37 @@
               }
             ],
             "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
-            "changed_symbols": 6,
+            "changed_symbols": 4,
             "largest_increases": [
               {
-                "name": "_Z18writeFlash16Commonb",
+                "name": "_Z18readBankR94_SFM_SVhj",
                 "kind": "t",
                 "before": 0,
-                "after": 260,
-                "delta": 260
+                "after": 46,
+                "delta": 46
               },
               {
-                "name": "CSWTCH.3458",
-                "kind": "d",
-                "before": 0,
-                "after": 18,
-                "delta": 18
-              },
-              {
-                "name": "CSWTCH.4515",
-                "kind": "d",
-                "before": 0,
-                "after": 3,
-                "delta": 3
+                "name": "_Z13writeCheck_SVv",
+                "kind": "t",
+                "before": 66,
+                "after": 68,
+                "delta": 2
               }
             ],
             "largest_decreases": [
               {
-                "name": "_Z14flashromMenu16v",
+                "name": "_Z11readBank_SVhj",
                 "kind": "t",
-                "before": 1656,
-                "after": 1324,
-                "delta": -332
+                "before": 46,
+                "after": 0,
+                "delta": -46
               },
               {
-                "name": "CSWTCH.3461",
-                "kind": "d",
-                "before": 18,
+                "name": "_Z12readBank_SFMhj",
+                "kind": "t",
+                "before": 46,
                 "after": 0,
-                "delta": -18
-              },
-              {
-                "name": "CSWTCH.4517",
-                "kind": "d",
-                "before": 3,
-                "after": 0,
-                "delta": -3
+                "delta": -46
               }
             ]
           }
@@ -1112,19 +1079,17 @@
       ],
       "fatal_error": null,
       "candidate": {
-        "id": "r93-flash16-29f1601-common-write-retest",
-        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+        "id": "r94-sfm-sv-shared-bank-read",
+        "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
         "functions": [
-          "writeFlash16Common(boolean repeatLastWord)",
-          "writeFlash16()",
-          "writeFlash16_29F1601()"
+          "readBank_SFM(byte myBank, word myAddress)",
+          "readBank_SV(byte myBank, word myAddress)",
+          "readBankR94_SFM_SV(byte myBank, word myAddress)"
         ],
-        "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
-        "profile": "hw3-flash16-lean",
-        "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
-        "reviewed": true,
-        "retest": true,
-        "retest_reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment."
+        "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
+        "profile": "hw3-flash-off",
+        "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
+        "reviewed": true
       }
     }
   ]
