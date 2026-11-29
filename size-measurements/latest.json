@@ -1,37 +1,37 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46211071263",
+  "run_id": "46212308511",
   "run_attempt": "1",
-  "workflow_commit": "b96b2cc2b2165f0fb37575f26cae439b73246b79",
+  "workflow_commit": "13e19fecf2b418319f95def253d55b6b6628441a",
   "request": {
-    "id": "round88-auto",
-    "base": "4167eac50177c13bb3822af15af4e6ac23158aca",
-    "expected_base_flash": 200208,
+    "id": "round89-auto",
+    "base": "8163bd344bc6dcaba032f0f44151b9aa8f53ef3b",
+    "expected_base_flash": 200206,
     "expected_base_ram": 6059,
     "auto_integrate": true,
     "dry_run": false,
     "candidates": [
       {
-        "id": "r88-menu-next-wrap",
-        "target": "Common menu navigation",
+        "id": "r89-msx-shared-bank-read-loop",
+        "target": "MSX mapper ROM bank reads",
         "functions": [
-          "questionBox_Display"
+          "readROM_MSX",
+          "readMappedBanksR89_MSX"
         ],
-        "head": "b08d7d2ee92a6efbb69eafc31b918380ecbf9af2",
-        "description": "Replace the variable modulo used to advance the menu cursor with an increment-and-range check that wraps to zero. The preceding next-page condition remains unchanged; the operation is equivalent for every valid non-empty menu.",
+        "head": "48e1d1e40991e4ae6cd6bdbb0c2f764cc9921e23",
+        "description": "Extract the identical write-bank/read-window loop shared by Cross Blaim, MSX-DOS2, FM-PAC, R-TYPE and Super Lode Runner into one noinline helper. Preserve each mapper's address register, starting bank, bank count, read window and surrounding chip-enable sequence.",
         "reviewed": true
       },
       {
-        "id": "r88-sv-sram-counter-width",
-        "target": "Satellaview SRAM read/write/verify",
+        "id": "r89-sfm-shared-rom-bank-loop",
+        "target": "Sega Flash Memory LoROM/HiROM ROM reads",
         "functions": [
-          "readSRAM_SV",
-          "writeSRAM_SV",
-          "verifySRAM_SV"
+          "readROM_SFM",
+          "readRomBanksR89_SFM"
         ],
-        "head": "a87e5bd9694b5c51b8e5998d1a10cc9a54719831",
-        "description": "Narrow the SRAM byte-offset counters from 32-bit long to uint16_t because their full range is 0x5000..0x5FFF, and the inner 0..511 counters to uint16_t. All calculated addresses remain within 0x5000..0x61FF and fit the existing 16-bit bus address.",
+        "head": "14f050085e9d2bcdcf39593bb262ca7ae40145e4",
+        "description": "Unify the duplicated 512-byte bank-reading loop for SFM LoROM and HiROM behind one noinline helper, parameterized by first bank, bank count and first byte offset. Preserve LoROM's 0x8000-byte range starting at 0x8000 and HiROM's full 0x10000-byte range starting at zero.",
         "reviewed": true
       }
     ]
@@ -39,132 +39,122 @@
   "ledger_precheck": {
     "schema": 1,
     "applicable": true,
-    "base_sha": "4167eac50177c13bb3822af15af4e6ac23158aca",
-    "request_id": "round88-auto",
-    "ledger_entries_seen": 743,
+    "base_sha": "8163bd344bc6dcaba032f0f44151b9aa8f53ef3b",
+    "request_id": "round89-auto",
+    "ledger_entries_seen": 745,
     "candidate_count": 2,
     "eligible_count": 2,
     "candidates": [
       {
-        "id": "r88-menu-next-wrap",
-        "head": "b08d7d2ee92a6efbb69eafc31b918380ecbf9af2",
+        "id": "r89-msx-shared-bank-read-loop",
+        "head": "48e1d1e40991e4ae6cd6bdbb0c2f764cc9921e23",
         "candidate": {
-          "id": "r88-menu-next-wrap",
-          "target": "Common menu navigation",
+          "id": "r89-msx-shared-bank-read-loop",
+          "target": "MSX mapper ROM bank reads",
           "functions": [
-            "questionBox_Display"
+            "readROM_MSX",
+            "readMappedBanksR89_MSX"
           ],
-          "head": "b08d7d2ee92a6efbb69eafc31b918380ecbf9af2",
-          "description": "Replace the variable modulo used to advance the menu cursor with an increment-and-range check that wraps to zero. The preceding next-page condition remains unchanged; the operation is equivalent for every valid non-empty menu.",
+          "head": "48e1d1e40991e4ae6cd6bdbb0c2f764cc9921e23",
+          "description": "Extract the identical write-bank/read-window loop shared by Cross Blaim, MSX-DOS2, FM-PAC, R-TYPE and Super Lode Runner into one noinline helper. Preserve each mapper's address register, starting bank, bank count, read window and surrounding chip-enable sequence.",
           "reviewed": true,
           "skip": false,
           "precheck_status": "new",
           "ledger_identity": {
-            "patch_id": "27cc7367ccd45beeb9143069394c371e52759481",
-            "diff_sha256": "f32bdd916f0bbee5298feb4bcaaba3dedfa36f41ab9c810452ddaa7e34e25dcf",
+            "patch_id": "1c74994f0d3e47fe2276e9c18b1a1a90db3587ca",
+            "diff_sha256": "8d74308b0c4762ec35dae1bca1dbdba0fef4e902b8bd87a278c713925b9debe8",
             "files": [
-              "Cart_Reader/Cart_Reader.ino"
+              "Cart_Reader/MSX.ino"
             ],
             "functions": [
-              "questionBox_Display"
+              "readROM_MSX",
+              "readMappedBanksR89_MSX"
             ],
             "function_contexts": [
-              "redraw:"
+              "void writeData_MSX(uint16_t addr, uint8_t data) {",
+              "void readROM_MSX() {"
             ],
-            "target": "Common menu navigation",
-            "description": "Replace the variable modulo used to advance the menu cursor with an increment-and-range check that wraps to zero. The preceding next-page condition remains unchanged; the operation is equivalent for every valid non-empty menu.",
-            "subject": "Size R88: avoid runtime modulo in menu wrap"
+            "target": "MSX mapper ROM bank reads",
+            "description": "Extract the identical write-bank/read-window loop shared by Cross Blaim, MSX-DOS2, FM-PAC, R-TYPE and Super Lode Runner into one noinline helper. Preserve each mapper's address register, starting bank, bank count, read window and surrounding chip-enable sequence.",
+            "subject": "Round 89: share repeated MSX mapped bank read loops"
           },
           "retest_of": []
         },
         "identity": {
-          "patch_id": "27cc7367ccd45beeb9143069394c371e52759481",
-          "diff_sha256": "f32bdd916f0bbee5298feb4bcaaba3dedfa36f41ab9c810452ddaa7e34e25dcf",
+          "patch_id": "1c74994f0d3e47fe2276e9c18b1a1a90db3587ca",
+          "diff_sha256": "8d74308b0c4762ec35dae1bca1dbdba0fef4e902b8bd87a278c713925b9debe8",
           "files": [
-            "Cart_Reader/Cart_Reader.ino"
+            "Cart_Reader/MSX.ino"
           ],
           "functions": [
-            "questionBox_Display"
+            "readROM_MSX",
+            "readMappedBanksR89_MSX"
           ],
           "function_contexts": [
-            "redraw:"
+            "void writeData_MSX(uint16_t addr, uint8_t data) {",
+            "void readROM_MSX() {"
           ],
-          "target": "Common menu navigation",
-          "description": "Replace the variable modulo used to advance the menu cursor with an increment-and-range check that wraps to zero. The preceding next-page condition remains unchanged; the operation is equivalent for every valid non-empty menu.",
-          "subject": "Size R88: avoid runtime modulo in menu wrap"
+          "target": "MSX mapper ROM bank reads",
+          "description": "Extract the identical write-bank/read-window loop shared by Cross Blaim, MSX-DOS2, FM-PAC, R-TYPE and Super Lode Runner into one noinline helper. Preserve each mapper's address register, starting bank, bank count, read window and surrounding chip-enable sequence.",
+          "subject": "Round 89: share repeated MSX mapped bank read loops"
         },
         "status": "new",
         "reason": "No identical patch or commit was found in the ledger.",
-        "related_candidates": [
-          {
-            "candidate_id": "r82-pc-menu-handler",
-            "round_id": "round82-auto",
-            "head_sha": "c7b93ba2a862f6bdcb3dc11e129c030c3b71b9f7",
-            "functions": [
-              "questionBox_Display",
-              "handlePcMenuInputR82"
-            ]
-          }
-        ],
+        "related_candidates": [],
         "skip": false
       },
       {
-        "id": "r88-sv-sram-counter-width",
-        "head": "a87e5bd9694b5c51b8e5998d1a10cc9a54719831",
+        "id": "r89-sfm-shared-rom-bank-loop",
+        "head": "14f050085e9d2bcdcf39593bb262ca7ae40145e4",
         "candidate": {
-          "id": "r88-sv-sram-counter-width",
-          "target": "Satellaview SRAM read/write/verify",
+          "id": "r89-sfm-shared-rom-bank-loop",
+          "target": "Sega Flash Memory LoROM/HiROM ROM reads",
           "functions": [
-            "readSRAM_SV",
-            "writeSRAM_SV",
-            "verifySRAM_SV"
+            "readROM_SFM",
+            "readRomBanksR89_SFM"
           ],
-          "head": "a87e5bd9694b5c51b8e5998d1a10cc9a54719831",
-          "description": "Narrow the SRAM byte-offset counters from 32-bit long to uint16_t because their full range is 0x5000..0x5FFF, and the inner 0..511 counters to uint16_t. All calculated addresses remain within 0x5000..0x61FF and fit the existing 16-bit bus address.",
+          "head": "14f050085e9d2bcdcf39593bb262ca7ae40145e4",
+          "description": "Unify the duplicated 512-byte bank-reading loop for SFM LoROM and HiROM behind one noinline helper, parameterized by first bank, bank count and first byte offset. Preserve LoROM's 0x8000-byte range starting at 0x8000 and HiROM's full 0x10000-byte range starting at zero.",
           "reviewed": true,
           "skip": false,
           "precheck_status": "new",
           "ledger_identity": {
-            "patch_id": "02b98868fed3539b8b6307882862d1a13bd6f0d6",
-            "diff_sha256": "deb0634ac5b918f538152e6b213957c400c2b956d99343c69d0d5ad38ef0f257",
+            "patch_id": "be04b0cb087ffe9849d5c6d3ae79fe314ef68c57",
+            "diff_sha256": "4dd70e3d0c12a169593af8301f039b3f7f15c056efc6c8fa0534d31745c63043",
             "files": [
-              "Cart_Reader/SV.ino"
+              "Cart_Reader/SFM.ino"
             ],
             "functions": [
-              "readSRAM_SV",
-              "writeSRAM_SV",
-              "verifySRAM_SV"
+              "readROM_SFM",
+              "readRomBanksR89_SFM"
             ],
             "function_contexts": [
-              "void readSRAM_SV() {",
-              "void writeSRAM_SV() {",
-              "unsigned long verifySRAM_SV() {"
+              "boolean checkcart_SFM() {",
+              "void readROM_SFM() {"
             ],
-            "target": "Satellaview SRAM read/write/verify",
-            "description": "Narrow the SRAM byte-offset counters from 32-bit long to uint16_t because their full range is 0x5000..0x5FFF, and the inner 0..511 counters to uint16_t. All calculated addresses remain within 0x5000..0x61FF and fit the existing 16-bit bus address.",
-            "subject": "Size R88: narrow Satellaview SRAM loop counters"
+            "target": "Sega Flash Memory LoROM/HiROM ROM reads",
+            "description": "Unify the duplicated 512-byte bank-reading loop for SFM LoROM and HiROM behind one noinline helper, parameterized by first bank, bank count and first byte offset. Preserve LoROM's 0x8000-byte range starting at 0x8000 and HiROM's full 0x10000-byte range starting at zero.",
+            "subject": "Round 89: share SFM LoROM and HiROM read loop"
           },
           "retest_of": []
         },
         "identity": {
-          "patch_id": "02b98868fed3539b8b6307882862d1a13bd6f0d6",
-          "diff_sha256": "deb0634ac5b918f538152e6b213957c400c2b956d99343c69d0d5ad38ef0f257",
+          "patch_id": "be04b0cb087ffe9849d5c6d3ae79fe314ef68c57",
+          "diff_sha256": "4dd70e3d0c12a169593af8301f039b3f7f15c056efc6c8fa0534d31745c63043",
           "files": [
-            "Cart_Reader/SV.ino"
+            "Cart_Reader/SFM.ino"
           ],
           "functions": [
-            "readSRAM_SV",
-            "writeSRAM_SV",
-            "verifySRAM_SV"
+            "readROM_SFM",
+            "readRomBanksR89_SFM"
           ],
           "function_contexts": [
-            "void readSRAM_SV() {",
-            "void writeSRAM_SV() {",
-            "unsigned long verifySRAM_SV() {"
+            "boolean checkcart_SFM() {",
+            "void readROM_SFM() {"
           ],
-          "target": "Satellaview SRAM read/write/verify",
-          "description": "Narrow the SRAM byte-offset counters from 32-bit long to uint16_t because their full range is 0x5000..0x5FFF, and the inner 0..511 counters to uint16_t. All calculated addresses remain within 0x5000..0x61FF and fit the existing 16-bit bus address.",
-          "subject": "Size R88: narrow Satellaview SRAM loop counters"
+          "target": "Sega Flash Memory LoROM/HiROM ROM reads",
+          "description": "Unify the duplicated 512-byte bank-reading loop for SFM LoROM and HiROM behind one noinline helper, parameterized by first bank, bank count and first byte offset. Preserve LoROM's 0x8000-byte range starting at 0x8000 and HiROM's full 0x10000-byte range starting at zero.",
+          "subject": "Round 89: share SFM LoROM and HiROM read loop"
         },
         "status": "new",
         "reason": "No identical patch or commit was found in the ledger.",
@@ -174,66 +164,66 @@
     ],
     "eligible": [
       {
-        "id": "r88-menu-next-wrap",
-        "target": "Common menu navigation",
+        "id": "r89-msx-shared-bank-read-loop",
+        "target": "MSX mapper ROM bank reads",
         "functions": [
-          "questionBox_Display"
+          "readROM_MSX",
+          "readMappedBanksR89_MSX"
         ],
-        "head": "b08d7d2ee92a6efbb69eafc31b918380ecbf9af2",
-        "description": "Replace the variable modulo used to advance the menu cursor with an increment-and-range check that wraps to zero. The preceding next-page condition remains unchanged; the operation is equivalent for every valid non-empty menu.",
+        "head": "48e1d1e40991e4ae6cd6bdbb0c2f764cc9921e23",
+        "description": "Extract the identical write-bank/read-window loop shared by Cross Blaim, MSX-DOS2, FM-PAC, R-TYPE and Super Lode Runner into one noinline helper. Preserve each mapper's address register, starting bank, bank count, read window and surrounding chip-enable sequence.",
         "reviewed": true,
         "skip": false,
         "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "27cc7367ccd45beeb9143069394c371e52759481",
-          "diff_sha256": "f32bdd916f0bbee5298feb4bcaaba3dedfa36f41ab9c810452ddaa7e34e25dcf",
+          "patch_id": "1c74994f0d3e47fe2276e9c18b1a1a90db3587ca",
+          "diff_sha256": "8d74308b0c4762ec35dae1bca1dbdba0fef4e902b8bd87a278c713925b9debe8",
           "files": [
-            "Cart_Reader/Cart_Reader.ino"
+            "Cart_Reader/MSX.ino"
           ],
           "functions": [
-            "questionBox_Display"
+            "readROM_MSX",
+            "readMappedBanksR89_MSX"
           ],
           "function_contexts": [
-            "redraw:"
+            "void writeData_MSX(uint16_t addr, uint8_t data) {",
+            "void readROM_MSX() {"
           ],
-          "target": "Common menu navigation",
-          "description": "Replace the variable modulo used to advance the menu cursor with an increment-and-range check that wraps to zero. The preceding next-page condition remains unchanged; the operation is equivalent for every valid non-empty menu.",
-          "subject": "Size R88: avoid runtime modulo in menu wrap"
+          "target": "MSX mapper ROM bank reads",
+          "description": "Extract the identical write-bank/read-window loop shared by Cross Blaim, MSX-DOS2, FM-PAC, R-TYPE and Super Lode Runner into one noinline helper. Preserve each mapper's address register, starting bank, bank count, read window and surrounding chip-enable sequence.",
+          "subject": "Round 89: share repeated MSX mapped bank read loops"
         },
         "retest_of": []
       },
       {
-        "id": "r88-sv-sram-counter-width",
-        "target": "Satellaview SRAM read/write/verify",
+        "id": "r89-sfm-shared-rom-bank-loop",
+        "target": "Sega Flash Memory LoROM/HiROM ROM reads",
         "functions": [
-          "readSRAM_SV",
-          "writeSRAM_SV",
-          "verifySRAM_SV"
+          "readROM_SFM",
+          "readRomBanksR89_SFM"
         ],
-        "head": "a87e5bd9694b5c51b8e5998d1a10cc9a54719831",
-        "description": "Narrow the SRAM byte-offset counters from 32-bit long to uint16_t because their full range is 0x5000..0x5FFF, and the inner 0..511 counters to uint16_t. All calculated addresses remain within 0x5000..0x61FF and fit the existing 16-bit bus address.",
+        "head": "14f050085e9d2bcdcf39593bb262ca7ae40145e4",
+        "description": "Unify the duplicated 512-byte bank-reading loop for SFM LoROM and HiROM behind one noinline helper, parameterized by first bank, bank count and first byte offset. Preserve LoROM's 0x8000-byte range starting at 0x8000 and HiROM's full 0x10000-byte range starting at zero.",
         "reviewed": true,
         "skip": false,
         "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "02b98868fed3539b8b6307882862d1a13bd6f0d6",
-          "diff_sha256": "deb0634ac5b918f538152e6b213957c400c2b956d99343c69d0d5ad38ef0f257",
+          "patch_id": "be04b0cb087ffe9849d5c6d3ae79fe314ef68c57",
+          "diff_sha256": "4dd70e3d0c12a169593af8301f039b3f7f15c056efc6c8fa0534d31745c63043",
           "files": [
-            "Cart_Reader/SV.ino"
+            "Cart_Reader/SFM.ino"
           ],
           "functions": [
-            "readSRAM_SV",
-            "writeSRAM_SV",
-            "verifySRAM_SV"
+            "readROM_SFM",
+            "readRomBanksR89_SFM"
           ],
           "function_contexts": [
-            "void readSRAM_SV() {",
-            "void writeSRAM_SV() {",
-            "unsigned long verifySRAM_SV() {"
+            "boolean checkcart_SFM() {",
+            "void readROM_SFM() {"
           ],
-          "target": "Satellaview SRAM read/write/verify",
-          "description": "Narrow the SRAM byte-offset counters from 32-bit long to uint16_t because their full range is 0x5000..0x5FFF, and the inner 0..511 counters to uint16_t. All calculated addresses remain within 0x5000..0x61FF and fit the existing 16-bit bus address.",
-          "subject": "Size R88: narrow Satellaview SRAM loop counters"
+          "target": "Sega Flash Memory LoROM/HiROM ROM reads",
+          "description": "Unify the duplicated 512-byte bank-reading loop for SFM LoROM and HiROM behind one noinline helper, parameterized by first bank, bank count and first byte offset. Preserve LoROM's 0x8000-byte range starting at 0x8000 and HiROM's full 0x10000-byte range starting at zero.",
+          "subject": "Round 89: share SFM LoROM and HiROM read loop"
         },
         "retest_of": []
       }
@@ -243,41 +233,44 @@
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46211071263",
+      "run_id": "46212308511",
       "run_attempt": "1",
-      "workflow_commit": "b96b2cc2b2165f0fb37575f26cae439b73246b79",
+      "workflow_commit": "13e19fecf2b418319f95def253d55b6b6628441a",
       "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r88-menu-next-wrap",
-        "target": "Common menu navigation",
+        "id": "r89-msx-shared-bank-read-loop",
+        "target": "MSX mapper ROM bank reads",
         "functions": [
-          "questionBox_Display"
+          "readROM_MSX",
+          "readMappedBanksR89_MSX"
         ],
-        "head": "b08d7d2ee92a6efbb69eafc31b918380ecbf9af2",
-        "description": "Replace the variable modulo used to advance the menu cursor with an increment-and-range check that wraps to zero. The preceding next-page condition remains unchanged; the operation is equivalent for every valid non-empty menu.",
+        "head": "48e1d1e40991e4ae6cd6bdbb0c2f764cc9921e23",
+        "description": "Extract the identical write-bank/read-window loop shared by Cross Blaim, MSX-DOS2, FM-PAC, R-TYPE and Super Lode Runner into one noinline helper. Preserve each mapper's address register, starting bank, bank count, read window and surrounding chip-enable sequence.",
         "reviewed": true,
         "skip": false,
         "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "27cc7367ccd45beeb9143069394c371e52759481",
-          "diff_sha256": "f32bdd916f0bbee5298feb4bcaaba3dedfa36f41ab9c810452ddaa7e34e25dcf",
+          "patch_id": "1c74994f0d3e47fe2276e9c18b1a1a90db3587ca",
+          "diff_sha256": "8d74308b0c4762ec35dae1bca1dbdba0fef4e902b8bd87a278c713925b9debe8",
           "files": [
-            "Cart_Reader/Cart_Reader.ino"
+            "Cart_Reader/MSX.ino"
           ],
           "functions": [
-            "questionBox_Display"
+            "readROM_MSX",
+            "readMappedBanksR89_MSX"
           ],
           "function_contexts": [
-            "redraw:"
+            "void writeData_MSX(uint16_t addr, uint8_t data) {",
+            "void readROM_MSX() {"
           ],
-          "target": "Common menu navigation",
-          "description": "Replace the variable modulo used to advance the menu cursor with an increment-and-range check that wraps to zero. The preceding next-page condition remains unchanged; the operation is equivalent for every valid non-empty menu.",
-          "subject": "Size R88: avoid runtime modulo in menu wrap"
+          "target": "MSX mapper ROM bank reads",
+          "description": "Extract the identical write-bank/read-window loop shared by Cross Blaim, MSX-DOS2, FM-PAC, R-TYPE and Super Lode Runner into one noinline helper. Preserve each mapper's address register, starting bank, bank count, read window and surrounding chip-enable sequence.",
+          "subject": "Round 89: share repeated MSX mapped bank read loops"
         },
         "retest_of": [],
-        "base": "4167eac50177c13bb3822af15af4e6ac23158aca",
-        "expected_base_flash": 200208,
+        "base": "8163bd344bc6dcaba032f0f44151b9aa8f53ef3b",
+        "expected_base_flash": 200206,
         "expected_base_ram": 6059,
         "endpoints_only": false
       },
@@ -286,434 +279,14 @@
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
         {
-          "commit": "4167eac50177c13bb3822af15af4e6ac23158aca",
-          "subject": "Finalize automatic size integration round87-auto-46207179132-1 (Flash -34 B, RAM 0 B)",
+          "commit": "8163bd344bc6dcaba032f0f44151b9aa8f53ef3b",
+          "subject": "Finalize automatic size integration round88-auto-46211071263-1 (Flash -2 B, RAM 0 B)",
           "status": "ok",
-          "flash": 200208,
+          "flash": 200206,
           "ram": 6059,
           "delta_previous": null,
           "delta_base": 0,
           "classification": "baseline",
-          "error": null,
-          "elf_analysis": {
-            "status": "ok",
-            "symbol_count": 2158,
-            "top_flash_symbols": [
-              {
-                "name": "_Z7readPRGb",
-                "kind": "t",
-                "bytes": 7156
-              },
-              {
-                "name": "_Z7gbxMenuv",
-                "kind": "t",
-                "bytes": 4108
-              },
-              {
-                "name": "_ZL20handlePcMenuInputR82chRbRh",
-                "kind": "t",
-                "bytes": 4048
-              },
-              {
-                "name": "_Z7readCHRb",
-                "kind": "t",
-                "bytes": 4016
-              },
-              {
-                "name": "_Z7gbaMenuv",
-                "kind": "t",
-                "bytes": 3160
-              },
-              {
-                "name": "main",
-                "kind": "T",
-                "bytes": 3026
-              },
-              {
-                "name": "_Z7nesMenuv",
-                "kind": "t",
-                "bytes": 2884
-              },
-              {
-                "name": "_Z14getCartInfo_MDv",
-                "kind": "t",
-                "bytes": 2818
-              },
-              {
-                "name": "_Z6gbMenuv",
-                "kind": "t",
-                "bytes": 2784
-              },
-              {
-                "name": "_Z6wsMenuv",
-                "kind": "t",
-                "bytes": 2718
-              },
-              {
-                "name": "_Z7n64Menuv",
-                "kind": "t",
-                "bytes": 2440
-              },
-              {
-                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
-                "kind": "t",
-                "bytes": 2246
-              },
-              {
-                "name": "_Z11n64CartMenuv",
-                "kind": "t",
-                "bytes": 2128
-              },
-              {
-                "name": "_ZN10FsBaseFile5writeEPKvj",
-                "kind": "t",
-                "bytes": 2028
-              },
-              {
-                "name": "_ZL20enterWsSystemMenuR51v",
-                "kind": "t",
-                "bytes": 1896
-              },
-              {
-                "name": "_Z6svMenuv",
-                "kind": "t",
-                "bytes": 1874
-              },
-              {
-                "name": "_Z10readROM_MDv",
-                "kind": "t",
-                "bytes": 1830
-              },
-              {
-                "name": "_Z7msxMenuv",
-                "kind": "t",
-                "bytes": 1810
-              },
-              {
-                "name": "_Z10mdCartMenuv",
-                "kind": "t",
-                "bytes": 1676
-              },
-              {
-                "name": "_Z7smsMenuv",
-                "kind": "t",
-                "bytes": 1668
-              },
-              {
-                "name": "_Z10setup_Snesv",
-                "kind": "t",
-                "bytes": 1616
-              },
-              {
-                "name": "_Z12readROM_SNESv",
-                "kind": "t",
-                "bytes": 1614
-              },
-              {
-                "name": "_Z11fileBrowserPK19__FlashStringHelper",
-                "kind": "t",
-                "bytes": 1550
-              },
-              {
-                "name": "_Z17n64ControllerMenuv",
-                "kind": "t",
-                "bytes": 1540
-              },
-              {
-                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
-                "kind": "t",
-                "bytes": 1506
-              },
-              {
-                "name": "_Z7ngpMenuv",
-                "kind": "t",
-                "bytes": 1436
-              },
-              {
-                "name": "_Z11readROM_MSXv",
-                "kind": "t",
-                "bytes": 1364
-              },
-              {
-                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
-                "kind": "t",
-                "bytes": 1350
-              },
-              {
-                "name": "_ZL22configureMapperP16_NESv",
-                "kind": "t",
-                "bytes": 1252
-              },
-              {
-                "name": "_Z8vboyMenuv",
-                "kind": "t",
-                "bytes": 1244
-              },
-              {
-                "name": "_Z9verifyCRCv",
-                "kind": "t",
-                "bytes": 1238
-              },
-              {
-                "name": "_ZL21enterNesSystemMenuR51v",
-                "kind": "t",
-                "bytes": 1232
-              },
-              {
-                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
-                "kind": "t",
-                "bytes": 1216
-              },
-              {
-                "name": "_Z7pceMenuv",
-                "kind": "t",
-                "bytes": 1104
-              },
-              {
-                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
-                "kind": "t",
-                "bytes": 1082
-              },
-              {
-                "name": "_Z12checkAltConfPc",
-                "kind": "t",
-                "bytes": 1046
-              },
-              {
-                "name": "_ZL10crc_32_tab",
-                "kind": "t",
-                "bytes": 1024
-              },
-              {
-                "name": "vfprintf",
-                "kind": "T",
-                "bytes": 1012
-              },
-              {
-                "name": "_Z15getCartInfo_SFMv",
-                "kind": "t",
-                "bytes": 988
-              },
-              {
-                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
-                "kind": "t",
-                "bytes": 988
-              }
-            ],
-            "top_ram_symbols": [
-              {
-                "name": "buf.198",
-                "kind": "b",
-                "bytes": 1024
-              },
-              {
-                "name": "sd",
-                "kind": "b",
-                "bytes": 634
-              },
-              {
-                "name": "sdBuffer",
-                "kind": "b",
-                "bytes": 512
-              },
-              {
-                "name": "Serial",
-                "kind": "b",
-                "bytes": 157
-              },
-              {
-                "name": "PcConsole",
-                "kind": "b",
-                "bytes": 143
-              },
-              {
-                "name": "menuOptions",
-                "kind": "b",
-                "bytes": 140
-              },
-              {
-                "name": "clockgen",
-                "kind": "b",
-                "bytes": 135
-              },
-              {
-                "name": "filePath",
-                "kind": "b",
-                "bytes": 132
-              },
-              {
-                "name": "display",
-                "kind": "b",
-                "bytes": 123
-              },
-              {
-                "name": "myFile",
-                "kind": "b",
-                "bytes": 108
-              },
-              {
-                "name": "fileName",
-                "kind": "b",
-                "bytes": 100
-              },
-              {
-                "name": "_ZL11dbSaveTitle",
-                "kind": "b",
-                "bytes": 96
-              },
-              {
-                "name": "_ZL11physicalCwd",
-                "kind": "d",
-                "bytes": 64
-              },
-              {
-                "name": "myLog",
-                "kind": "b",
-                "bytes": 64
-              },
-              {
-                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
-                "kind": "d",
-                "bytes": 53
-              },
-              {
-                "name": "folder",
-                "kind": "b",
-                "bytes": 38
-              },
-              {
-                "name": "_ZL18md2mBlockChecksums",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "_ZN7TwoWire8rxBufferE",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "_ZN7TwoWire8txBufferE",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "twi_masterBuffer",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "twi_rxBuffer",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "twi_txBuffer",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "u8x8_ssd1306_128x64_noname_display_info",
-                "kind": "d",
-                "bytes": 24
-              },
-              {
-                "name": "_ZL12browserToken",
-                "kind": "d",
-                "bytes": 23
-              },
-              {
-                "name": "romName",
-                "kind": "b",
-                "bytes": 22
-              },
-              {
-                "name": "CSWTCH.2768",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "MSX",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV12HybridFsFile",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV14HardwareSerial",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV6FsFile",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV7TwoWire",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV8PcFsFile",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV8PcSerial",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZL11oledButton1",
-                "kind": "d",
-                "bytes": 17
-              },
-              {
-                "name": "_ZL11oledButton2",
-                "kind": "d",
-                "bytes": 17
-              },
-              {
-                "name": "iNES_HEADER",
-                "kind": "b",
-                "bytes": 16
-              },
-              {
-                "name": "Wire",
-                "kind": "b",
-                "bytes": 12
-              },
-              {
-                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
-                "kind": "d",
-                "bytes": 12
-              },
-              {
-                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-                "kind": "d",
-                "bytes": 12
-              },
-              {
-                "name": "CSWTCH.704",
-                "kind": "d",
-                "bytes": 10
-              }
-            ],
-            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
-          }
-        },
-        {
-          "commit": "b08d7d2ee92a6efbb69eafc31b918380ecbf9af2",
-          "subject": "Size R88: avoid runtime modulo in menu wrap",
-          "status": "ok",
-          "flash": 200206,
-          "ram": 6059,
-          "delta_previous": -2,
-          "delta_base": -2,
-          "classification": "reduced",
           "error": null,
           "elf_analysis": {
             "status": "ok",
@@ -1122,11 +695,438 @@
                 "bytes": 10
               }
             ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
+          }
+        },
+        {
+          "commit": "48e1d1e40991e4ae6cd6bdbb0c2f764cc9921e23",
+          "subject": "Round 89: share repeated MSX mapped bank read loops",
+          "status": "ok",
+          "flash": 200204,
+          "ram": 6059,
+          "delta_previous": -2,
+          "delta_base": -2,
+          "classification": "reduced",
+          "error": null,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2159,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4108
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 4048
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3160
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 3026
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2818
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2784
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2718
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2244
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2128
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1896
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1668
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1614
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1506
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1252
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1232
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1046
+              },
+              {
+                "name": "_ZL10crc_32_tab",
+                "kind": "t",
+                "bytes": 1024
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2767",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "bytes": 10
+              }
+            ],
             "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
-            "changed_symbols": 3,
+            "changed_symbols": 4,
             "largest_increases": [
               {
-                "name": "CSWTCH.2770",
+                "name": "_ZL22readMappedBanksR89_MSXjhhj",
+                "kind": "t",
+                "before": 0,
+                "after": 94,
+                "delta": 94
+              },
+              {
+                "name": "CSWTCH.2767",
                 "kind": "d",
                 "before": 0,
                 "after": 18,
@@ -1135,18 +1135,18 @@
             ],
             "largest_decreases": [
               {
-                "name": "CSWTCH.2768",
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "before": 1364,
+                "after": 1268,
+                "delta": -96
+              },
+              {
+                "name": "CSWTCH.2770",
                 "kind": "d",
                 "before": 18,
                 "after": 0,
                 "delta": -18
-              },
-              {
-                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
-                "kind": "t",
-                "before": 2246,
-                "after": 2244,
-                "delta": -2
               }
             ]
           }
@@ -1154,59 +1154,57 @@
       ],
       "fatal_error": null,
       "candidate": {
-        "id": "r88-menu-next-wrap",
-        "target": "Common menu navigation",
+        "id": "r89-msx-shared-bank-read-loop",
+        "target": "MSX mapper ROM bank reads",
         "functions": [
-          "questionBox_Display"
+          "readROM_MSX",
+          "readMappedBanksR89_MSX"
         ],
-        "head": "b08d7d2ee92a6efbb69eafc31b918380ecbf9af2",
-        "description": "Replace the variable modulo used to advance the menu cursor with an increment-and-range check that wraps to zero. The preceding next-page condition remains unchanged; the operation is equivalent for every valid non-empty menu.",
+        "head": "48e1d1e40991e4ae6cd6bdbb0c2f764cc9921e23",
+        "description": "Extract the identical write-bank/read-window loop shared by Cross Blaim, MSX-DOS2, FM-PAC, R-TYPE and Super Lode Runner into one noinline helper. Preserve each mapper's address register, starting bank, bank count, read window and surrounding chip-enable sequence.",
         "reviewed": true
       }
     },
     {
       "schema": 1,
-      "run_id": "46211071263",
+      "run_id": "46212308511",
       "run_attempt": "1",
-      "workflow_commit": "b96b2cc2b2165f0fb37575f26cae439b73246b79",
+      "workflow_commit": "13e19fecf2b418319f95def253d55b6b6628441a",
       "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r88-sv-sram-counter-width",
-        "target": "Satellaview SRAM read/write/verify",
+        "id": "r89-sfm-shared-rom-bank-loop",
+        "target": "Sega Flash Memory LoROM/HiROM ROM reads",
         "functions": [
-          "readSRAM_SV",
-          "writeSRAM_SV",
-          "verifySRAM_SV"
+          "readROM_SFM",
+          "readRomBanksR89_SFM"
         ],
-        "head": "a87e5bd9694b5c51b8e5998d1a10cc9a54719831",
-        "description": "Narrow the SRAM byte-offset counters from 32-bit long to uint16_t because their full range is 0x5000..0x5FFF, and the inner 0..511 counters to uint16_t. All calculated addresses remain within 0x5000..0x61FF and fit the existing 16-bit bus address.",
+        "head": "14f050085e9d2bcdcf39593bb262ca7ae40145e4",
+        "description": "Unify the duplicated 512-byte bank-reading loop for SFM LoROM and HiROM behind one noinline helper, parameterized by first bank, bank count and first byte offset. Preserve LoROM's 0x8000-byte range starting at 0x8000 and HiROM's full 0x10000-byte range starting at zero.",
         "reviewed": true,
         "skip": false,
         "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "02b98868fed3539b8b6307882862d1a13bd6f0d6",
-          "diff_sha256": "deb0634ac5b918f538152e6b213957c400c2b956d99343c69d0d5ad38ef0f257",
+          "patch_id": "be04b0cb087ffe9849d5c6d3ae79fe314ef68c57",
+          "diff_sha256": "4dd70e3d0c12a169593af8301f039b3f7f15c056efc6c8fa0534d31745c63043",
           "files": [
-            "Cart_Reader/SV.ino"
+            "Cart_Reader/SFM.ino"
           ],
           "functions": [
-            "readSRAM_SV",
-            "writeSRAM_SV",
-            "verifySRAM_SV"
+            "readROM_SFM",
+            "readRomBanksR89_SFM"
           ],
           "function_contexts": [
-            "void readSRAM_SV() {",
-            "void writeSRAM_SV() {",
-            "unsigned long verifySRAM_SV() {"
+            "boolean checkcart_SFM() {",
+            "void readROM_SFM() {"
           ],
-          "target": "Satellaview SRAM read/write/verify",
-          "description": "Narrow the SRAM byte-offset counters from 32-bit long to uint16_t because their full range is 0x5000..0x5FFF, and the inner 0..511 counters to uint16_t. All calculated addresses remain within 0x5000..0x61FF and fit the existing 16-bit bus address.",
-          "subject": "Size R88: narrow Satellaview SRAM loop counters"
+          "target": "Sega Flash Memory LoROM/HiROM ROM reads",
+          "description": "Unify the duplicated 512-byte bank-reading loop for SFM LoROM and HiROM behind one noinline helper, parameterized by first bank, bank count and first byte offset. Preserve LoROM's 0x8000-byte range starting at 0x8000 and HiROM's full 0x10000-byte range starting at zero.",
+          "subject": "Round 89: share SFM LoROM and HiROM read loop"
         },
         "retest_of": [],
-        "base": "4167eac50177c13bb3822af15af4e6ac23158aca",
-        "expected_base_flash": 200208,
+        "base": "8163bd344bc6dcaba032f0f44151b9aa8f53ef3b",
+        "expected_base_flash": 200206,
         "expected_base_ram": 6059,
         "endpoints_only": false
       },
@@ -1215,10 +1213,10 @@
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
         {
-          "commit": "4167eac50177c13bb3822af15af4e6ac23158aca",
-          "subject": "Finalize automatic size integration round87-auto-46207179132-1 (Flash -34 B, RAM 0 B)",
+          "commit": "8163bd344bc6dcaba032f0f44151b9aa8f53ef3b",
+          "subject": "Finalize automatic size integration round88-auto-46211071263-1 (Flash -2 B, RAM 0 B)",
           "status": "ok",
-          "flash": 200208,
+          "flash": 200206,
           "ram": 6059,
           "delta_previous": null,
           "delta_base": 0,
@@ -1286,7 +1284,7 @@
               {
                 "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
                 "kind": "t",
-                "bytes": 2246
+                "bytes": 2244
               },
               {
                 "name": "_Z11n64CartMenuv",
@@ -1556,7 +1554,7 @@
                 "bytes": 22
               },
               {
-                "name": "CSWTCH.2768",
+                "name": "CSWTCH.2770",
                 "kind": "d",
                 "bytes": 18
               },
@@ -1635,18 +1633,18 @@
           }
         },
         {
-          "commit": "a87e5bd9694b5c51b8e5998d1a10cc9a54719831",
-          "subject": "Size R88: narrow Satellaview SRAM loop counters",
+          "commit": "14f050085e9d2bcdcf39593bb262ca7ae40145e4",
+          "subject": "Round 89: share SFM LoROM and HiROM read loop",
           "status": "ok",
-          "flash": 200208,
+          "flash": 200190,
           "ram": 6059,
-          "delta_previous": 0,
-          "delta_base": 0,
-          "classification": "unchanged",
+          "delta_previous": -16,
+          "delta_base": -16,
+          "classification": "reduced",
           "error": null,
           "elf_analysis": {
             "status": "ok",
-            "symbol_count": 2158,
+            "symbol_count": 2159,
             "top_flash_symbols": [
               {
                 "name": "_Z7readPRGb",
@@ -1706,7 +1704,7 @@
               {
                 "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
                 "kind": "t",
-                "bytes": 2246
+                "bytes": 2244
               },
               {
                 "name": "_Z11n64CartMenuv",
@@ -1976,7 +1974,7 @@
                 "bytes": 22
               },
               {
-                "name": "CSWTCH.2768",
+                "name": "CSWTCH.2769",
                 "kind": "d",
                 "bytes": 18
               },
@@ -2052,23 +2050,52 @@
               }
             ],
             "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
-            "changed_symbols": 0,
-            "largest_increases": [],
-            "largest_decreases": []
+            "changed_symbols": 4,
+            "largest_increases": [
+              {
+                "name": "_ZL19readRomBanksR89_SFMjjl",
+                "kind": "t",
+                "before": 0,
+                "after": 146,
+                "delta": 146
+              },
+              {
+                "name": "CSWTCH.2769",
+                "kind": "d",
+                "before": 0,
+                "after": 18,
+                "delta": 18
+              }
+            ],
+            "largest_decreases": [
+              {
+                "name": "_Z14sfmGameOptionsv",
+                "kind": "t",
+                "before": 542,
+                "after": 380,
+                "delta": -162
+              },
+              {
+                "name": "CSWTCH.2770",
+                "kind": "d",
+                "before": 18,
+                "after": 0,
+                "delta": -18
+              }
+            ]
           }
         }
       ],
       "fatal_error": null,
       "candidate": {
-        "id": "r88-sv-sram-counter-width",
-        "target": "Satellaview SRAM read/write/verify",
+        "id": "r89-sfm-shared-rom-bank-loop",
+        "target": "Sega Flash Memory LoROM/HiROM ROM reads",
         "functions": [
-          "readSRAM_SV",
-          "writeSRAM_SV",
-          "verifySRAM_SV"
+          "readROM_SFM",
+          "readRomBanksR89_SFM"
         ],
-        "head": "a87e5bd9694b5c51b8e5998d1a10cc9a54719831",
-        "description": "Narrow the SRAM byte-offset counters from 32-bit long to uint16_t because their full range is 0x5000..0x5FFF, and the inner 0..511 counters to uint16_t. All calculated addresses remain within 0x5000..0x61FF and fit the existing 16-bit bus address.",
+        "head": "14f050085e9d2bcdcf39593bb262ca7ae40145e4",
+        "description": "Unify the duplicated 512-byte bank-reading loop for SFM LoROM and HiROM behind one noinline helper, parameterized by first bank, bank count and first byte offset. Preserve LoROM's 0x8000-byte range starting at 0x8000 and HiROM's full 0x10000-byte range starting at zero.",
         "reviewed": true
       }
     }

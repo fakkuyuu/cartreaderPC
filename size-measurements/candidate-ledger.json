@@ -27435,6 +27435,74 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "4167eac50177c13bb3822af15af4e6ac23158aca"
+    },
+    {
+      "patch_id": "1c74994f0d3e47fe2276e9c18b1a1a90db3587ca",
+      "diff_sha256": "8d74308b0c4762ec35dae1bca1dbdba0fef4e902b8bd87a278c713925b9debe8",
+      "files": [
+        "Cart_Reader/MSX.ino"
+      ],
+      "functions": [
+        "readROM_MSX",
+        "readMappedBanksR89_MSX"
+      ],
+      "function_contexts": [
+        "void writeData_MSX(uint16_t addr, uint8_t data) {",
+        "void readROM_MSX() {"
+      ],
+      "target": "MSX mapper ROM bank reads",
+      "description": "Extract the identical write-bank/read-window loop shared by Cross Blaim, MSX-DOS2, FM-PAC, R-TYPE and Super Lode Runner into one noinline helper. Preserve each mapper's address register, starting bank, bank count, read window and surrounding chip-enable sequence.",
+      "subject": "Round 89: share repeated MSX mapped bank read loops",
+      "candidate_id": "r89-msx-shared-bank-read-loop",
+      "base_sha": "8163bd344bc6dcaba032f0f44151b9aa8f53ef3b",
+      "head_sha": "48e1d1e40991e4ae6cd6bdbb0c2f764cc9921e23",
+      "run_id": "46212308511",
+      "run_attempt": "1",
+      "round_id": "round89-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46212308511",
+      "independent_flash_delta": -2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "be04b0cb087ffe9849d5c6d3ae79fe314ef68c57",
+      "diff_sha256": "4dd70e3d0c12a169593af8301f039b3f7f15c056efc6c8fa0534d31745c63043",
+      "files": [
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "readROM_SFM",
+        "readRomBanksR89_SFM"
+      ],
+      "function_contexts": [
+        "boolean checkcart_SFM() {",
+        "void readROM_SFM() {"
+      ],
+      "target": "Sega Flash Memory LoROM/HiROM ROM reads",
+      "description": "Unify the duplicated 512-byte bank-reading loop for SFM LoROM and HiROM behind one noinline helper, parameterized by first bank, bank count and first byte offset. Preserve LoROM's 0x8000-byte range starting at 0x8000 and HiROM's full 0x10000-byte range starting at zero.",
+      "subject": "Round 89: share SFM LoROM and HiROM read loop",
+      "candidate_id": "r89-sfm-shared-rom-bank-loop",
+      "base_sha": "8163bd344bc6dcaba032f0f44151b9aa8f53ef3b",
+      "head_sha": "14f050085e9d2bcdcf39593bb262ca7ae40145e4",
+      "run_id": "46212308511",
+      "run_attempt": "1",
+      "round_id": "round89-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46212308511",
+      "independent_flash_delta": -16,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
