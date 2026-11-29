@@ -2324,7 +2324,49 @@ void resetFlash16() {
   delay(500);
 }
 
-void writeFlash16Common(boolean repeatLastWord) {
+void writeFlash16() {
+  if (openFlashFile()) {
+
+    // Set data pins to output
+    dataOut16();
+
+    // Fill sdBuffer with 1 page at a time then write it repeat until all bytes are written
+    int d = 0;
+    for (unsigned long currByte = 0; currByte < fileSize / 2; currByte += 64) {
+      readSdBuffer128();
+
+      // Blink led
+      if (currByte % 2048 == 0)
+        blinkLED();
+
+      // Check if write is complete
+      delayMicroseconds(100);
+      busyCheck16();
+
+      // Write command sequence
+      writeWordCommand_Flash(0xa0);
+
+      // Write one full page at a time
+      for (byte c = 0; c < 64; c++) {
+        word currWord = ((sdBuffer[d + 1] & 0xFF) << 8) | (sdBuffer[d] & 0xFF);
+        writeWord_Flash(currByte + c, currWord);
+        d += 2;
+      }
+      d = 0;
+    }
+
+    // Check if write is complete
+    busyCheck16();
+
+    // Set data pins to input again
+    dataIn16();
+
+    // Close the file:
+    closeCurrentFile();
+  }
+}
+
+void writeFlash16_29F1601() {
   if (openFlashFile()) {
     // Set data pins to output
     dataOut16();
@@ -2350,8 +2392,8 @@ void writeFlash16Common(boolean repeatLastWord) {
         word currWord = ((sdBuffer[d + 1] & 0xFF) << 8) | (sdBuffer[d] & 0xFF);
         writeWord_Flash(currByte + c, currWord);
 
-        if (repeatLastWord && c == 63) {
-          // Preserve the 29F1601-specific final-word write.
+        if (c == 63) {
+          // Write the last byte twice or else it won't write at all
           writeWord_Flash(currByte + c, sdBuffer[d + 1]);
         }
         d += 2;
@@ -2368,14 +2410,6 @@ void writeFlash16Common(boolean repeatLastWord) {
     // Close the file:
     closeCurrentFile();
   }
-}
-
-void writeFlash16() {
-  writeFlash16Common(false);
-}
-
-void writeFlash16_29F1601() {
-  writeFlash16Common(true);
 }
 
 void idFlash16() {
