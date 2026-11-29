@@ -1180,10 +1180,7 @@ boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v
 
       else if (b == 4) {
         // 4: Toggle Fast Scrolling
-        if (fastScrolling == 1)
-          fastScrolling = 30;
-        else
-          fastScrolling = 1;
+        fastScrolling = 31 - fastScrolling;
 #ifdef PC_MENU
         // The record does not redraw for this action, so explicitly unlock
         // the PC controls again after its input acknowledgement.
