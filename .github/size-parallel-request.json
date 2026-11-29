@@ -1,20 +1,20 @@
 {
-  "id": "round92-flash8-retry",
-  "base": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+  "id": "round93-flash16-retry",
+  "base": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
   "auto_integrate": false,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r92-flash8-29f1610-common-write",
-      "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+      "id": "r93-flash16-29f1601-common-write",
+      "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
       "functions": [
-        "writeFlash29F1610Common(boolean repeatLastByte)",
-        "writeFlash29F1610()",
-        "writeFlash29F1601()"
+        "writeFlash16Common(boolean repeatLastWord)",
+        "writeFlash16()",
+        "writeFlash16_29F1601()"
       ],
-      "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
-      "profile": "hw3-flash8",
-      "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+      "head": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+      "profile": "hw3-flash16",
+      "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
       "reviewed": true
     }
   ]
