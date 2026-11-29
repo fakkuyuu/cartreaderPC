@@ -1,29 +1,21 @@
 {
-  "id": "round96-a29040b-shared-erase-recovery",
-  "base": "94ccde689a4976ccf8a90cb948538670005ae536",
+  "id": "round97-nes-mmc3-outer-bank",
+  "base": "0255f2406ded43f49a33c35536570778e881a5e0",
   "auto_integrate": false,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r96-a29040b-shared-erase",
-      "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+      "id": "r97-nes-mmc3-outer-bank",
+      "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
       "functions": [
-        "A29040B_PRG_SectorErase(uint16_t sec)",
-        "A29040B_PRG_ChipErase()",
-        "A29040B_CHR_SectorErase(uint16_t sec)",
-        "A29040B_CHR_ChipErase()",
-        "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+        "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+        "readPRG(bool readrom)",
+        "readCHR(bool readrom)"
       ],
-      "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+      "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
       "profile": "hw3-flash-off",
-      "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
-      "reviewed": true,
-      "retry_failed": {
-        "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
-        "run_id": "46253045397",
-        "run_attempt": "1",
-        "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
-      }
+      "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+      "reviewed": true
     }
   ],
   "expected_base_flash": 199822,
