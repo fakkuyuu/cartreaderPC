@@ -1420,24 +1420,18 @@ byte starting_letter(const char* databaseName) {
 #endif
     uint8_t b = checkButton();
     if (b == 2) {  // Previous
-      if ((selection == 0) && (line > 0)) {
-        line--;
+      if (selection == 0) {
         selection = 6;
-      } else if ((selection == 0) && (line == 0)) {
-        line = 3;
-        selection = 6;
-      } else if (selection > 0) {
+        line = line == 0 ? 3 : line - 1;
+      } else {
         selection--;
       }
       starting_letter__subDraw(selection, line, databaseName);
     } else if (b == 1) {  // Next
-      if ((selection == 6) && (line < 3)) {
-        line++;
+      if (selection == 6) {
         selection = 0;
-      } else if ((selection == 6) && (line == 3)) {
-        line = 0;
-        selection = 0;
-      } else if (selection < 6) {
+        line = line == 3 ? 0 : line + 1;
+      } else {
         selection++;
       }
       starting_letter__subDraw(selection, line, databaseName);
