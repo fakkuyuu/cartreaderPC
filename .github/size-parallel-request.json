@@ -1,5 +1,5 @@
 {
-  "id": "round98-eight-independent",
+  "id": "round99-eight-independent",
   "base": "0255f2406ded43f49a33c35536570778e881a5e0",
   "auto_integrate": false,
   "dry_run": false,
@@ -7,99 +7,98 @@
   "expected_base_ram": 6059,
   "candidates": [
     {
-      "id": "r98-gba-amd-buffer-write",
-      "target": "Cart_Reader/GBA.ino: shared AMD buffered flash writer for MSP55LV128 and MX29GL128E",
+      "id": "r99-gbm-send-common-cmd",
+      "target": "Cart_Reader/GBM.ino: send_GBM(byte) identical command cases",
       "functions": [
-        "writeBufferedAmdFlash_GBA(uint32_t, byte)",
-        "writeMSP55LV128_GBA()",
-        "writeMX29GL128E_GBA()"
+        "send_GBM(byte)"
       ],
-      "head": "86ba2e67d1f87029e9f833872cdd635f8957105d",
+      "head": "7e29b645ecee8b0d220e6bdc1e600f9198a852c2",
       "profile": "hw3-flash-off",
-      "description": "Replace the duplicated MSP55LV128 and MX29GL128E AMD-style buffered write loops with one parameterized helper. Preserve sector sizes, 16/32-word buffer counts, unlock/program commands, byte packing, final status address and polling comparison.",
+      "description": "Merge the eight identical send_GBM(byte) cases (0x01-0x05, 0x08, 0x10, 0x11) that write the command to 0x0120 and 0xA5 to 0x013F into one case label list. Preserve write order and values. Do not touch the FLASH-only three-argument overload.",
       "reviewed": true
     },
     {
-      "id": "r98-gba-intel-ready-poll",
-      "target": "Cart_Reader/GBA.ino: repeated Intel 4000 ready-status polling",
+      "id": "r99-sv-status-poll",
+      "target": "Cart_Reader/SV.ino: shared CE-toggling status poll",
       "functions": [
-        "waitIntel4000Ready_GBA(unsigned long)",
-        "writeIntel4000_GBA()"
+        "eraseCheck_SV()",
+        "supplyCheck_SV()",
+        "writeCheck_SV()"
       ],
-      "head": "741628b95dfa158b74b3f4dd2152c255321906ca",
+      "head": "9224a5e029b177abfa3d64e868a44d31483f2931",
       "profile": "hw3-flash-off",
-      "description": "Extract the identical Intel 4000 ready-status polling loops used before and after each buffered write. Preserve the 0xFF7F mask, 0xFFFF ready comparison, addresses and command order.",
+      "description": "Share the CE-toggling status polling loop by parameterizing register, mask and wait value. Preserve GPIO order and NOP counts.",
       "reviewed": true
     },
     {
-      "id": "r98-vboy-sram-read-block",
-      "target": "Cart_Reader/VBOY.ino: shared 512-byte SRAM read block for dump and verify",
+      "id": "r99-gba-flash-read-prologue",
+      "target": "Cart_Reader/GBA.ino: GBA flash save read and blank-check bus prologue",
       "functions": [
-        "readSramBlock_VB(unsigned long)",
-        "readSRAM_VB()",
-        "verifySRAM_VB()"
+        "readFLASH_GBA(boolean, uint32_t, uint32_t, bool)",
+        "blankcheckFLASH_GBA(uint32_t)"
       ],
-      "head": "cfb9011061b486dfb6a3fe5c37f9f19f87739bab",
+      "head": "771156f4c49ac6a1ae293aee14ee7f68e5ae4778",
       "profile": "hw3-flash-off",
-      "description": "Extract the identical 512-byte SRAM read loop used by Virtual Boy save dump and verify into one helper. Preserve byte addressing, sdBuffer contents and file/compare order.",
+      "description": "Share the identical PORTH, DDRF/DDRK, PORTF/PORTK and DDRC setup sequence at the start of both functions. Preserve statement order.",
       "reviewed": true
     },
     {
-      "id": "r98-vboy-write-block",
-      "target": "Cart_Reader/VBOY.ino: SRAM file-to-cartridge write loop",
+      "id": "r99-gba-eeprom-block-read",
+      "target": "Cart_Reader/GBA.ino: atomic EEPROM block read for dump and verify",
       "functions": [
-        "writeSRAM_VB()"
+        "readEeprom_GBA(word)",
+        "verifyEEP_GBA(word)"
       ],
-      "head": "dd9c1d81891270a353de88a8bf95d3e9494da82d",
+      "head": "c6c477006047de340424af0240cce2caeaddb9cb",
       "profile": "hw3-flash-off",
-      "description": "Change the Virtual Boy SRAM write path from one SD file read per byte to the existing 512-byte SD buffer block read followed by a bounded block write loop. Preserve exact sramSize bounds and byte order.",
+      "description": "Share the noInterrupts(), readBlock_EEP(), interrupts() sequence used by the EEPROM dump and verify loops. Preserve interrupt disable window and address stepping.",
       "reviewed": true
     },
     {
-      "id": "r98-nes-mapper85-disable-helper",
-      "target": "Cart_Reader/NES.ino: mapper 85 PRG RAM disable after RAM read/write",
+      "id": "r99-gba-word-transaction",
+      "target": "Cart_Reader/GBA.ino: single-word ROM read transaction",
       "functions": [
-        "disableMapper85Sram_NES()",
-        "readRAM()",
-        "writeRAM()"
+        "readRomBlock_GBA(uint32_t)",
+        "prefetchWordGBA(uint8_t*)"
       ],
-      "head": "ee2c857c36104ee7b0035b06b76baa31fa98c45e",
+      "head": "a5bd5f9996418db9c5b62ab8a89b20b7ab87f7a4",
       "profile": "hw3-flash-off",
-      "description": "Factor the identical mapper 85 PRG RAM disable register write used after NES RAM reads and writes into one helper. Preserve address 0xE000, value zero and conditional timing.",
+      "description": "Extract the identical DDR setup, address output, CS/RD sequence and PINK/PINF read into one helper used by both functions. Preserve order of port operations; measure size and note possible ROM read speed impact.",
       "reviewed": true
     },
     {
-      "id": "r98-snes-verify-hoist-mode",
-      "target": "Cart_Reader/SNES.ino: SRAM verify file-versus-fill expected byte selection",
+      "id": "r99-n64-adout-setup",
+      "target": "Cart_Reader/N64.ino: address pin output setup in setup_N64_Cart",
       "functions": [
-        "verifySramRange_SNES(byte, long, long, bool, byte)"
+        "setup_N64_Cart()",
+        "adOut_N64()"
       ],
-      "head": "ec64238a43da809e90e879ae412ecf1df9d4e3a5",
+      "head": "408da963e9eb10e6b2adfb00da980b78671cf528",
       "profile": "hw3-flash-off",
-      "description": "Move the file-versus-fill mode branch outside the per-byte SRAM verification loop. Preserve 512-byte block reads, expected values, address traversal and error accounting; measure code-size tradeoff.",
+      "description": "Replace the DDRF/PORTF/DDRK/PORTK statements in setup_N64_Cart with a call to adOut_N64(), which contains the same statements in the same order.",
       "reviewed": true
     },
     {
-      "id": "r98-snes-write-hoist-mode",
-      "target": "Cart_Reader/SNES.ino: SRAM write file-versus-fill byte source selection",
+      "id": "r99-vboy-menu-no-sram",
+      "target": "Cart_Reader/VBOY.ino: no-SRAM error and prompt tail in vboyMenu",
       "functions": [
-        "writeSramRange_SNES(byte, long, long, bool, byte)"
+        "vboyMenu()"
       ],
-      "head": "fac144edbbb8935003b7898cc5f7b480eeed85d9",
+      "head": "3b38b2a9c9fc3d458345128b15e2ccc528048edb",
       "profile": "hw3-flash-off",
-      "description": "Move the file-versus-fill source branch outside the per-byte SRAM write loop. Preserve address order and the exact myFile.read() or fill-value source; measure the flash-size tradeoff.",
+      "description": "Share the identical no-SRAM error call and the OLED/LCD button-prompt tail in the Read SRAM and Write SRAM cases. Preserve the ENABLE_OLED/ENABLE_LCD guard.",
       "reviewed": true
     },
     {
-      "id": "r98-ngp-bounded-counters",
-      "target": "Cart_Reader/NGP.ino: bounded loop counters in ROM read and cart identification",
+      "id": "r99-sms-data-direction",
+      "target": "Cart_Reader/SMS.ino: Retrode/Game Gear data bus direction selection",
       "functions": [
-        "readROM_NGP(char* outPathBuf, size_t bufferSize)",
-        "getCartInfo_NGP()"
+        "readByte_SMS(word)",
+        "writeByte_SMS(word, byte)"
       ],
-      "head": "644dcfec10f8ffeec900a42593ec5656e1bf41c1",
+      "head": "efb85ad35ddd6067e45ce5705074275f066917c1",
       "profile": "hw3-flash-off",
-      "description": "Narrow loop counters whose bounds are fixed at 512, 28 and 17 from uint32_t to uint16_t/uint8_t. Keep ROM address and cartSize counters 32-bit, preserving full cartridge address range.",
+      "description": "Share the repeated adapter_retrode && system_gg selection between DDRA and DDRC for data direction. Keep address output order and NOP counts unchanged; measure size and note per-byte read path impact.",
       "reviewed": true
     }
   ]
