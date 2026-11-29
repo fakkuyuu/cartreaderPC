@@ -808,10 +808,8 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
         break;
       }
     }
-    if (strcmp(crc_search, crcStr) != 0) {
-      print_Error(F(" -> Not found"));
-      return 0;
-    }
+    print_Error(F(" -> Not found"));
+    return 0;
   } else {
     println_Msg(F(" -> Error"));
     print_Error(F("Database missing"));
