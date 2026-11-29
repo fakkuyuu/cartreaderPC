@@ -27018,6 +27018,285 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "7d0128f498534a3d4602d04f4789883a505eb543"
+    },
+    {
+      "patch_id": "4f187268f2763753e0d2189bb10956556901ec5d",
+      "diff_sha256": "904c2ac3907a5a6e4339d306135d10b5cfe50fea24f96475582ec30584419582",
+      "files": [
+        "Cart_Reader/GB.ino",
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "calculateMemorySizes_NES",
+        "readPRG",
+        "readCHR",
+        "readRAM",
+        "writeRAM",
+        "getCartInfo_GB",
+        "writeFlash_GB",
+        "writeCFI_GB",
+        "writeMegaMem_GB"
+      ],
+      "function_contexts": [
+        "void getCartInfo_GB() {",
+        "void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {",
+        "bool writeCFI_GB() {",
+        "static void applyMmc6RamSize_NES() {",
+        "void readPRG(bool readrom) {",
+        "void readCHR(bool readrom) {",
+        "static void writeNesSaveLog(uint32_t saveSize, uint32_t saveCrc) {",
+        "void writeBankPRG(const size_t from, const size_t to, const size_t base);",
+        "void writeFLASH() {"
+      ],
+      "target": "GB/NES size math",
+      "description": "Replace all active GB/NES int_pow(2, exponent) calls with same-width integer left shifts; preserve int_pow for optional cores.",
+      "subject": "Round 87 candidate 01: replace active base-2 exponentiation calls",
+      "candidate_id": "r87-intpow-shifts",
+      "base_sha": "765803e31f23b2746272bfa1b3e4605036d5685d",
+      "head_sha": "4335c0c6f9a32178ce7868b2e130c7d598d85973",
+      "run_id": "46207179132",
+      "run_attempt": "1",
+      "round_id": "round87-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46207179132",
+      "independent_flash_delta": 618,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "9b3c8930193c17756195f1b9e3bcce83b875b1ed",
+      "diff_sha256": "d7360af02930c7757fe0c816a00e781083f8a6a2f693c9cb90f749c6a8b8ce47",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "fileBrowser"
+      ],
+      "function_contexts": [
+        "browserstart:"
+      ],
+      "target": "Common file browser",
+      "description": "Replace runtime div(currFile, 7) with constant-divisor quotient and remainder arithmetic for file-browser page counts.",
+      "subject": "Round 87 candidate 02: optimize file browser page arithmetic",
+      "candidate_id": "r87-filebrowser-division",
+      "base_sha": "765803e31f23b2746272bfa1b3e4605036d5685d",
+      "head_sha": "ff196f20fc16b28c7ed5e2a060e90d135951244f",
+      "run_id": "46207179132",
+      "run_attempt": "1",
+      "round_id": "round87-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46207179132",
+      "independent_flash_delta": 20,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e4970cbf56e875705856e2db6daa9668fed995b3",
+      "diff_sha256": "a1c2705967d5bccdf9c6d94f9d95ed501c78db3f40b157410b3878f6fee87d12",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "starting_letter"
+      ],
+      "function_contexts": [
+        "byte starting_letter(const char* databaseName) {"
+      ],
+      "target": "Common alphabet selector",
+      "description": "Simplify previous/next navigation on the 4x7 alphabet grid to one edge test per direction while preserving wraparound and the PC '?' selection.",
+      "subject": "Round 87 candidate 03: simplify alphabet navigation wrap",
+      "candidate_id": "r87-alphabet-wrap",
+      "base_sha": "765803e31f23b2746272bfa1b3e4605036d5685d",
+      "head_sha": "0c5c78f4b263efabcdc7c6ce9b08a11391b2a31c",
+      "run_id": "46207179132",
+      "run_attempt": "1",
+      "round_id": "round87-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46207179132",
+      "independent_flash_delta": -4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "0926110e143605a4a30dcb2f292f7c888e2539e8",
+      "diff_sha256": "49f8bd8f13e789a4d2e5f00a37b4ce302967e636fbfdbbd29ac5d08b243e7d92",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "compareCRC"
+      ],
+      "function_contexts": [
+        "boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i"
+      ],
+      "target": "Common CRC lookup",
+      "description": "Remove the redundant post-scan strcmp: a matching entry already returns success inside the loop, so loop completion always means not found; also avoids comparing an uninitialized buffer for an empty database.",
+      "subject": "Round 87 candidate 04: simplify CRC lookup miss handling",
+      "candidate_id": "r87-crc-scan-result",
+      "base_sha": "765803e31f23b2746272bfa1b3e4605036d5685d",
+      "head_sha": "bb64b73a5a8d8806d5eacf35cbdb742065643ad5",
+      "run_id": "46207179132",
+      "run_attempt": "1",
+      "round_id": "round87-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46207179132",
+      "independent_flash_delta": -24,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b94c24d39a1bdba8cab06f3e95907c84fc761694",
+      "diff_sha256": "82fd54295749c6342f97249bce5bcbeb7752a061d7b6d4a2b400d9c137967577",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "checkCartSelection"
+      ],
+      "function_contexts": [
+        "boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v"
+      ],
+      "target": "Common database selector",
+      "description": "Use fastScrolling * 3 + 3 for previous-record rewind; this equals the existing six-row normal step and 93-row fast step for the only legal states 1 and 30.",
+      "subject": "Round 87 candidate 05: simplify database previous rewind",
+      "candidate_id": "r87-database-rewind",
+      "base_sha": "765803e31f23b2746272bfa1b3e4605036d5685d",
+      "head_sha": "de2fc165388de9128850b9244ecb3616b59553d3",
+      "run_id": "46207179132",
+      "run_attempt": "1",
+      "round_id": "round87-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46207179132",
+      "independent_flash_delta": -6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "07254ffae7c9bcdfe628df8afbdedc0d51cbd09b",
+      "diff_sha256": "a791fa304a676aa9ee755c740767c862a0fe4df3a370320fab30c44fe56290a1",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "checkCartSelection"
+      ],
+      "function_contexts": [
+        "boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v"
+      ],
+      "target": "Common database selector",
+      "description": "Replace the branch-based toggle with 31 - fastScrolling, exactly mapping the only two reachable values 1 and 30 to each other.",
+      "subject": "Round 87 candidate 06: simplify database fast-scroll toggle",
+      "candidate_id": "r87-database-toggle",
+      "base_sha": "765803e31f23b2746272bfa1b3e4605036d5685d",
+      "head_sha": "bf44b2545065050ab782623496cd1a96400f131c",
+      "run_id": "46207179132",
+      "run_attempt": "1",
+      "round_id": "round87-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46207179132",
+      "independent_flash_delta": 6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "cd56be3bad3f90d92ed7b21768959b15a2a837f6",
+      "diff_sha256": "7a3d8831ba3b6e8d5558577cca03e2ae7398cabb8a25fc3a7d1206204d732f20",
+      "files": [
+        "Cart_Reader/SMS.ino"
+      ],
+      "functions": [
+        "readROM_SMS",
+        "readSRAM_SMS",
+        "readSaveBlockR38_SMS",
+        "readSaveRangeR87_SMS"
+      ],
+      "function_contexts": [
+        "static void readSaveBlockR38_SMS(word start) {",
+        "void readROM_SMS() {",
+        "void readSRAM_SMS() {"
+      ],
+      "target": "SMS/GG/SG-1000",
+      "description": "Share the duplicated 512-byte save-block traversal used by SMS ROM and SRAM reads, preserving their distinct base addresses and ROM bank size.",
+      "subject": "Round 87 candidate 07: share SMS block-range reader",
+      "candidate_id": "r87-sms-shared-read-range",
+      "base_sha": "765803e31f23b2746272bfa1b3e4605036d5685d",
+      "head_sha": "686bec053fce3cc77d93cbf9906573f0ec46d9a0",
+      "run_id": "46207179132",
+      "run_attempt": "1",
+      "round_id": "round87-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46207179132",
+      "independent_flash_delta": 26,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "39213ff0fa2c914c2bd58206ac5c05dcca215464",
+      "diff_sha256": "d039971bbbc75ce1e858697f12eeedff73b0c3da424fdc5bf3a91b6e99b19c9b",
+      "files": [
+        "Cart_Reader/SMS.ino"
+      ],
+      "functions": [
+        "setup_SMS",
+        "writeByte_SMS"
+      ],
+      "function_contexts": [
+        "void setup_SMS() {"
+      ],
+      "target": "SMS/GG",
+      "description": "Replace three consecutive initial bank-register writes with a three-iteration register/value loop, preserving the exact FFFD-FFFF mapping.",
+      "subject": "Round 87 candidate 08: compact SMS initial bank mapping",
+      "candidate_id": "r87-sms-bank-map-loop",
+      "base_sha": "765803e31f23b2746272bfa1b3e4605036d5685d",
+      "head_sha": "84018fc3361206eb88b470d4e48ff1cf6e92cc01",
+      "run_id": "46207179132",
+      "run_attempt": "1",
+      "round_id": "round87-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46207179132",
+      "independent_flash_delta": 10,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
