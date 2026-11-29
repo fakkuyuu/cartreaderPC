@@ -118,6 +118,13 @@ void pcsMenu(void) {
   }
 }
 
+static void setupIrqAndDataInputs_PCE() {
+  DDRH &= ~(1 << 4);
+  PORTH |= (1 << 4);
+  DDRC = 0x00;
+  PORTC = 0xFF;
+}
+
 void pin_read_write_PCE(void) {
   // Set Address Pins to Output
   //A0-A7
@@ -138,16 +145,7 @@ void pin_read_write_PCE(void) {
   // Switch all of above to HIGH
   PORTH |= (1 << 0) | (1 << 3) | (1 << 5);
 
-  // Set IRQ(PH4) to Input
-  DDRH &= ~(1 << 4);
-  // Activate Internal Pullup Resistors
-  PORTH |= (1 << 4);
-
-  // Set Data Pins (D0-D7) to Input
-  DDRC = 0x00;
-
-  // Enable Internal Pullups
-  PORTC = 0xFF;
+  setupIrqAndDataInputs_PCE();
 
   set_cs_rd_low_PCE();
 
@@ -165,15 +163,7 @@ void pin_init_PCE(void) {
   DDRH &= ~((1 << 0) | (1 << 3) | (1 << 5) | (1 << 6));
   PORTH = (1 << 0) | (1 << 3) | (1 << 5) | (1 << 6);
 
-  // Set IRQ(PH4) to Input
-  DDRH &= ~(1 << 4);
-  // Activate Internal Pullup Resistors
-  PORTH |= (1 << 4);
-
-  // Set Data Pins (D0-D7) to Input
-  DDRC = 0x00;
-  // Enable Internal Pullups
-  PORTC = 0xFF;
+  setupIrqAndDataInputs_PCE();
 }
 
 void setup_cart_PCE(void) {
