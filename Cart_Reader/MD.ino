@@ -2224,6 +2224,17 @@ void EepromSet1() {
   setEepromBit_MD(1);
 }
 
+static void writeEepromBits_MD(byte data, byte bitCount) __attribute__((noinline));
+static void writeEepromBits_MD(byte data, byte bitCount) {
+  while (bitCount--) {
+    if (data & 0x80)
+      EepromSet1();
+    else
+      EepromSet0();
+    data <<= 1;
+  }
+}
+
 void EepromDevice() {  // 24C02+
   EepromSet1();
   EepromSet0();
@@ -2232,13 +2243,7 @@ void EepromDevice() {  // 24C02+
 }
 
 void EepromSetDeviceAddress(word addrhi) {  // 24C02+
-  for (int i = 0; i < 3; i++) {
-    if ((addrhi >> 2) & 0x1)  // Bit is HIGH
-      EepromSet1();
-    else  // Bit is LOW
-      EepromSet0();
-    addrhi <<= 1;  // rotate to the next bit
-  }
+  writeEepromBits_MD((byte)(addrhi << 5), 3);
 }
 
 void EepromStatus() {  // ACK
@@ -2337,13 +2342,7 @@ void EepromReadData() {
 }
 
 void EepromWriteData(byte data) {
-  for (int i = 0; i < 8; i++) {
-    if ((data >> 7) & 0x1)  // Bit is HIGH
-      EepromSet1();
-    else  // Bit is LOW
-      EepromSet0();
-    data <<= 1;  // rotate to the next bit
-  }
+  writeEepromBits_MD(data, 8);
   EepromStatus();  // ACK
 }
 
@@ -2396,13 +2395,7 @@ void EepromSetAddress(word address) {
   if (!extendedAddress)
     address <<= 1;
   const byte bitCount = extendedAddress ? 8 : 7;
-  for (byte i = 0; i < bitCount; i++) {
-    if ((address >> 7) & 0x1)  // Bit is HIGH
-      EepromSet1();
-    else  // Bit is LOW
-      EepromSet0();
-    address <<= 1;  // rotate to the next bit
-  }
+  writeEepromBits_MD((byte)address, bitCount);
   if (extendedAddress)
     EepromStatus();  // ACK
 }
