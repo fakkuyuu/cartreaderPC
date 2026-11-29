@@ -1160,10 +1160,7 @@ boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v
       // Previous
       else if (b == 2) {
         // 2: Previous record
-        if (fastScrolling > 1)
-          rewind_line(database, fastScrolling * 3 + 3);
-        else
-          rewind_line(database, 6);
+        rewind_line(database, fastScrolling * 3 + 3);
         break;
       }
 
