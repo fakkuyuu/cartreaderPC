@@ -481,17 +481,17 @@ void writeROM_SV(void) {
   }
 }
 
-void eraseCheck_SV(void) {
+static void pollStatus_SV(word address, byte mask, byte waitValue) {
   byte ret;
   dataIn();
   controlIn_SNES();
 
   // Read register
-  ret = readBank_SV(0xC0, 0x0004);
+  ret = readBank_SV(0xC0, address);
 
   // CE or OE must be toggled with each subsequent status read or the
   // completion of a program or erase operation will not be evident.
-  while ((ret & 0x80) == 0x00) {  //Wait until X.bit7 = 1
+  while ((ret & mask) == waitValue) {
     controlOut_SNES();
     // Switch CS(PH3) High
     PORTH |= (1 << 3);
@@ -511,85 +511,23 @@ void eraseCheck_SV(void) {
             "nop\n\t"
             "nop\n\t");
     // Read register
-    ret = readBank_SV(0xC0, 0x0004);
+    ret = readBank_SV(0xC0, address);
   }
   // Switch to write
   dataOut();
   controlOut_SNES();
+}
+
+void eraseCheck_SV(void) {
+  pollStatus_SV(0x0004, 0x80, 0x00);
 }
 
 void supplyCheck_SV(void) {
-  byte ret;
-  dataIn();
-  controlIn_SNES();
-
-  // Read register
-  ret = readBank_SV(0xC0, 0x0004);
-
-  // CE or OE must be toggled with each subsequent status read or the
-  // completion of a program or erase operation will not be evident.
-  while ((ret & 0x08) == 0x08) {  //Wait until X.bit3 = 0
-    controlOut_SNES();
-    // Switch CS(PH3) High
-    PORTH |= (1 << 3);
-    // Leave CE high for at least 60ns
-    __asm__("nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t");
-    controlIn_SNES();
-    // Leave CE low for at least 50ns
-    __asm__("nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t");
-    // Read register
-    ret = readBank_SV(0xC0, 0x0004);
-  }
-  // Switch to write
-  dataOut();
-  controlOut_SNES();
+  pollStatus_SV(0x0004, 0x08, 0x08);
 }
 
 void writeCheck_SV(void) {
-  byte ret;
-  dataIn();
-  controlIn_SNES();
-
-  // Read register
-  ret = readBank_SV(0xC0, 0x0000);
-
-  // CE or OE must be toggled with each subsequent status read or the
-  // completion of a program or erase operation will not be evident.
-  while ((ret & 0x80) == 0x00) {
-    controlOut_SNES();
-    // Switch CS(PH3) High
-    PORTH |= (1 << 3);
-    // Leave CE high for at least 60ns
-    __asm__("nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t");
-    controlIn_SNES();
-    // Leave CE low for at least 50ns
-    __asm__("nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t");
-    // Read register
-    ret = readBank_SV(0xC0, 0x0000);
-  }
-  // Switch to write
-  dataOut();
-  controlOut_SNES();
+  pollStatus_SV(0x0000, 0x80, 0x00);
 }
 
 
