@@ -186,6 +186,27 @@ class CandidateLedgerTests(unittest.TestCase):
         self.assertEqual(entry["accepted_commit"], "a" * 40)
         self.assertEqual(entry["identity_status"], "complete")
 
+    def test_recover_same_patch_after_precompile_history_failure(self):
+        intermediate = self.make_candidate("intermediate", self.base, "int bank = 0;", "int bank = 3;", "intermediate")
+        failed = self.make_candidate("failed", intermediate["head"], "int bank = 3;", "int bank = 7;", "failed")
+        replacement = self.make_candidate("replacement", self.base, "int bank = 0;", "int bank = 7;", "replacement")
+        origin = LEDGER.patch_identity(self.repo, self.base, failed["head"], failed)
+        origin.update(base_sha=self.base, head_sha=failed["head"], candidate_id="failed",
+                      run_id="10", run_attempt="1", measurement_status="missing_or_invalid",
+                      source="live-independent-measurement")
+        self.ledger["entries"].append(origin)
+        replacement["retry_failed"] = dict(head=failed["head"], run_id="10", run_attempt="1", reason="Squash")
+        request = self.repo / "request.json"
+        out = self.repo / "check.json"
+        request.write_text(json.dumps(dict(id="retry", base=self.base, candidates=[replacement])), encoding="utf8")
+        checked = LEDGER.precheck(self.repo, request, self._ledger_file(), out)
+        self.assertEqual(checked["eligible_count"], 1)
+        self.assertEqual(checked["candidates"][0]["retry_origin"]["head"], failed["head"])
+        self.ledger["entries"].append(dict(origin, head_sha=replacement["head"], measurement_status="ok"))
+        checked = LEDGER.precheck(self.repo, request, self._ledger_file(), out)
+        self.assertEqual(checked["eligible_count"], 0)
+        self.assertEqual(checked["candidates"][0]["status"], "duplicate")
+
     def _ledger_file(self):
         path = self.repo / "ledger.json"
         LEDGER.save_json(path, self.ledger)

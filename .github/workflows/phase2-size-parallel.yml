@@ -80,6 +80,7 @@ jobs:
                   base=request['base'],
                   expected_base_flash=request.get('expected_base_flash'),
                   expected_base_ram=request.get('expected_base_ram'),
+                  expected_head_flash=candidate.get("expected_head_flash"),
                   endpoints_only=request.get('endpoints_only', False),
               ))
           eligible_count = len(matrix)
@@ -167,6 +168,7 @@ jobs:
             }
             $base = [string]$request.base
             $head = [string]$request.head
+            $report.failure_stage = "candidate_history"
             $lineage = @(git -C $repo rev-list --first-parent $head)
             if ($lineage -notcontains $base) { throw 'Base must lie on the head first-parent history' }
             if ($request.endpoints_only -eq $true) {
@@ -178,6 +180,7 @@ jobs:
             }
             if ($refs.Count -gt 41) { throw 'At most 40 candidate commits per request' }
             Save-Report
+            $report.failure_stage = $null
             $archive = Join-Path $temp 'upstream.zip'
             curl.exe --fail --location --retry 3 --output $archive 'https://github.com/sanni/cartreader/releases/download/V15.5/V15.5_Portable.zip'
             if ((Get-FileHash -LiteralPath $archive).Hash -ne 'e39b323226cb4dc668e69a3e678926f3a9ad4ec7d2c5e48301bc55b5b293eab4') { throw 'Upstream archive hash mismatch' }
@@ -397,8 +400,9 @@ jobs:
                       r = json.loads(p.read_text(encoding='utf-8-sig'))
                       assert r['request']['base'] == request['base'] and r['request']['head'] == candidate['head']
                       assert r['request']['id'] == candidate['id'] and r['run_id'] == report['run_id']
-                      assert len(r['results']) == 2
-                      assert r['results'][0]['commit'] == request['base'] and r['results'][1]['commit'] == candidate['head']
+                      if r['status'] == 'ok':
+                          assert len(r['results']) == 2
+                          assert r['results'][0]['commit'] == request['base'] and r['results'][1]['commit'] == candidate['head']
                       r['candidate'] = candidate
                       row = r
                   except Exception as e:

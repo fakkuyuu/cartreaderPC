@@ -1,5 +1,5 @@
 {
-  "id": "round96-a29040b-shared-erase-endpoints-retest",
+  "id": "round96-a29040b-shared-erase-recovery",
   "base": "94ccde689a4976ccf8a90cb948538670005ae536",
   "auto_integrate": false,
   "dry_run": false,
@@ -17,8 +17,15 @@
       "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
       "profile": "hw3-flash-off",
       "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
-      "reviewed": true
+      "reviewed": true,
+      "retry_failed": {
+        "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
+        "run_id": "46253045397",
+        "run_attempt": "1",
+        "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
+      }
     }
   ],
-  "endpoints_only": true
+  "expected_base_flash": 199822,
+  "expected_base_ram": 6059
 }

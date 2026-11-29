@@ -298,6 +298,48 @@ def candidate_matches(entry: dict[str, Any], identity: dict[str, Any], head: str
     return False
 
 
+def independent_candidate(repo: Path, base: str, head: str) -> bool:
+    parents = git(repo, "show", "-s", "--format=%P", head).stdout.decode().split()
+    return parents == [base]
+
+
+def failed_retry_origin(repo, base, head, candidate, matches):
+    retry = candidate.get("retry_failed")
+    if not isinstance(retry, dict) or not str(retry.get("reason") or "").strip():
+        return None
+    same_base = [entry for entry in matches if entry.get("base_sha") == base]
+    if (not same_base or any(entry.get("measurement_status") == "ok"
+                            or entry.get("independent_flash_delta") is not None
+                            or entry.get("integration_decision") == "adopted"
+                            or entry.get("source") is None for entry in same_base)):
+        return None
+    for origin in same_base:
+        old_head = origin.get("head_sha")
+        if (str(origin.get("run_id")) != retry.get("run_id")
+                or str(origin.get("run_attempt")) != retry.get("run_attempt")
+                or old_head != retry.get("head") or old_head == head):
+            continue
+        if not ensure_commit(repo, old_head) or not independent_candidate(repo, base, head):
+            return None
+        reason = origin.get("failure_reason")
+        if origin.get("failure_stage") != "candidate_history":
+            # Older aggregates discarded the worker failure when no build rows existed.
+            # Recover only the identifiable first-parent multi-commit case.
+            if origin.get("measurement_status") != "missing_or_invalid":
+                return None
+            count = git(repo, "rev-list", "--first-parent", "--count", f"{base}..{old_head}").stdout
+            ancestors = git(repo, "rev-list", "--first-parent", old_head).stdout.decode().splitlines()
+            if base not in ancestors or int(count) < 2:
+                return None
+            reason = "Independent candidates must be exactly one commit from base"
+        if not reason:
+            return None
+        return {"head": old_head, "run_id": retry["run_id"], "run_attempt": retry["run_attempt"],
+                "failure_reason": reason, "reason": retry["reason"],
+                "candidate_id": origin.get("candidate_id")}
+    return None
+
+
 def precheck(repo: Path, request_path: Path, ledger_path: Path, out_path: Path) -> dict[str, Any]:
     request = load_json(request_path)
     ledger = load_json(ledger_path, empty_ledger())
@@ -334,7 +376,13 @@ def precheck(repo: Path, request_path: Path, ledger_path: Path, out_path: Path) 
             if matches:
                 same_base = [e for e in matches if e.get("base_sha") == base]
                 explicit_retest = cand.get("retest") is True and bool(str(cand.get("retest_reason") or "").strip())
-                if same_base or not explicit_retest:
+                failed_origin = failed_retry_origin(repo, base, head, cand, matches)
+                if failed_origin:
+                    row["status"] = "retest_approved"
+                    row["reason"] = failed_origin["reason"]
+                    row["retest_of"] = [failed_origin["head"]]
+                    row["retry_origin"] = failed_origin
+                elif same_base or not explicit_retest or cand.get("retry_failed") is not None:
                     row["status"] = "duplicate"
                     row["reason"] = (
                         "Identical candidate already exists on this base."
@@ -354,6 +402,8 @@ def precheck(repo: Path, request_path: Path, ledger_path: Path, out_path: Path) 
                     row["retest_of"] = [e.get("head_sha") for e in matches[:10]]
                     row["matches"] = [{"candidate_id": e.get("candidate_id"), "round_id": e.get("round_id"),
                                        "base_sha": e.get("base_sha"), "head_sha": e.get("head_sha")} for e in matches[:10]]
+            elif cand.get("retry_failed") is not None:
+                raise ValueError("retry_failed requires the original matching ledger entry")
             else:
                 row["status"] = "new"
                 row["reason"] = "No identical patch or commit was found in the ledger."
@@ -464,6 +514,12 @@ def record_independent(ledger_path: Path, precheck_path: Path, report_path: Path
         else:
             entry["independent_decision"] = "build_failed_or_missing"
             entry["measurement_status"] = measured.get("status") or "missing"
+        if item.get("retry_origin"):
+            entry["retry_origin"] = item["retry_origin"]
+        if measured.get("failure_stage"):
+            entry["failure_stage"] = measured["failure_stage"]
+        if measured.get("fatal_error") or measured.get("error"):
+            entry["failure_reason"] = measured.get("fatal_error") or measured["error"]
         entry["reason"] = item.get("reason", "")
         entry["target"] = (item.get("identity") or {}).get("target") or cand.get("target") or cid
         entry["description"] = (item.get("identity") or {}).get("description") or cand.get("description") or cand.get("summary") or ""
