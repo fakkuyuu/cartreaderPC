@@ -1,12 +1,12 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46245145291",
+  "run_id": "46246516895",
   "run_attempt": "1",
-  "workflow_commit": "b21c3ef6c174f42c448ae4619ab12acbee185417",
+  "workflow_commit": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
   "request": {
-    "id": "round93-flash16-capacity-retest2",
-    "base": "2899d0afa4490e5f4a338abf5c2218a94d4855b7",
+    "id": "round93-flash16-lean-capacity-retest",
+    "base": "dfa1b707ebea20877d432bb4618cf468cc068774",
     "auto_integrate": false,
     "dry_run": false,
     "candidates": [
@@ -18,27 +18,27 @@
           "writeFlash16()",
           "writeFlash16_29F1601()"
         ],
-        "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
-        "profile": "hw3-flash16",
-        "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+        "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
+        "profile": "hw3-flash16-lean",
+        "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
         "reviewed": true,
         "retest": true,
-        "retest_reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure."
+        "retest_reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment."
       }
     ]
   },
   "ledger_precheck": {
     "schema": 1,
     "applicable": true,
-    "base_sha": "2899d0afa4490e5f4a338abf5c2218a94d4855b7",
-    "request_id": "round93-flash16-capacity-retest2",
-    "ledger_entries_seen": 752,
+    "base_sha": "dfa1b707ebea20877d432bb4618cf468cc068774",
+    "request_id": "round93-flash16-lean-capacity-retest",
+    "ledger_entries_seen": 753,
     "candidate_count": 1,
     "eligible_count": 1,
     "candidates": [
       {
         "id": "r93-flash16-29f1601-common-write-retest",
-        "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
+        "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
         "candidate": {
           "id": "r93-flash16-29f1601-common-write-retest",
           "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
@@ -47,12 +47,12 @@
             "writeFlash16()",
             "writeFlash16_29F1601()"
           ],
-          "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
-          "profile": "hw3-flash16",
-          "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+          "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
+          "profile": "hw3-flash16-lean",
+          "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
           "reviewed": true,
           "retest": true,
-          "retest_reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure.",
+          "retest_reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment.",
           "skip": false,
           "precheck_status": "retest_approved",
           "ledger_identity": {
@@ -70,11 +70,12 @@
               "void resetFlash16() {"
             ],
             "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
-            "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
-            "subject": "Reapply Round 93 FLASH16 common write candidate for capacity-aware measurement"
+            "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
+            "subject": "Round 93: share FLASH16 write routines (retest)"
           },
           "retest_of": [
-            "c8eeafbd95c6e99068c2a324676cb34537160a15"
+            "c8eeafbd95c6e99068c2a324676cb34537160a15",
+            "2a49715f4117b7b2abfef9cab21ed56b7e6098c2"
           ]
         },
         "identity": {
@@ -92,13 +93,14 @@
             "void resetFlash16() {"
           ],
           "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
-          "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
-          "subject": "Reapply Round 93 FLASH16 common write candidate for capacity-aware measurement"
+          "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
+          "subject": "Round 93: share FLASH16 write routines (retest)"
         },
         "status": "retest_approved",
-        "reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure.",
+        "reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment.",
         "retest_of": [
-          "c8eeafbd95c6e99068c2a324676cb34537160a15"
+          "c8eeafbd95c6e99068c2a324676cb34537160a15",
+          "2a49715f4117b7b2abfef9cab21ed56b7e6098c2"
         ],
         "matches": [
           {
@@ -106,6 +108,12 @@
             "round_id": "round93-flash16-retry",
             "base_sha": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
             "head_sha": "c8eeafbd95c6e99068c2a324676cb34537160a15"
+          },
+          {
+            "candidate_id": "r93-flash16-29f1601-common-write-retest",
+            "round_id": "round93-flash16-capacity-retest2",
+            "base_sha": "2899d0afa4490e5f4a338abf5c2218a94d4855b7",
+            "head_sha": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2"
           }
         ],
         "related_candidates": [],
@@ -121,12 +129,12 @@
           "writeFlash16()",
           "writeFlash16_29F1601()"
         ],
-        "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
-        "profile": "hw3-flash16",
-        "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+        "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
+        "profile": "hw3-flash16-lean",
+        "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
         "reviewed": true,
         "retest": true,
-        "retest_reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure.",
+        "retest_reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment.",
         "skip": false,
         "precheck_status": "retest_approved",
         "ledger_identity": {
@@ -144,11 +152,12 @@
             "void resetFlash16() {"
           ],
           "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
-          "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
-          "subject": "Reapply Round 93 FLASH16 common write candidate for capacity-aware measurement"
+          "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
+          "subject": "Round 93: share FLASH16 write routines (retest)"
         },
         "retest_of": [
-          "c8eeafbd95c6e99068c2a324676cb34537160a15"
+          "c8eeafbd95c6e99068c2a324676cb34537160a15",
+          "2a49715f4117b7b2abfef9cab21ed56b7e6098c2"
         ]
       }
     ]
@@ -157,10 +166,10 @@
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46245145291",
+      "run_id": "46246516895",
       "run_attempt": "1",
-      "workflow_commit": "b21c3ef6c174f42c448ae4619ab12acbee185417",
-      "config": "HW3; FLASH16 ON; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "workflow_commit": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
+      "config": "HW3; FLASH16 ON; MSX/WS cores disabled for capacity; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
         "id": "r93-flash16-29f1601-common-write-retest",
@@ -170,12 +179,12 @@
           "writeFlash16()",
           "writeFlash16_29F1601()"
         ],
-        "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
-        "profile": "hw3-flash16",
-        "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+        "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
+        "profile": "hw3-flash16-lean",
+        "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
         "reviewed": true,
         "retest": true,
-        "retest_reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure.",
+        "retest_reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment.",
         "skip": false,
         "precheck_status": "retest_approved",
         "ledger_identity": {
@@ -193,13 +202,14 @@
             "void resetFlash16() {"
           ],
           "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
-          "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
-          "subject": "Reapply Round 93 FLASH16 common write candidate for capacity-aware measurement"
+          "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
+          "subject": "Round 93: share FLASH16 write routines (retest)"
         },
         "retest_of": [
-          "c8eeafbd95c6e99068c2a324676cb34537160a15"
+          "c8eeafbd95c6e99068c2a324676cb34537160a15",
+          "2a49715f4117b7b2abfef9cab21ed56b7e6098c2"
         ],
-        "base": "2899d0afa4490e5f4a338abf5c2218a94d4855b7",
+        "base": "dfa1b707ebea20877d432bb4618cf468cc068774",
         "expected_base_flash": null,
         "expected_base_ram": null,
         "endpoints_only": false
@@ -209,20 +219,20 @@
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
         {
-          "commit": "2899d0afa4490e5f4a338abf5c2218a94d4855b7",
-          "subject": "Prepare clean FLASH16 measurement baseline after workflow fix",
+          "commit": "dfa1b707ebea20877d432bb4618cf468cc068774",
+          "subject": "Prepare clean FLASH16 baseline for reduced-core capacity profile",
           "status": "ok",
-          "flash": 256308,
-          "ram": 6424,
+          "flash": 243660,
+          "ram": 6297,
           "delta_previous": null,
           "delta_base": 0,
           "classification": "baseline",
           "error": null,
-          "build_exit_code": 1,
-          "board_capacity_exceeded": true,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
           "elf_analysis": {
             "status": "ok",
-            "symbol_count": 2666,
+            "symbol_count": 2537,
             "top_flash_symbols": [
               {
                 "name": "_Z7readPRGb",
@@ -280,11 +290,6 @@
                 "bytes": 2818
               },
               {
-                "name": "_Z6wsMenuv",
-                "kind": "t",
-                "bytes": 2716
-              },
-              {
                 "name": "_Z14flashRepro_GBAb",
                 "kind": "t",
                 "bytes": 2638
@@ -305,6 +310,11 @@
                 "bytes": 2244
               },
               {
+                "name": "_Z10getMappingv",
+                "kind": "t",
+                "bytes": 2144
+              },
+              {
                 "name": "_Z13writeFlash_GBhhb",
                 "kind": "t",
                 "bytes": 2134
@@ -320,11 +330,6 @@
                 "bytes": 2028
               },
               {
-                "name": "_ZL20enterWsSystemMenuR51v",
-                "kind": "t",
-                "bytes": 1896
-              },
-              {
                 "name": "_Z6svMenuv",
                 "kind": "t",
                 "bytes": 1872
@@ -338,11 +343,6 @@
                 "name": "_Z10readROM_MDv",
                 "kind": "t",
                 "bytes": 1830
-              },
-              {
-                "name": "_Z7msxMenuv",
-                "kind": "t",
-                "bytes": 1810
               },
               {
                 "name": "_Z10mdCartMenuv",
@@ -423,6 +423,16 @@
                 "name": "_Z16gbSmartFlashMenuv",
                 "kind": "t",
                 "bytes": 1302
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1264
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1242
               }
             ],
             "top_ram_symbols": [
@@ -557,12 +567,7 @@
                 "bytes": 22
               },
               {
-                "name": "CSWTCH.3720",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "MSX",
+                "name": "CSWTCH.3461",
                 "kind": "d",
                 "bytes": 18
               },
@@ -625,26 +630,31 @@
                 "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
                 "kind": "d",
                 "bytes": 12
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "bytes": 10
               }
             ],
             "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
           }
         },
         {
-          "commit": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
-          "subject": "Reapply Round 93 FLASH16 common write candidate for capacity-aware measurement",
+          "commit": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
+          "subject": "Round 93: share FLASH16 write routines (retest)",
           "status": "ok",
-          "flash": 256236,
-          "ram": 6424,
-          "delta_previous": -72,
-          "delta_base": -72,
+          "flash": 243592,
+          "ram": 6297,
+          "delta_previous": -68,
+          "delta_base": -68,
           "classification": "reduced",
           "error": null,
-          "build_exit_code": 1,
-          "board_capacity_exceeded": true,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
           "elf_analysis": {
             "status": "ok",
-            "symbol_count": 2667,
+            "symbol_count": 2538,
             "top_flash_symbols": [
               {
                 "name": "_Z7readPRGb",
@@ -702,11 +712,6 @@
                 "bytes": 2818
               },
               {
-                "name": "_Z6wsMenuv",
-                "kind": "t",
-                "bytes": 2716
-              },
-              {
                 "name": "_Z14flashRepro_GBAb",
                 "kind": "t",
                 "bytes": 2638
@@ -727,6 +732,11 @@
                 "bytes": 2244
               },
               {
+                "name": "_Z10getMappingv",
+                "kind": "t",
+                "bytes": 2144
+              },
+              {
                 "name": "_Z13writeFlash_GBhhb",
                 "kind": "t",
                 "bytes": 2134
@@ -742,11 +752,6 @@
                 "bytes": 2028
               },
               {
-                "name": "_ZL20enterWsSystemMenuR51v",
-                "kind": "t",
-                "bytes": 1896
-              },
-              {
                 "name": "_Z6svMenuv",
                 "kind": "t",
                 "bytes": 1872
@@ -760,11 +765,6 @@
                 "name": "_Z10readROM_MDv",
                 "kind": "t",
                 "bytes": 1830
-              },
-              {
-                "name": "_Z7msxMenuv",
-                "kind": "t",
-                "bytes": 1810
               },
               {
                 "name": "_Z10mdCartMenuv",
@@ -845,6 +845,16 @@
                 "name": "_Z16gbSmartFlashMenuv",
                 "kind": "t",
                 "bytes": 1302
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1264
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1242
               }
             ],
             "top_ram_symbols": [
@@ -979,12 +989,7 @@
                 "bytes": 22
               },
               {
-                "name": "CSWTCH.3717",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "MSX",
+                "name": "CSWTCH.3458",
                 "kind": "d",
                 "bytes": 18
               },
@@ -1047,6 +1052,11 @@
                 "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
                 "kind": "d",
                 "bytes": 12
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "bytes": 10
               }
             ],
             "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
@@ -1060,14 +1070,14 @@
                 "delta": 260
               },
               {
-                "name": "CSWTCH.3717",
+                "name": "CSWTCH.3458",
                 "kind": "d",
                 "before": 0,
                 "after": 18,
                 "delta": 18
               },
               {
-                "name": "CSWTCH.4832",
+                "name": "CSWTCH.4515",
                 "kind": "d",
                 "before": 0,
                 "after": 3,
@@ -1083,14 +1093,14 @@
                 "delta": -332
               },
               {
-                "name": "CSWTCH.3720",
+                "name": "CSWTCH.3461",
                 "kind": "d",
                 "before": 18,
                 "after": 0,
                 "delta": -18
               },
               {
-                "name": "CSWTCH.4834",
+                "name": "CSWTCH.4517",
                 "kind": "d",
                 "before": 3,
                 "after": 0,
@@ -1109,12 +1119,12 @@
           "writeFlash16()",
           "writeFlash16_29F1601()"
         ],
-        "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
-        "profile": "hw3-flash16",
-        "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+        "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
+        "profile": "hw3-flash16-lean",
+        "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
         "reviewed": true,
         "retest": true,
-        "retest_reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure."
+        "retest_reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment."
       }
     }
   ]

@@ -27778,6 +27778,43 @@
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
       "reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure."
+    },
+    {
+      "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
+      "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
+      "files": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "functions": [
+        "writeFlash16Common(boolean repeatLastWord)",
+        "writeFlash16()",
+        "writeFlash16_29F1601()"
+      ],
+      "function_contexts": [
+        "void resetFlash16() {"
+      ],
+      "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+      "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
+      "subject": "Round 93: share FLASH16 write routines (retest)",
+      "candidate_id": "r93-flash16-29f1601-common-write-retest",
+      "base_sha": "dfa1b707ebea20877d432bb4618cf468cc068774",
+      "head_sha": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
+      "run_id": "46246516895",
+      "run_attempt": "1",
+      "round_id": "round93-flash16-lean-capacity-retest",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "c8eeafbd95c6e99068c2a324676cb34537160a15",
+        "2a49715f4117b7b2abfef9cab21ed56b7e6098c2"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46246516895",
+      "independent_flash_delta": -68,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment."
     }
   ],
   "duplicate_attempts": [
