@@ -1,190 +1,84 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46251952204",
+  "run_id": "46253604598",
   "run_attempt": "1",
-  "workflow_commit": "94ccde689a4976ccf8a90cb948538670005ae536",
+  "workflow_commit": "ca4dede3afe771a5178a23aa2cd27762ed30e051",
   "request": {
-    "id": "round95-shared-cfi-query-mode",
-    "base": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
+    "id": "round96-a29040b-shared-erase-endpoints-retest",
+    "base": "94ccde689a4976ccf8a90cb948538670005ae536",
     "auto_integrate": false,
     "dry_run": false,
     "candidates": [
       {
-        "id": "r95-shared-cfi-query-mode",
-        "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
+        "id": "r96-a29040b-shared-erase",
+        "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
         "functions": [
-          "identifyCFI_GB()",
-          "identifyCFI_Flash()",
-          "applyCFIQueryMode(const char*, const char*)"
+          "A29040B_PRG_SectorErase(uint16_t sec)",
+          "A29040B_PRG_ChipErase()",
+          "A29040B_CHR_SectorErase(uint16_t sec)",
+          "A29040B_CHR_ChipErase()",
+          "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
         ],
-        "head": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
+        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
         "profile": "hw3-flash-off",
-        "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
+        "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
         "reviewed": true
       }
-    ]
+    ],
+    "endpoints_only": true
   },
   "ledger_precheck": {
     "schema": 1,
-    "applicable": true,
-    "base_sha": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
-    "request_id": "round95-shared-cfi-query-mode",
-    "ledger_entries_seen": 755,
+    "applicable": false,
+    "base_sha": "94ccde689a4976ccf8a90cb948538670005ae536",
+    "request_id": "round96-a29040b-shared-erase-endpoints-retest",
+    "ledger_entries_seen": 757,
     "candidate_count": 1,
     "eligible_count": 1,
     "candidates": [
       {
-        "id": "r95-shared-cfi-query-mode",
-        "head": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
+        "id": "r96-a29040b-shared-erase",
+        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
         "candidate": {
-          "id": "r95-shared-cfi-query-mode",
-          "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
+          "id": "r96-a29040b-shared-erase",
+          "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
           "functions": [
-            "identifyCFI_GB()",
-            "identifyCFI_Flash()",
-            "applyCFIQueryMode(const char*, const char*)"
+            "A29040B_PRG_SectorErase(uint16_t sec)",
+            "A29040B_PRG_ChipErase()",
+            "A29040B_CHR_SectorErase(uint16_t sec)",
+            "A29040B_CHR_ChipErase()",
+            "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
           ],
-          "head": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
+          "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
           "profile": "hw3-flash-off",
-          "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
+          "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
           "reviewed": true,
           "skip": false,
-          "precheck_status": "new",
-          "ledger_identity": {
-            "patch_id": "240bf56088cc069b2fa8e86a0e9d7fb18698224b",
-            "diff_sha256": "1b7affe9d6c03b144f1172fddf7fd86fa16f31de84b92d70764b70a1914f0518",
-            "files": [
-              "Cart_Reader/FLASH.ino",
-              "Cart_Reader/GB.ino"
-            ],
-            "functions": [
-              "identifyCFI_GB()",
-              "identifyCFI_Flash()",
-              "applyCFIQueryMode(const char*, const char*)"
-            ],
-            "function_contexts": [
-              "void startCFIMode_Flash(boolean x16Mode) {",
-              "void identifyCFI_Flash() {",
-              "void identifyCFI_GB() {"
-            ],
-            "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
-            "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
-            "subject": "Share CFI query mode classification between GB and Flash"
-          },
-          "retest_of": []
+          "precheck_status": "not_applicable"
         },
-        "identity": {
-          "patch_id": "240bf56088cc069b2fa8e86a0e9d7fb18698224b",
-          "diff_sha256": "1b7affe9d6c03b144f1172fddf7fd86fa16f31de84b92d70764b70a1914f0518",
-          "files": [
-            "Cart_Reader/FLASH.ino",
-            "Cart_Reader/GB.ino"
-          ],
-          "functions": [
-            "identifyCFI_GB()",
-            "identifyCFI_Flash()",
-            "applyCFIQueryMode(const char*, const char*)"
-          ],
-          "function_contexts": [
-            "void startCFIMode_Flash(boolean x16Mode) {",
-            "void identifyCFI_Flash() {",
-            "void identifyCFI_GB() {"
-          ],
-          "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
-          "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
-          "subject": "Share CFI query mode classification between GB and Flash"
-        },
-        "status": "new",
-        "reason": "No identical patch or commit was found in the ledger.",
-        "related_candidates": [
-          {
-            "candidate_id": "r50-cfi-mode",
-            "round_id": "parallel-050",
-            "head_sha": "b355def5fd47360bd308ecf642538c3a41ec36a7",
-            "functions": [
-              "startCFIMode_Flash(boolean x16Mode)",
-              "identifyCFI_GB()"
-            ]
-          },
-          {
-            "candidate_id": "r50-cfi-mode",
-            "round_id": "parallel-050",
-            "head_sha": "8240455d5245a369402f9dfbde0b12a2f559717c",
-            "functions": [
-              "loop()",
-              "identifyCFI_Flash()",
-              "identifyCFI_GB()"
-            ]
-          },
-          {
-            "candidate_id": "gb-mbc6-bank",
-            "round_id": "round61-independent",
-            "head_sha": "d91ada297c94080f8392de2a87ecb768d6d45a51",
-            "functions": [
-              "dumpRomBlock_GB(word romAddress)",
-              "readROM_GB()",
-              "readSRAMFLASH_MBC6_GB()",
-              "selectMbc6FlashBank_GB(byte bank) __attribute__((noinline))",
-              "identifyCFI_GB()"
-            ]
-          },
-          {
-            "candidate_id": "gb-0x2000",
-            "round_id": "round78-auto",
-            "head_sha": "159c205ac51afba0c9933a757a67b1b25bad467f",
-            "functions": [
-              "readByte_GB(word myAddress)",
-              "readROM_GB()",
-              "readSRAMFLASH_MBC6_GB()",
-              "writeFlash_GB(byte MBC, byte commandSet, boolean flashErase)",
-              "identifyCFI_GB()",
-              "writeCFI_GB()",
-              "readMegaMem_GB()",
-              "writeMegaMem_GB()"
-            ]
-          }
-        ],
-        "skip": false
+        "status": "not_applicable",
+        "skip": false,
+        "reason": "Cumulative endpoint measurement is not an independent candidate."
       }
     ],
     "eligible": [
       {
-        "id": "r95-shared-cfi-query-mode",
-        "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
+        "id": "r96-a29040b-shared-erase",
+        "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
         "functions": [
-          "identifyCFI_GB()",
-          "identifyCFI_Flash()",
-          "applyCFIQueryMode(const char*, const char*)"
+          "A29040B_PRG_SectorErase(uint16_t sec)",
+          "A29040B_PRG_ChipErase()",
+          "A29040B_CHR_SectorErase(uint16_t sec)",
+          "A29040B_CHR_ChipErase()",
+          "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
         ],
-        "head": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
+        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
         "profile": "hw3-flash-off",
-        "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
+        "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
         "reviewed": true,
         "skip": false,
-        "precheck_status": "new",
-        "ledger_identity": {
-          "patch_id": "240bf56088cc069b2fa8e86a0e9d7fb18698224b",
-          "diff_sha256": "1b7affe9d6c03b144f1172fddf7fd86fa16f31de84b92d70764b70a1914f0518",
-          "files": [
-            "Cart_Reader/FLASH.ino",
-            "Cart_Reader/GB.ino"
-          ],
-          "functions": [
-            "identifyCFI_GB()",
-            "identifyCFI_Flash()",
-            "applyCFIQueryMode(const char*, const char*)"
-          ],
-          "function_contexts": [
-            "void startCFIMode_Flash(boolean x16Mode) {",
-            "void identifyCFI_Flash() {",
-            "void identifyCFI_GB() {"
-          ],
-          "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
-          "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
-          "subject": "Share CFI query mode classification between GB and Flash"
-        },
-        "retest_of": []
+        "precheck_status": "not_applicable"
       }
     ]
   },
@@ -192,59 +86,39 @@
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46251952204",
+      "run_id": "46253604598",
       "run_attempt": "1",
-      "workflow_commit": "94ccde689a4976ccf8a90cb948538670005ae536",
+      "workflow_commit": "ca4dede3afe771a5178a23aa2cd27762ed30e051",
       "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r95-shared-cfi-query-mode",
-        "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
+        "id": "r96-a29040b-shared-erase",
+        "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
         "functions": [
-          "identifyCFI_GB()",
-          "identifyCFI_Flash()",
-          "applyCFIQueryMode(const char*, const char*)"
+          "A29040B_PRG_SectorErase(uint16_t sec)",
+          "A29040B_PRG_ChipErase()",
+          "A29040B_CHR_SectorErase(uint16_t sec)",
+          "A29040B_CHR_ChipErase()",
+          "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
         ],
-        "head": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
+        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
         "profile": "hw3-flash-off",
-        "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
+        "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
         "reviewed": true,
         "skip": false,
-        "precheck_status": "new",
-        "ledger_identity": {
-          "patch_id": "240bf56088cc069b2fa8e86a0e9d7fb18698224b",
-          "diff_sha256": "1b7affe9d6c03b144f1172fddf7fd86fa16f31de84b92d70764b70a1914f0518",
-          "files": [
-            "Cart_Reader/FLASH.ino",
-            "Cart_Reader/GB.ino"
-          ],
-          "functions": [
-            "identifyCFI_GB()",
-            "identifyCFI_Flash()",
-            "applyCFIQueryMode(const char*, const char*)"
-          ],
-          "function_contexts": [
-            "void startCFIMode_Flash(boolean x16Mode) {",
-            "void identifyCFI_Flash() {",
-            "void identifyCFI_GB() {"
-          ],
-          "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
-          "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
-          "subject": "Share CFI query mode classification between GB and Flash"
-        },
-        "retest_of": [],
-        "base": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
+        "precheck_status": "not_applicable",
+        "base": "94ccde689a4976ccf8a90cb948538670005ae536",
         "expected_base_flash": null,
         "expected_base_ram": null,
-        "endpoints_only": false
+        "endpoints_only": true
       },
       "baseline_matches_local": null,
       "head_matches_local": null,
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
         {
-          "commit": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
-          "subject": "Measure Round 94 SFM/SV shared bank read candidate with full HW3 core profile",
+          "commit": "94ccde689a4976ccf8a90cb948538670005ae536",
+          "subject": "Measure Round 95 shared CFI query mode helper",
           "status": "ok",
           "flash": 199822,
           "ram": 6059,
@@ -665,8 +539,8 @@
           }
         },
         {
-          "commit": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
-          "subject": "Share CFI query mode classification between GB and Flash",
+          "commit": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+          "subject": "Round 96 candidate: share A29040B erase sequence",
           "status": "ok",
           "flash": 199822,
           "ram": 6059,
@@ -1092,16 +966,18 @@
       ],
       "fatal_error": null,
       "candidate": {
-        "id": "r95-shared-cfi-query-mode",
-        "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
+        "id": "r96-a29040b-shared-erase",
+        "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
         "functions": [
-          "identifyCFI_GB()",
-          "identifyCFI_Flash()",
-          "applyCFIQueryMode(const char*, const char*)"
+          "A29040B_PRG_SectorErase(uint16_t sec)",
+          "A29040B_PRG_ChipErase()",
+          "A29040B_CHR_SectorErase(uint16_t sec)",
+          "A29040B_CHR_ChipErase()",
+          "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
         ],
-        "head": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
+        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
         "profile": "hw3-flash-off",
-        "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
+        "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
         "reviewed": true
       }
     }
