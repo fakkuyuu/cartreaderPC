@@ -379,39 +379,16 @@ void readROM_GBM(word numBanks) {
 **********************/
 void send_GBM(byte myCommand) {
   switch (myCommand) {
+    // Commands that only write the command and trigger registers.
     case 0x01:
-      //CMD_01h -> ???
-      writeByte_GBM(0x0120, 0x01);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
     case 0x02:
-      //CMD_02h -> Write enable Step 2
-      writeByte_GBM(0x0120, 0x02);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
     case 0x03:
-      //CMD_03h -> Undo write Step 2
-      writeByte_GBM(0x0120, 0x03);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
     case 0x04:
-      //CMD_04h -> Disable mapping; makes the entire flash and SRAM accessible
-      writeByte_GBM(0x0120, 0x04);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
     case 0x05:
-      //CMD_05h -> Enable mapping; re-enables the mapping that was previously selected by 0xCn
-      writeByte_GBM(0x0120, 0x05);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
     case 0x08:
-      //CMD_08h -> disable writes/reads to/from special Nintendo Power registers (those at 0120h..013Fh)
-      writeByte_GBM(0x0120, 0x08);
+    case 0x10:
+    case 0x11:
+      writeByte_GBM(0x0120, myCommand);
       writeByte_GBM(0x013F, 0xA5);
       break;
 
@@ -428,18 +405,6 @@ void send_GBM(byte myCommand) {
       writeByte_GBM(0x0120, 0x0A);
       writeByte_GBM(0x0125, 0x62);
       writeByte_GBM(0x0126, 0x04);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
-    case 0x10:
-      //CMD_10h -> disable writes to normal MBC registers (such like 2100h)
-      writeByte_GBM(0x0120, 0x10);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
-    case 0x11:
-      //CMD_11h -> re-enable access to MBC registers like 0x2100
-      writeByte_GBM(0x0120, 0x11);
       writeByte_GBM(0x013F, 0xA5);
       break;
 
