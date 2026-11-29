@@ -408,13 +408,7 @@ void setup_N64_Cart() {
   // Request 3.3V
   setVoltage(VOLTS_SET_3V3);
 
-  // Set Address Pins to Output and set them low
-  //A0-A7
-  DDRF = 0xFF;
-  PORTF = 0x00;
-  //A8-A15
-  DDRK = 0xFF;
-  PORTK = 0x00;
+  adOut_N64();
 
   // Set Control Pins to Output RESET(PH0) WR(PH5) RD(PH6) aleL(PC0) aleH(PC1)
   DDRH |= (1 << 0) | (1 << 5) | (1 << 6);
