@@ -883,51 +883,13 @@ void getCartInfo_GBA() {
 // Read one aligned 512-byte block. Keep a complete CS/RD transaction for
 // every word, including the original four RD wait NOPs. Only address
 // arithmetic and per-word function calls are removed. AVR is little-endian.
-static void readRomBlock_GBA(uint32_t byteAddress) {
-  uint32_t wordAddress=byteAddress >> 1;
-  const uint8_t* addressBytes=(const uint8_t*)&wordAddress;
-  const uint8_t mid=addressBytes[1], high=addressBytes[2];
-  uint8_t* output=sdBuffer;
-  for(uint16_t low=0;low<256;low++) {
-    DDRF=0xFF;
-    DDRK=0xFF;
-    DDRC=0xFF;
-    PORTF=(uint8_t)low;
-    PORTK=mid;
-    PORTC=high;
-    PORTH &= ~(1 << 3);
-    PORTF=0;
-    PORTK=0;
-    DDRF=0;
-    DDRK=0;
-    PORTH &= ~(1 << 6);
-    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
-    uint8_t upper=PINK;
-    uint8_t lower=PINF;
-    PORTH |= (1 << 6);
-    PORTH |= (1 << 3);
-    *output++=lower;
-    *output++=upper;
-  }
-}
-
-// Cooperative prefetch: one complete transaction, with CS/RD released on return.
-// Only used for PC ROM reads; the original block reader remains the fallback.
-static uint8_t prefetchLowGBA, prefetchMidGBA, prefetchHighGBA;
-// The normal dump reads the byte at 0x1FFFEFF, then overwrites the final
-// 256 bytes (0x1FFFF00..0x1FFFFFF) with it. Cache that byte before 2M so
-// retransmissions of the final block produce the same corrected payload.
-static bool retryPaddingGBA = false;
-static bool retryPaddingBlockGBA = false;
-static uint8_t retryPaddingByteGBA = 0;
-static void prefetchWordGBA(uint8_t* output) {
+static void readRomWord_GBA(uint8_t low, uint8_t mid, uint8_t high, uint8_t* output) {
   DDRF=0xFF;
   DDRK=0xFF;
   DDRC=0xFF;
-  const uint8_t low=prefetchLowGBA++;
   PORTF=low;
-  PORTK=prefetchMidGBA;
-  PORTC=prefetchHighGBA;
+  PORTK=mid;
+  PORTC=high;
   PORTH &= ~(1 << 3);
   PORTF=0;
   PORTK=0;
@@ -941,6 +903,31 @@ static void prefetchWordGBA(uint8_t* output) {
   PORTH |= (1 << 3);
   output[0]=lower;
   output[1]=upper;
+}
+
+static void readRomBlock_GBA(uint32_t byteAddress) {
+  uint32_t wordAddress=byteAddress >> 1;
+  const uint8_t* addressBytes=(const uint8_t*)&wordAddress;
+  const uint8_t mid=addressBytes[1], high=addressBytes[2];
+  uint8_t* output=sdBuffer;
+  for(uint16_t low=0;low<256;low++) {
+    readRomWord_GBA((uint8_t)low, mid, high, output);
+    output += 2;
+  }
+}
+
+// Cooperative prefetch: one complete transaction, with CS/RD released on return.
+// Only used for PC ROM reads; the original block reader remains the fallback.
+static uint8_t prefetchLowGBA, prefetchMidGBA, prefetchHighGBA;
+// The normal dump reads the byte at 0x1FFFEFF, then overwrites the final
+// 256 bytes (0x1FFFF00..0x1FFFFFF) with it. Cache that byte before 2M so
+// retransmissions of the final block produce the same corrected payload.
+static bool retryPaddingGBA = false;
+static bool retryPaddingBlockGBA = false;
+static uint8_t retryPaddingByteGBA = 0;
+static void prefetchWordGBA(uint8_t* output) {
+  const uint8_t low=prefetchLowGBA++;
+  readRomWord_GBA(low, prefetchMidGBA, prefetchHighGBA, output);
   if (retryPaddingBlockGBA && low >= 128) {
     // Low 128..255: replace BOTH bytes, including byte 0x1FFFFFF.
     output[0]=retryPaddingByteGBA;
