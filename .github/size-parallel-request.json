@@ -1,19 +1,19 @@
 {
-  "id": "round101-rebased-cumulative-integration-2",
-  "base": "1c57399ce555df3e98c687ff9775e2ae6be7444c",
+  "id": "round101-rebased-cumulative-integration-3",
+  "base": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
   "auto_integrate": true,
   "dry_run": false,
   "expected_base_flash": 199822,
   "expected_base_ram": 6059,
   "candidates": [
     {
-      "id": "r101-core-rgb-channel-table-rebased",
+      "id": "r101-core-rgb-channel-table-rebased2",
       "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
       "functions": [
         "rgbLed",
         "setColor_RGB"
       ],
-      "head": "a7e63306738856f65e93dfdc195ca2283d8f6d08",
+      "head": "5739fca731e7b047caeef0a46934ced0b6780196",
       "profile": "hw3-flash-off",
       "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
       "reviewed": true,
@@ -21,14 +21,14 @@
       "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
     },
     {
-      "id": "r101-gb-write-bus-prefix-rebased",
+      "id": "r101-gb-write-bus-prefix-rebased2",
       "target": "Cart_Reader/GB.ino: GB write bus setup",
       "functions": [
         "writeByte_GB",
         "writeByteSRAM_GB",
         "setupWriteBus_GB"
       ],
-      "head": "3211f865be5589b8131cbf18dd359a28fe39a1b4",
+      "head": "fe02a5a6b5f32baedb01c2ec1cf9de773d4a0275",
       "profile": "hw3-flash-off",
       "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
       "reviewed": true,
@@ -36,7 +36,7 @@
       "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
     },
     {
-      "id": "r101-core-pc-led-name-table-fix-rebased",
+      "id": "r101-core-pc-led-name-table-fix-rebased2",
       "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
       "functions": [
         "rgbLed",
@@ -44,7 +44,7 @@
         "ledOffsets",
         "PcConsole"
       ],
-      "head": "3a28a93536d14d2f87265d8d046a8d17723566fe",
+      "head": "667b5479205855b3e6742f14df284cb96e519fc2",
       "profile": "hw3-flash-off",
       "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
       "reviewed": true,
