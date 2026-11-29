@@ -1,22 +1,20 @@
 {
-  "id": "round91-clean-resubmission",
-  "base": "1e1be954986ea2a5653fde56f35af4c050c96096",
-  "expected_base_flash": 200188,
-  "expected_base_ram": 6059,
-  "auto_integrate": true,
+  "id": "round92-flash8",
+  "base": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+  "auto_integrate": false,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r91-crc32-nibble-table-clean",
-      "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+      "id": "r92-flash8-29f1610-common-write",
+      "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
       "functions": [
-        "updateCRC",
-        "calculateCRC",
-        "calculateCRC(FsFile&)",
-        "UPDATE_CRC"
+        "writeFlash29F1610Common(boolean repeatLastByte)",
+        "writeFlash29F1610()",
+        "writeFlash29F1601()"
       ],
-      "head": "38e18a990b9a64d23208a30e9930613e12be6598",
-      "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
+      "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+      "profile": "hw3-flash8",
+      "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
       "reviewed": true
     }
   ]
