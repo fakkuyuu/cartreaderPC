@@ -1,5 +1,5 @@
 {
-  "id": "round99-eight-independent",
+  "id": "round100-eight-independent",
   "base": "0255f2406ded43f49a33c35536570778e881a5e0",
   "auto_integrate": false,
   "dry_run": false,
@@ -7,98 +7,100 @@
   "expected_base_ram": 6059,
   "candidates": [
     {
-      "id": "r99-gbm-send-common-cmd",
-      "target": "Cart_Reader/GBM.ino: send_GBM(byte) identical command cases",
+      "id": "r100-n64-mpk-progress",
+      "target": "Cart_Reader/N64.ino: readMPK, verifyCRC, writeMPK, verifyMPK",
       "functions": [
-        "send_GBM(byte)"
+        "readMPK",
+        "verifyCRC",
+        "writeMPK",
+        "verifyMPK"
       ],
-      "head": "7e29b645ecee8b0d220e6bdc1e600f9198a852c2",
+      "head": "f1d630307146ba618fac63c6215801556b1512b0",
       "profile": "hw3-flash-off",
-      "description": "Merge the eight identical send_GBM(byte) cases (0x01-0x05, 0x08, 0x10, 0x11) that write the command to 0x0120 and 0xA5 to 0x013F into one case label list. Preserve write order and values. Do not touch the FLASH-only three-argument overload.",
+      "description": "Share Controller Pak progress updates with the same local counter and 0x7FFF limit.",
       "reviewed": true
     },
     {
-      "id": "r99-sv-status-poll",
-      "target": "Cart_Reader/SV.ino: shared CE-toggling status poll",
+      "id": "r100-pce-pin-tail",
+      "target": "Cart_Reader/PCE.ino: pin_read_write_PCE, pin_init_PCE",
       "functions": [
-        "eraseCheck_SV()",
-        "supplyCheck_SV()",
-        "writeCheck_SV()"
+        "pin_read_write_PCE",
+        "pin_init_PCE"
       ],
-      "head": "9224a5e029b177abfa3d64e868a44d31483f2931",
+      "head": "e0507d1befe9dd96f0de86b38dce2579b6a7492c",
       "profile": "hw3-flash-off",
-      "description": "Share the CE-toggling status polling loop by parameterizing register, mask and wait value. Preserve GPIO order and NOP counts.",
+      "description": "Share the IRQ and data pin setup, preserving register order.",
       "reviewed": true
     },
     {
-      "id": "r99-gba-flash-read-prologue",
-      "target": "Cart_Reader/GBA.ino: GBA flash save read and blank-check bus prologue",
+      "id": "r100-pce-dump-open",
+      "target": "Cart_Reader/PCE.ino: read_tennokoe_bank_PCE, read_rom_PCE",
       "functions": [
-        "readFLASH_GBA(boolean, uint32_t, uint32_t, bool)",
-        "blankcheckFLASH_GBA(uint32_t)"
+        "read_tennokoe_bank_PCE",
+        "read_rom_PCE"
       ],
-      "head": "771156f4c49ac6a1ae293aee14ee7f68e5ae4778",
+      "head": "d8cf95ddf66c7ffa62ba5733adc03fda0a43a169",
       "profile": "hw3-flash-off",
-      "description": "Share the identical PORTH, DDRF/DDRK, PORTF/PORTK and DDRC setup sequence at the start of both functions. Preserve statement order.",
+      "description": "Share the dump file open, failure handling and bus setup sequence.",
       "reviewed": true
     },
     {
-      "id": "r99-gba-eeprom-block-read",
-      "target": "Cart_Reader/GBA.ino: atomic EEPROM block read for dump and verify",
+      "id": "r100-snes-clock-disable",
+      "target": "Cart_Reader/SNES.ino: writeSRAM, eraseSRAM",
       "functions": [
-        "readEeprom_GBA(word)",
-        "verifyEEP_GBA(word)"
+        "writeSRAM",
+        "eraseSRAM"
       ],
-      "head": "c6c477006047de340424af0240cce2caeaddb9cb",
+      "head": "976dd48ec5e7406eaccd5488f2608bae1a12baaa",
       "profile": "hw3-flash-off",
-      "description": "Share the noInterrupts(), readBlock_EEP(), interrupts() sequence used by the EEPROM dump and verify loops. Preserve interrupt disable window and address stepping.",
+      "description": "Share conditional CPU clock shutdown in SRAM write and erase paths.",
       "reviewed": true
     },
     {
-      "id": "r99-gba-word-transaction",
-      "target": "Cart_Reader/GBA.ino: single-word ROM read transaction",
+      "id": "r100-nes-eeprom-mapper-list",
+      "target": "Cart_Reader/NES.ino: readRAM, writeRAM",
       "functions": [
-        "readRomBlock_GBA(uint32_t)",
-        "prefetchWordGBA(uint8_t*)"
+        "readRAM",
+        "writeRAM"
       ],
-      "head": "a5bd5f9996418db9c5b62ab8a89b20b7ab87f7a4",
+      "head": "677cdf7b89d650ecb5430f125ad462f137af857b",
       "profile": "hw3-flash-off",
-      "description": "Extract the identical DDR setup, address output, CS/RD sequence and PINK/PINF read into one helper used by both functions. Preserve order of port operations; measure size and note possible ROM read speed impact.",
+      "description": "Share the EEPROM size selection while preserving both mapper dispatches and loop bodies.",
       "reviewed": true
     },
     {
-      "id": "r99-n64-adout-setup",
-      "target": "Cart_Reader/N64.ino: address pin output setup in setup_N64_Cart",
+      "id": "r100-nes-mmc3-997-outer-value",
+      "target": "Cart_Reader/NES.ino: readPRG",
       "functions": [
-        "setup_N64_Cart()",
-        "adOut_N64()"
+        "readPRG"
       ],
-      "head": "408da963e9eb10e6b2adfb00da980b78671cf528",
+      "head": "78c62a382ec2a1582cdc65d3c45a013806d501c5",
       "profile": "hw3-flash-off",
-      "description": "Replace the DDRF/PORTF/DDRK/PORTK statements in setup_N64_Cart with a call to adOut_N64(), which contains the same statements in the same order.",
+      "description": "For mapper 997, compute the shared outer register value once and retain the existing write order.",
       "reviewed": true
     },
     {
-      "id": "r99-vboy-menu-no-sram",
-      "target": "Cart_Reader/VBOY.ino: no-SRAM error and prompt tail in vboyMenu",
+      "id": "r100-gb-sram-byte-address",
+      "target": "Cart_Reader/GB.ino: readByte_GB, readByteSRAM_GB",
       "functions": [
-        "vboyMenu()"
+        "readByte_GB",
+        "readByteSRAM_GB"
       ],
-      "head": "3b38b2a9c9fc3d458345128b15e2ccc528048edb",
+      "head": "2e4ef46c2ee4e3b6d284dfa226180166dda17fef",
       "profile": "hw3-flash-off",
-      "description": "Share the identical no-SRAM error call and the OLED/LCD button-prompt tail in the Read SRAM and Write SRAM cases. Preserve the ENABLE_OLED/ENABLE_LCD guard.",
+      "description": "Share address and data input setup before both read strobes.",
       "reviewed": true
     },
     {
-      "id": "r99-sms-data-direction",
-      "target": "Cart_Reader/SMS.ino: Retrode/Game Gear data bus direction selection",
+      "id": "r100-ngp-byte-address",
+      "target": "Cart_Reader/NGP.ino: readByte_NGP, writeByte_NGP",
       "functions": [
-        "readByte_SMS(word)",
-        "writeByte_SMS(word, byte)"
+        "readByte_NGP",
+        "writeByte_NGP"
       ],
-      "head": "efb85ad35ddd6067e45ce5705074275f066917c1",
+      "head": "1a86efac4c276658aa9fd00861d720fdb0216bfe",
       "profile": "hw3-flash-off",
-      "description": "Share the repeated adapter_retrode && system_gg selection between DDRA and DDRC for data direction. Keep address output order and NOP counts unchanged; measure size and note per-byte read path impact.",
+      "description": "Share the three address port writes before the read and write strobes.",
       "reviewed": true
     }
   ]
