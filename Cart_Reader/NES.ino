@@ -716,17 +716,17 @@ static void applyMmc6RamSize_NES() {
 
 static void calculateMemorySizes_NES() __attribute__((noinline));
 static void calculateMemorySizes_NES() {
-  prg = (int_pow(2, prgsize)) * 16;
+  prg = ((1 << prgsize)) * 16;
   if (chrsize == 0)
     chr = 0;  // 0K
   else
-    chr = (int_pow(2, chrsize)) * 4;
+    chr = ((1 << chrsize)) * 4;
   if (ramsize == 0)
     ram = 0;  // 0K
   else if (mapper == 82)
     ram = 5;  // 5K
   else
-    ram = (int_pow(2, ramsize)) * 4;
+    ram = ((1 << ramsize)) * 4;
 }
 
 // Preserve the existing uint8_t capacity input and floor(log2) index.
@@ -2196,7 +2196,7 @@ void readPRG(bool readrom) {
   uint16_t banks;
 
   if (myFile) {
-    const int prgBanks16K = int_pow(2, prgsize);
+    const int prgBanks16K = (1 << prgsize);
     switch (mapper) {
       case 0:
       case 3:
@@ -3463,7 +3463,7 @@ void readCHR(bool readrom) {
       CreateCHRFileInSD();
     }
     if (myFile) {
-      const int chrBanks4K = int_pow(2, chrsize);
+      const int chrBanks4K = (1 << chrsize);
       const auto mapperForMmc3 = mapper;
       switch (mapper) {
 
@@ -4226,7 +4226,7 @@ static void writeNesSaveLog(uint32_t saveSize, uint32_t saveCrc) {
 static void visitMmc5Sram_NES(word base, void (*visit)(word, word)) __attribute__((noinline));
 static void visitMmc5Sram_NES(word base, void (*visit)(word, word)) {
   write_prg_byte(0x5100, 3);                    // 8K PRG Banks
-  uint16_t banks = int_pow(2, ramsize) / 2;              // banks = 1,2,4
+  uint16_t banks = (1 << ramsize) / 2;              // banks = 1,2,4
   // The 16K configuration has separate 8K chips in banks 0 and 4.
   for (size_t i = 0; i < banks; i++) {
     write_prg_byte(0x5113, (banks == 2 && i == 1) ? 4 : i);
@@ -4240,7 +4240,7 @@ void writeBankPRG(const size_t from, const size_t to, const size_t base);
 
 static void visitMmc1Sram_NES(word base, bool writing) __attribute__((noinline));
 static void visitMmc1Sram_NES(word base, bool writing) {
-  uint16_t banks = int_pow(2, ramsize) / 2;      // banks = 1,2,4
+  uint16_t banks = (1 << ramsize) / 2;      // banks = 1,2,4
   for (size_t i = 0; i < banks; i++) {  // 8K Banks ($6000-$7FFF)
     writeNESRegister8000(0x80);       // Clear Register
     write_mmc1_byte(0x8000, 1 << 3);
@@ -4834,7 +4834,7 @@ void writeFLASH() {
 
     //open file on sd card
     if (openSelectedFileForRead()) {
-      banks = int_pow(2, prgsize);                                    // 256K/512K
+      banks = (1 << prgsize);                                    // 256K/512K
       for (size_t i = 0; i < banks; i++) {                            // 16K Banks
         for (size_t sector = 0; sector < 0x4000; sector += 0x1000) {  // 4K Sectors ($8000/$9000/$A000/$B000)
           // Sector Erase
