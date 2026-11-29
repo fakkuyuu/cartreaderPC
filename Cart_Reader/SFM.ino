@@ -681,31 +681,7 @@ void writeBank_SFM(byte myBank, word myAddress, byte myData) {
 
 // Read one byte of data from a location specified by bank and address, 00:0000
 byte readBank_SFM(byte myBank, word myAddress) {
-  PORTL = myBank;
-  PORTF = myAddress & 0xFF;
-  PORTK = (myAddress >> 8) & 0xFF;
-
-  // Arduino running at 16Mhz -> one nop = 62.5ns -> 1000ns total
-  __asm__("nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t");
-
-  // Read
-  byte tempByte = PINC;
-  return tempByte;
+  return readBankR94_SFM_SV(myBank, myAddress);
 }
 
 /******************************************

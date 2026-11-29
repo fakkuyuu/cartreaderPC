@@ -428,6 +428,19 @@ void __attribute__((noinline)) setupSnesTailR49() {
   DDRJ |= (1 << 0);
 }
 
+// SFM and Satellaview use the same 16-cycle bank read sequence.
+byte readBankR94_SFM_SV(byte myBank, word myAddress) __attribute__((noinline));
+byte readBankR94_SFM_SV(byte myBank, word myAddress) {
+  PORTL = myBank;
+  PORTF = myAddress & 0xFF;
+  PORTK = (myAddress >> 8) & 0xFF;
+  __asm__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t"
+          "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t"
+          "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t"
+          "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+  return PINC;
+}
+
 void __attribute__((noinline)) setupSharedBusR49() {
   DDRF = 0xFF;
   DDRK = 0xFF;
