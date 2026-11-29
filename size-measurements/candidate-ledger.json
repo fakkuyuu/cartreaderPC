@@ -27353,6 +27353,74 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "765803e31f23b2746272bfa1b3e4605036d5685d"
+    },
+    {
+      "patch_id": "27cc7367ccd45beeb9143069394c371e52759481",
+      "diff_sha256": "f32bdd916f0bbee5298feb4bcaaba3dedfa36f41ab9c810452ddaa7e34e25dcf",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "questionBox_Display"
+      ],
+      "function_contexts": [
+        "redraw:"
+      ],
+      "target": "Common menu navigation",
+      "description": "Replace the variable modulo used to advance the menu cursor with an increment-and-range check that wraps to zero. The preceding next-page condition remains unchanged; the operation is equivalent for every valid non-empty menu.",
+      "subject": "Size R88: avoid runtime modulo in menu wrap",
+      "candidate_id": "r88-menu-next-wrap",
+      "base_sha": "4167eac50177c13bb3822af15af4e6ac23158aca",
+      "head_sha": "b08d7d2ee92a6efbb69eafc31b918380ecbf9af2",
+      "run_id": "46211071263",
+      "run_attempt": "1",
+      "round_id": "round88-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46211071263",
+      "independent_flash_delta": -2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "02b98868fed3539b8b6307882862d1a13bd6f0d6",
+      "diff_sha256": "deb0634ac5b918f538152e6b213957c400c2b956d99343c69d0d5ad38ef0f257",
+      "files": [
+        "Cart_Reader/SV.ino"
+      ],
+      "functions": [
+        "readSRAM_SV",
+        "writeSRAM_SV",
+        "verifySRAM_SV"
+      ],
+      "function_contexts": [
+        "void readSRAM_SV() {",
+        "void writeSRAM_SV() {",
+        "unsigned long verifySRAM_SV() {"
+      ],
+      "target": "Satellaview SRAM read/write/verify",
+      "description": "Narrow the SRAM byte-offset counters from 32-bit long to uint16_t because their full range is 0x5000..0x5FFF, and the inner 0..511 counters to uint16_t. All calculated addresses remain within 0x5000..0x61FF and fit the existing 16-bit bus address.",
+      "subject": "Size R88: narrow Satellaview SRAM loop counters",
+      "candidate_id": "r88-sv-sram-counter-width",
+      "base_sha": "4167eac50177c13bb3822af15af4e6ac23158aca",
+      "head_sha": "a87e5bd9694b5c51b8e5998d1a10cc9a54719831",
+      "run_id": "46211071263",
+      "run_attempt": "1",
+      "round_id": "round88-auto",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46211071263",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
