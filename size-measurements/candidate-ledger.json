@@ -27742,6 +27742,42 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_failed",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
+      "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
+      "files": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "functions": [
+        "writeFlash16Common(boolean repeatLastWord)",
+        "writeFlash16()",
+        "writeFlash16_29F1601()"
+      ],
+      "function_contexts": [
+        "void resetFlash16() {"
+      ],
+      "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+      "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+      "subject": "Reapply Round 93 FLASH16 common write candidate for capacity-aware measurement",
+      "candidate_id": "r93-flash16-29f1601-common-write-retest",
+      "base_sha": "2899d0afa4490e5f4a338abf5c2218a94d4855b7",
+      "head_sha": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
+      "run_id": "46245145291",
+      "run_attempt": "1",
+      "round_id": "round93-flash16-capacity-retest2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "c8eeafbd95c6e99068c2a324676cb34537160a15"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46245145291",
+      "independent_flash_delta": -72,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure."
     }
   ],
   "duplicate_attempts": [

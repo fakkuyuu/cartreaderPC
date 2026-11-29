@@ -1,134 +1,155 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46243077722",
+  "run_id": "46245145291",
   "run_attempt": "1",
-  "workflow_commit": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+  "workflow_commit": "b21c3ef6c174f42c448ae4619ab12acbee185417",
   "request": {
-    "id": "round92-flash8-retry",
-    "base": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+    "id": "round93-flash16-capacity-retest2",
+    "base": "2899d0afa4490e5f4a338abf5c2218a94d4855b7",
     "auto_integrate": false,
     "dry_run": false,
     "candidates": [
       {
-        "id": "r92-flash8-29f1610-common-write",
-        "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+        "id": "r93-flash16-29f1601-common-write-retest",
+        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
         "functions": [
-          "writeFlash29F1610Common(boolean repeatLastByte)",
-          "writeFlash29F1610()",
-          "writeFlash29F1601()"
+          "writeFlash16Common(boolean repeatLastWord)",
+          "writeFlash16()",
+          "writeFlash16_29F1601()"
         ],
-        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
-        "profile": "hw3-flash8",
-        "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
-        "reviewed": true
+        "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
+        "profile": "hw3-flash16",
+        "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure."
       }
     ]
   },
   "ledger_precheck": {
     "schema": 1,
     "applicable": true,
-    "base_sha": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
-    "request_id": "round92-flash8-retry",
-    "ledger_entries_seen": 750,
+    "base_sha": "2899d0afa4490e5f4a338abf5c2218a94d4855b7",
+    "request_id": "round93-flash16-capacity-retest2",
+    "ledger_entries_seen": 752,
     "candidate_count": 1,
     "eligible_count": 1,
     "candidates": [
       {
-        "id": "r92-flash8-29f1610-common-write",
-        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+        "id": "r93-flash16-29f1601-common-write-retest",
+        "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
         "candidate": {
-          "id": "r92-flash8-29f1610-common-write",
-          "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+          "id": "r93-flash16-29f1601-common-write-retest",
+          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
           "functions": [
-            "writeFlash29F1610Common(boolean repeatLastByte)",
-            "writeFlash29F1610()",
-            "writeFlash29F1601()"
+            "writeFlash16Common(boolean repeatLastWord)",
+            "writeFlash16()",
+            "writeFlash16_29F1601()"
           ],
-          "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
-          "profile": "hw3-flash8",
-          "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+          "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
+          "profile": "hw3-flash16",
+          "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
           "reviewed": true,
+          "retest": true,
+          "retest_reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure.",
           "skip": false,
-          "precheck_status": "new",
+          "precheck_status": "retest_approved",
           "ledger_identity": {
-            "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
-            "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
+            "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
+            "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
             "files": [
               "Cart_Reader/FLASH.ino"
             ],
             "functions": [
-              "writeFlash29F1610Common(boolean repeatLastByte)",
-              "writeFlash29F1610()",
-              "writeFlash29F1601()"
+              "writeFlash16Common(boolean repeatLastWord)",
+              "writeFlash16()",
+              "writeFlash16_29F1601()"
             ],
             "function_contexts": [
-              "void resetFlash29F1610() {"
+              "void resetFlash16() {"
             ],
-            "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
-            "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
-            "subject": "Share 29F1610 and 29F1601 flash write routine"
+            "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+            "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+            "subject": "Reapply Round 93 FLASH16 common write candidate for capacity-aware measurement"
           },
-          "retest_of": []
+          "retest_of": [
+            "c8eeafbd95c6e99068c2a324676cb34537160a15"
+          ]
         },
         "identity": {
-          "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
-          "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
+          "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
+          "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
           "files": [
             "Cart_Reader/FLASH.ino"
           ],
           "functions": [
-            "writeFlash29F1610Common(boolean repeatLastByte)",
-            "writeFlash29F1610()",
-            "writeFlash29F1601()"
+            "writeFlash16Common(boolean repeatLastWord)",
+            "writeFlash16()",
+            "writeFlash16_29F1601()"
           ],
           "function_contexts": [
-            "void resetFlash29F1610() {"
+            "void resetFlash16() {"
           ],
-          "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
-          "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
-          "subject": "Share 29F1610 and 29F1601 flash write routine"
+          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+          "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+          "subject": "Reapply Round 93 FLASH16 common write candidate for capacity-aware measurement"
         },
-        "status": "new",
-        "reason": "No identical patch or commit was found in the ledger.",
+        "status": "retest_approved",
+        "reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure.",
+        "retest_of": [
+          "c8eeafbd95c6e99068c2a324676cb34537160a15"
+        ],
+        "matches": [
+          {
+            "candidate_id": "r93-flash16-29f1601-common-write",
+            "round_id": "round93-flash16-retry",
+            "base_sha": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+            "head_sha": "c8eeafbd95c6e99068c2a324676cb34537160a15"
+          }
+        ],
         "related_candidates": [],
         "skip": false
       }
     ],
     "eligible": [
       {
-        "id": "r92-flash8-29f1610-common-write",
-        "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+        "id": "r93-flash16-29f1601-common-write-retest",
+        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
         "functions": [
-          "writeFlash29F1610Common(boolean repeatLastByte)",
-          "writeFlash29F1610()",
-          "writeFlash29F1601()"
+          "writeFlash16Common(boolean repeatLastWord)",
+          "writeFlash16()",
+          "writeFlash16_29F1601()"
         ],
-        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
-        "profile": "hw3-flash8",
-        "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+        "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
+        "profile": "hw3-flash16",
+        "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
         "reviewed": true,
+        "retest": true,
+        "retest_reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure.",
         "skip": false,
-        "precheck_status": "new",
+        "precheck_status": "retest_approved",
         "ledger_identity": {
-          "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
-          "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
+          "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
+          "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
           "files": [
             "Cart_Reader/FLASH.ino"
           ],
           "functions": [
-            "writeFlash29F1610Common(boolean repeatLastByte)",
-            "writeFlash29F1610()",
-            "writeFlash29F1601()"
+            "writeFlash16Common(boolean repeatLastWord)",
+            "writeFlash16()",
+            "writeFlash16_29F1601()"
           ],
           "function_contexts": [
-            "void resetFlash29F1610() {"
+            "void resetFlash16() {"
           ],
-          "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
-          "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
-          "subject": "Share 29F1610 and 29F1601 flash write routine"
+          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+          "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+          "subject": "Reapply Round 93 FLASH16 common write candidate for capacity-aware measurement"
         },
-        "retest_of": []
+        "retest_of": [
+          "c8eeafbd95c6e99068c2a324676cb34537160a15"
+        ]
       }
     ]
   },
@@ -136,45 +157,49 @@
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46243077722",
+      "run_id": "46245145291",
       "run_attempt": "1",
-      "workflow_commit": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
-      "config": "HW3; FLASH8 ON; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "workflow_commit": "b21c3ef6c174f42c448ae4619ab12acbee185417",
+      "config": "HW3; FLASH16 ON; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r92-flash8-29f1610-common-write",
-        "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+        "id": "r93-flash16-29f1601-common-write-retest",
+        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
         "functions": [
-          "writeFlash29F1610Common(boolean repeatLastByte)",
-          "writeFlash29F1610()",
-          "writeFlash29F1601()"
+          "writeFlash16Common(boolean repeatLastWord)",
+          "writeFlash16()",
+          "writeFlash16_29F1601()"
         ],
-        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
-        "profile": "hw3-flash8",
-        "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+        "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
+        "profile": "hw3-flash16",
+        "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
         "reviewed": true,
+        "retest": true,
+        "retest_reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure.",
         "skip": false,
-        "precheck_status": "new",
+        "precheck_status": "retest_approved",
         "ledger_identity": {
-          "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
-          "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
+          "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
+          "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
           "files": [
             "Cart_Reader/FLASH.ino"
           ],
           "functions": [
-            "writeFlash29F1610Common(boolean repeatLastByte)",
-            "writeFlash29F1610()",
-            "writeFlash29F1601()"
+            "writeFlash16Common(boolean repeatLastWord)",
+            "writeFlash16()",
+            "writeFlash16_29F1601()"
           ],
           "function_contexts": [
-            "void resetFlash29F1610() {"
+            "void resetFlash16() {"
           ],
-          "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
-          "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
-          "subject": "Share 29F1610 and 29F1601 flash write routine"
+          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+          "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+          "subject": "Reapply Round 93 FLASH16 common write candidate for capacity-aware measurement"
         },
-        "retest_of": [],
-        "base": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+        "retest_of": [
+          "c8eeafbd95c6e99068c2a324676cb34537160a15"
+        ],
+        "base": "2899d0afa4490e5f4a338abf5c2218a94d4855b7",
         "expected_base_flash": null,
         "expected_base_ram": null,
         "endpoints_only": false
@@ -184,18 +209,20 @@
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
         {
-          "commit": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
-          "subject": "Validate generated FLASH measurement profiles",
+          "commit": "2899d0afa4490e5f4a338abf5c2218a94d4855b7",
+          "subject": "Prepare clean FLASH16 measurement baseline after workflow fix",
           "status": "ok",
-          "flash": 251676,
-          "ram": 6418,
+          "flash": 256308,
+          "ram": 6424,
           "delta_previous": null,
           "delta_base": 0,
           "classification": "baseline",
           "error": null,
+          "build_exit_code": 1,
+          "board_capacity_exceeded": true,
           "elf_analysis": {
             "status": "ok",
-            "symbol_count": 2623,
+            "symbol_count": 2666,
             "top_flash_symbols": [
               {
                 "name": "_Z7readPRGb",
@@ -228,14 +255,14 @@
                 "bytes": 4016
               },
               {
-                "name": "_Z13flashromMenu8v",
-                "kind": "t",
-                "bytes": 3700
-              },
-              {
                 "name": "_Z6mdMenuv",
                 "kind": "t",
                 "bytes": 3262
+              },
+              {
+                "name": "_Z13flashromMenu8v",
+                "kind": "t",
+                "bytes": 3256
               },
               {
                 "name": "_Z7gbaMenuv",
@@ -245,7 +272,7 @@
               {
                 "name": "main",
                 "kind": "T",
-                "bytes": 3026
+                "bytes": 3030
               },
               {
                 "name": "_Z14getCartInfo_MDv",
@@ -328,6 +355,11 @@
                 "bytes": 1668
               },
               {
+                "name": "_Z14flashromMenu16v",
+                "kind": "t",
+                "bytes": 1656
+              },
+              {
                 "name": "_Z10setup_Snesv",
                 "kind": "t",
                 "bytes": 1616
@@ -383,19 +415,14 @@
                 "bytes": 1342
               },
               {
+                "name": "_Z9epromMenuv",
+                "kind": "t",
+                "bytes": 1308
+              },
+              {
                 "name": "_Z16gbSmartFlashMenuv",
                 "kind": "t",
                 "bytes": 1302
-              },
-              {
-                "name": "_ZL21enterNesSystemMenuR51v",
-                "kind": "t",
-                "bytes": 1282
-              },
-              {
-                "name": "_Z11readROM_MSXv",
-                "kind": "t",
-                "bytes": 1268
               }
             ],
             "top_ram_symbols": [
@@ -530,7 +557,7 @@
                 "bytes": 22
               },
               {
-                "name": "CSWTCH.3638",
+                "name": "CSWTCH.3720",
                 "kind": "d",
                 "bytes": 18
               },
@@ -604,18 +631,20 @@
           }
         },
         {
-          "commit": "73c3c155f72052433cfee6cb5451a53d66b33950",
-          "subject": "Share 29F1610 and 29F1601 flash write routine",
+          "commit": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
+          "subject": "Reapply Round 93 FLASH16 common write candidate for capacity-aware measurement",
           "status": "ok",
-          "flash": 251502,
-          "ram": 6418,
-          "delta_previous": -174,
-          "delta_base": -174,
+          "flash": 256236,
+          "ram": 6424,
+          "delta_previous": -72,
+          "delta_base": -72,
           "classification": "reduced",
           "error": null,
+          "build_exit_code": 1,
+          "board_capacity_exceeded": true,
           "elf_analysis": {
             "status": "ok",
-            "symbol_count": 2624,
+            "symbol_count": 2667,
             "top_flash_symbols": [
               {
                 "name": "_Z7readPRGb",
@@ -665,7 +694,7 @@
               {
                 "name": "main",
                 "kind": "T",
-                "bytes": 3026
+                "bytes": 3030
               },
               {
                 "name": "_Z14getCartInfo_MDv",
@@ -803,19 +832,19 @@
                 "bytes": 1342
               },
               {
+                "name": "_Z14flashromMenu16v",
+                "kind": "t",
+                "bytes": 1324
+              },
+              {
+                "name": "_Z9epromMenuv",
+                "kind": "t",
+                "bytes": 1308
+              },
+              {
                 "name": "_Z16gbSmartFlashMenuv",
                 "kind": "t",
                 "bytes": 1302
-              },
-              {
-                "name": "_ZL21enterNesSystemMenuR51v",
-                "kind": "t",
-                "bytes": 1282
-              },
-              {
-                "name": "_Z11readROM_MSXv",
-                "kind": "t",
-                "bytes": 1268
               }
             ],
             "top_ram_symbols": [
@@ -950,7 +979,7 @@
                 "bytes": 22
               },
               {
-                "name": "CSWTCH.3634",
+                "name": "CSWTCH.3717",
                 "kind": "d",
                 "bytes": 18
               },
@@ -1024,21 +1053,21 @@
             "changed_symbols": 6,
             "largest_increases": [
               {
-                "name": "_Z23writeFlash29F1610Commonb",
+                "name": "_Z18writeFlash16Commonb",
                 "kind": "t",
                 "before": 0,
-                "after": 266,
-                "delta": 266
+                "after": 260,
+                "delta": 260
               },
               {
-                "name": "CSWTCH.3634",
+                "name": "CSWTCH.3717",
                 "kind": "d",
                 "before": 0,
                 "after": 18,
                 "delta": 18
               },
               {
-                "name": "CSWTCH.4721",
+                "name": "CSWTCH.4832",
                 "kind": "d",
                 "before": 0,
                 "after": 3,
@@ -1047,21 +1076,21 @@
             ],
             "largest_decreases": [
               {
-                "name": "_Z13flashromMenu8v",
+                "name": "_Z14flashromMenu16v",
                 "kind": "t",
-                "before": 3700,
-                "after": 3256,
-                "delta": -444
+                "before": 1656,
+                "after": 1324,
+                "delta": -332
               },
               {
-                "name": "CSWTCH.3638",
+                "name": "CSWTCH.3720",
                 "kind": "d",
                 "before": 18,
                 "after": 0,
                 "delta": -18
               },
               {
-                "name": "CSWTCH.4725",
+                "name": "CSWTCH.4834",
                 "kind": "d",
                 "before": 3,
                 "after": 0,
@@ -1073,17 +1102,19 @@
       ],
       "fatal_error": null,
       "candidate": {
-        "id": "r92-flash8-29f1610-common-write",
-        "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+        "id": "r93-flash16-29f1601-common-write-retest",
+        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
         "functions": [
-          "writeFlash29F1610Common(boolean repeatLastByte)",
-          "writeFlash29F1610()",
-          "writeFlash29F1601()"
+          "writeFlash16Common(boolean repeatLastWord)",
+          "writeFlash16()",
+          "writeFlash16_29F1601()"
         ],
-        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
-        "profile": "hw3-flash8",
-        "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
-        "reviewed": true
+        "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
+        "profile": "hw3-flash16",
+        "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure."
       }
     }
   ]
