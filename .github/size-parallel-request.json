@@ -1,42 +1,42 @@
 {
-  "id": "round101-cumulative-auto-integrate",
-  "base": "0255f2406ded43f49a33c35536570778e881a5e0",
+  "id": "round101-rebased-cumulative-integration",
+  "base": "1c57399ce555df3e98c687ff9775e2ae6be7444c",
   "auto_integrate": true,
   "dry_run": false,
   "expected_base_flash": 199822,
   "expected_base_ram": 6059,
   "candidates": [
     {
-      "id": "r101-core-rgb-channel-table",
+      "id": "r101-core-rgb-channel-table-rebased",
       "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
       "functions": [
         "rgbLed",
         "setColor_RGB"
       ],
-      "head": "8812ca9354a970ce03dfb11cc57e360e0e96fd50",
+      "head": "a7e63306738856f65e93dfdc195ca2283d8f6d08",
       "profile": "hw3-flash-off",
       "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
       "reviewed": true,
       "retest": true,
-      "retest_reason": "Round 101 independent measurement passed; perform cumulative integration and final build verification."
+      "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
     },
     {
-      "id": "r101-gb-write-bus-prefix",
+      "id": "r101-gb-write-bus-prefix-rebased",
       "target": "Cart_Reader/GB.ino: GB write bus setup",
       "functions": [
         "writeByte_GB",
         "writeByteSRAM_GB",
         "setupWriteBus_GB"
       ],
-      "head": "cc66419943d0bc26a9231d290176afab077fc24f",
+      "head": "3211f865be5589b8131cbf18dd359a28fe39a1b4",
       "profile": "hw3-flash-off",
       "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
       "reviewed": true,
       "retest": true,
-      "retest_reason": "Round 101 independent measurement passed; perform cumulative integration and final build verification."
+      "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
     },
     {
-      "id": "r101-core-pc-led-name-table-fix",
+      "id": "r101-core-pc-led-name-table-fix-rebased",
       "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
       "functions": [
         "rgbLed",
@@ -44,12 +44,12 @@
         "ledOffsets",
         "PcConsole"
       ],
-      "head": "900ece5c110aaea56597658374edc7054922c261",
+      "head": "3a28a93536d14d2f87265d8d046a8d17723566fe",
       "profile": "hw3-flash-off",
       "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
       "reviewed": true,
       "retest": true,
-      "retest_reason": "Round 101 independent measurement passed; perform cumulative integration and final build verification."
+      "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
     }
   ]
 }
