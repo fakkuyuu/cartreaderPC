@@ -1612,6 +1612,11 @@ byte readBlock(byte* output, word myAddress) {
 }
 
 // reads the MPK file to the sd card
+static void advanceMpkProgress_N64(uint32_t &processed) {
+  processed += 512;
+  draw_progressbar(processed, 0x7FFF);
+}
+
 void readMPK() {
   // Change to root
   changeToStorageRoot();
@@ -1673,8 +1678,7 @@ void readMPK() {
     // Blink led
     blinkLED();
     // Update progress bar
-    processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    advanceMpkProgress_N64(processedProgressBar);
   }
   // Close the file:
   closeCurrentFile();
@@ -1718,8 +1722,7 @@ void verifyCRC() {
     // Blink led
     blinkLED();
     // Update progress bar
-    processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    advanceMpkProgress_N64(processedProgressBar);
   }
   // Close the file:
   closeCurrentFile();
@@ -1857,8 +1860,7 @@ void writeMPK() {
         // Blink led
         blinkLED();
         // Update progress bar
-        processedProgressBar += 512;
-        draw_progressbar(processedProgressBar, totalProgressBar);
+        advanceMpkProgress_N64(processedProgressBar);
       }
     }
     // Close the file:
@@ -1909,8 +1911,7 @@ void verifyMPK() {
     // Blink led
     blinkLED();
     // Update progress bar
-    processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    advanceMpkProgress_N64(processedProgressBar);
   }
 
   // Close the file:
