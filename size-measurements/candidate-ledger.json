@@ -29617,6 +29617,90 @@
       ],
       "reason": "Identical candidate already exists on this base.",
       "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46275327781"
+    },
+    {
+      "run_id": "46275926090",
+      "run_attempt": "1",
+      "candidate_id": "r101-core-rgb-channel-table-rebased",
+      "base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c",
+      "head_sha": "a7e63306738856f65e93dfdc195ca2283d8f6d08",
+      "status": "duplicate_skipped",
+      "duplicate_matches": [
+        {
+          "candidate_id": "r101-core-rgb-channel-table",
+          "round_id": "round101-eight-independent",
+          "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+          "head_sha": "8812ca9354a970ce03dfb11cc57e360e0e96fd50",
+          "decision": "independent_improvement",
+          "patch_id": "8572a3b361858594db75853e8794be767407080b"
+        },
+        {
+          "candidate_id": "r101-core-rgb-channel-table-rebased",
+          "round_id": "round101-rebased-cumulative-integration",
+          "base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c",
+          "head_sha": "a7e63306738856f65e93dfdc195ca2283d8f6d08",
+          "decision": "rejected",
+          "patch_id": "8572a3b361858594db75853e8794be767407080b"
+        }
+      ],
+      "reason": "Identical candidate already exists on this base.",
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46275926090"
+    },
+    {
+      "run_id": "46275926090",
+      "run_attempt": "1",
+      "candidate_id": "r101-gb-write-bus-prefix-rebased",
+      "base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c",
+      "head_sha": "3211f865be5589b8131cbf18dd359a28fe39a1b4",
+      "status": "duplicate_skipped",
+      "duplicate_matches": [
+        {
+          "candidate_id": "r101-gb-write-bus-prefix",
+          "round_id": "round101-eight-independent",
+          "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+          "head_sha": "cc66419943d0bc26a9231d290176afab077fc24f",
+          "decision": "independent_improvement",
+          "patch_id": "3394e91e56908c0598920d39b919bdcdd7492770"
+        },
+        {
+          "candidate_id": "r101-gb-write-bus-prefix-rebased",
+          "round_id": "round101-rebased-cumulative-integration",
+          "base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c",
+          "head_sha": "3211f865be5589b8131cbf18dd359a28fe39a1b4",
+          "decision": "rejected",
+          "patch_id": "3394e91e56908c0598920d39b919bdcdd7492770"
+        }
+      ],
+      "reason": "Identical candidate already exists on this base.",
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46275926090"
+    },
+    {
+      "run_id": "46275926090",
+      "run_attempt": "1",
+      "candidate_id": "r101-core-pc-led-name-table-fix-rebased",
+      "base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c",
+      "head_sha": "3a28a93536d14d2f87265d8d046a8d17723566fe",
+      "status": "duplicate_skipped",
+      "duplicate_matches": [
+        {
+          "candidate_id": "r101-core-pc-led-name-table-fix",
+          "round_id": "round101-core-pc-led-name-recovery",
+          "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+          "head_sha": "900ece5c110aaea56597658374edc7054922c261",
+          "decision": "independent_improvement",
+          "patch_id": "6cf62d4da2637140b52640e560410e35b422f5fc"
+        },
+        {
+          "candidate_id": "r101-core-pc-led-name-table-fix-rebased",
+          "round_id": "round101-rebased-cumulative-integration",
+          "base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c",
+          "head_sha": "3a28a93536d14d2f87265d8d046a8d17723566fe",
+          "decision": "rejected",
+          "patch_id": "6cf62d4da2637140b52640e560410e35b422f5fc"
+        }
+      ],
+      "reason": "Identical candidate already exists on this base.",
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46275926090"
     }
   ]
 }
