@@ -29295,6 +29295,118 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c"
+    },
+    {
+      "patch_id": "8572a3b361858594db75853e8794be767407080b",
+      "diff_sha256": "71467f2bf10640a3c6002a38cb57802870521e9fef658f18cafa1bae3ac37069",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "rgbLed",
+        "setColor_RGB"
+      ],
+      "function_contexts": [
+        "void display_Clear_Slow() {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
+      "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
+      "subject": "Round 101 rebased2: RGB channel table",
+      "candidate_id": "r101-core-rgb-channel-table-rebased2",
+      "base_sha": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
+      "head_sha": "5739fca731e7b047caeef0a46934ced0b6780196",
+      "run_id": "46276090646",
+      "run_attempt": "1",
+      "round_id": "round101-rebased-cumulative-integration-3",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "8812ca9354a970ce03dfb11cc57e360e0e96fd50",
+        "a7e63306738856f65e93dfdc195ca2283d8f6d08"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46276090646",
+      "independent_flash_delta": -46,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+    },
+    {
+      "patch_id": "3394e91e56908c0598920d39b919bdcdd7492770",
+      "diff_sha256": "efa56987f79a82db7aa2279767307ded99c608adc55ced2ea29f03ffdbe12add",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "writeByte_GB",
+        "writeByteSRAM_GB",
+        "setupWriteBus_GB"
+      ],
+      "function_contexts": [
+        "static void writeGBRegister1000(byte data) {",
+        "byte readByteSRAM_GB(word myAddress) {"
+      ],
+      "target": "Cart_Reader/GB.ino: GB write bus setup",
+      "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
+      "subject": "Round 101 rebased2: GB write bus prefix",
+      "candidate_id": "r101-gb-write-bus-prefix-rebased2",
+      "base_sha": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
+      "head_sha": "fe02a5a6b5f32baedb01c2ec1cf9de773d4a0275",
+      "run_id": "46276090646",
+      "run_attempt": "1",
+      "round_id": "round101-rebased-cumulative-integration-3",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "cc66419943d0bc26a9231d290176afab077fc24f",
+        "3211f865be5589b8131cbf18dd359a28fe39a1b4"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46276090646",
+      "independent_flash_delta": -2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+    },
+    {
+      "patch_id": "6cf62d4da2637140b52640e560410e35b422f5fc",
+      "diff_sha256": "b6d6310bd640695d58bf1c411bec98187bd3b966bd2ab2ff6a69e112e85ba1b7",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "rgbLed",
+        "ledLabels",
+        "ledOffsets",
+        "PcConsole"
+      ],
+      "function_contexts": [
+        "void rgbLed(byte Color) {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
+      "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
+      "subject": "Round 101 rebased2: PC LED name table fix",
+      "candidate_id": "r101-core-pc-led-name-table-fix-rebased2",
+      "base_sha": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
+      "head_sha": "667b5479205855b3e6742f14df284cb96e519fc2",
+      "run_id": "46276090646",
+      "run_attempt": "1",
+      "round_id": "round101-rebased-cumulative-integration-3",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "900ece5c110aaea56597658374edc7054922c261",
+        "3a28a93536d14d2f87265d8d046a8d17723566fe"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46276090646",
+      "independent_flash_delta": -54,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
     }
   ],
   "duplicate_attempts": [

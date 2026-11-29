@@ -1,19 +1,48 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46274074707",
+  "run_id": "46276090646",
   "run_attempt": "1",
-  "workflow_commit": "35ad60d777d48351ca8205141eb2dcf65853324e",
+  "workflow_commit": "90ad3421984b0f4c88026c0a612efefd43e3bf6e",
   "request": {
-    "id": "round101-core-pc-led-name-recovery",
-    "base": "0255f2406ded43f49a33c35536570778e881a5e0",
-    "auto_integrate": false,
+    "id": "round101-rebased-cumulative-integration-3",
+    "base": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
+    "auto_integrate": true,
     "dry_run": false,
     "expected_base_flash": 199822,
     "expected_base_ram": 6059,
     "candidates": [
       {
-        "id": "r101-core-pc-led-name-table-fix",
+        "id": "r101-core-rgb-channel-table-rebased2",
+        "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
+        "functions": [
+          "rgbLed",
+          "setColor_RGB"
+        ],
+        "head": "5739fca731e7b047caeef0a46934ced0b6780196",
+        "profile": "hw3-flash-off",
+        "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      },
+      {
+        "id": "r101-gb-write-bus-prefix-rebased2",
+        "target": "Cart_Reader/GB.ino: GB write bus setup",
+        "functions": [
+          "writeByte_GB",
+          "writeByteSRAM_GB",
+          "setupWriteBus_GB"
+        ],
+        "head": "fe02a5a6b5f32baedb01c2ec1cf9de773d4a0275",
+        "profile": "hw3-flash-off",
+        "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      },
+      {
+        "id": "r101-core-pc-led-name-table-fix-rebased2",
         "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
         "functions": [
           "rgbLed",
@@ -21,27 +50,317 @@
           "ledOffsets",
           "PcConsole"
         ],
-        "head": "900ece5c110aaea56597658374edc7054922c261",
+        "head": "667b5479205855b3e6742f14df284cb96e519fc2",
         "profile": "hw3-flash-off",
         "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
-        "reviewed": true
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
       }
     ]
   },
   "ledger_precheck": {
     "schema": 1,
     "applicable": true,
-    "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
-    "request_id": "round101-core-pc-led-name-recovery",
-    "ledger_entries_seen": 791,
-    "candidate_count": 1,
-    "eligible_count": 1,
+    "base_sha": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
+    "request_id": "round101-rebased-cumulative-integration-3",
+    "ledger_entries_seen": 795,
+    "candidate_count": 3,
+    "eligible_count": 3,
     "candidates": [
       {
-        "id": "r101-core-pc-led-name-table-fix",
-        "head": "900ece5c110aaea56597658374edc7054922c261",
+        "id": "r101-core-rgb-channel-table-rebased2",
+        "head": "5739fca731e7b047caeef0a46934ced0b6780196",
         "candidate": {
-          "id": "r101-core-pc-led-name-table-fix",
+          "id": "r101-core-rgb-channel-table-rebased2",
+          "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
+          "functions": [
+            "rgbLed",
+            "setColor_RGB"
+          ],
+          "head": "5739fca731e7b047caeef0a46934ced0b6780196",
+          "profile": "hw3-flash-off",
+          "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
+          "reviewed": true,
+          "retest": true,
+          "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+          "skip": false,
+          "precheck_status": "retest_approved",
+          "ledger_identity": {
+            "patch_id": "8572a3b361858594db75853e8794be767407080b",
+            "diff_sha256": "71467f2bf10640a3c6002a38cb57802870521e9fef658f18cafa1bae3ac37069",
+            "files": [
+              "Cart_Reader/Cart_Reader.ino"
+            ],
+            "functions": [
+              "rgbLed",
+              "setColor_RGB"
+            ],
+            "function_contexts": [
+              "void display_Clear_Slow() {"
+            ],
+            "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
+            "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
+            "subject": "Round 101 rebased2: RGB channel table"
+          },
+          "retest_of": [
+            "8812ca9354a970ce03dfb11cc57e360e0e96fd50",
+            "a7e63306738856f65e93dfdc195ca2283d8f6d08"
+          ]
+        },
+        "identity": {
+          "patch_id": "8572a3b361858594db75853e8794be767407080b",
+          "diff_sha256": "71467f2bf10640a3c6002a38cb57802870521e9fef658f18cafa1bae3ac37069",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino"
+          ],
+          "functions": [
+            "rgbLed",
+            "setColor_RGB"
+          ],
+          "function_contexts": [
+            "void display_Clear_Slow() {"
+          ],
+          "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
+          "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
+          "subject": "Round 101 rebased2: RGB channel table"
+        },
+        "status": "retest_approved",
+        "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+        "retest_of": [
+          "8812ca9354a970ce03dfb11cc57e360e0e96fd50",
+          "a7e63306738856f65e93dfdc195ca2283d8f6d08"
+        ],
+        "matches": [
+          {
+            "candidate_id": "r101-core-rgb-channel-table",
+            "round_id": "round101-eight-independent",
+            "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+            "head_sha": "8812ca9354a970ce03dfb11cc57e360e0e96fd50"
+          },
+          {
+            "candidate_id": "r101-core-rgb-channel-table-rebased",
+            "round_id": "round101-rebased-cumulative-integration",
+            "base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c",
+            "head_sha": "a7e63306738856f65e93dfdc195ca2283d8f6d08"
+          }
+        ],
+        "related_candidates": [
+          {
+            "candidate_id": "r101-core-pc-led-name-table",
+            "round_id": "round101-eight-independent",
+            "head_sha": "54567cd87e65efb9e27550453d15d01b4ce4b6e2",
+            "functions": [
+              "rgbLed",
+              "PcConsole"
+            ]
+          },
+          {
+            "candidate_id": "r101-core-pc-led-name-table-fix",
+            "round_id": "round101-core-pc-led-name-recovery",
+            "head_sha": "900ece5c110aaea56597658374edc7054922c261",
+            "functions": [
+              "rgbLed",
+              "ledLabels",
+              "ledOffsets",
+              "PcConsole"
+            ]
+          },
+          {
+            "candidate_id": "r101-core-pc-led-name-table-fix-rebased",
+            "round_id": "round101-rebased-cumulative-integration",
+            "head_sha": "3a28a93536d14d2f87265d8d046a8d17723566fe",
+            "functions": [
+              "rgbLed",
+              "ledLabels",
+              "ledOffsets",
+              "PcConsole"
+            ]
+          }
+        ],
+        "skip": false
+      },
+      {
+        "id": "r101-gb-write-bus-prefix-rebased2",
+        "head": "fe02a5a6b5f32baedb01c2ec1cf9de773d4a0275",
+        "candidate": {
+          "id": "r101-gb-write-bus-prefix-rebased2",
+          "target": "Cart_Reader/GB.ino: GB write bus setup",
+          "functions": [
+            "writeByte_GB",
+            "writeByteSRAM_GB",
+            "setupWriteBus_GB"
+          ],
+          "head": "fe02a5a6b5f32baedb01c2ec1cf9de773d4a0275",
+          "profile": "hw3-flash-off",
+          "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
+          "reviewed": true,
+          "retest": true,
+          "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+          "skip": false,
+          "precheck_status": "retest_approved",
+          "ledger_identity": {
+            "patch_id": "3394e91e56908c0598920d39b919bdcdd7492770",
+            "diff_sha256": "efa56987f79a82db7aa2279767307ded99c608adc55ced2ea29f03ffdbe12add",
+            "files": [
+              "Cart_Reader/GB.ino"
+            ],
+            "functions": [
+              "writeByte_GB",
+              "writeByteSRAM_GB",
+              "setupWriteBus_GB"
+            ],
+            "function_contexts": [
+              "static void writeGBRegister1000(byte data) {",
+              "byte readByteSRAM_GB(word myAddress) {"
+            ],
+            "target": "Cart_Reader/GB.ino: GB write bus setup",
+            "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
+            "subject": "Round 101 rebased2: GB write bus prefix"
+          },
+          "retest_of": [
+            "cc66419943d0bc26a9231d290176afab077fc24f",
+            "3211f865be5589b8131cbf18dd359a28fe39a1b4"
+          ]
+        },
+        "identity": {
+          "patch_id": "3394e91e56908c0598920d39b919bdcdd7492770",
+          "diff_sha256": "efa56987f79a82db7aa2279767307ded99c608adc55ced2ea29f03ffdbe12add",
+          "files": [
+            "Cart_Reader/GB.ino"
+          ],
+          "functions": [
+            "writeByte_GB",
+            "writeByteSRAM_GB",
+            "setupWriteBus_GB"
+          ],
+          "function_contexts": [
+            "static void writeGBRegister1000(byte data) {",
+            "byte readByteSRAM_GB(word myAddress) {"
+          ],
+          "target": "Cart_Reader/GB.ino: GB write bus setup",
+          "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
+          "subject": "Round 101 rebased2: GB write bus prefix"
+        },
+        "status": "retest_approved",
+        "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+        "retest_of": [
+          "cc66419943d0bc26a9231d290176afab077fc24f",
+          "3211f865be5589b8131cbf18dd359a28fe39a1b4"
+        ],
+        "matches": [
+          {
+            "candidate_id": "r101-gb-write-bus-prefix",
+            "round_id": "round101-eight-independent",
+            "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+            "head_sha": "cc66419943d0bc26a9231d290176afab077fc24f"
+          },
+          {
+            "candidate_id": "r101-gb-write-bus-prefix-rebased",
+            "round_id": "round101-rebased-cumulative-integration",
+            "base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c",
+            "head_sha": "3211f865be5589b8131cbf18dd359a28fe39a1b4"
+          }
+        ],
+        "related_candidates": [
+          {
+            "candidate_id": "gb-sram-0xa000",
+            "round_id": "round79-auto",
+            "head_sha": "9f15789f8cab611c52354a337e829a60b86d3125",
+            "functions": [
+              "writeByteSRAM_GB",
+              "writeGBSramRegisterA000"
+            ]
+          },
+          {
+            "candidate_id": "gb-0xa080",
+            "round_id": "round79-auto",
+            "head_sha": "da0e1dde9198a05a614e46a4e8bcc9e4fe5c709b",
+            "functions": [
+              "writeByte_GB",
+              "writeGBRegisterA080"
+            ]
+          },
+          {
+            "candidate_id": "gb-0x0000",
+            "round_id": "round79-auto",
+            "head_sha": "d4fde7b6bc164a7c59432522a9657e219409d4b0",
+            "functions": [
+              "writeByte_GB",
+              "writeGBRegister0000"
+            ]
+          },
+          {
+            "candidate_id": "gb-0x3555",
+            "round_id": "round79-auto",
+            "head_sha": "f7e3aa0853f1c5ebb403db76e71a4357fcd5c9ac",
+            "functions": [
+              "writeByte_GB",
+              "writeGBRegister3555"
+            ]
+          },
+          {
+            "candidate_id": "gb-0x5555",
+            "round_id": "round79-auto",
+            "head_sha": "32196e649c5ff117c2d866f5073f0977a10c64fc",
+            "functions": [
+              "writeByte_GB",
+              "writeGBRegister5555"
+            ]
+          },
+          {
+            "candidate_id": "gb-0x0000",
+            "round_id": "round79b-auto",
+            "head_sha": "7fce3bd99e1670024f224f26e43ff7e1d0bcdd3c",
+            "functions": [
+              "writeByte_GB",
+              "writeGBRegister0000"
+            ]
+          },
+          {
+            "candidate_id": "gb-0x3555",
+            "round_id": "round79b-auto",
+            "head_sha": "7fe58642f16e5b6f0746df02eb03f6316b8cf92d",
+            "functions": [
+              "writeByte_GB",
+              "writeGBRegister3555"
+            ]
+          },
+          {
+            "candidate_id": "gb-0x7fe1",
+            "round_id": "round80-auto",
+            "head_sha": "c84fbe475587c582f167f38f110cfd76cb2ac19d",
+            "functions": [
+              "writeByte_GB",
+              "writeGBRegister7FE1"
+            ]
+          },
+          {
+            "candidate_id": "gb-0x3000",
+            "round_id": "round80-auto",
+            "head_sha": "81f647c2fcb69d249ed2f361d22093a2936581fa",
+            "functions": [
+              "writeByte_GB",
+              "writeGBRegister3000"
+            ]
+          },
+          {
+            "candidate_id": "r80b-gb-3000",
+            "round_id": "round80b-auto",
+            "head_sha": "877c39f431ff0e25dcd2789a0e923c0caf377601",
+            "functions": [
+              "writeByte_GB",
+              "writeGBRegister3000"
+            ]
+          }
+        ],
+        "skip": false
+      },
+      {
+        "id": "r101-core-pc-led-name-table-fix-rebased2",
+        "head": "667b5479205855b3e6742f14df284cb96e519fc2",
+        "candidate": {
+          "id": "r101-core-pc-led-name-table-fix-rebased2",
           "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
           "functions": [
             "rgbLed",
@@ -49,12 +368,14 @@
             "ledOffsets",
             "PcConsole"
           ],
-          "head": "900ece5c110aaea56597658374edc7054922c261",
+          "head": "667b5479205855b3e6742f14df284cb96e519fc2",
           "profile": "hw3-flash-off",
           "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
           "reviewed": true,
+          "retest": true,
+          "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
           "skip": false,
-          "precheck_status": "new",
+          "precheck_status": "retest_approved",
           "ledger_identity": {
             "patch_id": "6cf62d4da2637140b52640e560410e35b422f5fc",
             "diff_sha256": "b6d6310bd640695d58bf1c411bec98187bd3b966bd2ab2ff6a69e112e85ba1b7",
@@ -72,9 +393,12 @@
             ],
             "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
             "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
-            "subject": "Round 101 recovery: compact PC LED label strings"
+            "subject": "Round 101 rebased2: PC LED name table fix"
           },
-          "retest_of": []
+          "retest_of": [
+            "900ece5c110aaea56597658374edc7054922c261",
+            "3a28a93536d14d2f87265d8d046a8d17723566fe"
+          ]
         },
         "identity": {
           "patch_id": "6cf62d4da2637140b52640e560410e35b422f5fc",
@@ -93,10 +417,28 @@
           ],
           "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
           "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
-          "subject": "Round 101 recovery: compact PC LED label strings"
+          "subject": "Round 101 rebased2: PC LED name table fix"
         },
-        "status": "new",
-        "reason": "No identical patch or commit was found in the ledger.",
+        "status": "retest_approved",
+        "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+        "retest_of": [
+          "900ece5c110aaea56597658374edc7054922c261",
+          "3a28a93536d14d2f87265d8d046a8d17723566fe"
+        ],
+        "matches": [
+          {
+            "candidate_id": "r101-core-pc-led-name-table-fix",
+            "round_id": "round101-core-pc-led-name-recovery",
+            "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+            "head_sha": "900ece5c110aaea56597658374edc7054922c261"
+          },
+          {
+            "candidate_id": "r101-core-pc-led-name-table-fix-rebased",
+            "round_id": "round101-rebased-cumulative-integration",
+            "base_sha": "1c57399ce555df3e98c687ff9775e2ae6be7444c",
+            "head_sha": "3a28a93536d14d2f87265d8d046a8d17723566fe"
+          }
+        ],
         "related_candidates": [
           {
             "candidate_id": "r101-core-rgb-channel-table",
@@ -115,6 +457,24 @@
               "rgbLed",
               "PcConsole"
             ]
+          },
+          {
+            "candidate_id": "r101-core-rgb-channel-table-rebased",
+            "round_id": "round101-rebased-cumulative-integration",
+            "head_sha": "a7e63306738856f65e93dfdc195ca2283d8f6d08",
+            "functions": [
+              "rgbLed",
+              "setColor_RGB"
+            ]
+          },
+          {
+            "candidate_id": "r101-core-rgb-channel-table-rebased2",
+            "round_id": "round101-rebased-cumulative-integration-3",
+            "head_sha": "5739fca731e7b047caeef0a46934ced0b6780196",
+            "functions": [
+              "rgbLed",
+              "setColor_RGB"
+            ]
           }
         ],
         "skip": false
@@ -122,7 +482,84 @@
     ],
     "eligible": [
       {
-        "id": "r101-core-pc-led-name-table-fix",
+        "id": "r101-core-rgb-channel-table-rebased2",
+        "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
+        "functions": [
+          "rgbLed",
+          "setColor_RGB"
+        ],
+        "head": "5739fca731e7b047caeef0a46934ced0b6780196",
+        "profile": "hw3-flash-off",
+        "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+        "skip": false,
+        "precheck_status": "retest_approved",
+        "ledger_identity": {
+          "patch_id": "8572a3b361858594db75853e8794be767407080b",
+          "diff_sha256": "71467f2bf10640a3c6002a38cb57802870521e9fef658f18cafa1bae3ac37069",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino"
+          ],
+          "functions": [
+            "rgbLed",
+            "setColor_RGB"
+          ],
+          "function_contexts": [
+            "void display_Clear_Slow() {"
+          ],
+          "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
+          "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
+          "subject": "Round 101 rebased2: RGB channel table"
+        },
+        "retest_of": [
+          "8812ca9354a970ce03dfb11cc57e360e0e96fd50",
+          "a7e63306738856f65e93dfdc195ca2283d8f6d08"
+        ]
+      },
+      {
+        "id": "r101-gb-write-bus-prefix-rebased2",
+        "target": "Cart_Reader/GB.ino: GB write bus setup",
+        "functions": [
+          "writeByte_GB",
+          "writeByteSRAM_GB",
+          "setupWriteBus_GB"
+        ],
+        "head": "fe02a5a6b5f32baedb01c2ec1cf9de773d4a0275",
+        "profile": "hw3-flash-off",
+        "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+        "skip": false,
+        "precheck_status": "retest_approved",
+        "ledger_identity": {
+          "patch_id": "3394e91e56908c0598920d39b919bdcdd7492770",
+          "diff_sha256": "efa56987f79a82db7aa2279767307ded99c608adc55ced2ea29f03ffdbe12add",
+          "files": [
+            "Cart_Reader/GB.ino"
+          ],
+          "functions": [
+            "writeByte_GB",
+            "writeByteSRAM_GB",
+            "setupWriteBus_GB"
+          ],
+          "function_contexts": [
+            "static void writeGBRegister1000(byte data) {",
+            "byte readByteSRAM_GB(word myAddress) {"
+          ],
+          "target": "Cart_Reader/GB.ino: GB write bus setup",
+          "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
+          "subject": "Round 101 rebased2: GB write bus prefix"
+        },
+        "retest_of": [
+          "cc66419943d0bc26a9231d290176afab077fc24f",
+          "3211f865be5589b8131cbf18dd359a28fe39a1b4"
+        ]
+      },
+      {
+        "id": "r101-core-pc-led-name-table-fix-rebased2",
         "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
         "functions": [
           "rgbLed",
@@ -130,12 +567,14 @@
           "ledOffsets",
           "PcConsole"
         ],
-        "head": "900ece5c110aaea56597658374edc7054922c261",
+        "head": "667b5479205855b3e6742f14df284cb96e519fc2",
         "profile": "hw3-flash-off",
         "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
         "reviewed": true,
+        "retest": true,
+        "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
         "skip": false,
-        "precheck_status": "new",
+        "precheck_status": "retest_approved",
         "ledger_identity": {
           "patch_id": "6cf62d4da2637140b52640e560410e35b422f5fc",
           "diff_sha256": "b6d6310bd640695d58bf1c411bec98187bd3b966bd2ab2ff6a69e112e85ba1b7",
@@ -153,9 +592,12 @@
           ],
           "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
           "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
-          "subject": "Round 101 recovery: compact PC LED label strings"
+          "subject": "Round 101 rebased2: PC LED name table fix"
         },
-        "retest_of": []
+        "retest_of": [
+          "900ece5c110aaea56597658374edc7054922c261",
+          "3a28a93536d14d2f87265d8d046a8d17723566fe"
+        ]
       }
     ]
   },
@@ -163,47 +605,48 @@
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46274074707",
+      "run_id": "46276090646",
       "run_attempt": "1",
-      "workflow_commit": "35ad60d777d48351ca8205141eb2dcf65853324e",
+      "workflow_commit": "90ad3421984b0f4c88026c0a612efefd43e3bf6e",
       "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r101-core-pc-led-name-table-fix",
-        "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
+        "id": "r101-core-rgb-channel-table-rebased2",
+        "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
         "functions": [
           "rgbLed",
-          "ledLabels",
-          "ledOffsets",
-          "PcConsole"
+          "setColor_RGB"
         ],
-        "head": "900ece5c110aaea56597658374edc7054922c261",
+        "head": "5739fca731e7b047caeef0a46934ced0b6780196",
         "profile": "hw3-flash-off",
-        "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
+        "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
         "reviewed": true,
+        "retest": true,
+        "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
         "skip": false,
-        "precheck_status": "new",
+        "precheck_status": "retest_approved",
         "ledger_identity": {
-          "patch_id": "6cf62d4da2637140b52640e560410e35b422f5fc",
-          "diff_sha256": "b6d6310bd640695d58bf1c411bec98187bd3b966bd2ab2ff6a69e112e85ba1b7",
+          "patch_id": "8572a3b361858594db75853e8794be767407080b",
+          "diff_sha256": "71467f2bf10640a3c6002a38cb57802870521e9fef658f18cafa1bae3ac37069",
           "files": [
             "Cart_Reader/Cart_Reader.ino"
           ],
           "functions": [
             "rgbLed",
-            "ledLabels",
-            "ledOffsets",
-            "PcConsole"
+            "setColor_RGB"
           ],
           "function_contexts": [
-            "void rgbLed(byte Color) {"
+            "void display_Clear_Slow() {"
           ],
-          "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
-          "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
-          "subject": "Round 101 recovery: compact PC LED label strings"
+          "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
+          "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
+          "subject": "Round 101 rebased2: RGB channel table"
         },
-        "retest_of": [],
-        "base": "0255f2406ded43f49a33c35536570778e881a5e0",
+        "retest_of": [
+          "8812ca9354a970ce03dfb11cc57e360e0e96fd50",
+          "a7e63306738856f65e93dfdc195ca2283d8f6d08"
+        ],
+        "base": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
         "expected_base_flash": 199822,
         "expected_base_ram": 6059,
         "expected_head_flash": null,
@@ -214,8 +657,8 @@
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
         {
-          "commit": "0255f2406ded43f49a33c35536570778e881a5e0",
-          "subject": "Recover independently measured candidates after pre-build history failures",
+          "commit": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
+          "subject": "Retry round 101 with candidate refs published for Actions checkout",
           "status": "ok",
           "flash": 199822,
           "ram": 6059,
@@ -636,8 +1079,1912 @@
           }
         },
         {
-          "commit": "900ece5c110aaea56597658374edc7054922c261",
-          "subject": "Round 101 recovery: compact PC LED label strings",
+          "commit": "5739fca731e7b047caeef0a46934ced0b6780196",
+          "subject": "Round 101 rebased2: RGB channel table",
+          "status": "ok",
+          "flash": 199776,
+          "ram": 6059,
+          "delta_previous": -46,
+          "delta_base": -46,
+          "classification": "reduced",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2159,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4108
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 4048
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3160
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 3026
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2818
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2784
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2718
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2244
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2128
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1896
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1668
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1614
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1506
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1252
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1046
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZL7mapsize",
+                "kind": "t",
+                "bytes": 980
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2778",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "bytes": 10
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
+            "changed_symbols": 5,
+            "largest_increases": [
+              {
+                "name": "_Z6rgbLedh",
+                "kind": "t",
+                "before": 182,
+                "after": 208,
+                "delta": 26
+              },
+              {
+                "name": "CSWTCH.2778",
+                "kind": "d",
+                "before": 0,
+                "after": 18,
+                "delta": 18
+              },
+              {
+                "name": "_ZZ6rgbLedhE11rgbChannels",
+                "kind": "t",
+                "before": 0,
+                "after": 8,
+                "delta": 8
+              }
+            ],
+            "largest_decreases": [
+              {
+                "name": "_Z12setColor_RGBhhh",
+                "kind": "t",
+                "before": 64,
+                "after": 0,
+                "delta": -64
+              },
+              {
+                "name": "CSWTCH.2775",
+                "kind": "d",
+                "before": 18,
+                "after": 0,
+                "delta": -18
+              }
+            ]
+          }
+        }
+      ],
+      "fatal_error": null,
+      "failure_stage": null,
+      "candidate": {
+        "id": "r101-core-rgb-channel-table-rebased2",
+        "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
+        "functions": [
+          "rgbLed",
+          "setColor_RGB"
+        ],
+        "head": "5739fca731e7b047caeef0a46934ced0b6780196",
+        "profile": "hw3-flash-off",
+        "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      }
+    },
+    {
+      "schema": 1,
+      "run_id": "46276090646",
+      "run_attempt": "1",
+      "workflow_commit": "90ad3421984b0f4c88026c0a612efefd43e3bf6e",
+      "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "status": "ok",
+      "request": {
+        "id": "r101-gb-write-bus-prefix-rebased2",
+        "target": "Cart_Reader/GB.ino: GB write bus setup",
+        "functions": [
+          "writeByte_GB",
+          "writeByteSRAM_GB",
+          "setupWriteBus_GB"
+        ],
+        "head": "fe02a5a6b5f32baedb01c2ec1cf9de773d4a0275",
+        "profile": "hw3-flash-off",
+        "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+        "skip": false,
+        "precheck_status": "retest_approved",
+        "ledger_identity": {
+          "patch_id": "3394e91e56908c0598920d39b919bdcdd7492770",
+          "diff_sha256": "efa56987f79a82db7aa2279767307ded99c608adc55ced2ea29f03ffdbe12add",
+          "files": [
+            "Cart_Reader/GB.ino"
+          ],
+          "functions": [
+            "writeByte_GB",
+            "writeByteSRAM_GB",
+            "setupWriteBus_GB"
+          ],
+          "function_contexts": [
+            "static void writeGBRegister1000(byte data) {",
+            "byte readByteSRAM_GB(word myAddress) {"
+          ],
+          "target": "Cart_Reader/GB.ino: GB write bus setup",
+          "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
+          "subject": "Round 101 rebased2: GB write bus prefix"
+        },
+        "retest_of": [
+          "cc66419943d0bc26a9231d290176afab077fc24f",
+          "3211f865be5589b8131cbf18dd359a28fe39a1b4"
+        ],
+        "base": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
+        "expected_base_flash": 199822,
+        "expected_base_ram": 6059,
+        "expected_head_flash": null,
+        "endpoints_only": false
+      },
+      "baseline_matches_local": true,
+      "head_matches_local": null,
+      "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+      "results": [
+        {
+          "commit": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
+          "subject": "Retry round 101 with candidate refs published for Actions checkout",
+          "status": "ok",
+          "flash": 199822,
+          "ram": 6059,
+          "delta_previous": null,
+          "delta_base": 0,
+          "classification": "baseline",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2159,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4108
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 4048
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3160
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 3026
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2818
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2784
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2718
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2244
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2128
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1896
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1668
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1614
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1506
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1252
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1046
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZL7mapsize",
+                "kind": "t",
+                "bytes": 980
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2775",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "bytes": 10
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
+          }
+        },
+        {
+          "commit": "fe02a5a6b5f32baedb01c2ec1cf9de773d4a0275",
+          "subject": "Round 101 rebased2: GB write bus prefix",
+          "status": "ok",
+          "flash": 199820,
+          "ram": 6059,
+          "delta_previous": -2,
+          "delta_base": -2,
+          "classification": "reduced",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2160,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4108
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 4048
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3160
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 3026
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2818
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2784
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2718
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2244
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2128
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1896
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1668
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1614
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1506
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1252
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1046
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZL7mapsize",
+                "kind": "t",
+                "bytes": 980
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2775",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "bytes": 10
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
+            "changed_symbols": 3,
+            "largest_increases": [
+              {
+                "name": "_ZL16setupWriteBus_GBih",
+                "kind": "t",
+                "before": 0,
+                "after": 14,
+                "delta": 14
+              }
+            ],
+            "largest_decreases": [
+              {
+                "name": "_Z16writeByteSRAM_GBih",
+                "kind": "t",
+                "before": 162,
+                "after": 152,
+                "delta": -10
+              },
+              {
+                "name": "_Z12writeByte_GBih",
+                "kind": "t",
+                "before": 58,
+                "after": 52,
+                "delta": -6
+              }
+            ]
+          }
+        }
+      ],
+      "fatal_error": null,
+      "failure_stage": null,
+      "candidate": {
+        "id": "r101-gb-write-bus-prefix-rebased2",
+        "target": "Cart_Reader/GB.ino: GB write bus setup",
+        "functions": [
+          "writeByte_GB",
+          "writeByteSRAM_GB",
+          "setupWriteBus_GB"
+        ],
+        "head": "fe02a5a6b5f32baedb01c2ec1cf9de773d4a0275",
+        "profile": "hw3-flash-off",
+        "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      }
+    },
+    {
+      "schema": 1,
+      "run_id": "46276090646",
+      "run_attempt": "1",
+      "workflow_commit": "90ad3421984b0f4c88026c0a612efefd43e3bf6e",
+      "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "status": "ok",
+      "request": {
+        "id": "r101-core-pc-led-name-table-fix-rebased2",
+        "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
+        "functions": [
+          "rgbLed",
+          "ledLabels",
+          "ledOffsets",
+          "PcConsole"
+        ],
+        "head": "667b5479205855b3e6742f14df284cb96e519fc2",
+        "profile": "hw3-flash-off",
+        "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+        "skip": false,
+        "precheck_status": "retest_approved",
+        "ledger_identity": {
+          "patch_id": "6cf62d4da2637140b52640e560410e35b422f5fc",
+          "diff_sha256": "b6d6310bd640695d58bf1c411bec98187bd3b966bd2ab2ff6a69e112e85ba1b7",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino"
+          ],
+          "functions": [
+            "rgbLed",
+            "ledLabels",
+            "ledOffsets",
+            "PcConsole"
+          ],
+          "function_contexts": [
+            "void rgbLed(byte Color) {"
+          ],
+          "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
+          "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
+          "subject": "Round 101 rebased2: PC LED name table fix"
+        },
+        "retest_of": [
+          "900ece5c110aaea56597658374edc7054922c261",
+          "3a28a93536d14d2f87265d8d046a8d17723566fe"
+        ],
+        "base": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
+        "expected_base_flash": 199822,
+        "expected_base_ram": 6059,
+        "expected_head_flash": null,
+        "endpoints_only": false
+      },
+      "baseline_matches_local": true,
+      "head_matches_local": null,
+      "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+      "results": [
+        {
+          "commit": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
+          "subject": "Retry round 101 with candidate refs published for Actions checkout",
+          "status": "ok",
+          "flash": 199822,
+          "ram": 6059,
+          "delta_previous": null,
+          "delta_base": 0,
+          "classification": "baseline",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2159,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4108
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 4048
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3160
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 3026
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2818
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2784
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2718
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2244
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2128
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1896
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1668
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1614
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1506
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1252
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1046
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZL7mapsize",
+                "kind": "t",
+                "bytes": 980
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2775",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "bytes": 10
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
+          }
+        },
+        {
+          "commit": "667b5479205855b3e6742f14df284cb96e519fc2",
+          "subject": "Round 101 rebased2: PC LED name table fix",
           "status": "ok",
           "flash": 199768,
           "ram": 6059,
@@ -1164,7 +3511,7 @@
       "fatal_error": null,
       "failure_stage": null,
       "candidate": {
-        "id": "r101-core-pc-led-name-table-fix",
+        "id": "r101-core-pc-led-name-table-fix-rebased2",
         "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
         "functions": [
           "rgbLed",
@@ -1172,10 +3519,12 @@
           "ledOffsets",
           "PcConsole"
         ],
-        "head": "900ece5c110aaea56597658374edc7054922c261",
+        "head": "667b5479205855b3e6742f14df284cb96e519fc2",
         "profile": "hw3-flash-off",
         "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
-        "reviewed": true
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
       }
     }
   ]
