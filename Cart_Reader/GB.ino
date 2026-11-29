@@ -818,14 +818,16 @@ static void writeGBRegister1000(byte data) {
   writeByte_GB(0x1000, data);
 }
 
-void writeByte_GB(int myAddress, byte myData, boolean audio_as_WE) {
-  // Set address
+static void setupWriteBus_GB(int myAddress, byte myData) __attribute__((noinline));
+static void setupWriteBus_GB(int myAddress, byte myData) {
   PORTF = myAddress & 0xFF;
   PORTK = (myAddress >> 8) & 0xFF;
-  // Set data
   PORTC = myData;
-  // Switch data pins to output
   DDRC = 0xFF;
+}
+
+void writeByte_GB(int myAddress, byte myData, boolean audio_as_WE) {
+  setupWriteBus_GB(myAddress, myData);
 
   // Wait till output is stable
   __asm__("nop\n\t"
@@ -911,13 +913,7 @@ byte readByteSRAM_GB(word myAddress) {
 
 // Triggers CS and CLK pin
 void writeByteSRAM_GB(int myAddress, byte myData) {
-  // Set address
-  PORTF = myAddress & 0xFF;
-  PORTK = (myAddress >> 8) & 0xFF;
-  // Set data
-  PORTC = myData;
-  // Switch data pins to output
-  DDRC = 0xFF;
+  setupWriteBus_GB(myAddress, myData);
 
   __asm__("nop\n\t"
           "nop\n\t"
