@@ -1,0 +1,48 @@
+{
+  "schema": 3,
+  "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+  "id": "round90-auto",
+  "run_id": "46220033651",
+  "run_attempt": "1",
+  "base": "1e1be954986ea2a5653fde56f35af4c050c96096",
+  "start": "1dafdad2f9e05287e5d1f53ddd79f68775313ee2",
+  "dry_run": false,
+  "status": "measured",
+  "candidates": [
+    {
+      "id": "r90-nes-bus-conflict-scan-helper",
+      "head": "6fc30ccb1046fba3bd7ee1e0ed3f728742aec579",
+      "order": 1,
+      "resubmission": null,
+      "independent_flash": 200220,
+      "independent_ram": 6059,
+      "independent_delta": 32,
+      "independent_ram_delta": 0,
+      "decision": "rejected",
+      "reason": "Independent Flash/RAM policy rejected",
+      "before_flash": null,
+      "before_ram": null,
+      "trial_flash": null,
+      "trial_ram": null,
+      "incremental_delta": null,
+      "incremental_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "conflict_onto": null
+    }
+  ],
+  "hardware_validation": "pending",
+  "baseline": {
+    "flash": 200188,
+    "ram": 6059
+  },
+  "final": {
+    "flash": 200188,
+    "ram": 6059
+  },
+  "delta": 0,
+  "ram_delta": 0,
+  "firmware_commit": "1dafdad2f9e05287e5d1f53ddd79f68775313ee2",
+  "pending_count": 0,
+  "pending": []
+}
