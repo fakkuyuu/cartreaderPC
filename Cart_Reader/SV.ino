@@ -259,8 +259,8 @@ void readSRAM_SV() {
   //startBank = 0x10; endBank = 0x17; CS low
   for (byte BSBank = 0x10; BSBank < 0x18; BSBank++) {
     //startAddr = 0x5000
-    for (long currByte = 0x5000; currByte < 0x6000; currByte += 512) {
-      for (unsigned long c = 0; c < 512; c++) {
+    for (uint16_t currByte = 0x5000; currByte < 0x6000; currByte += 512) {
+      for (uint16_t c = 0; c < 512; c++) {
         sdBuffer[c] = readBank_SV(BSBank, currByte + c);
       }
       writeSdBufferBlock();
@@ -300,9 +300,9 @@ void writeSRAM_SV() {
     // Write to sram bank
     for (byte currBank = 0x10; currBank < 0x18; currBank++) {
       //startAddr = 0x5000
-      for (long currByte = 0x5000; currByte < 0x6000; currByte += 512) {
+      for (uint16_t currByte = 0x5000; currByte < 0x6000; currByte += 512) {
         readSdBufferBlock();
-        for (unsigned long c = 0; c < 512; c++) {
+        for (uint16_t c = 0; c < 512; c++) {
           //startBank = 0x10; CS low
           writeBank_SV(currBank, currByte + c, sdBuffer[c]);
         }
@@ -338,10 +338,10 @@ unsigned long verifySRAM_SV() {
     //startBank = 0x10; endBank = 0x17; CS low
     for (byte BSBank = 0x10; BSBank < 0x18; BSBank++) {
       //startAddr = 0x5000
-      for (long currByte = 0x5000; currByte < 0x6000; currByte += 512) {
+      for (uint16_t currByte = 0x5000; currByte < 0x6000; currByte += 512) {
         //fill sdBuffer
         readSdBufferBlock();
-        for (unsigned long c = 0; c < 512; c++) {
+        for (uint16_t c = 0; c < 512; c++) {
           if ((readBank_SV(BSBank, currByte + c)) != sdBuffer[c]) {
             writeErrors++;
           }
