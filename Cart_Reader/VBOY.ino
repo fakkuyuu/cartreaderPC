@@ -502,6 +502,12 @@ void writeSRAM_VB() {
   dataIn_VB();
 }
 
+static void readSramBlock_VB(unsigned long baseAddress) {
+  for (int currByte = 0; currByte < 512; currByte++) {
+    sdBuffer[currByte] = readByte_VB(baseAddress + currByte);
+  }
+}
+
 void readSRAM_VB() {
   dataIn_VB();
 
@@ -514,10 +520,7 @@ void readSRAM_VB() {
     fatalSdError();
   }
   for (unsigned long currBuffer = 0; currBuffer < sramSize; currBuffer += 512) {
-    for (int currByte = 0; currByte < 512; currByte++) {
-      byte myByte = readByte_VB(currBuffer + currByte);
-      sdBuffer[currByte] = myByte;
-    }
+    readSramBlock_VB(currBuffer);
     writeSdBufferBlock();
   }
   closeCurrentFile();
@@ -533,10 +536,7 @@ unsigned long verifySRAM_VB() {
 
   if (openSelectedFileForRead()) {
     for (unsigned long currBuffer = 0; currBuffer < sramSize; currBuffer += 512) {
-      for (int currByte = 0; currByte < 512; currByte++) {
-        byte myByte = readByte_VB(currBuffer + currByte);
-        sdBuffer[currByte] = myByte;
-      }
+      readSramBlock_VB(currBuffer);
       for (int i = 0; i < 512; i++) {
         if (myFile.read() != sdBuffer[i]) {
           writeErrors++;
