@@ -1,6 +1,6 @@
 {
-  "id": "round93-flash16-capacity-retest2",
-  "base": "2899d0afa4490e5f4a338abf5c2218a94d4855b7",
+  "id": "round93-flash16-lean-capacity-retest",
+  "base": "dfa1b707ebea20877d432bb4618cf468cc068774",
   "auto_integrate": false,
   "dry_run": false,
   "candidates": [
@@ -12,12 +12,12 @@
         "writeFlash16()",
         "writeFlash16_29F1601()"
       ],
-      "head": "2a49715f4117b7b2abfef9cab21ed56b7e6098c2",
-      "profile": "hw3-flash16",
-      "description": "Remeasure the identical Round 93 16-bit Flash write-loop sharing patch against a clean base commit after the size workflow was fixed to measure linked ELF files even when the complete FLASH16 profile exceeds the ATmega2560 capacity. Preserve the 29F1601-specific final-word second write exactly. HW3 + ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16.",
+      "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
+      "profile": "hw3-flash16-lean",
+      "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
       "reviewed": true,
       "retest": true,
-      "retest_reason": "The first run's baseline and candidate both linked successfully but the builder returned exit code 1 only because the FLASH16 profile exceeds the ATmega2560 program-storage limit. The workflow now permits measurement only for this verified capacity-only condition when the ELF exists. This new base commit contains the workflow correction and restores the original pre-candidate source, so the exact same patch is remeasured under the corrected measurement procedure."
+      "retest_reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment."
     }
   ]
 }
