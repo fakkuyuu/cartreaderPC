@@ -27640,7 +27640,42 @@
       "integration_ram_delta": 0,
       "accepted_commit": "8acfd7e26b4f49d764f27775a1723b63ade3c81e",
       "conflict_paths": [],
-      "integration_base_sha": "1e1be954986ea2a5653fde56f35af4c050c96096"
+      "integration_base_sha": "1e1be954986ea2a5653fde56f35af4c050c96096",
+      "replacement": {
+        "candidate_id": "r91-crc32-128-n64-replacement",
+        "branch": "experiment/crc32-r91-replacement",
+        "candidate_sha": "9f36ff991f66f6660f02f4847420a0b3ee0c0026",
+        "base_sha": "584496cbb22fe0f3af5d438b38b6b91d35ccbbed",
+        "status": "adopted_as_replacement",
+        "replaces_candidate_id": "r91-crc32-nibble-table-clean",
+        "replaces_accepted_commit": "8acfd7e26b4f49d764f27775a1723b63ade3c81e",
+        "hardware_test": {
+          "cartridge": "Power League 64",
+          "operation": "standalone SD save",
+          "elapsed_seconds": 63.539,
+          "previous_256_entry_seconds": 66.398,
+          "crc32": "AEC21C28",
+          "result": "matches database and prior successful result"
+        },
+        "build": {
+          "configuration": "HW3 / Release 3",
+          "flash_bytes": 199526,
+          "static_ram_bytes": 6023,
+          "flash_delta_vs_16_entry_bytes": 272
+        },
+        "ci": {
+          "run_id": 46231244395,
+          "conclusion": "success",
+          "checks": [
+            "Calculate Matrix",
+            "PC Python regression tests",
+            "HW3-ALL_DEFAULTS",
+            "HW5-ALL_DEFAULTS"
+          ]
+        }
+      },
+      "superseded_by": "9f36ff991f66f6660f02f4847420a0b3ee0c0026",
+      "superseded_by_reason": "Replaced the 16-entry CRC32 implementation with hardware-tested 128-entry E implementation; preserves CRC32 result and restores N64 standalone SD speed."
     }
   ],
   "duplicate_attempts": [
