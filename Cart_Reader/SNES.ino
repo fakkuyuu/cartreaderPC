@@ -1857,6 +1857,14 @@ static void writeSa1SramBlocks_SNES(bool fromFile, byte value) {
   }
 }
 
+#ifdef ENABLE_CLOCKGEN
+static void disableSramCpuClock_SNES() {
+  if (i2c_found) {
+    clockgen.output_enable(SI5351_CLK1, 0);
+  }
+}
+#endif
+
 void writeSRAM(boolean browseFile) {
   if (browseFile) {
     browseRootFileWithPathAndClear(FS(SharedFlashText::textSelectSrmFile));
@@ -1884,10 +1892,7 @@ void writeSRAM(boolean browseFile) {
       for (int c = 15; c >= 0; c--) {
         writeBank_SNES(0, 0x6000 + c,  sdBuffer[c]);
       }
-      if (i2c_found) {
-        // Disable CPU clock
-        clockgen.output_enable(SI5351_CLK1, 0);
-      }
+      disableSramCpuClock_SNES();
     }
 
     // Set pins to input
@@ -2008,10 +2013,7 @@ boolean eraseSRAM(byte b) {
     enableSa1BlockZeroP16_SNES();
     writeBank_SNES(0, 0x6000, b);
 
-    if (i2c_found) {
-      // Disable CPU clock
-      clockgen.output_enable(SI5351_CLK1, 0);
-    }
+    disableSramCpuClock_SNES();
   }
 
   dataIn();
