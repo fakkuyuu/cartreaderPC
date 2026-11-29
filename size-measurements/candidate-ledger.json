@@ -29330,7 +29330,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -46,
+      "integration_ram_delta": 0,
+      "accepted_commit": "523a99c9427ff0ea710c769ed911dee8a53f8000",
+      "conflict_paths": [],
+      "integration_base_sha": "72a650d6b4223e1239eef3cd82f24f94585e97b4"
     },
     {
       "patch_id": "3394e91e56908c0598920d39b919bdcdd7492770",
@@ -29368,7 +29375,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -2,
+      "integration_ram_delta": 0,
+      "accepted_commit": "473bb52f98e7ee95f9ae3661065d64d4ff815b10",
+      "conflict_paths": [],
+      "integration_base_sha": "72a650d6b4223e1239eef3cd82f24f94585e97b4"
     },
     {
       "patch_id": "6cf62d4da2637140b52640e560410e35b422f5fc",
@@ -29406,7 +29420,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      "reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -54,
+      "integration_ram_delta": 0,
+      "accepted_commit": "55c9420eb6328e5852b7f312d2f5c6807602e5a8",
+      "conflict_paths": [],
+      "integration_base_sha": "72a650d6b4223e1239eef3cd82f24f94585e97b4"
     }
   ],
   "duplicate_attempts": [
