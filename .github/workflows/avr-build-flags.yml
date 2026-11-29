@@ -1,0 +1,125 @@
+name: AVR build flags comparison
+on:
+  push:
+    branches: [experiment/avr-build-flags]
+    paths: ['.github/workflows/avr-build-flags.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: avr-build-flags-comparison
+  cancel-in-progress: false
+jobs:
+  measure:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { id: baseline, level: '', flags: '' }
+          - { id: oz, level: '-Oz', flags: '' }
+          - { id: known-pair, level: '', flags: '-fno-tree-tail-merge -fno-split-wide-types' }
+          - { id: oz-pair, level: '-Oz', flags: '-fno-tree-tail-merge -fno-split-wide-types' }
+          - { id: inline-functions, level: '', flags: '-fno-inline-functions' }
+          - { id: early-inlining, level: '', flags: '-fno-early-inlining' }
+          - { id: tree-sra, level: '', flags: '-fno-tree-sra' }
+          - { id: tree-ter, level: '', flags: '-fno-tree-ter' }
+          - { id: branch-probability, level: '', flags: '-fno-guess-branch-probability' }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3a023b8183dfb58d24fe4feb25fe2c0f3a8d12fe
+          persist-credentials: false
+      - name: Build and measure
+        shell: pwsh
+        env:
+          VARIANT: ${{ matrix.id }}
+          OPT_LEVEL: ${{ matrix.level }}
+          EXTRA_FLAGS: ${{ matrix.flags }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $temp = Join-Path $env:RUNNER_TEMP 'avr-flags'
+          New-Item -ItemType Directory $temp, "$temp/build", comparison | Out-Null
+          $archive = "$temp/upstream.zip"
+          curl.exe --fail --location --retry 3 --output $archive 'https://github.com/sanni/cartreader/releases/download/V15.5/V15.5_Portable.zip'
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne 'e39b323226cb4dc668e69a3e678926f3a9ad4ec7d2c5e48301bc55b5b293eab4') { throw 'Portable hash mismatch' }
+          & "$env:ProgramFiles/7-Zip/7z.exe" x $archive "-o$temp" -y | Out-Host
+          $ide = "$temp/V15.5_Portable/Arduino IDE"
+          $avr = "$ide/hardware/tools/avr"
+          $gcc = "$avr/bin/avr-gcc.exe"
+          if ((& $gcc -dumpfullversion) -notmatch '^15\.2\.') { throw 'Expected AVR GCC 15.2' }
+          $cfgPath = 'Cart_Reader/Config.h'
+          $cfg = [IO.File]::ReadAllText($cfgPath)
+          foreach ($option in 'HW3','ENABLE_NGP','ENABLE_MSX','ENABLE_PCE','ENABLE_POKE','ENABLE_SFM','ENABLE_SV','ENABLE_ST','ENABLE_VBOY','ENABLE_WS') {
+            $pattern = '(?m)^([ \t]*)//[ \t]*(#define[ \t]+' + $option + '\b)'
+            if ([regex]::Matches($cfg, $pattern).Count -ne 1) { throw "Unexpected config entry $option" }
+            $cfg = $cfg -replace $pattern, '$1$2'
+          }
+          $active = [regex]::Replace($cfg, '(?s)/\*.*?\*/', '')
+          if ($active -match '(?m)^\s*#define\s+(HW[1245]|ENABLE_FLASH(?:8|16)?)\b') { throw 'Unexpected hardware or FLASH profile' }
+          [IO.File]::WriteAllText((Resolve-Path $cfgPath), $cfg)
+          $flags = "$env:OPT_LEVEL $env:EXTRA_FLAGS".Trim()
+          $tokens = @($flags -split ' ' | Where-Object { $_ })
+          & $gcc -mmcu=atmega2560 -Os -Q --help=optimizers | Set-Content comparison/optimizers-baseline.txt
+          & $gcc -mmcu=atmega2560 -Os @tokens -Q --help=optimizers | Set-Content comparison/optimizers-variant.txt
+          $compile = "-mcall-prologues $flags".Trim()
+          $link = "-Wl,--relax -flto-partition=none $flags".Trim()
+          $log = 'comparison/build.log'
+          & "$ide/arduino-builder.exe" -compile -verbose -hardware "$ide/hardware" -tools "$ide/tools-builder" -tools $avr -built-in-libraries "$ide/libraries" -libraries "$ide/portable/sketchbook/libraries" -fqbn 'arduino:avr:mega:cpu=atmega2560' -prefs "compiler.c.extra_flags=$compile" -prefs "compiler.cpp.extra_flags=$compile" -prefs "compiler.c.elf.extra_flags=$link" -build-path "$temp/build" "$env:GITHUB_WORKSPACE/Cart_Reader/Cart_Reader.ino" 2>&1 | Tee-Object $log | Out-Host
+          $commands = Get-Content $log
+          $compileCommand = $commands | Where-Object { $_ -match 'avr-g\+\+.*Cart_Reader\.ino\.cpp' -and $_ -match '\s-c\s' } | Select-Object -Last 1
+          $linkCommand = $commands | Where-Object { $_ -match 'avr-gcc.*Cart_Reader\.ino\.elf' -and $_ -match '\s-o\s' } | Select-Object -Last 1
+          if (!$compileCommand -or !$linkCommand) { throw 'Compiler or linker command missing from build log' }
+          foreach ($token in $tokens) {
+            if (!$compileCommand.Contains($token) -or !$linkCommand.Contains($token)) { throw "Missing flag $token" }
+          }
+          if ($env:OPT_LEVEL -eq '-Oz') {
+            foreach ($command in $compileCommand, $linkCommand) {
+              if ([regex]::Matches($command, '(?<!\S)-O[0-3sgz](?!\S)')[-1].Value -ne '-Oz') { throw 'Effective optimization level is not -Oz' }
+            }
+          }
+          $sizes = @{}
+          & "$avr/bin/avr-size.exe" -A "$temp/build/Cart_Reader.ino.elf" | ForEach-Object {
+            if ($_ -match '^\s*(\.[\w.]+)\s+(\d+)\s+') { $sizes[$Matches[1]] = [int]$Matches[2] }
+          }
+          foreach ($section in '.text','.data','.bss') {
+            if (!$sizes.ContainsKey($section)) { throw "Missing ELF section $section" }
+          }
+          $flash = $sizes['.text'] + $sizes['.data']
+          $ram = $sizes['.data'] + $sizes['.bss'] + $sizes['.noinit']
+          @{ id=$env:VARIANT; commit=(git rev-parse HEAD); flags=$flags; flash=$flash; ram=$ram } | ConvertTo-Json | Set-Content comparison/result.json
+          Copy-Item "$temp/build/Cart_Reader.ino.hex" comparison/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: avr-flags-${{ matrix.id }}
+          path: comparison/
+          retention-days: 7
+  summary:
+    needs: measure
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: avr-flags-*
+          path: measurements
+      - name: Compare measured sizes
+        shell: python
+        run: |
+          import json, os
+          from pathlib import Path
+          results = {row['id']: row for p in Path('measurements').glob('*/result.json') if (row := json.loads(p.read_text(encoding='utf-8-sig')))}
+          base = results['baseline']
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+              print(f"HW3 firmware at {base['commit']}", file=summary)
+              print("\n| Setting | Flash B | Flash delta B | RAM B | RAM delta B |\n|---|---:|---:|---:|---:|", file=summary)
+              for variant in ['baseline','oz','known-pair','oz-pair','inline-functions','early-inlining','tree-sra','tree-ter','branch-probability']:
+                  if variant not in results:
+                      print(f"| {variant} | unavailable | | | |", file=summary)
+                      continue
+                  row = results[variant]
+                  print(f"| {variant} | {row['flash']} | {row['flash']-base['flash']:+} | {row['ram']} | {row['ram']-base['ram']:+} |", file=summary)
