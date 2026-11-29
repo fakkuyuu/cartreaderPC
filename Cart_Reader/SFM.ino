@@ -862,6 +862,19 @@ boolean checkcart_SFM() {
 }
 
 // Read rom to SD card
+static void readRomBanksR89_SFM(word firstBank, word bankCount, long firstByte) __attribute__((noinline));
+static void readRomBanksR89_SFM(word firstBank, word bankCount, long firstByte) {
+  for (word bankOffset = 0; bankOffset < bankCount; ++bankOffset) {
+    const word currBank = firstBank + bankOffset;
+    for (long currByte = firstByte; currByte < 65536; currByte += 512) {
+      for (int c = 0; c < 512; c++) {
+        sdBuffer[c] = readBank_SFM(currBank, currByte + c);
+      }
+      writeSdBufferBlock();
+    }
+  }
+}
+
 void readROM_SFM() {
   // Set control
   dataIn();
@@ -889,31 +902,14 @@ void readROM_SFM() {
   if (romType == 0) {
     println_Msg(F("Dumping LoRom..."));
     display_Update();
-
     // Read up to 96 banks starting at bank 0×00.
-    for (word currBank = 0; currBank < numBanks; currBank++) {
-      // Dump the bytes to SD 512B at a time
-      for (long currByte = 32768; currByte < 65536; currByte += 512) {
-        for (int c = 0; c < 512; c++) {
-          sdBuffer[c] = readBank_SFM(currBank, currByte + c);
-        }
-        writeSdBufferBlock();
-      }
-    }
+    readRomBanksR89_SFM(0, numBanks, 32768L);
   }
   // Dump High-type ROM
   else {
     println_Msg(FS(SharedFlashText::textDumpingHiRom));
     display_Update();
-
-    for (word currBank = 192; currBank < (numBanks + 192); currBank++) {
-      for (long currByte = 0; currByte < 65536; currByte += 512) {
-        for (int c = 0; c < 512; c++) {
-          sdBuffer[c] = readBank_SFM(currBank, currByte + c);
-        }
-        writeSdBufferBlock();
-      }
-    }
+    readRomBanksR89_SFM(192, numBanks, 0L);
   }
   // Close the file:
   closeCurrentFile();
