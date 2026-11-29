@@ -1,0 +1,147 @@
+{
+  "schema": 3,
+  "mode": "parallel-independent",
+  "run_id": "46245017739",
+  "run_attempt": "1",
+  "workflow_commit": "9cf717e9d530f115f7acbb18509229d2813c081a",
+  "request": {
+    "id": "round93-flash16-capacity-retest",
+    "base": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+    "auto_integrate": false,
+    "dry_run": false,
+    "candidates": [
+      {
+        "id": "r93-flash16-29f1601-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+        "functions": [
+          "writeFlash16Common(boolean repeatLastWord)",
+          "writeFlash16()",
+          "writeFlash16_29F1601()"
+        ],
+        "head": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+        "profile": "hw3-flash16",
+        "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "The first profile run linked both baseline and candidate ELF files but arduino-builder returned exit code 1 solely because the FLASH16-enabled firmware exceeds the ATmega2560 program-storage limit. The measurement workflow now accepts only this verified board-capacity-only condition when the ELF exists and records the exact ELF section sizes. Re-measure the same candidate/profile to obtain the independent byte delta."
+      }
+    ]
+  },
+  "ledger_precheck": {
+    "schema": 1,
+    "applicable": true,
+    "base_sha": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+    "request_id": "round93-flash16-capacity-retest",
+    "ledger_entries_seen": 752,
+    "candidate_count": 1,
+    "eligible_count": 0,
+    "candidates": [
+      {
+        "id": "r93-flash16-29f1601-common-write",
+        "head": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+        "candidate": {
+          "id": "r93-flash16-29f1601-common-write",
+          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+          "functions": [
+            "writeFlash16Common(boolean repeatLastWord)",
+            "writeFlash16()",
+            "writeFlash16_29F1601()"
+          ],
+          "head": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+          "profile": "hw3-flash16",
+          "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+          "reviewed": true,
+          "retest": true,
+          "retest_reason": "The first profile run linked both baseline and candidate ELF files but arduino-builder returned exit code 1 solely because the FLASH16-enabled firmware exceeds the ATmega2560 program-storage limit. The measurement workflow now accepts only this verified board-capacity-only condition when the ELF exists and records the exact ELF section sizes. Re-measure the same candidate/profile to obtain the independent byte delta.",
+          "skip": true,
+          "precheck_status": "duplicate",
+          "ledger_identity": {
+            "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
+            "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
+            "files": [
+              "Cart_Reader/FLASH.ino"
+            ],
+            "functions": [
+              "writeFlash16Common(boolean repeatLastWord)",
+              "writeFlash16()",
+              "writeFlash16_29F1601()"
+            ],
+            "function_contexts": [
+              "void resetFlash16() {"
+            ],
+            "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+            "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+            "subject": "Share duplicated 16-bit Flash page write routines"
+          },
+          "retest_of": []
+        },
+        "identity": {
+          "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d",
+          "diff_sha256": "f0ae1e3075c3c6e690decdead67c3485607dc0dc9e305fe9b9baa2255f6312c6",
+          "files": [
+            "Cart_Reader/FLASH.ino"
+          ],
+          "functions": [
+            "writeFlash16Common(boolean repeatLastWord)",
+            "writeFlash16()",
+            "writeFlash16_29F1601()"
+          ],
+          "function_contexts": [
+            "void resetFlash16() {"
+          ],
+          "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+          "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+          "subject": "Share duplicated 16-bit Flash page write routines"
+        },
+        "status": "duplicate",
+        "reason": "Identical candidate already exists on this base.",
+        "matches": [
+          {
+            "candidate_id": "r93-flash16-29f1601-common-write",
+            "round_id": "round93-flash16-retry",
+            "base_sha": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+            "head_sha": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+            "decision": "build_failed_or_missing",
+            "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d"
+          }
+        ],
+        "related_candidates": [],
+        "skip": true
+      }
+    ],
+    "eligible": []
+  },
+  "status": "ok",
+  "candidates": [
+    {
+      "candidate": {
+        "id": "r93-flash16-29f1601-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+        "functions": [
+          "writeFlash16Common(boolean repeatLastWord)",
+          "writeFlash16()",
+          "writeFlash16_29F1601()"
+        ],
+        "head": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+        "profile": "hw3-flash16",
+        "description": "Share the duplicated 16-bit page-program loop used by writeFlash16 and writeFlash16_29F1601. Preserve the 29F1601-specific final-word second write exactly, including its existing data argument. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 + ENABLE_FLASH16 enabled. No automatic integration until the profile-specific size result is reviewed.",
+        "reviewed": true,
+        "retest": true,
+        "retest_reason": "The first profile run linked both baseline and candidate ELF files but arduino-builder returned exit code 1 solely because the FLASH16-enabled firmware exceeds the ATmega2560 program-storage limit. The measurement workflow now accepts only this verified board-capacity-only condition when the ELF exists and records the exact ELF section sizes. Re-measure the same candidate/profile to obtain the independent byte delta."
+      },
+      "status": "duplicate_skipped",
+      "error": "Identical candidate already exists on this base.",
+      "duplicate_matches": [
+        {
+          "candidate_id": "r93-flash16-29f1601-common-write",
+          "round_id": "round93-flash16-retry",
+          "base_sha": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+          "head_sha": "c8eeafbd95c6e99068c2a324676cb34537160a15",
+          "decision": "build_failed_or_missing",
+          "patch_id": "0b7eb32ace9c6d9a52391e736b63035b188ba11d"
+        }
+      ],
+      "results": []
+    }
+  ]
+}
