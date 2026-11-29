@@ -498,23 +498,26 @@ byte iNES_HEADER[16];
 //******************************************
 // CRC32
 //******************************************
-// CRC32 lookup table // 16 entries (4 bits per update)
-constexpr uint32_t crc_32_tab[] PROGMEM = { /* CRC polynomial 0xedb88320 */
+// Split the byte-indexed CRC table: T[i] = T[i & 15] ^ T[i & 240].
+constexpr uint32_t crc_32_lo_tab[] PROGMEM = {
+  0x00000000, 0x77073096, 0xEE0E612C, 0x990951BA,
+  0x076DC419, 0x706AF48F, 0xE963A535, 0x9E6495A3,
+  0x0EDB8832, 0x79DCB8A4, 0xE0D5E91E, 0x97D2D988,
+  0x09B64C2B, 0x7EB17CBD, 0xE7B82D07, 0x90BF1D91
+};
+constexpr uint32_t crc_32_hi_tab[] PROGMEM = { /* CRC polynomial 0xedb88320 */
   0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC,
   0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C,
   0xEDB88320, 0xF00F9344, 0xD6D6A3E8, 0xCB61B38C,
   0x9B64C2B0, 0x86D3D2D4, 0xA00AE278, 0xBDBDF21C
 };
 
-// Defined as a macros, as compiler disregards inlining requests and these are
-// performance-critical functions.
+// Keep the byte update inlined in cartridge read loops.
 #define UPDATE_CRC(crc, ch) \
   do { \
-    (crc) ^= (ch); \
-    uint8_t idx = (crc) & 0x0f; \
-    (crc) = pgm_read_dword(crc_32_tab + idx) ^ ((crc) >> 4); \
-    idx = (crc) & 0x0f; \
-    (crc) = pgm_read_dword(crc_32_tab + idx) ^ ((crc) >> 4); \
+    const uint8_t crcIndex = static_cast<uint8_t>((crc) ^ (ch)); \
+    (crc) = ((crc) >> 8) ^ pgm_read_dword(crc_32_lo_tab + (crcIndex & 0x0F)) \
+                       ^ pgm_read_dword(crc_32_hi_tab + (crcIndex >> 4)); \
   } while (0)
 
 uint32_t updateCRC(const byte* buffer, size_t length, uint32_t crc) {
