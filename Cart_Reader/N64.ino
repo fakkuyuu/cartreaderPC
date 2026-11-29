@@ -1611,6 +1611,17 @@ byte readBlock(byte* output, word myAddress) {
   return response_crc;
 }
 
+static void __attribute__((noinline)) finishMpkBlockR102_N64(uint32_t& processed, uint32_t total) {
+  blinkLED();
+  processed += 512;
+  draw_progressbar(processed, total);
+}
+
+static void __attribute__((noinline)) closeMpkFilesR102_N64(FsFile& crcFile) {
+  closeCurrentFile();
+  crcFile.close();
+}
+
 // reads the MPK file to the sd card
 void readMPK() {
   // Change to root
@@ -1671,14 +1682,9 @@ void readMPK() {
     blinkLED();
     myFile.write(sdBuffer, sizeof(sdBuffer));
     // Blink led
-    blinkLED();
-    // Update progress bar
-    processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    finishMpkBlockR102_N64(processedProgressBar, totalProgressBar);
   }
-  // Close the file:
-  closeCurrentFile();
-  crcFile.close();
+  closeMpkFilesR102_N64(crcFile);
 }
 
 // verifies if read was successful
@@ -1716,14 +1722,9 @@ void verifyCRC() {
     }
 
     // Blink led
-    blinkLED();
-    // Update progress bar
-    processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    finishMpkBlockR102_N64(processedProgressBar, totalProgressBar);
   }
-  // Close the file:
-  closeCurrentFile();
-  crcFile.close();
+  closeMpkFilesR102_N64(crcFile);
 
   if (writeErrors == 0) {
     println_Msg(F("Saved successfully"));
