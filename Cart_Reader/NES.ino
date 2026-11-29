@@ -2178,7 +2178,7 @@ static void writeAndDump235R64_NES(word address, word base) {
   dumpPRG32KiB(base);
 }
 
-static void initMapper19Ram_NES();
+static void initMapper19Ram_NES(word address, byte value);
 
 void readPRG(bool readrom) {
   if (!readrom) {
@@ -2467,7 +2467,7 @@ void readPRG(bool readrom) {
 
       case 19:  // 128K/256K
       case 532:
-        initMapper19Ram_NES();  // PRG Bank 0 ($8000-$9FFF)
+        initMapper19Ram_NES(0xE000, 0);  // PRG Bank 0 ($8000-$9FFF)
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
           write_ram_byte(0xE000, i);  // PRG Bank 0 ($8000-$9FFF)
@@ -4261,10 +4261,10 @@ static void setMapper82SramAccess_NES(bool enabled) {
 }
 
 static void enableDefaultSram_NES(bool writing) __attribute__((noinline));
-static void initMapper19Ram_NES() __attribute__((noinline));
-static void initMapper19Ram_NES() {
+static void initMapper19Ram_NES(word address, byte value) __attribute__((noinline));
+static void initMapper19Ram_NES(word address, byte value) {
   for (size_t i = 0; i < 64; i++) {  // Init Register
-    write_ram_byte(0xE000, 0);
+    write_ram_byte(address, value);
   }
 }
 
@@ -4272,7 +4272,7 @@ static void enableDefaultSram_NES(bool writing) {
   if (mapper == 118)               // 8K
     writeNESRegisterA001(writing ? 0x80 : 0xC0);  // PRG RAM enable, read-only or writable
   else if (!writing && mapper == 19) {
-    initMapper19Ram_NES();
+    initMapper19Ram_NES(0xE000, 0);
   } else if ((mapper == 21) || (mapper == 25))  // 8K
     writeNESRegister8000(0);
   else if (mapper == 26)           // 8K
@@ -4369,7 +4369,7 @@ void readRAM() {
             }
             myFile.write(sdBuffer, 128);
           } else {                             // SRAM 8K
-            initMapper19Ram_NES();
+            initMapper19Ram_NES(0xE000, 0);
             dumpPRG8KiB(base);  // 8K
           }
           break;
@@ -4498,9 +4498,7 @@ void writeRAM() {
               write_prg_byte(0x4800, sdBuffer[x]);  // DATA PORT
             }
           } else {                             // SRAM 8K
-            for (size_t i = 0; i < 64; i++) {  // Init Register
-              write_ram_byte(0xF800, 0x40);    // PRG RAM WRITE ENABLE
-            }
+            initMapper19Ram_NES(0xF800, 0x40);
             write_ram_byte(0xF800, 0x40);     // PRG RAM WRITE ENABLE
             writeBankPRG(0x0, 0x2000, base);  // 8K
             write_ram_byte(0xF800, 0x0F);     // PRG RAM WRITE PROTECT
