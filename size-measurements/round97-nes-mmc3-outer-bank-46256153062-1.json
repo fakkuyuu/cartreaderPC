@@ -1,0 +1,1183 @@
+{
+  "schema": 3,
+  "mode": "parallel-independent",
+  "run_id": "46256153062",
+  "run_attempt": "1",
+  "workflow_commit": "f2397205eb7ae9b0188d0eb98045f9c81155aad1",
+  "request": {
+    "id": "round97-nes-mmc3-outer-bank",
+    "base": "0255f2406ded43f49a33c35536570778e881a5e0",
+    "auto_integrate": false,
+    "dry_run": false,
+    "candidates": [
+      {
+        "id": "r97-nes-mmc3-outer-bank",
+        "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+        "functions": [
+          "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+          "readPRG(bool readrom)",
+          "readCHR(bool readrom)"
+        ],
+        "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
+        "profile": "hw3-flash-off",
+        "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+        "reviewed": true
+      }
+    ],
+    "expected_base_flash": 199822,
+    "expected_base_ram": 6059
+  },
+  "ledger_precheck": {
+    "schema": 1,
+    "applicable": true,
+    "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+    "request_id": "round97-nes-mmc3-outer-bank",
+    "ledger_entries_seen": 758,
+    "candidate_count": 1,
+    "eligible_count": 1,
+    "candidates": [
+      {
+        "id": "r97-nes-mmc3-outer-bank",
+        "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
+        "candidate": {
+          "id": "r97-nes-mmc3-outer-bank",
+          "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+          "functions": [
+            "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+            "readPRG(bool readrom)",
+            "readCHR(bool readrom)"
+          ],
+          "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
+          "profile": "hw3-flash-off",
+          "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+          "reviewed": true,
+          "skip": false,
+          "precheck_status": "new",
+          "ledger_identity": {
+            "patch_id": "93124432ea77d289efc4421f22372a92c15ec613",
+            "diff_sha256": "badaa2f8ad16cd91e8d5f3ca4ee0cf93063e7ed28deb5d7f0f2c1fef767e98bf",
+            "files": [
+              "Cart_Reader/NES.ino"
+            ],
+            "functions": [
+              "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+              "readPRG(bool readrom)",
+              "readCHR(bool readrom)"
+            ],
+            "function_contexts": [
+              "static void writeAndDump235R64_NES(word address, word base) {",
+              "void readPRG(bool readrom) {",
+              "void readCHR(bool readrom) {"
+            ],
+            "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+            "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+            "subject": "Round 97 candidate: share MMC3 outer-bank setup"
+          },
+          "retest_of": []
+        },
+        "identity": {
+          "patch_id": "93124432ea77d289efc4421f22372a92c15ec613",
+          "diff_sha256": "badaa2f8ad16cd91e8d5f3ca4ee0cf93063e7ed28deb5d7f0f2c1fef767e98bf",
+          "files": [
+            "Cart_Reader/NES.ino"
+          ],
+          "functions": [
+            "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+            "readPRG(bool readrom)",
+            "readCHR(bool readrom)"
+          ],
+          "function_contexts": [
+            "static void writeAndDump235R64_NES(word address, word base) {",
+            "void readPRG(bool readrom) {",
+            "void readCHR(bool readrom) {"
+          ],
+          "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+          "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+          "subject": "Round 97 candidate: share MMC3 outer-bank setup"
+        },
+        "status": "new",
+        "reason": "No identical patch or commit was found in the ledger.",
+        "related_candidates": [
+          {
+            "candidate_id": "nes-mapper162-163",
+            "round_id": "parallel-002",
+            "head_sha": "55f99db73f280c038ab3a7a21704aaddcf2f35c9",
+            "functions": [
+              "readPRG(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "nes-mapper72-92",
+            "round_id": "parallel-005",
+            "head_sha": "7ee8871e601151590f0279abd565e913f3ad574b",
+            "functions": [
+              "readPRG(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "nes-prg21-27-merge",
+            "round_id": "parallel-039",
+            "head_sha": "b453594e14c993a91fa009e45fb80b974c9d7c35",
+            "functions": [
+              "readPRG(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "nes-prg21-27-helper",
+            "round_id": "parallel-039",
+            "head_sha": "7b050941db5018dc01a70c748d035441b7faa6d5",
+            "functions": [
+              "dumpCHR8KiB()",
+              "readPRG(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "nes-helper-case-merge",
+            "round_id": "parallel-041",
+            "head_sha": "f7266396defe687fa71068065d27824f41c914df",
+            "functions": [
+              "readPRG(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "nes-outer",
+            "round_id": "parallel-047-astra",
+            "head_sha": "cfe350d58080486e0887dbea2a01c963cf37afcf",
+            "functions": [
+              "readPRG(bool readrom)",
+              "readCHR(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "r51-nes-prg-mapper-snapshot",
+            "round_id": "parallel-051",
+            "head_sha": "410c7b32e4dcb440edfc729522ce9366bf6866bf",
+            "functions": [
+              "readPRG(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "r51-nes-chr-mapper-snapshot",
+            "round_id": "parallel-051",
+            "head_sha": "fa817952426c973bd8e602fa5dcac452c284e8fd",
+            "functions": [
+              "readCHR(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "r51-nes-sequential-loops",
+            "round_id": "parallel-051",
+            "head_sha": "64f9f43895ba777cc5fa9e97d491a4db44eb9f9e",
+            "functions": [
+              "readPRG(bool readrom)",
+              "readCHR(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "r51-nes-prg-mapper-snapshot",
+            "round_id": "parallel-051c",
+            "head_sha": "410c7b32e4dcb440edfc729522ce9366bf6866bf",
+            "functions": [
+              "readPRG(bool readrom)"
+            ]
+          }
+        ],
+        "skip": false
+      }
+    ],
+    "eligible": [
+      {
+        "id": "r97-nes-mmc3-outer-bank",
+        "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+        "functions": [
+          "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+          "readPRG(bool readrom)",
+          "readCHR(bool readrom)"
+        ],
+        "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
+        "profile": "hw3-flash-off",
+        "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+        "reviewed": true,
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "93124432ea77d289efc4421f22372a92c15ec613",
+          "diff_sha256": "badaa2f8ad16cd91e8d5f3ca4ee0cf93063e7ed28deb5d7f0f2c1fef767e98bf",
+          "files": [
+            "Cart_Reader/NES.ino"
+          ],
+          "functions": [
+            "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+            "readPRG(bool readrom)",
+            "readCHR(bool readrom)"
+          ],
+          "function_contexts": [
+            "static void writeAndDump235R64_NES(word address, word base) {",
+            "void readPRG(bool readrom) {",
+            "void readCHR(bool readrom) {"
+          ],
+          "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+          "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+          "subject": "Round 97 candidate: share MMC3 outer-bank setup"
+        },
+        "retest_of": []
+      }
+    ]
+  },
+  "status": "ok",
+  "candidates": [
+    {
+      "schema": 1,
+      "run_id": "46256153062",
+      "run_attempt": "1",
+      "workflow_commit": "f2397205eb7ae9b0188d0eb98045f9c81155aad1",
+      "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "status": "ok",
+      "request": {
+        "id": "r97-nes-mmc3-outer-bank",
+        "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+        "functions": [
+          "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+          "readPRG(bool readrom)",
+          "readCHR(bool readrom)"
+        ],
+        "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
+        "profile": "hw3-flash-off",
+        "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+        "reviewed": true,
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "93124432ea77d289efc4421f22372a92c15ec613",
+          "diff_sha256": "badaa2f8ad16cd91e8d5f3ca4ee0cf93063e7ed28deb5d7f0f2c1fef767e98bf",
+          "files": [
+            "Cart_Reader/NES.ino"
+          ],
+          "functions": [
+            "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+            "readPRG(bool readrom)",
+            "readCHR(bool readrom)"
+          ],
+          "function_contexts": [
+            "static void writeAndDump235R64_NES(word address, word base) {",
+            "void readPRG(bool readrom) {",
+            "void readCHR(bool readrom) {"
+          ],
+          "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+          "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+          "subject": "Round 97 candidate: share MMC3 outer-bank setup"
+        },
+        "retest_of": [],
+        "base": "0255f2406ded43f49a33c35536570778e881a5e0",
+        "expected_base_flash": 199822,
+        "expected_base_ram": 6059,
+        "expected_head_flash": null,
+        "endpoints_only": false
+      },
+      "baseline_matches_local": true,
+      "head_matches_local": null,
+      "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+      "results": [
+        {
+          "commit": "0255f2406ded43f49a33c35536570778e881a5e0",
+          "subject": "Recover independently measured candidates after pre-build history failures",
+          "status": "ok",
+          "flash": 199822,
+          "ram": 6059,
+          "delta_previous": null,
+          "delta_base": 0,
+          "classification": "baseline",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2159,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4108
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 4048
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3160
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 3026
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2818
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2784
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2718
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2244
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2128
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1896
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1668
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1614
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1506
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1252
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1046
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZL7mapsize",
+                "kind": "t",
+                "bytes": 980
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2775",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "bytes": 10
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
+          }
+        },
+        {
+          "commit": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
+          "subject": "Round 97 candidate: share MMC3 outer-bank setup",
+          "status": "ok",
+          "flash": 199750,
+          "ram": 6059,
+          "delta_previous": -72,
+          "delta_base": -72,
+          "classification": "reduced",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2160,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 6614
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4108
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 4048
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 3536
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3160
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 3026
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2818
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2784
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2718
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2244
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2128
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1896
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1668
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1614
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1506
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1252
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1046
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZL7mapsize",
+                "kind": "t",
+                "bytes": 980
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2760",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "bytes": 10
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
+            "changed_symbols": 5,
+            "largest_increases": [
+              {
+                "name": "_ZL29configureMmc3OuterBankR97_NESjjb",
+                "kind": "t",
+                "before": 0,
+                "after": 950,
+                "delta": 950
+              },
+              {
+                "name": "CSWTCH.2760",
+                "kind": "d",
+                "before": 0,
+                "after": 18,
+                "delta": 18
+              }
+            ],
+            "largest_decreases": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "before": 7156,
+                "after": 6614,
+                "delta": -542
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "before": 4016,
+                "after": 3536,
+                "delta": -480
+              },
+              {
+                "name": "CSWTCH.2775",
+                "kind": "d",
+                "before": 18,
+                "after": 0,
+                "delta": -18
+              }
+            ]
+          }
+        }
+      ],
+      "fatal_error": null,
+      "failure_stage": null,
+      "candidate": {
+        "id": "r97-nes-mmc3-outer-bank",
+        "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+        "functions": [
+          "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+          "readPRG(bool readrom)",
+          "readCHR(bool readrom)"
+        ],
+        "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
+        "profile": "hw3-flash-off",
+        "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+        "reviewed": true
+      }
+    }
+  ]
+}

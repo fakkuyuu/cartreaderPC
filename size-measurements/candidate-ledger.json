@@ -27972,6 +27972,42 @@
         "candidate_id": "r96-a29040b-shared-erase"
       },
       "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
+    },
+    {
+      "patch_id": "93124432ea77d289efc4421f22372a92c15ec613",
+      "diff_sha256": "badaa2f8ad16cd91e8d5f3ca4ee0cf93063e7ed28deb5d7f0f2c1fef767e98bf",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+        "readPRG(bool readrom)",
+        "readCHR(bool readrom)"
+      ],
+      "function_contexts": [
+        "static void writeAndDump235R64_NES(word address, word base) {",
+        "void readPRG(bool readrom) {",
+        "void readCHR(bool readrom) {"
+      ],
+      "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+      "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+      "subject": "Round 97 candidate: share MMC3 outer-bank setup",
+      "candidate_id": "r97-nes-mmc3-outer-bank",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
+      "run_id": "46256153062",
+      "run_attempt": "1",
+      "round_id": "round97-nes-mmc3-outer-bank",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46256153062",
+      "independent_flash_delta": -72,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [

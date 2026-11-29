@@ -1,35 +1,27 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46254553067",
+  "run_id": "46256153062",
   "run_attempt": "1",
-  "workflow_commit": "0255f2406ded43f49a33c35536570778e881a5e0",
+  "workflow_commit": "f2397205eb7ae9b0188d0eb98045f9c81155aad1",
   "request": {
-    "id": "round96-a29040b-shared-erase-recovery",
-    "base": "94ccde689a4976ccf8a90cb948538670005ae536",
+    "id": "round97-nes-mmc3-outer-bank",
+    "base": "0255f2406ded43f49a33c35536570778e881a5e0",
     "auto_integrate": false,
     "dry_run": false,
     "candidates": [
       {
-        "id": "r96-a29040b-shared-erase",
-        "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+        "id": "r97-nes-mmc3-outer-bank",
+        "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
         "functions": [
-          "A29040B_PRG_SectorErase(uint16_t sec)",
-          "A29040B_PRG_ChipErase()",
-          "A29040B_CHR_SectorErase(uint16_t sec)",
-          "A29040B_CHR_ChipErase()",
-          "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+          "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+          "readPRG(bool readrom)",
+          "readCHR(bool readrom)"
         ],
-        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+        "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
         "profile": "hw3-flash-off",
-        "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
-        "reviewed": true,
-        "retry_failed": {
-          "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
-          "run_id": "46253045397",
-          "run_attempt": "1",
-          "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
-        }
+        "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+        "reviewed": true
       }
     ],
     "expected_base_flash": 199822,
@@ -38,105 +30,155 @@
   "ledger_precheck": {
     "schema": 1,
     "applicable": true,
-    "base_sha": "94ccde689a4976ccf8a90cb948538670005ae536",
-    "request_id": "round96-a29040b-shared-erase-recovery",
-    "ledger_entries_seen": 757,
+    "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+    "request_id": "round97-nes-mmc3-outer-bank",
+    "ledger_entries_seen": 758,
     "candidate_count": 1,
     "eligible_count": 1,
     "candidates": [
       {
-        "id": "r96-a29040b-shared-erase",
-        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+        "id": "r97-nes-mmc3-outer-bank",
+        "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
         "candidate": {
-          "id": "r96-a29040b-shared-erase",
-          "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+          "id": "r97-nes-mmc3-outer-bank",
+          "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
           "functions": [
-            "A29040B_PRG_SectorErase(uint16_t sec)",
-            "A29040B_PRG_ChipErase()",
-            "A29040B_CHR_SectorErase(uint16_t sec)",
-            "A29040B_CHR_ChipErase()",
-            "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+            "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+            "readPRG(bool readrom)",
+            "readCHR(bool readrom)"
           ],
-          "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+          "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
           "profile": "hw3-flash-off",
-          "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+          "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
           "reviewed": true,
-          "retry_failed": {
-            "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
-            "run_id": "46253045397",
-            "run_attempt": "1",
-            "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
-          },
           "skip": false,
-          "precheck_status": "retest_approved",
+          "precheck_status": "new",
           "ledger_identity": {
-            "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729",
-            "diff_sha256": "8b031f2c232cd97a2022b242f917373c35f2368bf7dd71eb0912aa68c323a3ee",
+            "patch_id": "93124432ea77d289efc4421f22372a92c15ec613",
+            "diff_sha256": "badaa2f8ad16cd91e8d5f3ca4ee0cf93063e7ed28deb5d7f0f2c1fef767e98bf",
             "files": [
               "Cart_Reader/NES.ino"
             ],
             "functions": [
-              "A29040B_PRG_SectorErase(uint16_t sec)",
-              "A29040B_PRG_ChipErase()",
-              "A29040B_CHR_SectorErase(uint16_t sec)",
-              "A29040B_CHR_ChipErase()",
-              "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+              "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+              "readPRG(bool readrom)",
+              "readCHR(bool readrom)"
             ],
             "function_contexts": [
-              "void A29040B_PRG_Write(uint16_t address, uint8_t data) {",
-              "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+              "static void writeAndDump235R64_NES(word address, word base) {",
+              "void readPRG(bool readrom) {",
+              "void readCHR(bool readrom) {"
             ],
-            "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
-            "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
-            "subject": "Round 96 candidate: share A29040B erase sequence"
+            "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+            "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+            "subject": "Round 97 candidate: share MMC3 outer-bank setup"
           },
-          "retest_of": [
-            "28eb60ccbaecd3e781eb484673d8870986e9fdd0"
-          ]
+          "retest_of": []
         },
         "identity": {
-          "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729",
-          "diff_sha256": "8b031f2c232cd97a2022b242f917373c35f2368bf7dd71eb0912aa68c323a3ee",
+          "patch_id": "93124432ea77d289efc4421f22372a92c15ec613",
+          "diff_sha256": "badaa2f8ad16cd91e8d5f3ca4ee0cf93063e7ed28deb5d7f0f2c1fef767e98bf",
           "files": [
             "Cart_Reader/NES.ino"
           ],
           "functions": [
-            "A29040B_PRG_SectorErase(uint16_t sec)",
-            "A29040B_PRG_ChipErase()",
-            "A29040B_CHR_SectorErase(uint16_t sec)",
-            "A29040B_CHR_ChipErase()",
-            "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+            "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+            "readPRG(bool readrom)",
+            "readCHR(bool readrom)"
           ],
           "function_contexts": [
-            "void A29040B_PRG_Write(uint16_t address, uint8_t data) {",
-            "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+            "static void writeAndDump235R64_NES(word address, word base) {",
+            "void readPRG(bool readrom) {",
+            "void readCHR(bool readrom) {"
           ],
-          "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
-          "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
-          "subject": "Round 96 candidate: share A29040B erase sequence"
+          "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+          "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+          "subject": "Round 97 candidate: share MMC3 outer-bank setup"
         },
-        "status": "retest_approved",
-        "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling.",
-        "retest_of": [
-          "28eb60ccbaecd3e781eb484673d8870986e9fdd0"
-        ],
-        "retry_origin": {
-          "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
-          "run_id": "46253045397",
-          "run_attempt": "1",
-          "failure_reason": "Independent candidates must be exactly one commit from base",
-          "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling.",
-          "candidate_id": "r96-a29040b-shared-erase"
-        },
+        "status": "new",
+        "reason": "No identical patch or commit was found in the ledger.",
         "related_candidates": [
           {
-            "candidate_id": "nes-chr-unlock",
-            "round_id": "round63-independent",
-            "head_sha": "944f7e599aec7015051b49a6b8527829975093ca",
+            "candidate_id": "nes-mapper162-163",
+            "round_id": "parallel-002",
+            "head_sha": "55f99db73f280c038ab3a7a21704aaddcf2f35c9",
             "functions": [
-              "A29040B_PRG_ChipErase()",
-              "A29040B_CHR_Write(uint16_t address, uint8_t data)",
-              "A29040B_CHR_SectorErase(uint16_t sec)"
+              "readPRG(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "nes-mapper72-92",
+            "round_id": "parallel-005",
+            "head_sha": "7ee8871e601151590f0279abd565e913f3ad574b",
+            "functions": [
+              "readPRG(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "nes-prg21-27-merge",
+            "round_id": "parallel-039",
+            "head_sha": "b453594e14c993a91fa009e45fb80b974c9d7c35",
+            "functions": [
+              "readPRG(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "nes-prg21-27-helper",
+            "round_id": "parallel-039",
+            "head_sha": "7b050941db5018dc01a70c748d035441b7faa6d5",
+            "functions": [
+              "dumpCHR8KiB()",
+              "readPRG(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "nes-helper-case-merge",
+            "round_id": "parallel-041",
+            "head_sha": "f7266396defe687fa71068065d27824f41c914df",
+            "functions": [
+              "readPRG(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "nes-outer",
+            "round_id": "parallel-047-astra",
+            "head_sha": "cfe350d58080486e0887dbea2a01c963cf37afcf",
+            "functions": [
+              "readPRG(bool readrom)",
+              "readCHR(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "r51-nes-prg-mapper-snapshot",
+            "round_id": "parallel-051",
+            "head_sha": "410c7b32e4dcb440edfc729522ce9366bf6866bf",
+            "functions": [
+              "readPRG(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "r51-nes-chr-mapper-snapshot",
+            "round_id": "parallel-051",
+            "head_sha": "fa817952426c973bd8e602fa5dcac452c284e8fd",
+            "functions": [
+              "readCHR(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "r51-nes-sequential-loops",
+            "round_id": "parallel-051",
+            "head_sha": "64f9f43895ba777cc5fa9e97d491a4db44eb9f9e",
+            "functions": [
+              "readPRG(bool readrom)",
+              "readCHR(bool readrom)"
+            ]
+          },
+          {
+            "candidate_id": "r51-nes-prg-mapper-snapshot",
+            "round_id": "parallel-051c",
+            "head_sha": "410c7b32e4dcb440edfc729522ce9366bf6866bf",
+            "functions": [
+              "readPRG(bool readrom)"
             ]
           }
         ],
@@ -145,51 +187,40 @@
     ],
     "eligible": [
       {
-        "id": "r96-a29040b-shared-erase",
-        "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+        "id": "r97-nes-mmc3-outer-bank",
+        "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
         "functions": [
-          "A29040B_PRG_SectorErase(uint16_t sec)",
-          "A29040B_PRG_ChipErase()",
-          "A29040B_CHR_SectorErase(uint16_t sec)",
-          "A29040B_CHR_ChipErase()",
-          "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+          "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+          "readPRG(bool readrom)",
+          "readCHR(bool readrom)"
         ],
-        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+        "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
         "profile": "hw3-flash-off",
-        "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+        "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
         "reviewed": true,
-        "retry_failed": {
-          "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
-          "run_id": "46253045397",
-          "run_attempt": "1",
-          "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
-        },
         "skip": false,
-        "precheck_status": "retest_approved",
+        "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729",
-          "diff_sha256": "8b031f2c232cd97a2022b242f917373c35f2368bf7dd71eb0912aa68c323a3ee",
+          "patch_id": "93124432ea77d289efc4421f22372a92c15ec613",
+          "diff_sha256": "badaa2f8ad16cd91e8d5f3ca4ee0cf93063e7ed28deb5d7f0f2c1fef767e98bf",
           "files": [
             "Cart_Reader/NES.ino"
           ],
           "functions": [
-            "A29040B_PRG_SectorErase(uint16_t sec)",
-            "A29040B_PRG_ChipErase()",
-            "A29040B_CHR_SectorErase(uint16_t sec)",
-            "A29040B_CHR_ChipErase()",
-            "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+            "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+            "readPRG(bool readrom)",
+            "readCHR(bool readrom)"
           ],
           "function_contexts": [
-            "void A29040B_PRG_Write(uint16_t address, uint8_t data) {",
-            "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+            "static void writeAndDump235R64_NES(word address, word base) {",
+            "void readPRG(bool readrom) {",
+            "void readCHR(bool readrom) {"
           ],
-          "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
-          "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
-          "subject": "Round 96 candidate: share A29040B erase sequence"
+          "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+          "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+          "subject": "Round 97 candidate: share MMC3 outer-bank setup"
         },
-        "retest_of": [
-          "28eb60ccbaecd3e781eb484673d8870986e9fdd0"
-        ]
+        "retest_of": []
       }
     ]
   },
@@ -197,58 +228,47 @@
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46254553067",
+      "run_id": "46256153062",
       "run_attempt": "1",
-      "workflow_commit": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "workflow_commit": "f2397205eb7ae9b0188d0eb98045f9c81155aad1",
       "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r96-a29040b-shared-erase",
-        "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+        "id": "r97-nes-mmc3-outer-bank",
+        "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
         "functions": [
-          "A29040B_PRG_SectorErase(uint16_t sec)",
-          "A29040B_PRG_ChipErase()",
-          "A29040B_CHR_SectorErase(uint16_t sec)",
-          "A29040B_CHR_ChipErase()",
-          "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+          "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+          "readPRG(bool readrom)",
+          "readCHR(bool readrom)"
         ],
-        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+        "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
         "profile": "hw3-flash-off",
-        "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+        "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
         "reviewed": true,
-        "retry_failed": {
-          "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
-          "run_id": "46253045397",
-          "run_attempt": "1",
-          "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
-        },
         "skip": false,
-        "precheck_status": "retest_approved",
+        "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729",
-          "diff_sha256": "8b031f2c232cd97a2022b242f917373c35f2368bf7dd71eb0912aa68c323a3ee",
+          "patch_id": "93124432ea77d289efc4421f22372a92c15ec613",
+          "diff_sha256": "badaa2f8ad16cd91e8d5f3ca4ee0cf93063e7ed28deb5d7f0f2c1fef767e98bf",
           "files": [
             "Cart_Reader/NES.ino"
           ],
           "functions": [
-            "A29040B_PRG_SectorErase(uint16_t sec)",
-            "A29040B_PRG_ChipErase()",
-            "A29040B_CHR_SectorErase(uint16_t sec)",
-            "A29040B_CHR_ChipErase()",
-            "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+            "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+            "readPRG(bool readrom)",
+            "readCHR(bool readrom)"
           ],
           "function_contexts": [
-            "void A29040B_PRG_Write(uint16_t address, uint8_t data) {",
-            "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+            "static void writeAndDump235R64_NES(word address, word base) {",
+            "void readPRG(bool readrom) {",
+            "void readCHR(bool readrom) {"
           ],
-          "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
-          "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
-          "subject": "Round 96 candidate: share A29040B erase sequence"
+          "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+          "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+          "subject": "Round 97 candidate: share MMC3 outer-bank setup"
         },
-        "retest_of": [
-          "28eb60ccbaecd3e781eb484673d8870986e9fdd0"
-        ],
-        "base": "94ccde689a4976ccf8a90cb948538670005ae536",
+        "retest_of": [],
+        "base": "0255f2406ded43f49a33c35536570778e881a5e0",
         "expected_base_flash": 199822,
         "expected_base_ram": 6059,
         "expected_head_flash": null,
@@ -259,8 +279,8 @@
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
         {
-          "commit": "94ccde689a4976ccf8a90cb948538670005ae536",
-          "subject": "Measure Round 95 shared CFI query mode helper",
+          "commit": "0255f2406ded43f49a33c35536570778e881a5e0",
+          "subject": "Recover independently measured candidates after pre-build history failures",
           "status": "ok",
           "flash": 199822,
           "ram": 6059,
@@ -681,25 +701,25 @@
           }
         },
         {
-          "commit": "ac9a6cf8ce1d805b80921446402609290f14a06b",
-          "subject": "Round 96 candidate: share A29040B erase sequence",
+          "commit": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
+          "subject": "Round 97 candidate: share MMC3 outer-bank setup",
           "status": "ok",
-          "flash": 199822,
+          "flash": 199750,
           "ram": 6059,
-          "delta_previous": 0,
-          "delta_base": 0,
-          "classification": "unchanged",
+          "delta_previous": -72,
+          "delta_base": -72,
+          "classification": "reduced",
           "error": null,
           "build_exit_code": 0,
           "board_capacity_exceeded": false,
           "elf_analysis": {
             "status": "ok",
-            "symbol_count": 2159,
+            "symbol_count": 2160,
             "top_flash_symbols": [
               {
                 "name": "_Z7readPRGb",
                 "kind": "t",
-                "bytes": 7156
+                "bytes": 6614
               },
               {
                 "name": "_Z7gbxMenuv",
@@ -714,7 +734,7 @@
               {
                 "name": "_Z7readCHRb",
                 "kind": "t",
-                "bytes": 4016
+                "bytes": 3536
               },
               {
                 "name": "_Z7gbaMenuv",
@@ -1024,7 +1044,7 @@
                 "bytes": 22
               },
               {
-                "name": "CSWTCH.2775",
+                "name": "CSWTCH.2760",
                 "kind": "d",
                 "bytes": 18
               },
@@ -1100,34 +1120,63 @@
               }
             ],
             "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
-            "changed_symbols": 0,
-            "largest_increases": [],
-            "largest_decreases": []
+            "changed_symbols": 5,
+            "largest_increases": [
+              {
+                "name": "_ZL29configureMmc3OuterBankR97_NESjjb",
+                "kind": "t",
+                "before": 0,
+                "after": 950,
+                "delta": 950
+              },
+              {
+                "name": "CSWTCH.2760",
+                "kind": "d",
+                "before": 0,
+                "after": 18,
+                "delta": 18
+              }
+            ],
+            "largest_decreases": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "before": 7156,
+                "after": 6614,
+                "delta": -542
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "before": 4016,
+                "after": 3536,
+                "delta": -480
+              },
+              {
+                "name": "CSWTCH.2775",
+                "kind": "d",
+                "before": 18,
+                "after": 0,
+                "delta": -18
+              }
+            ]
           }
         }
       ],
       "fatal_error": null,
       "failure_stage": null,
       "candidate": {
-        "id": "r96-a29040b-shared-erase",
-        "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+        "id": "r97-nes-mmc3-outer-bank",
+        "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
         "functions": [
-          "A29040B_PRG_SectorErase(uint16_t sec)",
-          "A29040B_PRG_ChipErase()",
-          "A29040B_CHR_SectorErase(uint16_t sec)",
-          "A29040B_CHR_ChipErase()",
-          "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+          "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
+          "readPRG(bool readrom)",
+          "readCHR(bool readrom)"
         ],
-        "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+        "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
         "profile": "hw3-flash-off",
-        "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
-        "reviewed": true,
-        "retry_failed": {
-          "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
-          "run_id": "46253045397",
-          "run_attempt": "1",
-          "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
-        }
+        "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+        "reviewed": true
       }
     }
   ]
