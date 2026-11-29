@@ -146,6 +146,7 @@ jobs:
             'hw3-flash-off' = 'HW3; FLASH OFF'
             'hw3-flash8' = 'HW3; FLASH8 ON'
             'hw3-flash16' = 'HW3; FLASH16 ON'
+            'hw3-flash16-lean' = 'HW3; FLASH16 ON; MSX/WS cores disabled for capacity'
           }
           if (!$profileConfigs.ContainsKey($profile)) { throw "Unsupported measurement profile: $profile" }
           $report = [ordered]@{
@@ -209,7 +210,12 @@ jobs:
                 if ([regex]::Matches($cfg,$pattern).Count -ne 1) { throw 'Expected one commented HW3 definition' }
                 $cfg = $cfg -replace $pattern, '$1$2'
                 # Explicitly enable the additional HW3 cartridge cores used in the local test profile.
-                foreach ($core in @('ENABLE_NGP','ENABLE_MSX','ENABLE_PCE','ENABLE_POKE','ENABLE_SFM','ENABLE_SV','ENABLE_ST','ENABLE_VBOY','ENABLE_WS')) {
+                $additionalCores = @('ENABLE_NGP','ENABLE_MSX','ENABLE_PCE','ENABLE_POKE','ENABLE_SFM','ENABLE_SV','ENABLE_ST','ENABLE_VBOY','ENABLE_WS')
+                if ($profile -eq 'hw3-flash16-lean') {
+                  # Capacity-only profile: keep other test cores, but disable MSX and WonderSwan.
+                  $additionalCores = @($additionalCores | Where-Object { $_ -notin @('ENABLE_MSX','ENABLE_WS') })
+                }
+                foreach ($core in $additionalCores) {
                   $corePattern = '(?m)^([ \t]*)//[ \t]*(#define[ \t]+' + $core + '\b)'
                   if ([regex]::Matches($cfg,$corePattern).Count -ne 1) { throw "Unexpected core configuration: $core" }
                   $cfg = $cfg -replace $corePattern, '$1$2'
@@ -218,6 +224,7 @@ jobs:
                   'hw3-flash-off' { @() }
                   'hw3-flash8' { @('ENABLE_FLASH','ENABLE_FLASH8') }
                   'hw3-flash16' { @('ENABLE_FLASH','ENABLE_FLASH8','ENABLE_FLASH16') }
+                  'hw3-flash16-lean' { @('ENABLE_FLASH','ENABLE_FLASH8','ENABLE_FLASH16') }
                 }
                 foreach ($feature in @('ENABLE_FLASH','ENABLE_FLASH8','ENABLE_FLASH16')) {
                   $featurePattern = '(?m)^([ \t]*)//[ \t]*(#define[ \t]+' + $feature + '\b)'
