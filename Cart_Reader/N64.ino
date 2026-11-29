@@ -267,7 +267,9 @@ void n64CartMenu() {
 
   // wait for user choice to come back from the question box menu
   switch (mainMenu) {
-    case 0:
+    case 0: {
+      const bool timeSd = !PcLink::usingPcStorage();
+      const unsigned long startedMs = timeSd ? millis() : 0;
       clearAndRootDirectory();
 #ifndef OPTION_N64_FASTCRC
       // Dumping ROM slow
@@ -278,6 +280,14 @@ void n64CartMenu() {
       // Dumping ROM fast
       compareCRC("n64.txt", readRom_N64(), 1, 0);
 #endif
+      if (timeSd) {
+        const unsigned long elapsedMs = millis() - startedMs;
+        PcConsole.print(F("[N64 SD C] total_ms="));
+        PcConsole.println(elapsedMs);
+        print_Msg(F("SD C ms "));
+        println_Msg(elapsedMs);
+        display_Update();
+      }
 
 #ifdef ENABLE_GLOBAL_LOG
       save_log();
@@ -286,6 +296,7 @@ void n64CartMenu() {
       // Prints string out of the common strings array either with or without newline
       promptAndWaitForButton();
       break;
+    }
 
     case 1:
       changeToStorageRoot();
