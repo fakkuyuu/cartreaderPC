@@ -194,7 +194,7 @@ jobs:
             $baselineSymbols = Join-Path $out ($base.Substring(0,7) + '-symbols.json')
             foreach ($ref in $refs) {
               $short = $ref.Substring(0,7)
-              $row = [ordered]@{commit=$ref; subject=''; status='failed'; flash=$null; ram=$null; delta_previous=$null; delta_base=$null; classification='unavailable'; error=$null}
+              $row = [ordered]@{commit=$ref; subject=''; status='failed'; flash=$null; ram=$null; delta_previous=$null; delta_base=$null; classification='unavailable'; error=$null; build_exit_code=0; board_capacity_exceeded=$false}
               try {
                 $row.subject = (git -C $repo show -s --format=%s $ref)
                 $src = Join-Path $temp "src-$short"
@@ -242,12 +242,28 @@ jobs:
                 $active -split "`n" | Select-String '^\s*#define\s+(HW\d|ENABLE_|OPTION_|PC_)'
                 $log = Join-Path $out "$short-build.log"
                 $args = @('-compile','-verbose','-hardware',"$ide/hardware",'-tools',"$ide/tools-builder",'-tools',"$ide/hardware/tools/avr",'-built-in-libraries',"$ide/libraries",'-libraries',"$sketchbook/libraries",'-fqbn','arduino:avr:mega:cpu=atmega2560','-prefs','compiler.c.elf.extra_flags=-Wl,--relax -flto-partition=none','-build-path',$build,"$src/Cart_Reader/Cart_Reader.ino")
-                & "$ide/arduino-builder.exe" @args 2>&1 | Tee-Object -FilePath $log | Out-Host
+                $previousNativeErrorPreference = $PSNativeCommandUseErrorActionPreference
+                $PSNativeCommandUseErrorActionPreference = $false
+                try {
+                  & "$ide/arduino-builder.exe" @args 2>&1 | Tee-Object -FilePath $log | Out-Host
+                  $buildExitCode = $LASTEXITCODE
+                } finally {
+                  $PSNativeCommandUseErrorActionPreference = $previousNativeErrorPreference
+                }
                 $logText = Get-Content -LiteralPath $log -Raw
                 foreach ($flag in @('-Os','-mcall-prologues','--relax','-flto-partition=none')) {
                   if (!$logText.Contains($flag)) { throw "Missing expected compiler/linker flag $flag" }
                 }
                 $elf = Join-Path $build 'Cart_Reader.ino.elf'
+                if ($buildExitCode -ne 0) {
+                  $capacityOnlyFailure = ($logText -match 'Sketch too big') -and ($logText -match 'text section exceeds available space')
+                  if (!$capacityOnlyFailure -or !(Test-Path -LiteralPath $elf)) {
+                    throw "arduino-builder exited with code $buildExitCode without a measurable board-capacity-only ELF"
+                  }
+                  Write-Warning 'Board flash capacity exceeded; continuing with the linked ELF to record exact size.'
+                  $row.board_capacity_exceeded = $true
+                }
+                $row.build_exit_code = [int]$buildExitCode
                 $sections = & $sizeTool -A $elf
                 $sections | Out-Host
                 $sizes = @{}
