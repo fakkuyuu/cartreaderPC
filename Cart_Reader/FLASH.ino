@@ -1725,12 +1725,12 @@ void resetFlash29F1610() {
   delay(500);
 }
 
-void writeFlash29F1610() {
+void writeFlash29F1610Common(boolean repeatLastByte) {
   if (openFlashFile()) {
     // Set data pins to output
     dataOut();
 
-    //Initialize progress bar
+    // Initialize progress bar
     uint32_t processedProgressBar = 0;
     uint32_t totalProgressBar = (uint32_t)fileSize;
     startProgressBar(totalProgressBar);
@@ -1754,7 +1754,12 @@ void writeFlash29F1610() {
       for (byte c = 0; c < 128; c++) {
         writeByte_Flash(currByte + c, sdBuffer[c]);
       }
-      // update progress bar
+      if (repeatLastByte) {
+        // The 29F1601 requires the last byte of each page to be written twice.
+        writeByte_Flash(currByte + 127, sdBuffer[127]);
+      }
+
+      // Update progress bar
       processedProgressBar += 128;
       draw_progressbar(processedProgressBar, totalProgressBar);
     }
@@ -1765,60 +1770,17 @@ void writeFlash29F1610() {
     // Set data pins to input again
     dataIn8();
 
-    // Close the file:
+    // Close the file
     closeCurrentFile();
   }
 }
 
+void writeFlash29F1610() {
+  writeFlash29F1610Common(false);
+}
+
 void writeFlash29F1601() {
-  if (openFlashFile()) {
-
-    // Set data pins to output
-    dataOut();
-
-    //Initialize progress bar
-    uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)fileSize;
-    startProgressBar(totalProgressBar);
-
-    for (unsigned long currByte = 0; currByte < fileSize; currByte += 128) {
-      // Fill sdBuffer with 1 page at a time then write it repeat until all bytes are written
-      readSdBuffer128();
-
-      // Blink led
-      if (currByte % 3072 == 0)
-        blinkLED();
-
-      // Check if write is complete
-      delayMicroseconds(100);
-      busyCheck29F1610();
-
-      // Write command sequence
-      writeByteCommandShift_Flash(0xa0);
-
-      // Write one full page at a time
-      for (byte c = 0; c < 128; c++) {
-        writeByte_Flash(currByte + c, sdBuffer[c]);
-
-        if (c == 127) {
-          // Write the last byte twice or else it won't write at all
-          writeByte_Flash(currByte + c, sdBuffer[c]);
-        }
-      }
-      // update progress bar
-      processedProgressBar += 128;
-      draw_progressbar(processedProgressBar, totalProgressBar);
-    }
-
-    // Check if write is complete
-    busyCheck29F1610();
-
-    // Set data pins to input again
-    dataIn8();
-
-    // Close the file:
-    closeCurrentFile();
-  }
+  writeFlash29F1610Common(true);
 }
 
 void idFlash29F1610() {
