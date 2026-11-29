@@ -28147,6 +28147,26 @@
       ],
       "reason": "Identical candidate already exists on this base.",
       "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46245017739"
+    },
+    {
+      "run_id": "46253491759",
+      "run_attempt": "1",
+      "candidate_id": "r96-a29040b-shared-erase",
+      "base_sha": "94ccde689a4976ccf8a90cb948538670005ae536",
+      "head_sha": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+      "status": "duplicate_skipped",
+      "duplicate_matches": [
+        {
+          "candidate_id": "r96-a29040b-shared-erase",
+          "round_id": "round96-a29040b-shared-erase",
+          "base_sha": "94ccde689a4976ccf8a90cb948538670005ae536",
+          "head_sha": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
+          "decision": "build_failed_or_missing",
+          "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729"
+        }
+      ],
+      "reason": "Identical candidate already exists on this base.",
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46253491759"
     }
   ]
 }
