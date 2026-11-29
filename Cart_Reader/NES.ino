@@ -4925,36 +4925,6 @@ void A29040B_PRG_Write(uint16_t address, uint8_t data) {
   delayMicroseconds(20);          // Typical 14us
 }
 
-void A29040B_PRG_SectorErase(uint16_t sec) {
-  if (flashfound) {
-    write_prg_byte(0x9555, 0xAA);
-    write_prg_byte(0xAAAA, 0x55);
-    write_prg_byte(0x9555, 0x80);  //->setup
-    write_prg_byte(0x9555, 0xAA);
-    write_prg_byte(0xAAAA, 0x55);
-    write_prg_byte(sec, 0x30);  //->erase
-    delay(1000);                // WAIT MORE
-  } else {
-    println_Msg(FS(SharedFlashText::textFLASHNOTDETECTEDORSECTORPROTECTED));
-  }
-}
-
-void A29040B_PRG_ChipErase() {
-  if (flashfound) {
-    write_prg_byte(0x9555, 0xAA);
-    write_prg_byte(0xAAAA, 0x55);
-    write_prg_byte(0x9555, 0x80);  //->setup
-    write_prg_byte(0x9555, 0xAA);
-    write_prg_byte(0xAAAA, 0x55);
-    write_prg_byte(0x9555, 0x10);  //->erase
-    delay(8000);                   // WAIT MORE
-  } else {
-    println_Msg(FS(SharedFlashText::textFLASHNOTDETECTEDORSECTORPROTECTED));
-  }
-}
-
-// CHR ================================================
-
 void A29040B_CHR_ResetFlash() {  // Reset Flash
   write_chr_byte(0x0555, 0xAA);  // Original address for CHR
   write_chr_byte(0x02AA, 0x55);  // Original address for CHR
@@ -4970,33 +4940,42 @@ void A29040B_CHR_Write(uint16_t address, uint8_t data) {
   delayMicroseconds(20);          // Typical 14us
 }
 
-
-void A29040B_CHR_SectorErase(uint16_t sec) {
+// Shared A29040B erase sequence for PRG and CHR flash.
+static void A29040B_Erase(void (*writeByte)(unsigned int, uint8_t),
+                          uint16_t unlockAddress1, uint16_t unlockAddress2,
+                          uint16_t targetAddress, uint8_t eraseCommand,
+                          unsigned long waitMs) __attribute__((noinline));
+static void A29040B_Erase(void (*writeByte)(unsigned int, uint8_t),
+                          uint16_t unlockAddress1, uint16_t unlockAddress2,
+                          uint16_t targetAddress, uint8_t eraseCommand,
+                          unsigned long waitMs) {
   if (flashfound) {
-    write_chr_byte(0x0555, 0xAA);  // Original address for CHR
-    write_chr_byte(0x02AA, 0x55);  // Original address for CHR
-    write_chr_byte(0x0555, 0x80);  // Erase Setup with original address
-    write_chr_byte(0x0555, 0xAA);  // Original address for CHR
-    write_chr_byte(0x02AA, 0x55);  // Original address for CHR
-    write_chr_byte(sec, 0x30);     // Sector Erase Command with sector address
-    delay(1000);                   // WAIT MORE
+    writeByte(unlockAddress1, 0xAA);
+    writeByte(unlockAddress2, 0x55);
+    writeByte(unlockAddress1, 0x80);
+    writeByte(unlockAddress1, 0xAA);
+    writeByte(unlockAddress2, 0x55);
+    writeByte(targetAddress, eraseCommand);
+    delay(waitMs);
   } else {
     println_Msg(FS(SharedFlashText::textFLASHNOTDETECTEDORSECTORPROTECTED));
   }
 }
 
+void A29040B_PRG_SectorErase(uint16_t sec) {
+  A29040B_Erase(write_prg_byte, 0x9555, 0xAAAA, sec, 0x30, 1000);
+}
+
+void A29040B_PRG_ChipErase() {
+  A29040B_Erase(write_prg_byte, 0x9555, 0xAAAA, 0x9555, 0x10, 8000);
+}
+
+void A29040B_CHR_SectorErase(uint16_t sec) {
+  A29040B_Erase(write_chr_byte, 0x0555, 0x02AA, sec, 0x30, 1000);
+}
+
 void A29040B_CHR_ChipErase() {
-  if (flashfound) {
-    write_chr_byte(0x0555, 0xAA);  // Original address for CHR
-    write_chr_byte(0x02AA, 0x55);  // Original address for CHR
-    write_chr_byte(0x0555, 0x80);  // Erase Setup with original address
-    write_chr_byte(0x0555, 0xAA);  // Original address for CHR
-    write_chr_byte(0x02AA, 0x55);  // Original address for CHR
-    write_chr_byte(0x0555, 0x10);  // Chip Erase Command with original address
-    delay(8000);                   // WAIT MORE
-  } else {
-    println_Msg(FS(SharedFlashText::textFLASHNOTDETECTEDORSECTORPROTECTED));
-  }
+  A29040B_Erase(write_chr_byte, 0x0555, 0x02AA, 0x0555, 0x10, 8000);
 }
 #define A29040B_TITLE "FLASH A29040B MAPPER 0"
 
