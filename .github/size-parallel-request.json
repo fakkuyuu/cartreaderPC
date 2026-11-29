@@ -1,31 +1,31 @@
 {
-  "id": "round88-auto",
-  "base": "4167eac50177c13bb3822af15af4e6ac23158aca",
-  "expected_base_flash": 200208,
+  "id": "round89-auto",
+  "base": "8163bd344bc6dcaba032f0f44151b9aa8f53ef3b",
+  "expected_base_flash": 200206,
   "expected_base_ram": 6059,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r88-menu-next-wrap",
-      "target": "Common menu navigation",
+      "id": "r89-msx-shared-bank-read-loop",
+      "target": "MSX mapper ROM bank reads",
       "functions": [
-        "questionBox_Display"
+        "readROM_MSX",
+        "readMappedBanksR89_MSX"
       ],
-      "head": "b08d7d2ee92a6efbb69eafc31b918380ecbf9af2",
-      "description": "Replace the variable modulo used to advance the menu cursor with an increment-and-range check that wraps to zero. The preceding next-page condition remains unchanged; the operation is equivalent for every valid non-empty menu.",
+      "head": "48e1d1e40991e4ae6cd6bdbb0c2f764cc9921e23",
+      "description": "Extract the identical write-bank/read-window loop shared by Cross Blaim, MSX-DOS2, FM-PAC, R-TYPE and Super Lode Runner into one noinline helper. Preserve each mapper's address register, starting bank, bank count, read window and surrounding chip-enable sequence.",
       "reviewed": true
     },
     {
-      "id": "r88-sv-sram-counter-width",
-      "target": "Satellaview SRAM read/write/verify",
+      "id": "r89-sfm-shared-rom-bank-loop",
+      "target": "Sega Flash Memory LoROM/HiROM ROM reads",
       "functions": [
-        "readSRAM_SV",
-        "writeSRAM_SV",
-        "verifySRAM_SV"
+        "readROM_SFM",
+        "readRomBanksR89_SFM"
       ],
-      "head": "a87e5bd9694b5c51b8e5998d1a10cc9a54719831",
-      "description": "Narrow the SRAM byte-offset counters from 32-bit long to uint16_t because their full range is 0x5000..0x5FFF, and the inner 0..511 counters to uint16_t. All calculated addresses remain within 0x5000..0x61FF and fit the existing 16-bit bus address.",
+      "head": "14f050085e9d2bcdcf39593bb262ca7ae40145e4",
+      "description": "Unify the duplicated 512-byte bank-reading loop for SFM LoROM and HiROM behind one noinline helper, parameterized by first bank, bank count and first byte offset. Preserve LoROM's 0x8000-byte range starting at 0x8000 and HiROM's full 0x10000-byte range starting at zero.",
       "reviewed": true
     }
   ]
