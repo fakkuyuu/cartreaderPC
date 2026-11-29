@@ -27853,6 +27853,43 @@
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "240bf56088cc069b2fa8e86a0e9d7fb18698224b",
+      "diff_sha256": "1b7affe9d6c03b144f1172fddf7fd86fa16f31de84b92d70764b70a1914f0518",
+      "files": [
+        "Cart_Reader/FLASH.ino",
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "identifyCFI_GB()",
+        "identifyCFI_Flash()",
+        "applyCFIQueryMode(const char*, const char*)"
+      ],
+      "function_contexts": [
+        "void startCFIMode_Flash(boolean x16Mode) {",
+        "void identifyCFI_Flash() {",
+        "void identifyCFI_GB() {"
+      ],
+      "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
+      "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
+      "subject": "Share CFI query mode classification between GB and Flash",
+      "candidate_id": "r95-shared-cfi-query-mode",
+      "base_sha": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
+      "head_sha": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
+      "run_id": "46251952204",
+      "run_attempt": "1",
+      "round_id": "round95-shared-cfi-query-mode",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46251952204",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [

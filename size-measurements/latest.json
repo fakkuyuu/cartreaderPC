@@ -1,26 +1,26 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46250414687",
+  "run_id": "46251952204",
   "run_attempt": "1",
-  "workflow_commit": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
+  "workflow_commit": "94ccde689a4976ccf8a90cb948538670005ae536",
   "request": {
-    "id": "round94-sfm-sv-shared-bank-read",
-    "base": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
+    "id": "round95-shared-cfi-query-mode",
+    "base": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
     "auto_integrate": false,
     "dry_run": false,
     "candidates": [
       {
-        "id": "r94-sfm-sv-shared-bank-read",
-        "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
+        "id": "r95-shared-cfi-query-mode",
+        "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
         "functions": [
-          "readBank_SFM(byte myBank, word myAddress)",
-          "readBank_SV(byte myBank, word myAddress)",
-          "readBankR94_SFM_SV(byte myBank, word myAddress)"
+          "identifyCFI_GB()",
+          "identifyCFI_Flash()",
+          "applyCFIQueryMode(const char*, const char*)"
         ],
-        "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
+        "head": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
         "profile": "hw3-flash-off",
-        "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
+        "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
         "reviewed": true
       }
     ]
@@ -28,117 +28,161 @@
   "ledger_precheck": {
     "schema": 1,
     "applicable": true,
-    "base_sha": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
-    "request_id": "round94-sfm-sv-shared-bank-read",
-    "ledger_entries_seen": 754,
+    "base_sha": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
+    "request_id": "round95-shared-cfi-query-mode",
+    "ledger_entries_seen": 755,
     "candidate_count": 1,
     "eligible_count": 1,
     "candidates": [
       {
-        "id": "r94-sfm-sv-shared-bank-read",
-        "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
+        "id": "r95-shared-cfi-query-mode",
+        "head": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
         "candidate": {
-          "id": "r94-sfm-sv-shared-bank-read",
-          "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
+          "id": "r95-shared-cfi-query-mode",
+          "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
           "functions": [
-            "readBank_SFM(byte myBank, word myAddress)",
-            "readBank_SV(byte myBank, word myAddress)",
-            "readBankR94_SFM_SV(byte myBank, word myAddress)"
+            "identifyCFI_GB()",
+            "identifyCFI_Flash()",
+            "applyCFIQueryMode(const char*, const char*)"
           ],
-          "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
+          "head": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
           "profile": "hw3-flash-off",
-          "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
+          "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
           "reviewed": true,
           "skip": false,
           "precheck_status": "new",
           "ledger_identity": {
-            "patch_id": "40db146654d580599aaeb566734ee46454ca1c83",
-            "diff_sha256": "cfaac7e3c2c74de62f17894999b96711e552d93c9dbc0d2da38a334af0a56a86",
+            "patch_id": "240bf56088cc069b2fa8e86a0e9d7fb18698224b",
+            "diff_sha256": "1b7affe9d6c03b144f1172fddf7fd86fa16f31de84b92d70764b70a1914f0518",
             "files": [
-              "Cart_Reader/Cart_Reader.ino",
-              "Cart_Reader/SFM.ino",
-              "Cart_Reader/SV.ino"
+              "Cart_Reader/FLASH.ino",
+              "Cart_Reader/GB.ino"
             ],
             "functions": [
-              "readBank_SFM(byte myBank, word myAddress)",
-              "readBank_SV(byte myBank, word myAddress)",
-              "readBankR94_SFM_SV(byte myBank, word myAddress)"
+              "identifyCFI_GB()",
+              "identifyCFI_Flash()",
+              "applyCFIQueryMode(const char*, const char*)"
             ],
             "function_contexts": [
-              "void __attribute__((noinline)) setupSnesTailR49() {",
-              "void writeBank_SFM(byte myBank, word myAddress, byte myData) {",
-              "void writeBank_SV(byte myBank, word myAddress, byte myData) {"
+              "void startCFIMode_Flash(boolean x16Mode) {",
+              "void identifyCFI_Flash() {",
+              "void identifyCFI_GB() {"
             ],
-            "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
-            "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
-            "subject": "Round 94: share SFM and Satellaview bank reads"
+            "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
+            "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
+            "subject": "Share CFI query mode classification between GB and Flash"
           },
           "retest_of": []
         },
         "identity": {
-          "patch_id": "40db146654d580599aaeb566734ee46454ca1c83",
-          "diff_sha256": "cfaac7e3c2c74de62f17894999b96711e552d93c9dbc0d2da38a334af0a56a86",
+          "patch_id": "240bf56088cc069b2fa8e86a0e9d7fb18698224b",
+          "diff_sha256": "1b7affe9d6c03b144f1172fddf7fd86fa16f31de84b92d70764b70a1914f0518",
           "files": [
-            "Cart_Reader/Cart_Reader.ino",
-            "Cart_Reader/SFM.ino",
-            "Cart_Reader/SV.ino"
+            "Cart_Reader/FLASH.ino",
+            "Cart_Reader/GB.ino"
           ],
           "functions": [
-            "readBank_SFM(byte myBank, word myAddress)",
-            "readBank_SV(byte myBank, word myAddress)",
-            "readBankR94_SFM_SV(byte myBank, word myAddress)"
+            "identifyCFI_GB()",
+            "identifyCFI_Flash()",
+            "applyCFIQueryMode(const char*, const char*)"
           ],
           "function_contexts": [
-            "void __attribute__((noinline)) setupSnesTailR49() {",
-            "void writeBank_SFM(byte myBank, word myAddress, byte myData) {",
-            "void writeBank_SV(byte myBank, word myAddress, byte myData) {"
+            "void startCFIMode_Flash(boolean x16Mode) {",
+            "void identifyCFI_Flash() {",
+            "void identifyCFI_GB() {"
           ],
-          "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
-          "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
-          "subject": "Round 94: share SFM and Satellaview bank reads"
+          "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
+          "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
+          "subject": "Share CFI query mode classification between GB and Flash"
         },
         "status": "new",
         "reason": "No identical patch or commit was found in the ledger.",
-        "related_candidates": [],
+        "related_candidates": [
+          {
+            "candidate_id": "r50-cfi-mode",
+            "round_id": "parallel-050",
+            "head_sha": "b355def5fd47360bd308ecf642538c3a41ec36a7",
+            "functions": [
+              "startCFIMode_Flash(boolean x16Mode)",
+              "identifyCFI_GB()"
+            ]
+          },
+          {
+            "candidate_id": "r50-cfi-mode",
+            "round_id": "parallel-050",
+            "head_sha": "8240455d5245a369402f9dfbde0b12a2f559717c",
+            "functions": [
+              "loop()",
+              "identifyCFI_Flash()",
+              "identifyCFI_GB()"
+            ]
+          },
+          {
+            "candidate_id": "gb-mbc6-bank",
+            "round_id": "round61-independent",
+            "head_sha": "d91ada297c94080f8392de2a87ecb768d6d45a51",
+            "functions": [
+              "dumpRomBlock_GB(word romAddress)",
+              "readROM_GB()",
+              "readSRAMFLASH_MBC6_GB()",
+              "selectMbc6FlashBank_GB(byte bank) __attribute__((noinline))",
+              "identifyCFI_GB()"
+            ]
+          },
+          {
+            "candidate_id": "gb-0x2000",
+            "round_id": "round78-auto",
+            "head_sha": "159c205ac51afba0c9933a757a67b1b25bad467f",
+            "functions": [
+              "readByte_GB(word myAddress)",
+              "readROM_GB()",
+              "readSRAMFLASH_MBC6_GB()",
+              "writeFlash_GB(byte MBC, byte commandSet, boolean flashErase)",
+              "identifyCFI_GB()",
+              "writeCFI_GB()",
+              "readMegaMem_GB()",
+              "writeMegaMem_GB()"
+            ]
+          }
+        ],
         "skip": false
       }
     ],
     "eligible": [
       {
-        "id": "r94-sfm-sv-shared-bank-read",
-        "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
+        "id": "r95-shared-cfi-query-mode",
+        "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
         "functions": [
-          "readBank_SFM(byte myBank, word myAddress)",
-          "readBank_SV(byte myBank, word myAddress)",
-          "readBankR94_SFM_SV(byte myBank, word myAddress)"
+          "identifyCFI_GB()",
+          "identifyCFI_Flash()",
+          "applyCFIQueryMode(const char*, const char*)"
         ],
-        "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
+        "head": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
         "profile": "hw3-flash-off",
-        "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
+        "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
         "reviewed": true,
         "skip": false,
         "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "40db146654d580599aaeb566734ee46454ca1c83",
-          "diff_sha256": "cfaac7e3c2c74de62f17894999b96711e552d93c9dbc0d2da38a334af0a56a86",
+          "patch_id": "240bf56088cc069b2fa8e86a0e9d7fb18698224b",
+          "diff_sha256": "1b7affe9d6c03b144f1172fddf7fd86fa16f31de84b92d70764b70a1914f0518",
           "files": [
-            "Cart_Reader/Cart_Reader.ino",
-            "Cart_Reader/SFM.ino",
-            "Cart_Reader/SV.ino"
+            "Cart_Reader/FLASH.ino",
+            "Cart_Reader/GB.ino"
           ],
           "functions": [
-            "readBank_SFM(byte myBank, word myAddress)",
-            "readBank_SV(byte myBank, word myAddress)",
-            "readBankR94_SFM_SV(byte myBank, word myAddress)"
+            "identifyCFI_GB()",
+            "identifyCFI_Flash()",
+            "applyCFIQueryMode(const char*, const char*)"
           ],
           "function_contexts": [
-            "void __attribute__((noinline)) setupSnesTailR49() {",
-            "void writeBank_SFM(byte myBank, word myAddress, byte myData) {",
-            "void writeBank_SV(byte myBank, word myAddress, byte myData) {"
+            "void startCFIMode_Flash(boolean x16Mode) {",
+            "void identifyCFI_Flash() {",
+            "void identifyCFI_GB() {"
           ],
-          "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
-          "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
-          "subject": "Round 94: share SFM and Satellaview bank reads"
+          "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
+          "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
+          "subject": "Share CFI query mode classification between GB and Flash"
         },
         "retest_of": []
       }
@@ -148,49 +192,48 @@
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46250414687",
+      "run_id": "46251952204",
       "run_attempt": "1",
-      "workflow_commit": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
+      "workflow_commit": "94ccde689a4976ccf8a90cb948538670005ae536",
       "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r94-sfm-sv-shared-bank-read",
-        "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
+        "id": "r95-shared-cfi-query-mode",
+        "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
         "functions": [
-          "readBank_SFM(byte myBank, word myAddress)",
-          "readBank_SV(byte myBank, word myAddress)",
-          "readBankR94_SFM_SV(byte myBank, word myAddress)"
+          "identifyCFI_GB()",
+          "identifyCFI_Flash()",
+          "applyCFIQueryMode(const char*, const char*)"
         ],
-        "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
+        "head": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
         "profile": "hw3-flash-off",
-        "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
+        "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
         "reviewed": true,
         "skip": false,
         "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "40db146654d580599aaeb566734ee46454ca1c83",
-          "diff_sha256": "cfaac7e3c2c74de62f17894999b96711e552d93c9dbc0d2da38a334af0a56a86",
+          "patch_id": "240bf56088cc069b2fa8e86a0e9d7fb18698224b",
+          "diff_sha256": "1b7affe9d6c03b144f1172fddf7fd86fa16f31de84b92d70764b70a1914f0518",
           "files": [
-            "Cart_Reader/Cart_Reader.ino",
-            "Cart_Reader/SFM.ino",
-            "Cart_Reader/SV.ino"
+            "Cart_Reader/FLASH.ino",
+            "Cart_Reader/GB.ino"
           ],
           "functions": [
-            "readBank_SFM(byte myBank, word myAddress)",
-            "readBank_SV(byte myBank, word myAddress)",
-            "readBankR94_SFM_SV(byte myBank, word myAddress)"
+            "identifyCFI_GB()",
+            "identifyCFI_Flash()",
+            "applyCFIQueryMode(const char*, const char*)"
           ],
           "function_contexts": [
-            "void __attribute__((noinline)) setupSnesTailR49() {",
-            "void writeBank_SFM(byte myBank, word myAddress, byte myData) {",
-            "void writeBank_SV(byte myBank, word myAddress, byte myData) {"
+            "void startCFIMode_Flash(boolean x16Mode) {",
+            "void identifyCFI_Flash() {",
+            "void identifyCFI_GB() {"
           ],
-          "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
-          "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
-          "subject": "Round 94: share SFM and Satellaview bank reads"
+          "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
+          "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
+          "subject": "Share CFI query mode classification between GB and Flash"
         },
         "retest_of": [],
-        "base": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
+        "base": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
         "expected_base_flash": null,
         "expected_base_ram": null,
         "endpoints_only": false
@@ -200,10 +243,10 @@
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
         {
-          "commit": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
-          "subject": "Remeasure Round 93 with MSX and WS disabled for capacity",
+          "commit": "0d8a0382ec4cfcd3864fecab1e674a0b563ffd44",
+          "subject": "Measure Round 94 SFM/SV shared bank read candidate with full HW3 core profile",
           "status": "ok",
-          "flash": 199820,
+          "flash": 199822,
           "ram": 6059,
           "delta_previous": null,
           "delta_base": 0,
@@ -213,7 +256,7 @@
           "board_capacity_exceeded": false,
           "elf_analysis": {
             "status": "ok",
-            "symbol_count": 2160,
+            "symbol_count": 2159,
             "top_flash_symbols": [
               {
                 "name": "_Z7readPRGb",
@@ -622,14 +665,14 @@
           }
         },
         {
-          "commit": "87c0987a686f81c4b5b4487467d2caab250322d8",
-          "subject": "Round 94: share SFM and Satellaview bank reads",
+          "commit": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
+          "subject": "Share CFI query mode classification between GB and Flash",
           "status": "ok",
           "flash": 199822,
           "ram": 6059,
-          "delta_previous": 2,
-          "delta_base": 2,
-          "classification": "increased",
+          "delta_previous": 0,
+          "delta_base": 0,
+          "classification": "unchanged",
           "error": null,
           "build_exit_code": 0,
           "board_capacity_exceeded": false,
@@ -1041,54 +1084,24 @@
               }
             ],
             "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
-            "changed_symbols": 4,
-            "largest_increases": [
-              {
-                "name": "_Z18readBankR94_SFM_SVhj",
-                "kind": "t",
-                "before": 0,
-                "after": 46,
-                "delta": 46
-              },
-              {
-                "name": "_Z13writeCheck_SVv",
-                "kind": "t",
-                "before": 66,
-                "after": 68,
-                "delta": 2
-              }
-            ],
-            "largest_decreases": [
-              {
-                "name": "_Z11readBank_SVhj",
-                "kind": "t",
-                "before": 46,
-                "after": 0,
-                "delta": -46
-              },
-              {
-                "name": "_Z12readBank_SFMhj",
-                "kind": "t",
-                "before": 46,
-                "after": 0,
-                "delta": -46
-              }
-            ]
+            "changed_symbols": 0,
+            "largest_increases": [],
+            "largest_decreases": []
           }
         }
       ],
       "fatal_error": null,
       "candidate": {
-        "id": "r94-sfm-sv-shared-bank-read",
-        "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
+        "id": "r95-shared-cfi-query-mode",
+        "target": "Cart_Reader/GB.ino and Cart_Reader/FLASH.ino: duplicate CFI QRY mode classification",
         "functions": [
-          "readBank_SFM(byte myBank, word myAddress)",
-          "readBank_SV(byte myBank, word myAddress)",
-          "readBankR94_SFM_SV(byte myBank, word myAddress)"
+          "identifyCFI_GB()",
+          "identifyCFI_Flash()",
+          "applyCFIQueryMode(const char*, const char*)"
         ],
-        "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
+        "head": "b51ad18e4ca723898e58c25dee1ad00c5ce7a972",
         "profile": "hw3-flash-off",
-        "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
+        "description": "Extract the duplicated CFI QRY x8/x16 signature classification and mode-flag/display updates into one noinline helper shared by GB flash identification and standalone Flash identification. Keep each caller's bus access, retry sequence, failure handling, and reset behavior separate.",
         "reviewed": true
       }
     }
