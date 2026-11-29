@@ -1,0 +1,1090 @@
+{
+  "schema": 3,
+  "mode": "parallel-independent",
+  "run_id": "46243077722",
+  "run_attempt": "1",
+  "workflow_commit": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+  "request": {
+    "id": "round92-flash8-retry",
+    "base": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+    "auto_integrate": false,
+    "dry_run": false,
+    "candidates": [
+      {
+        "id": "r92-flash8-29f1610-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+        "functions": [
+          "writeFlash29F1610Common(boolean repeatLastByte)",
+          "writeFlash29F1610()",
+          "writeFlash29F1601()"
+        ],
+        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+        "profile": "hw3-flash8",
+        "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+        "reviewed": true
+      }
+    ]
+  },
+  "ledger_precheck": {
+    "schema": 1,
+    "applicable": true,
+    "base_sha": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+    "request_id": "round92-flash8-retry",
+    "ledger_entries_seen": 750,
+    "candidate_count": 1,
+    "eligible_count": 1,
+    "candidates": [
+      {
+        "id": "r92-flash8-29f1610-common-write",
+        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+        "candidate": {
+          "id": "r92-flash8-29f1610-common-write",
+          "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+          "functions": [
+            "writeFlash29F1610Common(boolean repeatLastByte)",
+            "writeFlash29F1610()",
+            "writeFlash29F1601()"
+          ],
+          "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+          "profile": "hw3-flash8",
+          "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+          "reviewed": true,
+          "skip": false,
+          "precheck_status": "new",
+          "ledger_identity": {
+            "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
+            "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
+            "files": [
+              "Cart_Reader/FLASH.ino"
+            ],
+            "functions": [
+              "writeFlash29F1610Common(boolean repeatLastByte)",
+              "writeFlash29F1610()",
+              "writeFlash29F1601()"
+            ],
+            "function_contexts": [
+              "void resetFlash29F1610() {"
+            ],
+            "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+            "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+            "subject": "Share 29F1610 and 29F1601 flash write routine"
+          },
+          "retest_of": []
+        },
+        "identity": {
+          "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
+          "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
+          "files": [
+            "Cart_Reader/FLASH.ino"
+          ],
+          "functions": [
+            "writeFlash29F1610Common(boolean repeatLastByte)",
+            "writeFlash29F1610()",
+            "writeFlash29F1601()"
+          ],
+          "function_contexts": [
+            "void resetFlash29F1610() {"
+          ],
+          "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+          "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+          "subject": "Share 29F1610 and 29F1601 flash write routine"
+        },
+        "status": "new",
+        "reason": "No identical patch or commit was found in the ledger.",
+        "related_candidates": [],
+        "skip": false
+      }
+    ],
+    "eligible": [
+      {
+        "id": "r92-flash8-29f1610-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+        "functions": [
+          "writeFlash29F1610Common(boolean repeatLastByte)",
+          "writeFlash29F1610()",
+          "writeFlash29F1601()"
+        ],
+        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+        "profile": "hw3-flash8",
+        "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+        "reviewed": true,
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
+          "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
+          "files": [
+            "Cart_Reader/FLASH.ino"
+          ],
+          "functions": [
+            "writeFlash29F1610Common(boolean repeatLastByte)",
+            "writeFlash29F1610()",
+            "writeFlash29F1601()"
+          ],
+          "function_contexts": [
+            "void resetFlash29F1610() {"
+          ],
+          "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+          "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+          "subject": "Share 29F1610 and 29F1601 flash write routine"
+        },
+        "retest_of": []
+      }
+    ]
+  },
+  "status": "partial_or_failed",
+  "candidates": [
+    {
+      "schema": 1,
+      "run_id": "46243077722",
+      "run_attempt": "1",
+      "workflow_commit": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+      "config": "HW3; FLASH8 ON; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "status": "ok",
+      "request": {
+        "id": "r92-flash8-29f1610-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+        "functions": [
+          "writeFlash29F1610Common(boolean repeatLastByte)",
+          "writeFlash29F1610()",
+          "writeFlash29F1601()"
+        ],
+        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+        "profile": "hw3-flash8",
+        "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+        "reviewed": true,
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
+          "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
+          "files": [
+            "Cart_Reader/FLASH.ino"
+          ],
+          "functions": [
+            "writeFlash29F1610Common(boolean repeatLastByte)",
+            "writeFlash29F1610()",
+            "writeFlash29F1601()"
+          ],
+          "function_contexts": [
+            "void resetFlash29F1610() {"
+          ],
+          "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+          "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+          "subject": "Share 29F1610 and 29F1601 flash write routine"
+        },
+        "retest_of": [],
+        "base": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+        "expected_base_flash": null,
+        "expected_base_ram": null,
+        "endpoints_only": false
+      },
+      "baseline_matches_local": null,
+      "head_matches_local": null,
+      "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+      "results": [
+        {
+          "commit": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+          "subject": "Validate generated FLASH measurement profiles",
+          "status": "ok",
+          "flash": 251676,
+          "ram": 6418,
+          "delta_previous": null,
+          "delta_base": 0,
+          "classification": "baseline",
+          "error": null,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2623,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 6466
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 5282
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 4052
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4032
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z13flashromMenu8v",
+                "kind": "t",
+                "bytes": 3700
+              },
+              {
+                "name": "_Z6mdMenuv",
+                "kind": "t",
+                "bytes": 3262
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3154
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 3026
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2818
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2716
+              },
+              {
+                "name": "_Z14flashRepro_GBAb",
+                "kind": "t",
+                "bytes": 2638
+              },
+              {
+                "name": "_Z7gbmMenuv",
+                "kind": "t",
+                "bytes": 2610
+              },
+              {
+                "name": "_Z12sfmFlashMenuv",
+                "kind": "t",
+                "bytes": 2294
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2244
+              },
+              {
+                "name": "_Z13writeFlash_GBhhb",
+                "kind": "t",
+                "bytes": 2134
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2128
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1896
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1872
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1866
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1678
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1668
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1614
+              },
+              {
+                "name": "_Z11gbxFlashCFIv",
+                "kind": "t",
+                "bytes": 1572
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 1524
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1512
+              },
+              {
+                "name": "_Z9id_Flash8v",
+                "kind": "t",
+                "bytes": 1446
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_Z9write_SFMim",
+                "kind": "t",
+                "bytes": 1342
+              },
+              {
+                "name": "_Z16gbSmartFlashMenuv",
+                "kind": "t",
+                "bytes": 1302
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1282
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "signature",
+                "kind": "b",
+                "bytes": 48
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.3638",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
+          }
+        },
+        {
+          "commit": "73c3c155f72052433cfee6cb5451a53d66b33950",
+          "subject": "Share 29F1610 and 29F1601 flash write routine",
+          "status": "ok",
+          "flash": 251502,
+          "ram": 6418,
+          "delta_previous": -174,
+          "delta_base": -174,
+          "classification": "reduced",
+          "error": null,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2624,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 6466
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 5282
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 4052
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4032
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z6mdMenuv",
+                "kind": "t",
+                "bytes": 3262
+              },
+              {
+                "name": "_Z13flashromMenu8v",
+                "kind": "t",
+                "bytes": 3256
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3154
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 3026
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2818
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2716
+              },
+              {
+                "name": "_Z14flashRepro_GBAb",
+                "kind": "t",
+                "bytes": 2638
+              },
+              {
+                "name": "_Z7gbmMenuv",
+                "kind": "t",
+                "bytes": 2610
+              },
+              {
+                "name": "_Z12sfmFlashMenuv",
+                "kind": "t",
+                "bytes": 2294
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2244
+              },
+              {
+                "name": "_Z13writeFlash_GBhhb",
+                "kind": "t",
+                "bytes": 2134
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2128
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1896
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1872
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1866
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1678
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1668
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1614
+              },
+              {
+                "name": "_Z11gbxFlashCFIv",
+                "kind": "t",
+                "bytes": 1572
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 1524
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1512
+              },
+              {
+                "name": "_Z9id_Flash8v",
+                "kind": "t",
+                "bytes": 1446
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_Z9write_SFMim",
+                "kind": "t",
+                "bytes": 1342
+              },
+              {
+                "name": "_Z16gbSmartFlashMenuv",
+                "kind": "t",
+                "bytes": 1302
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1282
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "signature",
+                "kind": "b",
+                "bytes": 48
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.3634",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
+            "changed_symbols": 6,
+            "largest_increases": [
+              {
+                "name": "_Z23writeFlash29F1610Commonb",
+                "kind": "t",
+                "before": 0,
+                "after": 266,
+                "delta": 266
+              },
+              {
+                "name": "CSWTCH.3634",
+                "kind": "d",
+                "before": 0,
+                "after": 18,
+                "delta": 18
+              },
+              {
+                "name": "CSWTCH.4721",
+                "kind": "d",
+                "before": 0,
+                "after": 3,
+                "delta": 3
+              }
+            ],
+            "largest_decreases": [
+              {
+                "name": "_Z13flashromMenu8v",
+                "kind": "t",
+                "before": 3700,
+                "after": 3256,
+                "delta": -444
+              },
+              {
+                "name": "CSWTCH.3638",
+                "kind": "d",
+                "before": 18,
+                "after": 0,
+                "delta": -18
+              },
+              {
+                "name": "CSWTCH.4725",
+                "kind": "d",
+                "before": 3,
+                "after": 0,
+                "delta": -3
+              }
+            ]
+          }
+        }
+      ],
+      "fatal_error": null,
+      "candidate": {
+        "id": "r92-flash8-29f1610-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+        "functions": [
+          "writeFlash29F1610Common(boolean repeatLastByte)",
+          "writeFlash29F1610()",
+          "writeFlash29F1601()"
+        ],
+        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+        "profile": "hw3-flash8",
+        "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+        "reviewed": true
+      }
+    }
+  ]
+}

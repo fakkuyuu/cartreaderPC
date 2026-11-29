@@ -1,28 +1,26 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46221383979",
+  "run_id": "46243077722",
   "run_attempt": "1",
-  "workflow_commit": "c76d31cdfd65e13d9356e8a4c705bb7ce4a7fdb3",
+  "workflow_commit": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
   "request": {
-    "id": "round91-clean-resubmission",
-    "base": "1e1be954986ea2a5653fde56f35af4c050c96096",
-    "expected_base_flash": 200188,
-    "expected_base_ram": 6059,
-    "auto_integrate": true,
+    "id": "round92-flash8-retry",
+    "base": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+    "auto_integrate": false,
     "dry_run": false,
     "candidates": [
       {
-        "id": "r91-crc32-nibble-table-clean",
-        "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+        "id": "r92-flash8-29f1610-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
         "functions": [
-          "updateCRC",
-          "calculateCRC",
-          "calculateCRC(FsFile&)",
-          "UPDATE_CRC"
+          "writeFlash29F1610Common(boolean repeatLastByte)",
+          "writeFlash29F1610()",
+          "writeFlash29F1601()"
         ],
-        "head": "38e18a990b9a64d23208a30e9930613e12be6598",
-        "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
+        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+        "profile": "hw3-flash8",
+        "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
         "reviewed": true
       }
     ]
@@ -30,190 +28,174 @@
   "ledger_precheck": {
     "schema": 1,
     "applicable": true,
-    "base_sha": "1e1be954986ea2a5653fde56f35af4c050c96096",
-    "request_id": "round91-clean-resubmission",
-    "ledger_entries_seen": 749,
+    "base_sha": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+    "request_id": "round92-flash8-retry",
+    "ledger_entries_seen": 750,
     "candidate_count": 1,
     "eligible_count": 1,
     "candidates": [
       {
-        "id": "r91-crc32-nibble-table-clean",
-        "head": "38e18a990b9a64d23208a30e9930613e12be6598",
+        "id": "r92-flash8-29f1610-common-write",
+        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
         "candidate": {
-          "id": "r91-crc32-nibble-table-clean",
-          "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+          "id": "r92-flash8-29f1610-common-write",
+          "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
           "functions": [
-            "updateCRC",
-            "calculateCRC",
-            "calculateCRC(FsFile&)",
-            "UPDATE_CRC"
+            "writeFlash29F1610Common(boolean repeatLastByte)",
+            "writeFlash29F1610()",
+            "writeFlash29F1601()"
           ],
-          "head": "38e18a990b9a64d23208a30e9930613e12be6598",
-          "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
+          "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+          "profile": "hw3-flash8",
+          "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
           "reviewed": true,
           "skip": false,
           "precheck_status": "new",
           "ledger_identity": {
-            "patch_id": "008916450abd6ecfe74d6bf3a6a6d85b5bd49c8b",
-            "diff_sha256": "f9b5e9ceda23c68fd5da4ef1e3382dbc85fdaf4af983d2e16cb8bad0edc09cc1",
+            "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
+            "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
             "files": [
-              "Cart_Reader/Cart_Reader.ino"
+              "Cart_Reader/FLASH.ino"
             ],
             "functions": [
-              "updateCRC",
-              "calculateCRC",
-              "calculateCRC(FsFile&)",
-              "UPDATE_CRC"
+              "writeFlash29F1610Common(boolean repeatLastByte)",
+              "writeFlash29F1610()",
+              "writeFlash29F1601()"
             ],
             "function_contexts": [
-              "byte iNES_HEADER[16];"
+              "void resetFlash29F1610() {"
             ],
-            "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
-            "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
-            "subject": "Round 91: reduce common CRC32 table to nibble table (clean candidate)"
+            "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+            "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+            "subject": "Share 29F1610 and 29F1601 flash write routine"
           },
           "retest_of": []
         },
         "identity": {
-          "patch_id": "008916450abd6ecfe74d6bf3a6a6d85b5bd49c8b",
-          "diff_sha256": "f9b5e9ceda23c68fd5da4ef1e3382dbc85fdaf4af983d2e16cb8bad0edc09cc1",
+          "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
+          "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
           "files": [
-            "Cart_Reader/Cart_Reader.ino"
+            "Cart_Reader/FLASH.ino"
           ],
           "functions": [
-            "updateCRC",
-            "calculateCRC",
-            "calculateCRC(FsFile&)",
-            "UPDATE_CRC"
+            "writeFlash29F1610Common(boolean repeatLastByte)",
+            "writeFlash29F1610()",
+            "writeFlash29F1601()"
           ],
           "function_contexts": [
-            "byte iNES_HEADER[16];"
+            "void resetFlash29F1610() {"
           ],
-          "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
-          "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
-          "subject": "Round 91: reduce common CRC32 table to nibble table (clean candidate)"
+          "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+          "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+          "subject": "Share 29F1610 and 29F1601 flash write routine"
         },
         "status": "new",
         "reason": "No identical patch or commit was found in the ledger.",
-        "related_candidates": [
-          {
-            "candidate_id": "r91-crc32-nibble-table",
-            "round_id": "round91-auto",
-            "head_sha": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
-            "functions": [
-              "updateCRC",
-              "calculateCRC",
-              "calculateCRC(FsFile&)",
-              "UPDATE_CRC"
-            ]
-          }
-        ],
+        "related_candidates": [],
         "skip": false
       }
     ],
     "eligible": [
       {
-        "id": "r91-crc32-nibble-table-clean",
-        "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+        "id": "r92-flash8-29f1610-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
         "functions": [
-          "updateCRC",
-          "calculateCRC",
-          "calculateCRC(FsFile&)",
-          "UPDATE_CRC"
+          "writeFlash29F1610Common(boolean repeatLastByte)",
+          "writeFlash29F1610()",
+          "writeFlash29F1601()"
         ],
-        "head": "38e18a990b9a64d23208a30e9930613e12be6598",
-        "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
+        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+        "profile": "hw3-flash8",
+        "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
         "reviewed": true,
         "skip": false,
         "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "008916450abd6ecfe74d6bf3a6a6d85b5bd49c8b",
-          "diff_sha256": "f9b5e9ceda23c68fd5da4ef1e3382dbc85fdaf4af983d2e16cb8bad0edc09cc1",
+          "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
+          "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
           "files": [
-            "Cart_Reader/Cart_Reader.ino"
+            "Cart_Reader/FLASH.ino"
           ],
           "functions": [
-            "updateCRC",
-            "calculateCRC",
-            "calculateCRC(FsFile&)",
-            "UPDATE_CRC"
+            "writeFlash29F1610Common(boolean repeatLastByte)",
+            "writeFlash29F1610()",
+            "writeFlash29F1601()"
           ],
           "function_contexts": [
-            "byte iNES_HEADER[16];"
+            "void resetFlash29F1610() {"
           ],
-          "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
-          "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
-          "subject": "Round 91: reduce common CRC32 table to nibble table (clean candidate)"
+          "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+          "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+          "subject": "Share 29F1610 and 29F1601 flash write routine"
         },
         "retest_of": []
       }
     ]
   },
-  "status": "ok",
+  "status": "partial_or_failed",
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46221383979",
+      "run_id": "46243077722",
       "run_attempt": "1",
-      "workflow_commit": "c76d31cdfd65e13d9356e8a4c705bb7ce4a7fdb3",
-      "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "workflow_commit": "b1076be1e4743b01eb0a9df5b2b305d11e2e4f6e",
+      "config": "HW3; FLASH8 ON; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r91-crc32-nibble-table-clean",
-        "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+        "id": "r92-flash8-29f1610-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
         "functions": [
-          "updateCRC",
-          "calculateCRC",
-          "calculateCRC(FsFile&)",
-          "UPDATE_CRC"
+          "writeFlash29F1610Common(boolean repeatLastByte)",
+          "writeFlash29F1610()",
+          "writeFlash29F1601()"
         ],
-        "head": "38e18a990b9a64d23208a30e9930613e12be6598",
-        "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
+        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+        "profile": "hw3-flash8",
+        "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
         "reviewed": true,
         "skip": false,
         "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "008916450abd6ecfe74d6bf3a6a6d85b5bd49c8b",
-          "diff_sha256": "f9b5e9ceda23c68fd5da4ef1e3382dbc85fdaf4af983d2e16cb8bad0edc09cc1",
+          "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
+          "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
           "files": [
-            "Cart_Reader/Cart_Reader.ino"
+            "Cart_Reader/FLASH.ino"
           ],
           "functions": [
-            "updateCRC",
-            "calculateCRC",
-            "calculateCRC(FsFile&)",
-            "UPDATE_CRC"
+            "writeFlash29F1610Common(boolean repeatLastByte)",
+            "writeFlash29F1610()",
+            "writeFlash29F1601()"
           ],
           "function_contexts": [
-            "byte iNES_HEADER[16];"
+            "void resetFlash29F1610() {"
           ],
-          "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
-          "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
-          "subject": "Round 91: reduce common CRC32 table to nibble table (clean candidate)"
+          "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+          "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+          "subject": "Share 29F1610 and 29F1601 flash write routine"
         },
         "retest_of": [],
-        "base": "1e1be954986ea2a5653fde56f35af4c050c96096",
-        "expected_base_flash": 200188,
-        "expected_base_ram": 6059,
+        "base": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+        "expected_base_flash": null,
+        "expected_base_ram": null,
         "endpoints_only": false
       },
-      "baseline_matches_local": true,
+      "baseline_matches_local": null,
       "head_matches_local": null,
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
         {
-          "commit": "1e1be954986ea2a5653fde56f35af4c050c96096",
-          "subject": "Finalize automatic size integration round89-auto-46212308511-1 (Flash -18 B, RAM 0 B)",
+          "commit": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+          "subject": "Validate generated FLASH measurement profiles",
           "status": "ok",
-          "flash": 200188,
-          "ram": 6059,
+          "flash": 251676,
+          "ram": 6418,
           "delta_previous": null,
           "delta_base": 0,
           "classification": "baseline",
           "error": null,
           "elf_analysis": {
             "status": "ok",
-            "symbol_count": 2160,
+            "symbol_count": 2623,
             "top_flash_symbols": [
               {
                 "name": "_Z7readPRGb",
@@ -221,14 +203,24 @@
                 "bytes": 7156
               },
               {
-                "name": "_Z7gbxMenuv",
+                "name": "_Z7n64Menuv",
                 "kind": "t",
-                "bytes": 4108
+                "bytes": 6466
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 5282
               },
               {
                 "name": "_ZL20handlePcMenuInputR82chRbRh",
                 "kind": "t",
-                "bytes": 4048
+                "bytes": 4052
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4032
               },
               {
                 "name": "_Z7readCHRb",
@@ -236,9 +228,19 @@
                 "bytes": 4016
               },
               {
+                "name": "_Z13flashromMenu8v",
+                "kind": "t",
+                "bytes": 3700
+              },
+              {
+                "name": "_Z6mdMenuv",
+                "kind": "t",
+                "bytes": 3262
+              },
+              {
                 "name": "_Z7gbaMenuv",
                 "kind": "t",
-                "bytes": 3160
+                "bytes": 3154
               },
               {
                 "name": "main",
@@ -246,34 +248,39 @@
                 "bytes": 3026
               },
               {
-                "name": "_Z7nesMenuv",
-                "kind": "t",
-                "bytes": 2884
-              },
-              {
                 "name": "_Z14getCartInfo_MDv",
                 "kind": "t",
                 "bytes": 2818
               },
               {
-                "name": "_Z6gbMenuv",
-                "kind": "t",
-                "bytes": 2784
-              },
-              {
                 "name": "_Z6wsMenuv",
                 "kind": "t",
-                "bytes": 2718
+                "bytes": 2716
               },
               {
-                "name": "_Z7n64Menuv",
+                "name": "_Z14flashRepro_GBAb",
                 "kind": "t",
-                "bytes": 2440
+                "bytes": 2638
+              },
+              {
+                "name": "_Z7gbmMenuv",
+                "kind": "t",
+                "bytes": 2610
+              },
+              {
+                "name": "_Z12sfmFlashMenuv",
+                "kind": "t",
+                "bytes": 2294
               },
               {
                 "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
                 "kind": "t",
                 "bytes": 2244
+              },
+              {
+                "name": "_Z13writeFlash_GBhhb",
+                "kind": "t",
+                "bytes": 2134
               },
               {
                 "name": "_Z11n64CartMenuv",
@@ -293,7 +300,12 @@
               {
                 "name": "_Z6svMenuv",
                 "kind": "t",
-                "bytes": 1874
+                "bytes": 1872
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1866
               },
               {
                 "name": "_Z10readROM_MDv",
@@ -308,7 +320,7 @@
               {
                 "name": "_Z10mdCartMenuv",
                 "kind": "t",
-                "bytes": 1676
+                "bytes": 1678
               },
               {
                 "name": "_Z7smsMenuv",
@@ -326,6 +338,11 @@
                 "bytes": 1614
               },
               {
+                "name": "_Z11gbxFlashCFIv",
+                "kind": "t",
+                "bytes": 1572
+              },
+              {
                 "name": "_Z11fileBrowserPK19__FlashStringHelper",
                 "kind": "t",
                 "bytes": 1550
@@ -336,9 +353,19 @@
                 "bytes": 1540
               },
               {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 1524
+              },
+              {
                 "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
                 "kind": "t",
-                "bytes": 1506
+                "bytes": 1512
+              },
+              {
+                "name": "_Z9id_Flash8v",
+                "kind": "t",
+                "bytes": 1446
               },
               {
                 "name": "_Z7ngpMenuv",
@@ -351,69 +378,24 @@
                 "bytes": 1350
               },
               {
-                "name": "_Z11readROM_MSXv",
+                "name": "_Z9write_SFMim",
                 "kind": "t",
-                "bytes": 1268
+                "bytes": 1342
               },
               {
-                "name": "_ZL22configureMapperP16_NESv",
+                "name": "_Z16gbSmartFlashMenuv",
                 "kind": "t",
-                "bytes": 1252
-              },
-              {
-                "name": "_Z8vboyMenuv",
-                "kind": "t",
-                "bytes": 1244
-              },
-              {
-                "name": "_Z9verifyCRCv",
-                "kind": "t",
-                "bytes": 1238
+                "bytes": 1302
               },
               {
                 "name": "_ZL21enterNesSystemMenuR51v",
                 "kind": "t",
-                "bytes": 1232
+                "bytes": 1282
               },
               {
-                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "name": "_Z11readROM_MSXv",
                 "kind": "t",
-                "bytes": 1216
-              },
-              {
-                "name": "_Z7pceMenuv",
-                "kind": "t",
-                "bytes": 1104
-              },
-              {
-                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
-                "kind": "t",
-                "bytes": 1082
-              },
-              {
-                "name": "_Z12checkAltConfPc",
-                "kind": "t",
-                "bytes": 1046
-              },
-              {
-                "name": "_ZL10crc_32_tab",
-                "kind": "t",
-                "bytes": 1024
-              },
-              {
-                "name": "vfprintf",
-                "kind": "T",
-                "bytes": 1012
-              },
-              {
-                "name": "_Z15getCartInfo_SFMv",
-                "kind": "t",
-                "bytes": 988
-              },
-              {
-                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
-                "kind": "t",
-                "bytes": 988
+                "bytes": 1268
               }
             ],
             "top_ram_symbols": [
@@ -493,6 +475,11 @@
                 "bytes": 53
               },
               {
+                "name": "signature",
+                "kind": "b",
+                "bytes": 48
+              },
+              {
                 "name": "folder",
                 "kind": "b",
                 "bytes": 38
@@ -543,7 +530,7 @@
                 "bytes": 22
               },
               {
-                "name": "CSWTCH.2766",
+                "name": "CSWTCH.3638",
                 "kind": "d",
                 "bytes": 18
               },
@@ -611,29 +598,24 @@
                 "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
                 "kind": "d",
                 "bytes": 12
-              },
-              {
-                "name": "CSWTCH.704",
-                "kind": "d",
-                "bytes": 10
               }
             ],
             "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
           }
         },
         {
-          "commit": "38e18a990b9a64d23208a30e9930613e12be6598",
-          "subject": "Round 91: reduce common CRC32 table to nibble table (clean candidate)",
+          "commit": "73c3c155f72052433cfee6cb5451a53d66b33950",
+          "subject": "Share 29F1610 and 29F1601 flash write routine",
           "status": "ok",
-          "flash": 199548,
-          "ram": 6059,
-          "delta_previous": -640,
-          "delta_base": -640,
+          "flash": 251502,
+          "ram": 6418,
+          "delta_previous": -174,
+          "delta_base": -174,
           "classification": "reduced",
           "error": null,
           "elf_analysis": {
             "status": "ok",
-            "symbol_count": 2160,
+            "symbol_count": 2624,
             "top_flash_symbols": [
               {
                 "name": "_Z7readPRGb",
@@ -641,14 +623,24 @@
                 "bytes": 7156
               },
               {
-                "name": "_Z7gbxMenuv",
+                "name": "_Z7n64Menuv",
                 "kind": "t",
-                "bytes": 4108
+                "bytes": 6466
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 5282
               },
               {
                 "name": "_ZL20handlePcMenuInputR82chRbRh",
                 "kind": "t",
-                "bytes": 4048
+                "bytes": 4052
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4032
               },
               {
                 "name": "_Z7readCHRb",
@@ -656,9 +648,19 @@
                 "bytes": 4016
               },
               {
+                "name": "_Z6mdMenuv",
+                "kind": "t",
+                "bytes": 3262
+              },
+              {
+                "name": "_Z13flashromMenu8v",
+                "kind": "t",
+                "bytes": 3256
+              },
+              {
                 "name": "_Z7gbaMenuv",
                 "kind": "t",
-                "bytes": 3160
+                "bytes": 3154
               },
               {
                 "name": "main",
@@ -666,34 +668,39 @@
                 "bytes": 3026
               },
               {
-                "name": "_Z7nesMenuv",
-                "kind": "t",
-                "bytes": 2884
-              },
-              {
                 "name": "_Z14getCartInfo_MDv",
                 "kind": "t",
                 "bytes": 2818
               },
               {
-                "name": "_Z6gbMenuv",
-                "kind": "t",
-                "bytes": 2784
-              },
-              {
                 "name": "_Z6wsMenuv",
                 "kind": "t",
-                "bytes": 2718
+                "bytes": 2716
               },
               {
-                "name": "_Z7n64Menuv",
+                "name": "_Z14flashRepro_GBAb",
                 "kind": "t",
-                "bytes": 2440
+                "bytes": 2638
+              },
+              {
+                "name": "_Z7gbmMenuv",
+                "kind": "t",
+                "bytes": 2610
+              },
+              {
+                "name": "_Z12sfmFlashMenuv",
+                "kind": "t",
+                "bytes": 2294
               },
               {
                 "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
                 "kind": "t",
                 "bytes": 2244
+              },
+              {
+                "name": "_Z13writeFlash_GBhhb",
+                "kind": "t",
+                "bytes": 2134
               },
               {
                 "name": "_Z11n64CartMenuv",
@@ -713,7 +720,12 @@
               {
                 "name": "_Z6svMenuv",
                 "kind": "t",
-                "bytes": 1874
+                "bytes": 1872
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1866
               },
               {
                 "name": "_Z10readROM_MDv",
@@ -728,7 +740,7 @@
               {
                 "name": "_Z10mdCartMenuv",
                 "kind": "t",
-                "bytes": 1676
+                "bytes": 1678
               },
               {
                 "name": "_Z7smsMenuv",
@@ -746,6 +758,11 @@
                 "bytes": 1614
               },
               {
+                "name": "_Z11gbxFlashCFIv",
+                "kind": "t",
+                "bytes": 1572
+              },
+              {
                 "name": "_Z11fileBrowserPK19__FlashStringHelper",
                 "kind": "t",
                 "bytes": 1550
@@ -756,9 +773,19 @@
                 "bytes": 1540
               },
               {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 1524
+              },
+              {
                 "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
                 "kind": "t",
-                "bytes": 1506
+                "bytes": 1512
+              },
+              {
+                "name": "_Z9id_Flash8v",
+                "kind": "t",
+                "bytes": 1446
               },
               {
                 "name": "_Z7ngpMenuv",
@@ -766,74 +793,29 @@
                 "bytes": 1436
               },
               {
-                "name": "_ZL21enterNesSystemMenuR51v",
-                "kind": "t",
-                "bytes": 1364
-              },
-              {
                 "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
                 "kind": "t",
                 "bytes": 1350
               },
               {
+                "name": "_Z9write_SFMim",
+                "kind": "t",
+                "bytes": 1342
+              },
+              {
+                "name": "_Z16gbSmartFlashMenuv",
+                "kind": "t",
+                "bytes": 1302
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1282
+              },
+              {
                 "name": "_Z11readROM_MSXv",
                 "kind": "t",
                 "bytes": 1268
-              },
-              {
-                "name": "_ZL22configureMapperP16_NESv",
-                "kind": "t",
-                "bytes": 1252
-              },
-              {
-                "name": "_Z8vboyMenuv",
-                "kind": "t",
-                "bytes": 1244
-              },
-              {
-                "name": "_Z9verifyCRCv",
-                "kind": "t",
-                "bytes": 1238
-              },
-              {
-                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
-                "kind": "t",
-                "bytes": 1216
-              },
-              {
-                "name": "_Z7pceMenuv",
-                "kind": "t",
-                "bytes": 1104
-              },
-              {
-                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
-                "kind": "t",
-                "bytes": 1082
-              },
-              {
-                "name": "_Z12checkAltConfPc",
-                "kind": "t",
-                "bytes": 1046
-              },
-              {
-                "name": "vfprintf",
-                "kind": "T",
-                "bytes": 1012
-              },
-              {
-                "name": "_Z15getCartInfo_SFMv",
-                "kind": "t",
-                "bytes": 988
-              },
-              {
-                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
-                "kind": "t",
-                "bytes": 988
-              },
-              {
-                "name": "_ZL7mapsize",
-                "kind": "t",
-                "bytes": 980
               }
             ],
             "top_ram_symbols": [
@@ -913,6 +895,11 @@
                 "bytes": 53
               },
               {
+                "name": "signature",
+                "kind": "b",
+                "bytes": 48
+              },
+              {
                 "name": "folder",
                 "kind": "b",
                 "bytes": 38
@@ -963,7 +950,7 @@
                 "bytes": 22
               },
               {
-                "name": "CSWTCH.2782",
+                "name": "CSWTCH.3634",
                 "kind": "d",
                 "bytes": 18
               },
@@ -1031,59 +1018,54 @@
                 "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
                 "kind": "d",
                 "bytes": 12
-              },
-              {
-                "name": "CSWTCH.704",
-                "kind": "d",
-                "bytes": 10
               }
             ],
             "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
             "changed_symbols": 6,
             "largest_increases": [
               {
-                "name": "_ZL19readRomBlockR38_N64Rmb",
+                "name": "_Z23writeFlash29F1610Commonb",
                 "kind": "t",
-                "before": 172,
-                "after": 306,
-                "delta": 134
+                "before": 0,
+                "after": 266,
+                "delta": 266
               },
               {
-                "name": "_ZL21enterNesSystemMenuR51v",
-                "kind": "t",
-                "before": 1232,
-                "after": 1364,
-                "delta": 132
-              },
-              {
-                "name": "_Z9updateCRCPKhjm",
-                "kind": "t",
-                "before": 96,
-                "after": 158,
-                "delta": 62
-              },
-              {
-                "name": "CSWTCH.2782",
+                "name": "CSWTCH.3634",
                 "kind": "d",
                 "before": 0,
                 "after": 18,
                 "delta": 18
+              },
+              {
+                "name": "CSWTCH.4721",
+                "kind": "d",
+                "before": 0,
+                "after": 3,
+                "delta": 3
               }
             ],
             "largest_decreases": [
               {
-                "name": "_ZL10crc_32_tab",
+                "name": "_Z13flashromMenu8v",
                 "kind": "t",
-                "before": 1024,
-                "after": 64,
-                "delta": -960
+                "before": 3700,
+                "after": 3256,
+                "delta": -444
               },
               {
-                "name": "CSWTCH.2766",
+                "name": "CSWTCH.3638",
                 "kind": "d",
                 "before": 18,
                 "after": 0,
                 "delta": -18
+              },
+              {
+                "name": "CSWTCH.4725",
+                "kind": "d",
+                "before": 3,
+                "after": 0,
+                "delta": -3
               }
             ]
           }
@@ -1091,16 +1073,16 @@
       ],
       "fatal_error": null,
       "candidate": {
-        "id": "r91-crc32-nibble-table-clean",
-        "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+        "id": "r92-flash8-29f1610-common-write",
+        "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
         "functions": [
-          "updateCRC",
-          "calculateCRC",
-          "calculateCRC(FsFile&)",
-          "UPDATE_CRC"
+          "writeFlash29F1610Common(boolean repeatLastByte)",
+          "writeFlash29F1610()",
+          "writeFlash29F1601()"
         ],
-        "head": "38e18a990b9a64d23208a30e9930613e12be6598",
-        "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
+        "head": "73c3c155f72052433cfee6cb5451a53d66b33950",
+        "profile": "hw3-flash8",
+        "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
         "reviewed": true
       }
     }

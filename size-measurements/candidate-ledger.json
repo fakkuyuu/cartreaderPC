@@ -27676,6 +27676,40 @@
       },
       "superseded_by": "9f36ff991f66f6660f02f4847420a0b3ee0c0026",
       "superseded_by_reason": "Replaced the 16-entry CRC32 implementation with hardware-tested 128-entry E implementation; preserves CRC32 result and restores N64 standalone SD speed."
+    },
+    {
+      "patch_id": "ae9b44136e52f8b989a19940df3a3e55483d95da",
+      "diff_sha256": "061e34f8bab7d4fbf4d28b33a80b3ccbd17518ed0eb2cd49c9699c390acd06ed",
+      "files": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "functions": [
+        "writeFlash29F1610Common(boolean repeatLastByte)",
+        "writeFlash29F1610()",
+        "writeFlash29F1601()"
+      ],
+      "function_contexts": [
+        "void resetFlash29F1610() {"
+      ],
+      "target": "Cart_Reader/FLASH.ino: 29F1610/29F1601 8-bit page write implementation",
+      "description": "Share the duplicated 8-bit page-program loop used by writeFlash29F1610 and writeFlash29F1601. Preserve the 29F1601-specific behavior by writing the final byte of each 128-byte page a second time after the common page loop. Measure with HW3 and ENABLE_FLASH + ENABLE_FLASH8 enabled; keep ENABLE_FLASH16 disabled. No automatic integration until the profile-specific size result is reviewed.",
+      "subject": "Share 29F1610 and 29F1601 flash write routine",
+      "candidate_id": "r92-flash8-29f1610-common-write",
+      "base_sha": "f267c6b709ee10875b1e72bf0be0d05dfb0b502d",
+      "head_sha": "73c3c155f72052433cfee6cb5451a53d66b33950",
+      "run_id": "46243077722",
+      "run_attempt": "1",
+      "round_id": "round92-flash8-retry",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46243077722",
+      "independent_flash_delta": -174,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
