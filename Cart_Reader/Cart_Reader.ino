@@ -3554,31 +3554,12 @@ void display_Clear_Slow() {
   RGB LED
 *****************************************/
 void rgbLed(byte Color) {
-  switch (Color) {
-    case blue_color:
-      setColor_RGB(0, 0, 255);
-      break;
-    case red_color:
-      setColor_RGB(255, 0, 0);
-      break;
-    case purple_color:
-      setColor_RGB(255, 0, 255);
-      break;
-    case green_color:
-      setColor_RGB(0, 255, 0);
-      break;
-    case turquoise_color:
-      setColor_RGB(0, 255, 255);
-      break;
-    case yellow_color:
-      setColor_RGB(255, 255, 0);
-      break;
-    case white_color:
-      setColor_RGB(255, 255, 255);
-      break;
-    case black_color:
-      setColor_RGB(0, 0, 0);
-      break;
+  static const byte rgbChannels[] PROGMEM = { 0x04, 0x01, 0x05, 0x02, 0x06, 0x03, 0x07, 0x00 };
+  if (Color < sizeof(rgbChannels)) {
+    byte channels = pgm_read_byte(&rgbChannels[Color]);
+    setColor_RGB((channels & 0x01) ? 255 : 0,
+                 (channels & 0x02) ? 255 : 0,
+                 (channels & 0x04) ? 255 : 0);
   }
 #ifdef PC_MENU
   static byte lastReportedColor = 255;
