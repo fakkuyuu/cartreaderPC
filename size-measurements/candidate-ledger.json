@@ -27633,7 +27633,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -640,
+      "integration_ram_delta": 0,
+      "accepted_commit": "8acfd7e26b4f49d764f27775a1723b63ade3c81e",
+      "conflict_paths": [],
+      "integration_base_sha": "1e1be954986ea2a5653fde56f35af4c050c96096"
     }
   ],
   "duplicate_attempts": [
