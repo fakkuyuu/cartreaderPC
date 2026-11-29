@@ -1,0 +1,1100 @@
+{
+  "schema": 3,
+  "mode": "parallel-independent",
+  "run_id": "46220646690",
+  "run_attempt": "1",
+  "workflow_commit": "32c5f5fe7574d5de27b36e49465460d7cd6a4aa3",
+  "request": {
+    "id": "round91-auto",
+    "base": "1e1be954986ea2a5653fde56f35af4c050c96096",
+    "expected_base_flash": 200188,
+    "expected_base_ram": 6059,
+    "auto_integrate": true,
+    "dry_run": false,
+    "candidates": [
+      {
+        "id": "r91-crc32-nibble-table",
+        "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+        "functions": [
+          "updateCRC",
+          "calculateCRC",
+          "calculateCRC(FsFile&)",
+          "UPDATE_CRC"
+        ],
+        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+        "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+        "reviewed": true
+      }
+    ]
+  },
+  "ledger_precheck": {
+    "schema": 1,
+    "applicable": true,
+    "base_sha": "1e1be954986ea2a5653fde56f35af4c050c96096",
+    "request_id": "round91-auto",
+    "ledger_entries_seen": 748,
+    "candidate_count": 1,
+    "eligible_count": 1,
+    "candidates": [
+      {
+        "id": "r91-crc32-nibble-table",
+        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+        "candidate": {
+          "id": "r91-crc32-nibble-table",
+          "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+          "functions": [
+            "updateCRC",
+            "calculateCRC",
+            "calculateCRC(FsFile&)",
+            "UPDATE_CRC"
+          ],
+          "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+          "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+          "reviewed": true,
+          "skip": false,
+          "precheck_status": "new",
+          "ledger_identity": {
+            "patch_id": "0cd5deb25fe44dffd153f834295f7313c73af9c9",
+            "diff_sha256": "ff2762010dc7eeffc287199fc01b93f82c08b6cc5f8b95c6050fee74e0c75356",
+            "files": [
+              ".github/size-parallel-request.json",
+              "Cart_Reader/Cart_Reader.ino"
+            ],
+            "functions": [
+              "updateCRC",
+              "calculateCRC",
+              "calculateCRC(FsFile&)",
+              "UPDATE_CRC"
+            ],
+            "function_contexts": [
+              "byte iNES_HEADER[16];"
+            ],
+            "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+            "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+            "subject": "Reduce CRC32 lookup table to 4-bit table"
+          },
+          "retest_of": []
+        },
+        "identity": {
+          "patch_id": "0cd5deb25fe44dffd153f834295f7313c73af9c9",
+          "diff_sha256": "ff2762010dc7eeffc287199fc01b93f82c08b6cc5f8b95c6050fee74e0c75356",
+          "files": [
+            ".github/size-parallel-request.json",
+            "Cart_Reader/Cart_Reader.ino"
+          ],
+          "functions": [
+            "updateCRC",
+            "calculateCRC",
+            "calculateCRC(FsFile&)",
+            "UPDATE_CRC"
+          ],
+          "function_contexts": [
+            "byte iNES_HEADER[16];"
+          ],
+          "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+          "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+          "subject": "Reduce CRC32 lookup table to 4-bit table"
+        },
+        "status": "new",
+        "reason": "No identical patch or commit was found in the ledger.",
+        "related_candidates": [],
+        "skip": false
+      }
+    ],
+    "eligible": [
+      {
+        "id": "r91-crc32-nibble-table",
+        "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+        "functions": [
+          "updateCRC",
+          "calculateCRC",
+          "calculateCRC(FsFile&)",
+          "UPDATE_CRC"
+        ],
+        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+        "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+        "reviewed": true,
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "0cd5deb25fe44dffd153f834295f7313c73af9c9",
+          "diff_sha256": "ff2762010dc7eeffc287199fc01b93f82c08b6cc5f8b95c6050fee74e0c75356",
+          "files": [
+            ".github/size-parallel-request.json",
+            "Cart_Reader/Cart_Reader.ino"
+          ],
+          "functions": [
+            "updateCRC",
+            "calculateCRC",
+            "calculateCRC(FsFile&)",
+            "UPDATE_CRC"
+          ],
+          "function_contexts": [
+            "byte iNES_HEADER[16];"
+          ],
+          "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+          "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+          "subject": "Reduce CRC32 lookup table to 4-bit table"
+        },
+        "retest_of": []
+      }
+    ]
+  },
+  "status": "ok",
+  "candidates": [
+    {
+      "schema": 1,
+      "run_id": "46220646690",
+      "run_attempt": "1",
+      "workflow_commit": "32c5f5fe7574d5de27b36e49465460d7cd6a4aa3",
+      "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "status": "ok",
+      "request": {
+        "id": "r91-crc32-nibble-table",
+        "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+        "functions": [
+          "updateCRC",
+          "calculateCRC",
+          "calculateCRC(FsFile&)",
+          "UPDATE_CRC"
+        ],
+        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+        "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+        "reviewed": true,
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "0cd5deb25fe44dffd153f834295f7313c73af9c9",
+          "diff_sha256": "ff2762010dc7eeffc287199fc01b93f82c08b6cc5f8b95c6050fee74e0c75356",
+          "files": [
+            ".github/size-parallel-request.json",
+            "Cart_Reader/Cart_Reader.ino"
+          ],
+          "functions": [
+            "updateCRC",
+            "calculateCRC",
+            "calculateCRC(FsFile&)",
+            "UPDATE_CRC"
+          ],
+          "function_contexts": [
+            "byte iNES_HEADER[16];"
+          ],
+          "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+          "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+          "subject": "Reduce CRC32 lookup table to 4-bit table"
+        },
+        "retest_of": [],
+        "base": "1e1be954986ea2a5653fde56f35af4c050c96096",
+        "expected_base_flash": 200188,
+        "expected_base_ram": 6059,
+        "endpoints_only": false
+      },
+      "baseline_matches_local": true,
+      "head_matches_local": null,
+      "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+      "results": [
+        {
+          "commit": "1e1be954986ea2a5653fde56f35af4c050c96096",
+          "subject": "Finalize automatic size integration round89-auto-46212308511-1 (Flash -18 B, RAM 0 B)",
+          "status": "ok",
+          "flash": 200188,
+          "ram": 6059,
+          "delta_previous": null,
+          "delta_base": 0,
+          "classification": "baseline",
+          "error": null,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2160,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4108
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 4048
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3160
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 3026
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2818
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2784
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2718
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2244
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2128
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1896
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1668
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1614
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1506
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1252
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1232
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1046
+              },
+              {
+                "name": "_ZL10crc_32_tab",
+                "kind": "t",
+                "bytes": 1024
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2766",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "bytes": 10
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
+          }
+        },
+        {
+          "commit": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+          "subject": "Reduce CRC32 lookup table to 4-bit table",
+          "status": "ok",
+          "flash": 199548,
+          "ram": 6059,
+          "delta_previous": -640,
+          "delta_base": -640,
+          "classification": "reduced",
+          "error": null,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2160,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 4108
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 4048
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3160
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 3026
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2818
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2784
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2718
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2244
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2128
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1896
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1810
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1668
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1614
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1506
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1364
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1252
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1046
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_ZL7mapsize",
+                "kind": "t",
+                "bytes": 980
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2782",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "MSX",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "bytes": 10
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
+            "changed_symbols": 6,
+            "largest_increases": [
+              {
+                "name": "_ZL19readRomBlockR38_N64Rmb",
+                "kind": "t",
+                "before": 172,
+                "after": 306,
+                "delta": 134
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "before": 1232,
+                "after": 1364,
+                "delta": 132
+              },
+              {
+                "name": "_Z9updateCRCPKhjm",
+                "kind": "t",
+                "before": 96,
+                "after": 158,
+                "delta": 62
+              },
+              {
+                "name": "CSWTCH.2782",
+                "kind": "d",
+                "before": 0,
+                "after": 18,
+                "delta": 18
+              }
+            ],
+            "largest_decreases": [
+              {
+                "name": "_ZL10crc_32_tab",
+                "kind": "t",
+                "before": 1024,
+                "after": 64,
+                "delta": -960
+              },
+              {
+                "name": "CSWTCH.2766",
+                "kind": "d",
+                "before": 18,
+                "after": 0,
+                "delta": -18
+              }
+            ]
+          }
+        }
+      ],
+      "fatal_error": null,
+      "candidate": {
+        "id": "r91-crc32-nibble-table",
+        "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+        "functions": [
+          "updateCRC",
+          "calculateCRC",
+          "calculateCRC(FsFile&)",
+          "UPDATE_CRC"
+        ],
+        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+        "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+        "reviewed": true
+      }
+    }
+  ]
+}

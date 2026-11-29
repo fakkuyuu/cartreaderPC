@@ -1,11 +1,11 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46220033651",
+  "run_id": "46220646690",
   "run_attempt": "1",
-  "workflow_commit": "1dafdad2f9e05287e5d1f53ddd79f68775313ee2",
+  "workflow_commit": "32c5f5fe7574d5de27b36e49465460d7cd6a4aa3",
   "request": {
-    "id": "round90-auto",
+    "id": "round91-auto",
     "base": "1e1be954986ea2a5653fde56f35af4c050c96096",
     "expected_base_flash": 200188,
     "expected_base_ram": 6059,
@@ -13,15 +13,16 @@
     "dry_run": false,
     "candidates": [
       {
-        "id": "r90-nes-bus-conflict-scan-helper",
-        "target": "NES mapper 2/30 PRG and mapper 3/29/66/70/148/152 CHR bus-conflict scan",
+        "id": "r91-crc32-nibble-table",
+        "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
         "functions": [
-          "readPRG",
-          "readCHR",
-          "findNesBusConflictR90"
+          "updateCRC",
+          "calculateCRC",
+          "calculateCRC(FsFile&)",
+          "UPDATE_CRC"
         ],
-        "head": "6fc30ccb1046fba3bd7ee1e0ed3f728742aec579",
-        "description": "Extract the identical 0x8000-byte PRG bus-conflict search/read-write loop shared by readPRG mapper 2/30 and readCHR mapper 3/29/66/70/148/152 into one noinline helper parameterized by base address and bank value. Preserve 16-bit AVR address arithmetic, immediate return on first match, and the existing busConflict latch behavior (it is initialized once before each mapper loop, not reset for every bank).",
+        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+        "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
         "reviewed": true
       }
     ]
@@ -30,160 +31,110 @@
     "schema": 1,
     "applicable": true,
     "base_sha": "1e1be954986ea2a5653fde56f35af4c050c96096",
-    "request_id": "round90-auto",
-    "ledger_entries_seen": 747,
+    "request_id": "round91-auto",
+    "ledger_entries_seen": 748,
     "candidate_count": 1,
     "eligible_count": 1,
     "candidates": [
       {
-        "id": "r90-nes-bus-conflict-scan-helper",
-        "head": "6fc30ccb1046fba3bd7ee1e0ed3f728742aec579",
+        "id": "r91-crc32-nibble-table",
+        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
         "candidate": {
-          "id": "r90-nes-bus-conflict-scan-helper",
-          "target": "NES mapper 2/30 PRG and mapper 3/29/66/70/148/152 CHR bus-conflict scan",
+          "id": "r91-crc32-nibble-table",
+          "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
           "functions": [
-            "readPRG",
-            "readCHR",
-            "findNesBusConflictR90"
+            "updateCRC",
+            "calculateCRC",
+            "calculateCRC(FsFile&)",
+            "UPDATE_CRC"
           ],
-          "head": "6fc30ccb1046fba3bd7ee1e0ed3f728742aec579",
-          "description": "Extract the identical 0x8000-byte PRG bus-conflict search/read-write loop shared by readPRG mapper 2/30 and readCHR mapper 3/29/66/70/148/152 into one noinline helper parameterized by base address and bank value. Preserve 16-bit AVR address arithmetic, immediate return on first match, and the existing busConflict latch behavior (it is initialized once before each mapper loop, not reset for every bank).",
+          "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+          "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
           "reviewed": true,
           "skip": false,
           "precheck_status": "new",
           "ledger_identity": {
-            "patch_id": "271eeb6ed094793cedb1a9cc5adb42c830142773",
-            "diff_sha256": "190ae86c0c14fc879b8f2c2d4bb4b2ec3198b0bbdee29566e62933e448ae92b3",
+            "patch_id": "0cd5deb25fe44dffd153f834295f7313c73af9c9",
+            "diff_sha256": "ff2762010dc7eeffc287199fc01b93f82c08b6cc5f8b95c6050fee74e0c75356",
             "files": [
-              "Cart_Reader/NES.ino"
+              ".github/size-parallel-request.json",
+              "Cart_Reader/Cart_Reader.ino"
             ],
             "functions": [
-              "readPRG",
-              "readCHR",
-              "findNesBusConflictR90"
+              "updateCRC",
+              "calculateCRC",
+              "calculateCRC(FsFile&)",
+              "UPDATE_CRC"
             ],
-            "function_contexts": [],
-            "target": "NES mapper 2/30 PRG and mapper 3/29/66/70/148/152 CHR bus-conflict scan",
-            "description": "Extract the identical 0x8000-byte PRG bus-conflict search/read-write loop shared by readPRG mapper 2/30 and readCHR mapper 3/29/66/70/148/152 into one noinline helper parameterized by base address and bank value. Preserve 16-bit AVR address arithmetic, immediate return on first match, and the existing busConflict latch behavior (it is initialized once before each mapper loop, not reset for every bank).",
-            "subject": "Measure shared NES bus-conflict scan helper"
+            "function_contexts": [
+              "byte iNES_HEADER[16];"
+            ],
+            "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+            "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+            "subject": "Reduce CRC32 lookup table to 4-bit table"
           },
           "retest_of": []
         },
         "identity": {
-          "patch_id": "271eeb6ed094793cedb1a9cc5adb42c830142773",
-          "diff_sha256": "190ae86c0c14fc879b8f2c2d4bb4b2ec3198b0bbdee29566e62933e448ae92b3",
+          "patch_id": "0cd5deb25fe44dffd153f834295f7313c73af9c9",
+          "diff_sha256": "ff2762010dc7eeffc287199fc01b93f82c08b6cc5f8b95c6050fee74e0c75356",
           "files": [
-            "Cart_Reader/NES.ino"
+            ".github/size-parallel-request.json",
+            "Cart_Reader/Cart_Reader.ino"
           ],
           "functions": [
-            "readPRG",
-            "readCHR",
-            "findNesBusConflictR90"
+            "updateCRC",
+            "calculateCRC",
+            "calculateCRC(FsFile&)",
+            "UPDATE_CRC"
           ],
-          "function_contexts": [],
-          "target": "NES mapper 2/30 PRG and mapper 3/29/66/70/148/152 CHR bus-conflict scan",
-          "description": "Extract the identical 0x8000-byte PRG bus-conflict search/read-write loop shared by readPRG mapper 2/30 and readCHR mapper 3/29/66/70/148/152 into one noinline helper parameterized by base address and bank value. Preserve 16-bit AVR address arithmetic, immediate return on first match, and the existing busConflict latch behavior (it is initialized once before each mapper loop, not reset for every bank).",
-          "subject": "Measure shared NES bus-conflict scan helper"
+          "function_contexts": [
+            "byte iNES_HEADER[16];"
+          ],
+          "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+          "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+          "subject": "Reduce CRC32 lookup table to 4-bit table"
         },
         "status": "new",
         "reason": "No identical patch or commit was found in the ledger.",
-        "related_candidates": [
-          {
-            "candidate_id": "r82-nes-bus-conflict",
-            "round_id": "round82-auto",
-            "head_sha": "702b268b17c5e2cf1dabeca0e001a73786609335",
-            "functions": [
-              "readPRG",
-              "readCHR",
-              "writeBusConflictBankR82_NES"
-            ]
-          },
-          {
-            "candidate_id": "r82-nes-mmc3-chr-range",
-            "round_id": "round82-auto",
-            "head_sha": "aab422835ded024a1e694d623c70b074613ebf7c",
-            "functions": [
-              "readCHR",
-              "dumpMmc3ChrBankRangeR82_NES",
-              "writeMmc3PairR59_NES"
-            ]
-          },
-          {
-            "candidate_id": "r82-nes-chr-register-groups",
-            "round_id": "round82-auto",
-            "head_sha": "bf82397a0e0d634b3e83ee6b5947b40d9f29f428",
-            "functions": [
-              "readCHR",
-              "dumpRegisterGroupChrR82_NES"
-            ]
-          },
-          {
-            "candidate_id": "r82-nes-mmc3-prg-config",
-            "round_id": "round82-auto",
-            "head_sha": "a15773aa3c94ec6548cfc1194f5fb32268de1bdf",
-            "functions": [
-              "readPRG",
-              "configureMmc3PrgBankR82_NES"
-            ]
-          },
-          {
-            "candidate_id": "r82-nes-mmc3-chr-config",
-            "round_id": "round82-auto",
-            "head_sha": "63cc612a09ad52e77add0d2eee826ef0258337d4",
-            "functions": [
-              "readCHR",
-              "configureMmc3ChrBankR82_NES"
-            ]
-          },
-          {
-            "candidate_id": "r87-intpow-shifts",
-            "round_id": "round87-auto",
-            "head_sha": "4335c0c6f9a32178ce7868b2e130c7d598d85973",
-            "functions": [
-              "calculateMemorySizes_NES",
-              "readPRG",
-              "readCHR",
-              "readRAM",
-              "writeRAM",
-              "getCartInfo_GB",
-              "writeFlash_GB",
-              "writeCFI_GB",
-              "writeMegaMem_GB"
-            ]
-          }
-        ],
+        "related_candidates": [],
         "skip": false
       }
     ],
     "eligible": [
       {
-        "id": "r90-nes-bus-conflict-scan-helper",
-        "target": "NES mapper 2/30 PRG and mapper 3/29/66/70/148/152 CHR bus-conflict scan",
+        "id": "r91-crc32-nibble-table",
+        "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
         "functions": [
-          "readPRG",
-          "readCHR",
-          "findNesBusConflictR90"
+          "updateCRC",
+          "calculateCRC",
+          "calculateCRC(FsFile&)",
+          "UPDATE_CRC"
         ],
-        "head": "6fc30ccb1046fba3bd7ee1e0ed3f728742aec579",
-        "description": "Extract the identical 0x8000-byte PRG bus-conflict search/read-write loop shared by readPRG mapper 2/30 and readCHR mapper 3/29/66/70/148/152 into one noinline helper parameterized by base address and bank value. Preserve 16-bit AVR address arithmetic, immediate return on first match, and the existing busConflict latch behavior (it is initialized once before each mapper loop, not reset for every bank).",
+        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+        "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
         "reviewed": true,
         "skip": false,
         "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "271eeb6ed094793cedb1a9cc5adb42c830142773",
-          "diff_sha256": "190ae86c0c14fc879b8f2c2d4bb4b2ec3198b0bbdee29566e62933e448ae92b3",
+          "patch_id": "0cd5deb25fe44dffd153f834295f7313c73af9c9",
+          "diff_sha256": "ff2762010dc7eeffc287199fc01b93f82c08b6cc5f8b95c6050fee74e0c75356",
           "files": [
-            "Cart_Reader/NES.ino"
+            ".github/size-parallel-request.json",
+            "Cart_Reader/Cart_Reader.ino"
           ],
           "functions": [
-            "readPRG",
-            "readCHR",
-            "findNesBusConflictR90"
+            "updateCRC",
+            "calculateCRC",
+            "calculateCRC(FsFile&)",
+            "UPDATE_CRC"
           ],
-          "function_contexts": [],
-          "target": "NES mapper 2/30 PRG and mapper 3/29/66/70/148/152 CHR bus-conflict scan",
-          "description": "Extract the identical 0x8000-byte PRG bus-conflict search/read-write loop shared by readPRG mapper 2/30 and readCHR mapper 3/29/66/70/148/152 into one noinline helper parameterized by base address and bank value. Preserve 16-bit AVR address arithmetic, immediate return on first match, and the existing busConflict latch behavior (it is initialized once before each mapper loop, not reset for every bank).",
-          "subject": "Measure shared NES bus-conflict scan helper"
+          "function_contexts": [
+            "byte iNES_HEADER[16];"
+          ],
+          "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+          "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+          "subject": "Reduce CRC32 lookup table to 4-bit table"
         },
         "retest_of": []
       }
@@ -193,39 +144,44 @@
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46220033651",
+      "run_id": "46220646690",
       "run_attempt": "1",
-      "workflow_commit": "1dafdad2f9e05287e5d1f53ddd79f68775313ee2",
+      "workflow_commit": "32c5f5fe7574d5de27b36e49465460d7cd6a4aa3",
       "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r90-nes-bus-conflict-scan-helper",
-        "target": "NES mapper 2/30 PRG and mapper 3/29/66/70/148/152 CHR bus-conflict scan",
+        "id": "r91-crc32-nibble-table",
+        "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
         "functions": [
-          "readPRG",
-          "readCHR",
-          "findNesBusConflictR90"
+          "updateCRC",
+          "calculateCRC",
+          "calculateCRC(FsFile&)",
+          "UPDATE_CRC"
         ],
-        "head": "6fc30ccb1046fba3bd7ee1e0ed3f728742aec579",
-        "description": "Extract the identical 0x8000-byte PRG bus-conflict search/read-write loop shared by readPRG mapper 2/30 and readCHR mapper 3/29/66/70/148/152 into one noinline helper parameterized by base address and bank value. Preserve 16-bit AVR address arithmetic, immediate return on first match, and the existing busConflict latch behavior (it is initialized once before each mapper loop, not reset for every bank).",
+        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+        "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
         "reviewed": true,
         "skip": false,
         "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "271eeb6ed094793cedb1a9cc5adb42c830142773",
-          "diff_sha256": "190ae86c0c14fc879b8f2c2d4bb4b2ec3198b0bbdee29566e62933e448ae92b3",
+          "patch_id": "0cd5deb25fe44dffd153f834295f7313c73af9c9",
+          "diff_sha256": "ff2762010dc7eeffc287199fc01b93f82c08b6cc5f8b95c6050fee74e0c75356",
           "files": [
-            "Cart_Reader/NES.ino"
+            ".github/size-parallel-request.json",
+            "Cart_Reader/Cart_Reader.ino"
           ],
           "functions": [
-            "readPRG",
-            "readCHR",
-            "findNesBusConflictR90"
+            "updateCRC",
+            "calculateCRC",
+            "calculateCRC(FsFile&)",
+            "UPDATE_CRC"
           ],
-          "function_contexts": [],
-          "target": "NES mapper 2/30 PRG and mapper 3/29/66/70/148/152 CHR bus-conflict scan",
-          "description": "Extract the identical 0x8000-byte PRG bus-conflict search/read-write loop shared by readPRG mapper 2/30 and readCHR mapper 3/29/66/70/148/152 into one noinline helper parameterized by base address and bank value. Preserve 16-bit AVR address arithmetic, immediate return on first match, and the existing busConflict latch behavior (it is initialized once before each mapper loop, not reset for every bank).",
-          "subject": "Measure shared NES bus-conflict scan helper"
+          "function_contexts": [
+            "byte iNES_HEADER[16];"
+          ],
+          "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+          "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+          "subject": "Reduce CRC32 lookup table to 4-bit table"
         },
         "retest_of": [],
         "base": "1e1be954986ea2a5653fde56f35af4c050c96096",
@@ -658,23 +614,23 @@
           }
         },
         {
-          "commit": "6fc30ccb1046fba3bd7ee1e0ed3f728742aec579",
-          "subject": "Measure shared NES bus-conflict scan helper",
+          "commit": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+          "subject": "Reduce CRC32 lookup table to 4-bit table",
           "status": "ok",
-          "flash": 200220,
+          "flash": 199548,
           "ram": 6059,
-          "delta_previous": 32,
-          "delta_base": 32,
-          "classification": "increased",
+          "delta_previous": -640,
+          "delta_base": -640,
+          "classification": "reduced",
           "error": null,
           "elf_analysis": {
             "status": "ok",
-            "symbol_count": 2161,
+            "symbol_count": 2160,
             "top_flash_symbols": [
               {
                 "name": "_Z7readPRGb",
                 "kind": "t",
-                "bytes": 7128
+                "bytes": 7156
               },
               {
                 "name": "_Z7gbxMenuv",
@@ -689,7 +645,7 @@
               {
                 "name": "_Z7readCHRb",
                 "kind": "t",
-                "bytes": 3996
+                "bytes": 4016
               },
               {
                 "name": "_Z7gbaMenuv",
@@ -802,6 +758,11 @@
                 "bytes": 1436
               },
               {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1364
+              },
+              {
                 "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
                 "kind": "t",
                 "bytes": 1350
@@ -827,11 +788,6 @@
                 "bytes": 1238
               },
               {
-                "name": "_ZL21enterNesSystemMenuR51v",
-                "kind": "t",
-                "bytes": 1232
-              },
-              {
                 "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
                 "kind": "t",
                 "bytes": 1216
@@ -852,11 +808,6 @@
                 "bytes": 1046
               },
               {
-                "name": "_ZL10crc_32_tab",
-                "kind": "t",
-                "bytes": 1024
-              },
-              {
                 "name": "vfprintf",
                 "kind": "T",
                 "bytes": 1012
@@ -870,6 +821,11 @@
                 "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
                 "kind": "t",
                 "bytes": 988
+              },
+              {
+                "name": "_ZL7mapsize",
+                "kind": "t",
+                "bytes": 980
               }
             ],
             "top_ram_symbols": [
@@ -999,7 +955,7 @@
                 "bytes": 22
               },
               {
-                "name": "CSWTCH.2766",
+                "name": "CSWTCH.2782",
                 "kind": "d",
                 "bytes": 18
               },
@@ -1075,30 +1031,51 @@
               }
             ],
             "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
-            "changed_symbols": 3,
+            "changed_symbols": 6,
             "largest_increases": [
               {
-                "name": "_ZL21findNesBusConflictR90jj",
+                "name": "_ZL19readRomBlockR38_N64Rmb",
                 "kind": "t",
+                "before": 172,
+                "after": 306,
+                "delta": 134
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "before": 1232,
+                "after": 1364,
+                "delta": 132
+              },
+              {
+                "name": "_Z9updateCRCPKhjm",
+                "kind": "t",
+                "before": 96,
+                "after": 158,
+                "delta": 62
+              },
+              {
+                "name": "CSWTCH.2782",
+                "kind": "d",
                 "before": 0,
-                "after": 80,
-                "delta": 80
+                "after": 18,
+                "delta": 18
               }
             ],
             "largest_decreases": [
               {
-                "name": "_Z7readPRGb",
+                "name": "_ZL10crc_32_tab",
                 "kind": "t",
-                "before": 7156,
-                "after": 7128,
-                "delta": -28
+                "before": 1024,
+                "after": 64,
+                "delta": -960
               },
               {
-                "name": "_Z7readCHRb",
-                "kind": "t",
-                "before": 4016,
-                "after": 3996,
-                "delta": -20
+                "name": "CSWTCH.2766",
+                "kind": "d",
+                "before": 18,
+                "after": 0,
+                "delta": -18
               }
             ]
           }
@@ -1106,15 +1083,16 @@
       ],
       "fatal_error": null,
       "candidate": {
-        "id": "r90-nes-bus-conflict-scan-helper",
-        "target": "NES mapper 2/30 PRG and mapper 3/29/66/70/148/152 CHR bus-conflict scan",
+        "id": "r91-crc32-nibble-table",
+        "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
         "functions": [
-          "readPRG",
-          "readCHR",
-          "findNesBusConflictR90"
+          "updateCRC",
+          "calculateCRC",
+          "calculateCRC(FsFile&)",
+          "UPDATE_CRC"
         ],
-        "head": "6fc30ccb1046fba3bd7ee1e0ed3f728742aec579",
-        "description": "Extract the identical 0x8000-byte PRG bus-conflict search/read-write loop shared by readPRG mapper 2/30 and readCHR mapper 3/29/66/70/148/152 into one noinline helper parameterized by base address and bank value. Preserve 16-bit AVR address arithmetic, immediate return on first match, and the existing busConflict latch behavior (it is initialized once before each mapper loop, not reset for every bank).",
+        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+        "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
         "reviewed": true
       }
     }
