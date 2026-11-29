@@ -4309,6 +4309,10 @@ static void setMapper80SramAccess_NES(byte value) {
   write_prg_byte(0x7EF9, value);
 }
 
+static void disableMapper85Sram_NES() {
+  write_reg_byte(0xE000, 0);
+}
+
 void readRAM() {
   clearAndUpdateDisplay();
 
@@ -4394,8 +4398,7 @@ void readRAM() {
         default:
           enableDefaultSram_NES(false);
           dumpPRG8KiB(base);  // 8K
-          if (mapper == 85)                // 8K
-            write_reg_byte(0xE000, 0);     // PRG RAM DISABLE [WRITE RAM SAFE]
+          if (mapper == 85) disableMapper85Sram_NES();
           break;
       }
       myFile.flush();
@@ -4545,8 +4548,7 @@ void writeRAM() {
           //              write_reg_byte(0xF000, 0x00); // PRG RAM DISABLE [WRITE RAM SAFE]
           else if (mapper == 69) {      // 8K
             writePair8AR61_NES(8, 0);
-          } else if (mapper == 85)      // 8K
-            write_reg_byte(0xE000, 0);  // PRG RAM DISABLE [WRITE RAM SAFE]
+          } else if (mapper == 85) disableMapper85Sram_NES();
           break;
       }
       closeAndGreenLed();
