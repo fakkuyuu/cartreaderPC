@@ -222,9 +222,9 @@ jobs:
                 foreach ($feature in @('ENABLE_FLASH','ENABLE_FLASH8','ENABLE_FLASH16')) {
                   $featurePattern = '(?m)^([ \t]*)//[ \t]*(#define[ \t]+' + $feature + '\b)'
                   $activeFeaturePattern = '(?m)^\s*#define\s+' + $feature + '\b'
-                  $matches = [regex]::Matches($cfg,$featurePattern).Count
+                  $commentedCount = [regex]::Matches($cfg,$featurePattern).Count
                   if ($feature -in $flashDefines) {
-                    if ($matches -ne 1) { throw "Expected one disabled $feature definition" }
+                    if ($commentedCount -ne 1) { throw "Expected one disabled $feature definition" }
                     $cfg = $cfg -replace $featurePattern, '$1$2'
                   } elseif ([regex]::IsMatch($cfg,$activeFeaturePattern)) {
                     throw "Unexpected active $feature for profile $profile"
