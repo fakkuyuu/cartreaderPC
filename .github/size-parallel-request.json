@@ -1,23 +1,21 @@
 {
-  "id": "round93-flash16-lean-capacity-retest",
-  "base": "dfa1b707ebea20877d432bb4618cf468cc068774",
+  "id": "round94-sfm-sv-shared-bank-read",
+  "base": "b6b62fd47d49c22f8cb2f8c98d22ce70aa2d0045",
   "auto_integrate": false,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r93-flash16-29f1601-common-write-retest",
-      "target": "Cart_Reader/FLASH.ino: 29F1601/standard 16-bit page write implementation",
+      "id": "r94-sfm-sv-shared-bank-read",
+      "target": "Cart_Reader/SFM.ino and Cart_Reader/SV.ino: identical 16-cycle bank read routine",
       "functions": [
-        "writeFlash16Common(boolean repeatLastWord)",
-        "writeFlash16()",
-        "writeFlash16_29F1601()"
+        "readBank_SFM(byte myBank, word myAddress)",
+        "readBank_SV(byte myBank, word myAddress)",
+        "readBankR94_SFM_SV(byte myBank, word myAddress)"
       ],
-      "head": "71075530dd74a5ce03d8bffbeec7033e09faaf10",
-      "profile": "hw3-flash16-lean",
-      "description": "Remeasure the identical Round 93 FLASH16 write-loop sharing patch using a capacity-only HW3 profile that leaves MSX and WonderSwan disabled while preserving all other additional test cores and enabling FLASH/FLASH8/FLASH16. Both baseline and candidate receive the exact same temporary Config.h edits; repository Config.h is not modified.",
-      "reviewed": true,
-      "retest": true,
-      "retest_reason": "The prior full FLASH16 profile exceeded ATmega2560 capacity for both baseline and candidate. This remeasurement changes only the temporary measurement profile: MSX and WonderSwan cores, which the workflow had explicitly enabled despite being disabled in the repository Config.h, are left disabled to create capacity headroom. The FLASH16 candidate patch is identical, the clean base restores the pre-candidate FLASH.ino, and the same reduced profile is applied to baseline and candidate. No user hardware test is possible because the user does not own Flash repro hardware; this is a compile/size-only experiment."
+      "head": "87c0987a686f81c4b5b4487467d2caab250322d8",
+      "profile": "hw3-flash-off",
+      "description": "Replace the byte-for-byte identical SFM and Satellaview bank read routines with one shared noinline bus-cycle helper. Preserve the same PORTL/PORTF/PORTK writes, 16 NOP delay, and PINC read; keep the public module-specific wrappers.",
+      "reviewed": true
     }
   ]
 }
