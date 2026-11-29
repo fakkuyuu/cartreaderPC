@@ -2365,88 +2365,39 @@ void writeIntel4000_GBA() {
   }
 }
 
-void writeMSP55LV128_GBA() {
-  for (unsigned long currSector = 0; currSector < fileSize; currSector += 0x10000) {
-    // Blink led
+static void writeBufferedAmdFlash_GBA(uint32_t sectorSize, byte wordsPerBuffer) {
+  for (unsigned long currSector = 0; currSector < fileSize; currSector += sectorSize) {
     blinkLED();
-
-    // Write to flashrom
-    for (unsigned long currSdBuffer = 0; currSdBuffer < 0x10000; currSdBuffer += 512) {
-      // Fill SD buffer
+    for (unsigned long currSdBuffer = 0; currSdBuffer < sectorSize; currSdBuffer += 512) {
       readSdBufferBlock();
-
-      // Write 16 words at a time
-      for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += 32) {
-        // Write Buffer command
+      for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += wordsPerBuffer * 2) {
         writeWord_GAB(0xAAA, 0xAA);
         writeWord_GAB(0x555, 0x55);
         writeWord_GAB(currSector, 0x25);
-
-        // Write word count (minus 1)
-        writeWord_GAB(currSector, 0xF);
-
-        // Write buffer
-        word currWord;
-        for (byte currByte = 0; currByte < 32; currByte += 2) {
-          // Join two bytes into one word
-          currWord = ((sdBuffer[currWriteBuffer + currByte + 1] & 0xFF) << 8) | (sdBuffer[currWriteBuffer + currByte] & 0xFF);
+        writeWord_GAB(currSector, wordsPerBuffer - 1);
+        word currWord = 0;
+        for (byte currByte = 0; currByte < wordsPerBuffer * 2; currByte += 2) {
+          currWord = ((sdBuffer[currWriteBuffer + currByte + 1] & 0xFF) << 8) |
+                     (sdBuffer[currWriteBuffer + currByte] & 0xFF);
           writeWord_GBA(currSector + currSdBuffer + currWriteBuffer + currByte, currWord);
         }
-
-        // Confirm write buffer
         writeWord_GAB(currSector, 0x29);
-
-        // Read the status register
-        word statusReg = readWord_GAB(currSector + currSdBuffer + currWriteBuffer + 30);
-
+        uint32_t statusAddress = currSector + currSdBuffer + currWriteBuffer + wordsPerBuffer * 2 - 2;
+        word statusReg = readWord_GAB(statusAddress);
         while ((statusReg | 0xFF7F) != (currWord | 0xFF7F)) {
-          statusReg = readWord_GAB(currSector + currSdBuffer + currWriteBuffer + 30);
+          statusReg = readWord_GAB(statusAddress);
         }
       }
     }
   }
 }
 
+void writeMSP55LV128_GBA() {
+  writeBufferedAmdFlash_GBA(0x10000, 16);
+}
+
 void writeMX29GL128E_GBA() {
-  for (unsigned long currSector = 0; currSector < fileSize; currSector += 0x20000) {
-    // Blink led
-    blinkLED();
-
-    // Write to flashrom
-    for (unsigned long currSdBuffer = 0; currSdBuffer < 0x20000; currSdBuffer += 512) {
-      // Fill SD buffer
-      readSdBufferBlock();
-
-      // Write 32 words at a time
-      for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += 64) {
-        // Write Buffer command
-        writeWord_GAB(0xAAA, 0xAA);
-        writeWord_GAB(0x555, 0x55);
-        writeWord_GAB(currSector, 0x25);
-
-        // Write word count (minus 1)
-        writeWord_GAB(currSector, 0x1F);
-
-        // Write buffer
-        word currWord;
-        for (byte currByte = 0; currByte < 64; currByte += 2) {
-          // Join two bytes into one word
-          currWord = ((sdBuffer[currWriteBuffer + currByte + 1] & 0xFF) << 8) | (sdBuffer[currWriteBuffer + currByte] & 0xFF);
-          writeWord_GBA(currSector + currSdBuffer + currWriteBuffer + currByte, currWord);
-        }
-
-        // Confirm write buffer
-        writeWord_GAB(currSector, 0x29);
-
-        // Read the status register
-        word statusReg = readWord_GAB(currSector + currSdBuffer + currWriteBuffer + 62);
-
-        while ((statusReg | 0xFF7F) != (currWord | 0xFF7F)) {
-          statusReg = readWord_GAB(currSector + currSdBuffer + currWriteBuffer + 62);
-        }
-      }
-    }
-  }
+  writeBufferedAmdFlash_GBA(0x20000, 32);
 }
 
 boolean verifyFlashrom_GBA() {
