@@ -128,7 +128,7 @@ jobs:
         if: matrix.candidate.no_op != true
         with:
           fetch-depth: 0
-      - name: Build each commit separately (HW3 FLASH OFF)
+      - name: Build each commit separately (HW3 profile)
         if: matrix.candidate.no_op != true
         shell: pwsh
         env:
@@ -144,7 +144,14 @@ jobs:
           $report = [ordered]@{
             schema = 1; run_id = $env:GITHUB_RUN_ID; run_attempt = $env:GITHUB_RUN_ATTEMPT
             workflow_commit = $env:GITHUB_SHA
-            config = 'HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2'
+            $profile = if ($request.profile) { [string]$request.profile } else { 'hw3-flash-off' }
+            $profileConfigs = @{
+              'hw3-flash-off' = 'HW3; FLASH OFF'
+              'hw3-flash8' = 'HW3; FLASH8 ON'
+              'hw3-flash16' = 'HW3; FLASH16 ON'
+            }
+            if (!$profileConfigs.ContainsKey($profile)) { throw "Unsupported measurement profile: $profile" }
+            config = $profileConfigs[$profile] + '; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2'
             status = 'running'; request = $null; baseline_matches_local = $null
             head_matches_local = $null; compiler_version = $null; results = @(); fatal_error = $null
           }
@@ -207,10 +214,395 @@ jobs:
                   if ([regex]::Matches($cfg,$corePattern).Count -ne 1) { throw "Unexpected core configuration: $core" }
                   $cfg = $cfg -replace $corePattern, '$1$2'
                 }
+                $flashDefines = switch ($profile) {
+                  'hw3-flash-off' { @() }
+                  'hw3-flash8' { @('ENABLE_FLASH','ENABLE_FLASH8') }
+                  'hw3-flash16' { @('ENABLE_FLASH','ENABLE_FLASH8','ENABLE_FLASH16') }
+                }
+                foreach ($feature in @('ENABLE_FLASH','ENABLE_FLASH8','ENABLE_FLASH16')) {
+                  $featurePattern = '(?m)^([ \t]*)//[ \t]*(#define[ \t]+' + $feature + '\b)'
+                  $activeFeaturePattern = '(?m)^\s*#define\s+' + $feature + '\b'
+                  $matches = [regex]::Matches($cfg,$featurePattern).Count
+                  if ($feature -in $flashDefines) {
+                    if ($matches -ne 1) { throw "Expected one disabled $feature definition" }
+                    $cfg = $cfg -replace $featurePattern, '$1$2'
+                  } elseif ([regex]::IsMatch($cfg,$activeFeaturePattern)) {
+                    throw "Unexpected active $feature for profile $profile"
+                  }
+                }
                 $active = [regex]::Replace($cfg, '(?s)/\*.*?\*/', '')
-                $active = [regex]::Replace($active, '(?m)//.*$', '')
+                $active = [regex]::Replace($active, '(?m)//.*
+                [IO.File]::WriteAllText($config, $cfg)
+                Write-Host "=== Config: $short (comments excluded; conditional defines still listed) ==="
+                $active -split "`n" | Select-String '^\s*#define\s+(HW\d|ENABLE_|OPTION_|PC_)'
+                $log = Join-Path $out "$short-build.log"
+                $args = @('-compile','-verbose','-hardware',"$ide/hardware",'-tools',"$ide/tools-builder",'-tools',"$ide/hardware/tools/avr",'-built-in-libraries',"$ide/libraries",'-libraries',"$sketchbook/libraries",'-fqbn','arduino:avr:mega:cpu=atmega2560','-prefs','compiler.c.elf.extra_flags=-Wl,--relax -flto-partition=none','-build-path',$build,"$src/Cart_Reader/Cart_Reader.ino")
+                & "$ide/arduino-builder.exe" @args 2>&1 | Tee-Object -FilePath $log | Out-Host
+                $logText = Get-Content -LiteralPath $log -Raw
+                foreach ($flag in @('-Os','-mcall-prologues','--relax','-flto-partition=none')) {
+                  if (!$logText.Contains($flag)) { throw "Missing expected compiler/linker flag $flag" }
+                }
+                $elf = Join-Path $build 'Cart_Reader.ino.elf'
+                $sections = & $sizeTool -A $elf
+                $sections | Out-Host
+                $sizes = @{}
+                foreach ($line in $sections) {
+                  if ($line -match '^\s*(\.[\w.]+)\s+(\d+)\s+') { $sizes[$Matches[1]] = [int]$Matches[2] }
+                }
+                if (!$sizes.ContainsKey('.text') -or !$sizes.ContainsKey('.data') -or !$sizes.ContainsKey('.bss')) { throw 'Missing ELF size sections' }
+                $flash = $sizes['.text'] + $sizes['.data']
+                $ram = $sizes['.data'] + $sizes['.bss'] + $sizes['.noinit']
+                $row.flash = [int]$flash
+                $row.ram = [int]$ram
+                $row.status = 'ok'
+                try {
+                  $analysisArgs = @((Join-Path $repo '.github/scripts/size-elf-analysis.py'), '--elf', $elf, '--bin-dir', $gcc[0].DirectoryName, '--out', $out, '--short', $short)
+                  if ($ref -ne $base) { $analysisArgs += @('--baseline', $baselineSymbols) }
+                  & python @analysisArgs
+                  $row.elf_analysis = Get-Content -LiteralPath (Join-Path $out "$short-elf-analysis.json") -Raw | ConvertFrom-Json
+                } catch {
+                  $row.elf_analysis = @{status='error'; error=$_.Exception.Message}
+                  Write-Warning "ELF analysis failed for $short : $($_.Exception.Message)"
+                }
+                if ($ref -eq $base) {
+                  $row.classification = 'baseline'
+                  $row.delta_base = 0
+                  if ($null -ne $request.expected_base_flash) {
+                    $report.baseline_matches_local = ($row.flash -eq $request.expected_base_flash -and ($null -eq $request.expected_base_ram -or $row.ram -eq $request.expected_base_ram))
+                  }
+                } else {
+                  if ($null -ne $previousFlash) {
+                    $row.delta_previous = $row.flash - $previousFlash
+                    $row.classification = if ($row.delta_previous -lt 0) { 'reduced' } elseif ($row.delta_previous -gt 0) { 'increased' } else { 'unchanged' }
+                  }
+                  if ($report.results[0].status -eq 'ok') { $row.delta_base = $row.flash - $report.results[0].flash }
+                }
+                if ($ref -eq $head -and $null -ne $request.expected_head_flash) {
+                  $report.head_matches_local = ($row.flash -eq $request.expected_head_flash)
+                }
+              } catch {
+                $row.error = $_.Exception.Message
+                Write-Warning "$short build failed: $($row.error)"
+              }
+              $previousFlash = if ($row.status -eq 'ok') { $row.flash } else { $null }
+              $report.results += [pscustomobject]$row
+              Write-Host ("SIZE_RESULT " + ($row | ConvertTo-Json -Compress))
+              Save-Report
+            }
+            $report.status = if (@($report.results | Where-Object status -ne 'ok').Count) { 'build_failed' } elseif ($report.baseline_matches_local -eq $false -or $report.head_matches_local -eq $false) { 'calibration_mismatch' } else { 'ok' }
+          } catch {
+            $report.status = 'error'
+            $report.fatal_error = $_.Exception.Message
+            Write-Warning $report.fatal_error
+          } finally {
+            Save-Report
+            $report.results | Format-Table commit,status,flash,ram,delta_previous,classification | Out-Host
+            Add-Content $env:GITHUB_STEP_SUMMARY "Status: $($report.status); calibration baseline: $($report.baseline_matches_local); head: $($report.head_matches_local)"
+            Add-Content $env:GITHUB_STEP_SUMMARY '| Commit | Build | Flash B | RAM B | Delta B |'
+            Add-Content $env:GITHUB_STEP_SUMMARY '| --- | --- | ---: | ---: | ---: |'
+            foreach ($row in $report.results) {
+              Add-Content $env:GITHUB_STEP_SUMMARY "| $($row.commit.Substring(0,7)) | $($row.status) | $($row.flash) | $($row.ram) | $($row.delta_previous) |"
+            }
+          }
+          if ($report.status -ne 'ok') { throw "Measurement status: $($report.status)" }
+      - name: Upload candidate result and build logs
+        if: always() && matrix.candidate.no_op != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: size-candidate-${{ matrix.candidate.id }}
+          path: size-measurement-output/
+          if-no-files-found: warn
+  aggregate:
+    needs: [prepare, measure]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: size-ledger-precheck
+          path: precheck-data
+      - uses: actions/download-artifact@v4
+        if: needs.prepare.outputs.eligible_count != '0'
+        with:
+          pattern: size-candidate-*
+          path: candidate-reports
+      - name: Collect candidate reports and duplicate skips
+        if: always()
+        shell: python
+        run: |
+          import json, os
+          from pathlib import Path
+          request = json.loads(Path('.github/size-parallel-request.json').read_text())
+          precheck = json.loads(Path('precheck-data/precheck.json').read_text())
+          pre_by_id = {x['id']: x for x in precheck['candidates']}
+          report = dict(
+              schema=3, mode='parallel-independent',
+              run_id=os.environ['GITHUB_RUN_ID'],
+              run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
+              workflow_commit=os.environ['GITHUB_SHA'],
+              request=request, ledger_precheck=precheck,
+              status='ok', candidates=[]
+          )
+          for candidate in request['candidates']:
+              check = pre_by_id.get(candidate['id'])
+              if check is None:
+                  row = dict(candidate=candidate, status='missing_precheck', error='Candidate absent from ledger precheck', results=[])
+                  report['status'] = 'partial_or_failed'
+              elif check['status'] == 'duplicate':
+                  row = dict(
+                      candidate=candidate, status='duplicate_skipped',
+                      error=check.get('reason', 'Previously measured identical patch'),
+                      duplicate_matches=check.get('matches', []), results=[]
+                  )
+              elif check['status'] == 'identity_unavailable':
+                  row = dict(candidate=candidate, status='identity_unavailable',
+                             error=check.get('reason', 'Candidate identity unavailable'), results=[])
+                  report['status'] = 'partial_or_failed'
+              else:
+                  p = Path('candidate-reports') / ('size-candidate-' + candidate['id']) / 'results.json'
+                  try:
+                      r = json.loads(p.read_text(encoding='utf-8-sig'))
+                      assert r['request']['base'] == request['base'] and r['request']['head'] == candidate['head']
+                      assert r['request']['id'] == candidate['id'] and r['run_id'] == report['run_id']
+                      assert len(r['results']) == 2
+                      assert r['results'][0]['commit'] == request['base'] and r['results'][1]['commit'] == candidate['head']
+                      r['candidate'] = candidate
+                      row = r
+                  except Exception as e:
+                      row = dict(candidate=candidate, status='missing_or_invalid', error=str(e), results=[])
+                  if row['status'] != 'ok' or row.get('baseline_matches_local') is not True:
+                      report['status'] = 'partial_or_failed'
+              report['candidates'].append(row)
+          out = Path('size-measurement-output')
+          out.mkdir(exist_ok=True)
+          (out / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              print('| Candidate | Precheck | Measurement | Flash B | Delta B |', '| --- | --- | --- | ---: | ---: |', sep='\n', file=f)
+              for r in report['candidates']:
+                  cid = (r.get('candidate') or {}).get('id', '')
+                  pre = pre_by_id.get(cid, {}).get('status', '')
+                  row = r['results'][-1] if r.get('results') else {}
+                  print(f"| {cid} | {pre} | {r['status']} | {row.get('flash', '')} | {row.get('delta_base', '')} |", file=f)
+          print(f"Ledger precheck skipped {sum(1 for x in report['candidates'] if x['status'] == 'duplicate_skipped')} duplicate candidates.")
+      - name: Publish measurements and update shared candidate ledger
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $repo = $env:GITHUB_WORKSPACE
+          $file = Join-Path $repo 'size-measurement-output/results.json'
+          $precheck = Join-Path $repo 'precheck-data/precheck.json'
+          if (!(Test-Path -LiteralPath $file)) { throw 'No measurement report was generated' }
+          if (!(Test-Path -LiteralPath $precheck)) { throw 'No ledger precheck report was downloaded' }
+          $resultBranch = 'experiment/size-measurement-results'
+          git -C $repo fetch origin "refs/heads/$($resultBranch):refs/remotes/origin/$resultBranch"
+          $worktree = Join-Path $env:RUNNER_TEMP 'phase2-size-results'
+          git -C $repo worktree add --detach $worktree "origin/$resultBranch"
+          $dest = Join-Path $worktree 'size-measurements'
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          $ledger = Join-Path $dest 'candidate-ledger.json'
+          if (!(Test-Path -LiteralPath $ledger)) {
+            python (Join-Path $repo '.github/scripts/size-candidate-ledger.py') backfill --repo $repo --measurements-dir $dest --auto-results-dir (Join-Path $repo 'size-auto-results') --out $ledger
+            if ($LASTEXITCODE -ne 0) { throw 'Candidate ledger backfill failed' }
+          }
+          $updatedLedger = Join-Path $env:RUNNER_TEMP 'candidate-ledger.updated.json'
+          python (Join-Path $repo '.github/scripts/size-candidate-ledger.py') record-independent --ledger $ledger --precheck $precheck --report $file --out $updatedLedger --run-url "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate ledger update failed' }
+          Copy-Item -LiteralPath $updatedLedger -Destination $ledger -Force
+          $report = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+          $id = [string]$report.request.id
+          if ($id -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$') { $id = 'invalid-request' }
+          Copy-Item -LiteralPath $file -Destination (Join-Path $dest "$id-$($env:GITHUB_RUN_ID)-$($env:GITHUB_RUN_ATTEMPT).json")
+          $measuredCount = @($report.candidates | Where-Object { $_.status -eq 'ok' }).Count
+          if ($measuredCount -gt 0) {
+            Copy-Item -LiteralPath $file -Destination (Join-Path $dest 'latest.json') -Force
+          } else {
+            Write-Host 'No independent measurements were run; preserving the previous latest measurement report.'
+          }
+          git -C $worktree config user.name 'github-actions[bot]'
+          git -C $worktree config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C $worktree add -- size-measurements
+          git -C $worktree commit -m "Record candidates and measurements $id run $env:GITHUB_RUN_ID/$env:GITHUB_RUN_ATTEMPT"
+          git -C $worktree push origin "HEAD:refs/heads/$resultBranch"
+      - name: Fail if any measurement is invalid
+        if: always()
+        shell: python
+        run: |
+          import json
+          from pathlib import Path
+          r = json.loads(Path('size-measurement-output/results.json').read_text())
+          # Auto mode rejects invalid individual results and independently recalibrates its baseline.
+          if not r['request'].get('auto_integrate', False):
+              assert r['status'] == 'ok'
+  auto-integrate:
+    needs: [prepare, aggregate]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.aggregate.result == 'success' && needs.prepare.outputs.auto_integrate == 'true' && needs.prepare.outputs.eligible_count != '0' && github.ref == 'refs/heads/experiment/size-reduction-phase2' }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: size-ledger-precheck
+          path: precheck-data
+      - name: Restrict cumulative integration to ledger-approved candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp precheck-data/eligible-request.json .github/size-parallel-request.json
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: size-candidate-*
+          path: candidate-reports
+      - name: Test Flash/RAM acceptance policy
+        shell: pwsh
+        run: ./.github/scripts/test-size-policy.ps1
+      - name: Test Git conflict deferral
+        shell: pwsh
+        run: ./.github/scripts/test-size-conflict.ps1
+      - name: Measure and adopt cumulatively
+        shell: pwsh
+        run: ./.github/scripts/size-auto-integrate.ps1
+      - name: Upload integration reports, bundle and ELF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auto-integration-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/phase2-auto-output/
+          if-no-files-found: error
+
+  auto-stage:
+    needs: auto-integrate
+    if: ${{ !cancelled() && needs.auto-integrate.result == 'success' && github.ref == 'refs/heads/experiment/size-reduction-phase2' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.stage.outputs.sha }}
+      start: ${{ steps.stage.outputs.start }}
+      dry_run: ${{ steps.stage.outputs.dry_run }}
+      stage: ${{ steps.stage.outputs.stage }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: auto-integration-${{ github.run_attempt }}
+          path: integration-output
+      - name: Update candidate ledger with cumulative decisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/experiment/size-measurement-results:refs/remotes/origin/experiment/size-measurement-results
+          ledger_wt="$RUNNER_TEMP/size-ledger-results"
+          git worktree add --detach "$ledger_wt" refs/remotes/origin/experiment/size-measurement-results
+          ledger="$ledger_wt/size-measurements/candidate-ledger.json"
+          test -f "$ledger"
+          python .github/scripts/size-candidate-ledger.py record-integration \
+            --ledger "$ledger" \
+            --integration integration-output/integration.json \
+            --out "$RUNNER_TEMP/candidate-ledger.updated.json"
+          cp "$RUNNER_TEMP/candidate-ledger.updated.json" "$ledger"
+          git -C "$ledger_wt" config user.name 'github-actions[bot]'
+          git -C "$ledger_wt" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$ledger_wt" add -- size-measurements/candidate-ledger.json
+          if ! git -C "$ledger_wt" diff --cached --quiet; then
+            git -C "$ledger_wt" commit -m "Record cumulative decisions for run $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
+            git -C "$ledger_wt" push origin HEAD:refs/heads/experiment/size-measurement-results
+          fi
+      - id: stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha=$(jq -er '.commit' integration-output/manifest.json)
+          start=$(jq -er '.start' integration-output/manifest.json)
+          dry=$(jq -r '.dry_run' integration-output/manifest.json)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ && "$start" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$dry" == true || "$dry" == false ]]
+          [[ "$(jq -r '.workflow_commit' integration-output/manifest.json)" == "$GITHUB_SHA" ]]
+          [[ "$dry" == "$(jq -r '.dry_run // false' .github/size-parallel-request.json)" ]]
+          [[ "$(jq -r '.auto_integrate' .github/size-parallel-request.json)" == true ]]
+          [[ "$(jq -r '.status' integration-output/integration.json)" == measured ]]
+          if [[ "$dry" == false ]]; then
+            [[ "$start" == "$GITHUB_SHA" ]]
+          else
+            [[ "$start" == "$(jq -er '.base' .github/size-parallel-request.json)" ]]
+          fi
+          git bundle verify integration-output/integration.bundle
+          git fetch integration-output/integration.bundle refs/heads/phase2-auto-local
+          [[ "$(git rev-parse FETCH_HEAD)" == "$sha" ]]
+          git merge-base --is-ancestor "$start" "$sha"
+          [[ "$(git rev-parse "$start:Cart_Reader/Config.h")" == "$(git rev-parse "$sha:Cart_Reader/Config.h")" ]]
+          # Only firmware and the generated report may differ.
+          git diff --name-only "$start" "$sha" | while IFS= read -r path; do
+            [[ "$path" == Cart_Reader/* || "$path" == size-auto-results/* ]] || exit 1
+          done
+          stage="experiment/size-auto-stage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git push origin "$sha:refs/heads/$stage"
+          {
+            echo "sha=$sha"
+            echo "start=$start"
+            echo "dry_run=$dry"
+            echo "stage=$stage"
+          } >> "$GITHUB_OUTPUT"
+
+  auto-ci:
+    needs: auto-stage
+    if: ${{ !cancelled() && needs.auto-stage.result == 'success' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      source_ref: ${{ needs.auto-stage.outputs.sha }}
+      compare_base: ${{ needs.auto-stage.outputs.start }}
+
+  auto-publish:
+    needs: [auto-stage, auto-ci]
+    if: ${{ !cancelled() && needs.auto-stage.result == 'success' && needs.auto-ci.result == 'success' && github.ref == 'refs/heads/experiment/size-reduction-phase2' && needs.auto-stage.outputs.dry_run == 'false' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish CI-verified result with branch lease
+        shell: bash
+        env:
+          STAGED_SHA: ${{ needs.auto-stage.outputs.sha }}
+          STAGE_BRANCH: ${{ needs.auto-stage.outputs.stage }}
+        run: |
+          set -euo pipefail
+          target=refs/heads/experiment/size-reduction-phase2
+          [[ "$GITHUB_REF" == "$target" ]]
+          [[ "$(jq -r '.auto_integrate' .github/size-parallel-request.json)" == true ]]
+          [[ "$(jq -r '.dry_run // false' .github/size-parallel-request.json)" == false ]]
+          [[ "$STAGED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$STAGE_BRANCH" == "experiment/size-auto-stage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" ]]
+          git fetch origin "refs/heads/$STAGE_BRANCH"
+          [[ "$(git rev-parse FETCH_HEAD)" == "$STAGED_SHA" ]]
+          git merge-base --is-ancestor "$GITHUB_SHA" "$STAGED_SHA"
+          [[ "$(git ls-remote origin "$target" | cut -f1)" == "$GITHUB_SHA" ]]
+          git push --force-with-lease="$target:$GITHUB_SHA" origin "$STAGED_SHA:$target"
+          echo "Published $STAGED_SHA to $target after CI success." >> "$GITHUB_STEP_SUMMARY"
+, '')
                 if ($active -match '(?m)^\s*#define\s+HW[1245]\b') { throw 'Unexpected board define' }
-                if ($active -match '(?m)^\s*#define\s+ENABLE_FLASH(?:8|16)?\b') { throw 'FLASH configuration not OFF' }
+                foreach ($feature in @('ENABLE_FLASH','ENABLE_FLASH8','ENABLE_FLASH16')) {
+                  $isActive = [regex]::IsMatch($active, '(?m)^\s*#define\s+' + $feature + '\b')
+                  if ($isActive -ne ($feature -in $flashDefines)) { throw "FLASH profile mismatch: $feature / $profile" }
+                }
                 [IO.File]::WriteAllText($config, $cfg)
                 Write-Host "=== Config: $short (comments excluded; conditional defines still listed) ==="
                 $active -split "`n" | Select-String '^\s*#define\s+(HW\d|ENABLE_|OPTION_|PC_)'
