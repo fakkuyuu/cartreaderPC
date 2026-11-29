@@ -1,5 +1,5 @@
 {
-  "id": "round101-eight-independent",
+  "id": "round101-core-pc-led-name-recovery",
   "base": "0255f2406ded43f49a33c35536570778e881a5e0",
   "auto_integrate": false,
   "dry_run": false,
@@ -7,111 +7,17 @@
   "expected_base_ram": 6059,
   "candidates": [
     {
-      "id": "r101-md-eeprom-bitstream",
-      "target": "Cart_Reader/MD.ino: EepromSetDeviceAddress, EepromSetAddress, EepromWriteData",
-      "functions": [
-        "writeEepromBits_MD",
-        "EepromSetDeviceAddress",
-        "EepromSetAddress",
-        "EepromWriteData"
-      ],
-      "head": "24295f20e2310809fdba6e64bb896cd854b4a256",
-      "profile": "hw3-flash-off",
-      "description": "Share the MSB-first EEPROM bit loop across 3-bit device address, 7/8-bit word address and 8-bit data sends; preserve bit order, bit counts and separate ACK timing.",
-      "reviewed": true
-    },
-    {
-      "id": "r101-md-word-write-bus",
-      "target": "Cart_Reader/MD.ino: writeWord_MD, writeWord_Acclaim_MD, writeWord_CM",
-      "functions": [
-        "setupWordWriteBus_MD",
-        "writeWord_MD",
-        "writeWord_Acclaim_MD",
-        "writeWord_CM"
-      ],
-      "head": "0cd9d1a550c0e5bfae780db802245fabcd529bd1",
-      "profile": "hw3-flash-off",
-      "description": "Share common address and low-byte data port setup across standard, Acclaim and Codemasters 16-bit writes. Keep PORTA upper-data handling and per-protocol strobe order unchanged.",
-      "reviewed": true
-    },
-    {
-      "id": "r101-gb-write-bus-prefix",
-      "target": "Cart_Reader/GB.ino: writeByte_GB, writeByteSRAM_GB",
-      "functions": [
-        "setupWriteBus_GB",
-        "writeByte_GB",
-        "writeByteSRAM_GB"
-      ],
-      "head": "cc66419943d0bc26a9231d290176afab077fc24f",
-      "profile": "hw3-flash-off",
-      "description": "Share identical address/data port setup and data-direction switch between normal GB writes and SRAM/FRAM writes, preserving following timing and strobes.",
-      "reviewed": true
-    },
-    {
-      "id": "r101-core-rgb-channel-table",
-      "target": "Cart_Reader/Cart_Reader.ino: rgbLed hardware color dispatch",
-      "functions": [
-        "rgbLed",
-        "setColor_RGB"
-      ],
-      "head": "8812ca9354a970ce03dfb11cc57e360e0e96fd50",
-      "profile": "hw3-flash-off",
-      "description": "Replace eight RGB switch arms with a PROGMEM channel-bit table and one setColor_RGB call, preserving enum mapping and invalid-color no-op behavior.",
-      "reviewed": true
-    },
-    {
-      "id": "r101-core-pc-led-name-table",
+      "id": "r101-core-pc-led-name-table-fix",
       "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
       "functions": [
         "rgbLed",
+        "ledLabels",
+        "ledOffsets",
         "PcConsole"
       ],
-      "head": "54567cd87e65efb9e27550453d15d01b4ce4b6e2",
+      "head": "900ece5c110aaea56597658374edc7054922c261",
       "profile": "hw3-flash-off",
-      "description": "Replace eight-case PC LED label switch with a PROGMEM string-pointer table, retaining exact labels and unknown-color fallback.",
-      "reviewed": true
-    },
-    {
-      "id": "r101-nes-mapper19-init-loop",
-      "target": "Cart_Reader/NES.ino: initMapper19Ram_NES, readPRG, readRAM, writeRAM",
-      "functions": [
-        "initMapper19Ram_NES",
-        "readPRG",
-        "enableDefaultSram_NES",
-        "readRAM",
-        "writeRAM"
-      ],
-      "head": "e4ee31f68a7afa2f4f6d4a09a9a74686f946c47a",
-      "profile": "hw3-flash-off",
-      "description": "Parameterize the 64-write Mapper 19 RAM init loop for ROM/PRG-RAM reads and SRAM writes, preserving both addresses, values, extra write-enable strobe and subsequent transfer.",
-      "reviewed": true
-    },
-    {
-      "id": "r101-snes-bank-address-setup",
-      "target": "Cart_Reader/SNES.ino: readBank_SNES, writeBank_SNES",
-      "functions": [
-        "setBankAddress_SNES",
-        "readBank_SNES",
-        "writeBank_SNES"
-      ],
-      "head": "ed839d4b27797d6107388c4cbbbb345c812d8949",
-      "profile": "hw3-flash-off",
-      "description": "Share identical bank/address port assignment prefix in SNES byte read/write primitives; retain bus directions, wait states and strobes.",
-      "reviewed": true
-    },
-    {
-      "id": "r101-md-address-bus-setup",
-      "target": "Cart_Reader/MD.ino: readWord_MD, writeWord_MD, writeWord_Acclaim_MD, writeWord_CM",
-      "functions": [
-        "setAddressBus_MD",
-        "readWord_MD",
-        "writeWord_MD",
-        "writeWord_Acclaim_MD",
-        "writeWord_CM"
-      ],
-      "head": "a12cff903e91bf895b2062e3b1a98a47dbbc6238",
-      "profile": "hw3-flash-off",
-      "description": "Share identical three-port 24-bit address setup across MD word read and standard/Acclaim/Codemasters write primitives, preserving each protocol's data and strobe logic.",
+      "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
       "reviewed": true
     }
   ]
