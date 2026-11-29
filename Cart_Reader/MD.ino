@@ -2188,6 +2188,13 @@ void EepromStart() {
 }
 
 static void setEepromBit_MD(byte bitValue) __attribute__((noinline));
+static void setEepromBitSequence_MD(void (*writer)(unsigned long, word), unsigned long address, byte value, byte clockMask) {
+  writer(address, value);
+  writer(address, value | clockMask);
+  writer(address, value);
+  if (value) writer(address, 0x00);
+}
+
 static void setEepromBit_MD(byte bitValue) {
   if (eepType == 2) {
     writeWord_SDA(0x100000, bitValue);
@@ -2195,24 +2202,11 @@ static void setEepromBit_MD(byte bitValue) {
     writeWord_SDA(0x100000, bitValue);
     writeWord_SCL(0x100000, 0x00);
   } else if (eepType == 4) {
-    byte value = bitValue ? 0x80 : 0x00;
-    writeWord_MD(0x100000, value);
-    writeWord_MD(0x100000, value | 0x40);
-    writeWord_MD(0x100000, value);
-    if (bitValue)
-      writeWord_MD(0x100000, 0x00);
+    setEepromBitSequence_MD(writeWord_MD, 0x100000, bitValue ? 0x80 : 0x00, 0x40);
   } else if (eepType == 5) {
-    writeWord_CM(0x180000, bitValue);
-    writeWord_CM(0x180000, bitValue | 0x02);
-    writeWord_CM(0x180000, bitValue);
-    if (bitValue)
-      writeWord_CM(0x180000, 0x00);
+    setEepromBitSequence_MD(writeWord_CM, 0x180000, bitValue, 0x02);
   } else {
-    writeWord_MD(0x100000, bitValue);
-    writeWord_MD(0x100000, bitValue | 0x02);
-    writeWord_MD(0x100000, bitValue);
-    if (bitValue)
-      writeWord_MD(0x100000, 0x00);
+    setEepromBitSequence_MD(writeWord_MD, 0x100000, bitValue, 0x02);
   }
 }
 
