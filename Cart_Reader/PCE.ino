@@ -597,6 +597,14 @@ static void finishRamMenuP30_PCE() {
   promptAndWaitForButton();
 }
 
+static void openDumpAndPrepareBus_PCE() {
+  if (!openNamedOutputFile()) {
+    fatalCreateFileError();
+  }
+
+  pin_read_write_PCE();
+}
+
 void read_tennokoe_bank_PCE(int bank_index) {
   //clear the screen
   display_Clear();
@@ -624,11 +632,7 @@ void read_tennokoe_bank_PCE(int bank_index) {
   EEPROM_writeAnything(0, foldern);
 
   //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalCreateFileError();
-  }
-
-  pin_read_write_PCE();
+  openDumpAndPrepareBus_PCE();
 
   for (int block_index = 0; block_index < 4; block_index++) {
     readProtectedTennokoeBlock_PCE(bank_index, block_index);
@@ -775,11 +779,7 @@ void read_rom_PCE(void) {
   printAndIncrementFolder();
 
   //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalCreateFileError();
-  }
-
-  pin_read_write_PCE();
+  openDumpAndPrepareBus_PCE();
 
   //Initialize progress bar by setting processed size as 0
   draw_progressbar(0, rom_size * 1024UL);
