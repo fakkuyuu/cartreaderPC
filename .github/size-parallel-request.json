@@ -1,31 +1,21 @@
 {
-  "id": "round89-auto",
-  "base": "8163bd344bc6dcaba032f0f44151b9aa8f53ef3b",
-  "expected_base_flash": 200206,
+  "id": "round90-auto",
+  "base": "1e1be954986ea2a5653fde56f35af4c050c96096",
+  "expected_base_flash": 200188,
   "expected_base_ram": 6059,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r89-msx-shared-bank-read-loop",
-      "target": "MSX mapper ROM bank reads",
+      "id": "r90-nes-bus-conflict-scan-helper",
+      "target": "NES mapper 2/30 PRG and mapper 3/29/66/70/148/152 CHR bus-conflict scan",
       "functions": [
-        "readROM_MSX",
-        "readMappedBanksR89_MSX"
+        "readPRG",
+        "readCHR",
+        "findNesBusConflictR90"
       ],
-      "head": "48e1d1e40991e4ae6cd6bdbb0c2f764cc9921e23",
-      "description": "Extract the identical write-bank/read-window loop shared by Cross Blaim, MSX-DOS2, FM-PAC, R-TYPE and Super Lode Runner into one noinline helper. Preserve each mapper's address register, starting bank, bank count, read window and surrounding chip-enable sequence.",
-      "reviewed": true
-    },
-    {
-      "id": "r89-sfm-shared-rom-bank-loop",
-      "target": "Sega Flash Memory LoROM/HiROM ROM reads",
-      "functions": [
-        "readROM_SFM",
-        "readRomBanksR89_SFM"
-      ],
-      "head": "14f050085e9d2bcdcf39593bb262ca7ae40145e4",
-      "description": "Unify the duplicated 512-byte bank-reading loop for SFM LoROM and HiROM behind one noinline helper, parameterized by first bank, bank count and first byte offset. Preserve LoROM's 0x8000-byte range starting at 0x8000 and HiROM's full 0x10000-byte range starting at zero.",
+      "head": "6fc30ccb1046fba3bd7ee1e0ed3f728742aec579",
+      "description": "Extract the identical 0x8000-byte PRG bus-conflict search/read-write loop shared by readPRG mapper 2/30 and readCHR mapper 3/29/66/70/148/152 into one noinline helper parameterized by base address and bank value. Preserve 16-bit AVR address arithmetic, immediate return on first match, and the existing busConflict latch behavior (it is initialized once before each mapper loop, not reset for every bank).",
       "reviewed": true
     }
   ]
