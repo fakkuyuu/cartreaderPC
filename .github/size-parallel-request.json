@@ -1,23 +1,106 @@
 {
-  "id": "round97-nes-mmc3-outer-bank",
+  "id": "round98-eight-independent",
   "base": "0255f2406ded43f49a33c35536570778e881a5e0",
   "auto_integrate": false,
   "dry_run": false,
+  "expected_base_flash": 199822,
+  "expected_base_ram": 6059,
   "candidates": [
     {
-      "id": "r97-nes-mmc3-outer-bank",
-      "target": "Cart_Reader/NES.ino: duplicated MMC3-family PRG/CHR outer-bank register setup",
+      "id": "r98-gba-amd-buffer-write",
+      "target": "Cart_Reader/GBA.ino: shared AMD buffered flash writer for MSP55LV128 and MX29GL128E",
       "functions": [
-        "configureMmc3OuterBankR97_NES(uint16_t mapperValue, uint16_t bank, bool chr)",
-        "readPRG(bool readrom)",
-        "readCHR(bool readrom)"
+        "writeBufferedAmdFlash_GBA(uint32_t, byte)",
+        "writeMSP55LV128_GBA()",
+        "writeMX29GL128E_GBA()"
       ],
-      "head": "2e5a7f6572e5b9f98d6a7bc486509d340a2edd28",
+      "head": "86ba2e67d1f87029e9f833872cdd635f8957105d",
       "profile": "hw3-flash-off",
-      "description": "Move the repeated MMC3-family outer-bank register selection from readPRG and readCHR into one noinline switch helper. Preserve each mapper's distinct PRG/CHR bank-bit formula, register address, threshold, mapper snapshot, and the PRG-only mapper 245/997 handling. The helper covers mapper 37, 44, 47, 49, 52, 115/248, 116, 126, 134, 176, 224/268, 315, 351, 366, 422/534, 995/996/997 (CHR only), and 998/999. Mapper 12 CHR setup and the remaining PRG/CHR bank programming stay in their original loops.",
+      "description": "Replace the duplicated MSP55LV128 and MX29GL128E AMD-style buffered write loops with one parameterized helper. Preserve sector sizes, 16/32-word buffer counts, unlock/program commands, byte packing, final status address and polling comparison.",
+      "reviewed": true
+    },
+    {
+      "id": "r98-gba-intel-ready-poll",
+      "target": "Cart_Reader/GBA.ino: repeated Intel 4000 ready-status polling",
+      "functions": [
+        "waitIntel4000Ready_GBA(unsigned long)",
+        "writeIntel4000_GBA()"
+      ],
+      "head": "741628b95dfa158b74b3f4dd2152c255321906ca",
+      "profile": "hw3-flash-off",
+      "description": "Extract the identical Intel 4000 ready-status polling loops used before and after each buffered write. Preserve the 0xFF7F mask, 0xFFFF ready comparison, addresses and command order.",
+      "reviewed": true
+    },
+    {
+      "id": "r98-vboy-sram-read-block",
+      "target": "Cart_Reader/VBOY.ino: shared 512-byte SRAM read block for dump and verify",
+      "functions": [
+        "readSramBlock_VB(unsigned long)",
+        "readSRAM_VB()",
+        "verifySRAM_VB()"
+      ],
+      "head": "cfb9011061b486dfb6a3fe5c37f9f19f87739bab",
+      "profile": "hw3-flash-off",
+      "description": "Extract the identical 512-byte SRAM read loop used by Virtual Boy save dump and verify into one helper. Preserve byte addressing, sdBuffer contents and file/compare order.",
+      "reviewed": true
+    },
+    {
+      "id": "r98-vboy-write-block",
+      "target": "Cart_Reader/VBOY.ino: SRAM file-to-cartridge write loop",
+      "functions": [
+        "writeSRAM_VB()"
+      ],
+      "head": "dd9c1d81891270a353de88a8bf95d3e9494da82d",
+      "profile": "hw3-flash-off",
+      "description": "Change the Virtual Boy SRAM write path from one SD file read per byte to the existing 512-byte SD buffer block read followed by a bounded block write loop. Preserve exact sramSize bounds and byte order.",
+      "reviewed": true
+    },
+    {
+      "id": "r98-nes-mapper85-disable-helper",
+      "target": "Cart_Reader/NES.ino: mapper 85 PRG RAM disable after RAM read/write",
+      "functions": [
+        "disableMapper85Sram_NES()",
+        "readRAM()",
+        "writeRAM()"
+      ],
+      "head": "ee2c857c36104ee7b0035b06b76baa31fa98c45e",
+      "profile": "hw3-flash-off",
+      "description": "Factor the identical mapper 85 PRG RAM disable register write used after NES RAM reads and writes into one helper. Preserve address 0xE000, value zero and conditional timing.",
+      "reviewed": true
+    },
+    {
+      "id": "r98-snes-verify-hoist-mode",
+      "target": "Cart_Reader/SNES.ino: SRAM verify file-versus-fill expected byte selection",
+      "functions": [
+        "verifySramRange_SNES(byte, long, long, bool, byte)"
+      ],
+      "head": "ec64238a43da809e90e879ae412ecf1df9d4e3a5",
+      "profile": "hw3-flash-off",
+      "description": "Move the file-versus-fill mode branch outside the per-byte SRAM verification loop. Preserve 512-byte block reads, expected values, address traversal and error accounting; measure code-size tradeoff.",
+      "reviewed": true
+    },
+    {
+      "id": "r98-snes-write-hoist-mode",
+      "target": "Cart_Reader/SNES.ino: SRAM write file-versus-fill byte source selection",
+      "functions": [
+        "writeSramRange_SNES(byte, long, long, bool, byte)"
+      ],
+      "head": "fac144edbbb8935003b7898cc5f7b480eeed85d9",
+      "profile": "hw3-flash-off",
+      "description": "Move the file-versus-fill source branch outside the per-byte SRAM write loop. Preserve address order and the exact myFile.read() or fill-value source; measure the flash-size tradeoff.",
+      "reviewed": true
+    },
+    {
+      "id": "r98-ngp-bounded-counters",
+      "target": "Cart_Reader/NGP.ino: bounded loop counters in ROM read and cart identification",
+      "functions": [
+        "readROM_NGP(char* outPathBuf, size_t bufferSize)",
+        "getCartInfo_NGP()"
+      ],
+      "head": "644dcfec10f8ffeec900a42593ec5656e1bf41c1",
+      "profile": "hw3-flash-off",
+      "description": "Narrow loop counters whose bounds are fixed at 512, 28 and 17 from uint32_t to uint16_t/uint8_t. Keep ROM address and cartSize counters 32-bit, preserving full cartridge address range.",
       "reviewed": true
     }
-  ],
-  "expected_base_flash": 199822,
-  "expected_base_ram": 6059
+  ]
 }
