@@ -2366,13 +2366,11 @@ void readPRG(bool readrom) {
               writeOuterPairR59_NES(((i & 0x70) >> 4) | ((i & 0x180) >> 3), 0x60);
             }
             if (mapper == 997) {
-              if (i >= banks / 2) {
-                writeNESRegister5000(((i & 0x70) >> 4) | ((i & 0xC00) >> 6) | 0x88);
-                writeNESRegister6000(((i & 0x70) >> 4) | ((i & 0xC00) >> 6) | 0x88);
-              } else {
-                writeNESRegister5000(((i & 0x70) >> 4) | ((i & 0xC00) >> 6));
-                writeNESRegister6000(((i & 0x70) >> 4) | ((i & 0xC00) >> 6));
-              }
+              byte outerBank = ((i & 0x70) >> 4) | ((i & 0xC00) >> 6);
+              if (i >= banks / 2)
+                outerBank |= 0x88;
+              writeNESRegister5000(outerBank);
+              writeNESRegister6000(outerBank);
               writeNESRegister6001( ((i & 0x80) >> 3) | ((i & 0x300) >> 6) | 0x60);
               write_prg_byte(0x6002, 0x00);
               write_prg_byte(0x6003, 0x00);
