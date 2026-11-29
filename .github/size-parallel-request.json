@@ -1,5 +1,5 @@
 {
-  "id": "round96-a29040b-shared-erase",
+  "id": "round96-a29040b-shared-erase-endpoints-retest",
   "base": "94ccde689a4976ccf8a90cb948538670005ae536",
   "auto_integrate": false,
   "dry_run": false,
@@ -19,5 +19,6 @@
       "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
       "reviewed": true
     }
-  ]
+  ],
+  "endpoints_only": true
 }
