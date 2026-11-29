@@ -4309,6 +4309,10 @@ static void setMapper80SramAccess_NES(byte value) {
   write_prg_byte(0x7EF9, value);
 }
 
+static void setMmc3RamWriteProtect_NES(bool allowWrites) {
+  writeNESRegisterA001(allowWrites ? 0x80 : 0xC0);
+}
+
 void readRAM() {
   clearAndUpdateDisplay();
 
@@ -4337,7 +4341,7 @@ void readRAM() {
           if (mmc6) {
             visitMmc6Sram_NES(base, false);
           } else {                           // MMC3 8K
-            writeNESRegisterA001(0xC0);    // PRG RAM CHIP ENABLE - Chip Enable, Write Protect
+            setMmc3RamWriteProtect_NES(false);
             dumpPRG8KiB(base);  // 8K
           }
           break;
@@ -4462,7 +4466,7 @@ void writeRAM() {
           if (mmc6) {
             visitMmc6Sram_NES(base, true);
           } else {                            // MMC3 8K
-            writeNESRegisterA001(0x80);     // PRG RAM CHIP ENABLE - Chip Enable, Allow Writes
+            setMmc3RamWriteProtect_NES(true);
             writeBankPRG(0x0, 0x2000, base);  // 8K
             writeNESRegisterA001(0xC0);     // PRG RAM CHIP ENABLE - Chip Enable, Write Protect
           }
