@@ -1,55 +1,112 @@
 {
-  "id": "round101-rebased-cumulative-integration-3",
-  "base": "72a650d6b4223e1239eef3cd82f24f94585e97b4",
+  "id": "round102",
+  "base": "52ce51453da2ac82de26e9b0cd6cba3ad30addd4",
   "auto_integrate": true,
   "dry_run": false,
-  "expected_base_flash": 199822,
+  "expected_base_flash": 199720,
   "expected_base_ram": 6059,
   "candidates": [
     {
-      "id": "r101-core-rgb-channel-table-rebased2",
-      "target": "Cart_Reader/Cart_Reader.ino: rgbLed RGB output mapping",
+      "id": "r102-n64-stick-result-tail",
+      "target": "Cart_Reader/N64.ino: controllerTest_Display",
       "functions": [
-        "rgbLed",
-        "setColor_RGB"
+        "controllerTest_Display"
       ],
-      "head": "5739fca731e7b047caeef0a46934ced0b6780196",
+      "head": "cc3ec80bae8c91538bb38011fe0f0ec5c7b3f88f",
       "profile": "hw3-flash-off",
-      "description": "Replace eight RGB switch cases with a compact PROGMEM channel-bit table; preserve the existing color mapping and invalid-color no-op.",
-      "reviewed": true,
-      "retest": true,
-      "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      "description": "Combine two stick result cases after distinct coordinate assignments; preserve button toggle and drawing order.",
+      "reviewed": true
     },
     {
-      "id": "r101-gb-write-bus-prefix-rebased2",
-      "target": "Cart_Reader/GB.ino: GB write bus setup",
+      "id": "r102-ws-verify-result",
+      "target": "Cart_Reader/WS.ino: verifySRAM_WS / verifyEEPROM_WS",
       "functions": [
-        "writeByte_GB",
-        "writeByteSRAM_GB",
-        "setupWriteBus_GB"
+        "verifySRAM_WS",
+        "verifyEEPROM_WS",
+        "showVerifyResultR102_WS"
       ],
-      "head": "fe02a5a6b5f32baedb01c2ec1cf9de773d4a0275",
+      "head": "393da81b6c8d66353d829a9cb01fc05d18f34771",
       "profile": "hw3-flash-off",
-      "description": "Share the identical address/data/output-direction setup prefix between GB cartridge write routines.",
-      "reviewed": true,
-      "retest": true,
-      "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      "description": "Share identical SRAM and EEPROM verification result reporting.",
+      "reviewed": true
     },
     {
-      "id": "r101-core-pc-led-name-table-fix-rebased2",
-      "target": "Cart_Reader/Cart_Reader.ino: rgbLed PC console label dispatch",
+      "id": "r102-pce-crc-saved-path",
+      "target": "Cart_Reader/PCE.ino: crc_search",
       "functions": [
-        "rgbLed",
-        "ledLabels",
-        "ledOffsets",
-        "PcConsole"
+        "crc_search",
+        "showSavedPathR102_PCE"
       ],
-      "head": "667b5479205855b3e6742f14df284cb96e519fc2",
+      "head": "c830cba0890648a57356a4689ad564b22c91526b",
       "profile": "hw3-flash-off",
-      "description": "Use one concatenated PROGMEM label string with byte offsets instead of a PROGMEM pointer array; preserve exact LED labels and unknown-color fallback without dynamic initialization.",
-      "reviewed": true,
-      "retest": true,
-      "retest_reason": "Round 101 patch was already independently measured on the unchanged firmware baseline. Rebased as a one-commit child of the request-only branch commit so the cumulative workflow can consume fresh run-bound result artifacts; firmware source baseline and profile are unchanged."
+      "description": "Share identical saved path printing in CRC search success, skip and failure branches.",
+      "reviewed": true
+    },
+    {
+      "id": "r102-nes-reset-prompt",
+      "target": "Cart_Reader/NES.ino: nesMenu / nesChipMenu",
+      "functions": [
+        "nesMenu",
+        "nesChipMenu",
+        "resetAndPromptR102_NES"
+      ],
+      "head": "1416437caea14000ae698203a556c02542e07cfb",
+      "profile": "hw3-flash-off",
+      "description": "Share resetROM, blank line and wait sequence in two NES menu paths.",
+      "reviewed": true
+    },
+    {
+      "id": "r102-gb-accessory-verify-banks",
+      "target": "Cart_Reader/GB.ino: writeMegaMem_GB / writeGameshark_GB",
+      "functions": [
+        "writeMegaMem_GB",
+        "writeGameshark_GB",
+        "verifyAccessoryBanksR102_GB"
+      ],
+      "head": "7bb792c45b99cdca51091382474f9bbb17108500",
+      "profile": "hw3-flash-off",
+      "description": "Share accessory verification prologue, bank loop and reporting; retain distinct bank registers and address ranges.",
+      "reviewed": true
+    },
+    {
+      "id": "r102-gba-save-flash-input",
+      "target": "Cart_Reader/GBA.ino: blankcheckFLASH_GBA / readFLASH_GBA",
+      "functions": [
+        "blankcheckFLASH_GBA",
+        "readFLASH_GBA",
+        "setupFlashInputR102_GBA"
+      ],
+      "head": "24880c918f16d3c4aa69c05676940a38aa22757f",
+      "profile": "hw3-flash-off",
+      "description": "Share identical save flash input pin configuration before operations, preserving register write order.",
+      "reviewed": true
+    },
+    {
+      "id": "r102-core-alphabet-highlight",
+      "target": "Cart_Reader/Cart_Reader.ino: starting_letter / starting_letter__subDraw",
+      "functions": [
+        "starting_letter",
+        "starting_letter__subDraw",
+        "drawAlphabetHighlightR102"
+      ],
+      "head": "0188859cdae17bd397ee77186b78c92fbed5461c",
+      "profile": "hw3-flash-off",
+      "description": "Share alphabet selection highlight, display update and PC event without changing the initial clear behavior.",
+      "reviewed": true
+    },
+    {
+      "id": "r102-n64-mpk-close",
+      "target": "Cart_Reader/N64.ino: readMPK / verifyCRC",
+      "functions": [
+        "readMPK",
+        "verifyCRC",
+        "finishMpkBlockR102_N64",
+        "closeMpkFilesR102_N64"
+      ],
+      "head": "b5485ef3d70e9312d7253f6d3981584c3995e7b7",
+      "profile": "hw3-flash-off",
+      "description": "Share identical controller pak progress update and file-close sequence.",
+      "reviewed": true
     }
   ]
 }
