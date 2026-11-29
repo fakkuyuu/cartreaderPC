@@ -27925,6 +27925,53 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "missing_or_invalid",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729",
+      "diff_sha256": "8b031f2c232cd97a2022b242f917373c35f2368bf7dd71eb0912aa68c323a3ee",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "A29040B_PRG_SectorErase(uint16_t sec)",
+        "A29040B_PRG_ChipErase()",
+        "A29040B_CHR_SectorErase(uint16_t sec)",
+        "A29040B_CHR_ChipErase()",
+        "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+      ],
+      "function_contexts": [
+        "void A29040B_PRG_Write(uint16_t address, uint8_t data) {",
+        "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+      ],
+      "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+      "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+      "subject": "Round 96 candidate: share A29040B erase sequence",
+      "candidate_id": "r96-a29040b-shared-erase",
+      "base_sha": "94ccde689a4976ccf8a90cb948538670005ae536",
+      "head_sha": "ac9a6cf8ce1d805b80921446402609290f14a06b",
+      "run_id": "46254553067",
+      "run_attempt": "1",
+      "round_id": "round96-a29040b-shared-erase-recovery",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "28eb60ccbaecd3e781eb484673d8870986e9fdd0"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46254553067",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "retry_origin": {
+        "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
+        "run_id": "46253045397",
+        "run_attempt": "1",
+        "failure_reason": "Independent candidates must be exactly one commit from base",
+        "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling.",
+        "candidate_id": "r96-a29040b-shared-erase"
+      },
+      "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
     }
   ],
   "duplicate_attempts": [

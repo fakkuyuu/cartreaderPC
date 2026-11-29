@@ -1,11 +1,11 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46253604598",
+  "run_id": "46254553067",
   "run_attempt": "1",
-  "workflow_commit": "ca4dede3afe771a5178a23aa2cd27762ed30e051",
+  "workflow_commit": "0255f2406ded43f49a33c35536570778e881a5e0",
   "request": {
-    "id": "round96-a29040b-shared-erase-endpoints-retest",
+    "id": "round96-a29040b-shared-erase-recovery",
     "base": "94ccde689a4976ccf8a90cb948538670005ae536",
     "auto_integrate": false,
     "dry_run": false,
@@ -23,16 +23,23 @@
         "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
         "profile": "hw3-flash-off",
         "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
-        "reviewed": true
+        "reviewed": true,
+        "retry_failed": {
+          "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
+          "run_id": "46253045397",
+          "run_attempt": "1",
+          "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
+        }
       }
     ],
-    "endpoints_only": true
+    "expected_base_flash": 199822,
+    "expected_base_ram": 6059
   },
   "ledger_precheck": {
     "schema": 1,
-    "applicable": false,
+    "applicable": true,
     "base_sha": "94ccde689a4976ccf8a90cb948538670005ae536",
-    "request_id": "round96-a29040b-shared-erase-endpoints-retest",
+    "request_id": "round96-a29040b-shared-erase-recovery",
     "ledger_entries_seen": 757,
     "candidate_count": 1,
     "eligible_count": 1,
@@ -54,12 +61,86 @@
           "profile": "hw3-flash-off",
           "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
           "reviewed": true,
+          "retry_failed": {
+            "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
+            "run_id": "46253045397",
+            "run_attempt": "1",
+            "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
+          },
           "skip": false,
-          "precheck_status": "not_applicable"
+          "precheck_status": "retest_approved",
+          "ledger_identity": {
+            "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729",
+            "diff_sha256": "8b031f2c232cd97a2022b242f917373c35f2368bf7dd71eb0912aa68c323a3ee",
+            "files": [
+              "Cart_Reader/NES.ino"
+            ],
+            "functions": [
+              "A29040B_PRG_SectorErase(uint16_t sec)",
+              "A29040B_PRG_ChipErase()",
+              "A29040B_CHR_SectorErase(uint16_t sec)",
+              "A29040B_CHR_ChipErase()",
+              "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+            ],
+            "function_contexts": [
+              "void A29040B_PRG_Write(uint16_t address, uint8_t data) {",
+              "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+            ],
+            "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+            "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+            "subject": "Round 96 candidate: share A29040B erase sequence"
+          },
+          "retest_of": [
+            "28eb60ccbaecd3e781eb484673d8870986e9fdd0"
+          ]
         },
-        "status": "not_applicable",
-        "skip": false,
-        "reason": "Cumulative endpoint measurement is not an independent candidate."
+        "identity": {
+          "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729",
+          "diff_sha256": "8b031f2c232cd97a2022b242f917373c35f2368bf7dd71eb0912aa68c323a3ee",
+          "files": [
+            "Cart_Reader/NES.ino"
+          ],
+          "functions": [
+            "A29040B_PRG_SectorErase(uint16_t sec)",
+            "A29040B_PRG_ChipErase()",
+            "A29040B_CHR_SectorErase(uint16_t sec)",
+            "A29040B_CHR_ChipErase()",
+            "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+          ],
+          "function_contexts": [
+            "void A29040B_PRG_Write(uint16_t address, uint8_t data) {",
+            "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+          ],
+          "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+          "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+          "subject": "Round 96 candidate: share A29040B erase sequence"
+        },
+        "status": "retest_approved",
+        "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling.",
+        "retest_of": [
+          "28eb60ccbaecd3e781eb484673d8870986e9fdd0"
+        ],
+        "retry_origin": {
+          "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
+          "run_id": "46253045397",
+          "run_attempt": "1",
+          "failure_reason": "Independent candidates must be exactly one commit from base",
+          "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling.",
+          "candidate_id": "r96-a29040b-shared-erase"
+        },
+        "related_candidates": [
+          {
+            "candidate_id": "nes-chr-unlock",
+            "round_id": "round63-independent",
+            "head_sha": "944f7e599aec7015051b49a6b8527829975093ca",
+            "functions": [
+              "A29040B_PRG_ChipErase()",
+              "A29040B_CHR_Write(uint16_t address, uint8_t data)",
+              "A29040B_CHR_SectorErase(uint16_t sec)"
+            ]
+          }
+        ],
+        "skip": false
       }
     ],
     "eligible": [
@@ -77,18 +158,48 @@
         "profile": "hw3-flash-off",
         "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
         "reviewed": true,
+        "retry_failed": {
+          "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
+          "run_id": "46253045397",
+          "run_attempt": "1",
+          "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
+        },
         "skip": false,
-        "precheck_status": "not_applicable"
+        "precheck_status": "retest_approved",
+        "ledger_identity": {
+          "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729",
+          "diff_sha256": "8b031f2c232cd97a2022b242f917373c35f2368bf7dd71eb0912aa68c323a3ee",
+          "files": [
+            "Cart_Reader/NES.ino"
+          ],
+          "functions": [
+            "A29040B_PRG_SectorErase(uint16_t sec)",
+            "A29040B_PRG_ChipErase()",
+            "A29040B_CHR_SectorErase(uint16_t sec)",
+            "A29040B_CHR_ChipErase()",
+            "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+          ],
+          "function_contexts": [
+            "void A29040B_PRG_Write(uint16_t address, uint8_t data) {",
+            "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+          ],
+          "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+          "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+          "subject": "Round 96 candidate: share A29040B erase sequence"
+        },
+        "retest_of": [
+          "28eb60ccbaecd3e781eb484673d8870986e9fdd0"
+        ]
       }
     ]
   },
-  "status": "partial_or_failed",
+  "status": "ok",
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46253604598",
+      "run_id": "46254553067",
       "run_attempt": "1",
-      "workflow_commit": "ca4dede3afe771a5178a23aa2cd27762ed30e051",
+      "workflow_commit": "0255f2406ded43f49a33c35536570778e881a5e0",
       "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
@@ -105,14 +216,45 @@
         "profile": "hw3-flash-off",
         "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
         "reviewed": true,
+        "retry_failed": {
+          "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
+          "run_id": "46253045397",
+          "run_attempt": "1",
+          "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
+        },
         "skip": false,
-        "precheck_status": "not_applicable",
+        "precheck_status": "retest_approved",
+        "ledger_identity": {
+          "patch_id": "35137000a5e4f77200534c3eb7de2b10a12a3729",
+          "diff_sha256": "8b031f2c232cd97a2022b242f917373c35f2368bf7dd71eb0912aa68c323a3ee",
+          "files": [
+            "Cart_Reader/NES.ino"
+          ],
+          "functions": [
+            "A29040B_PRG_SectorErase(uint16_t sec)",
+            "A29040B_PRG_ChipErase()",
+            "A29040B_CHR_SectorErase(uint16_t sec)",
+            "A29040B_CHR_ChipErase()",
+            "A29040B_Erase(void (*writeByte)(unsigned int, uint8_t), uint16_t, uint16_t, uint16_t, uint8_t, unsigned long)"
+          ],
+          "function_contexts": [
+            "void A29040B_PRG_Write(uint16_t address, uint8_t data) {",
+            "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+          ],
+          "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
+          "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
+          "subject": "Round 96 candidate: share A29040B erase sequence"
+        },
+        "retest_of": [
+          "28eb60ccbaecd3e781eb484673d8870986e9fdd0"
+        ],
         "base": "94ccde689a4976ccf8a90cb948538670005ae536",
-        "expected_base_flash": null,
-        "expected_base_ram": null,
-        "endpoints_only": true
+        "expected_base_flash": 199822,
+        "expected_base_ram": 6059,
+        "expected_head_flash": null,
+        "endpoints_only": false
       },
-      "baseline_matches_local": null,
+      "baseline_matches_local": true,
       "head_matches_local": null,
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
@@ -965,6 +1107,7 @@
         }
       ],
       "fatal_error": null,
+      "failure_stage": null,
       "candidate": {
         "id": "r96-a29040b-shared-erase",
         "target": "Cart_Reader/NES.ino: A29040B PRG/CHR sector and chip erase routines",
@@ -978,7 +1121,13 @@
         "head": "ac9a6cf8ce1d805b80921446402609290f14a06b",
         "profile": "hw3-flash-off",
         "description": "Share the identical A29040B PRG/CHR unlock and erase command sequence through one noinline helper parameterized by the existing PRG/CHR byte-write routine, unlock addresses, target address, erase command, and wait duration. Preserve the four public entry points, all command values, addresses, flashfound guard, failure message, and 1000/8000 ms waits. CHR reset/program routines remain unchanged.",
-        "reviewed": true
+        "reviewed": true,
+        "retry_failed": {
+          "head": "28eb60ccbaecd3e781eb484673d8870986e9fdd0",
+          "run_id": "46253045397",
+          "run_attempt": "1",
+          "reason": "Squashed the original two-commit candidate to a direct child of the same base after the worker rejected its history before compiling."
+        }
       }
     }
   ]
