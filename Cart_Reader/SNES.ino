@@ -1734,8 +1734,14 @@ void readROM_SNES() {
 // Write file to SRAM
 static void writeSramRange_SNES(byte bank, long start, long end, bool fromFile, byte value) __attribute__((noinline));
 static void writeSramRange_SNES(byte bank, long start, long end, bool fromFile, byte value) {
-  for (long address = start; address < end; ++address) {
-    writeBank_SNES(bank, address, fromFile ? myFile.read() : value);
+  if (fromFile) {
+    for (long address = start; address < end; ++address) {
+      writeBank_SNES(bank, address, myFile.read());
+    }
+  } else {
+    for (long address = start; address < end; ++address) {
+      writeBank_SNES(bank, address, value);
+    }
   }
 }
 
