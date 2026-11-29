@@ -2317,6 +2317,11 @@ void sectorEraseMX29GL128E_GBA() {
   sectorEraseAMD_GBA(0x20000);
 }
 
+static void waitIntel4000Ready_GBA(unsigned long address) {
+  word statusReg = readWord_GBA(address);
+  while ((statusReg | 0xFF7F) != 0xFFFF) statusReg = readWord_GBA(address);
+}
+
 void writeIntel4000_GBA() {
   for (unsigned long currBlock = 0; currBlock < fileSize; currBlock += 0x20000) {
     // Blink led
@@ -2337,10 +2342,7 @@ void writeIntel4000_GBA() {
         writeWord_GBA(currBlock + currSdBuffer + currWriteBuffer, 0xE8);
 
         // Check Status register
-        word statusReg = readWord_GBA(currBlock + currSdBuffer + currWriteBuffer);
-        while ((statusReg | 0xFF7F) != 0xFFFF) {
-          statusReg = readWord_GBA(currBlock + currSdBuffer + currWriteBuffer);
-        }
+        waitIntel4000Ready_GBA(currBlock + currSdBuffer + currWriteBuffer);
 
         // Write word count (minus 1)
         writeWord_GBA(currBlock + currSdBuffer + currWriteBuffer, 0x1F);
@@ -2356,10 +2358,7 @@ void writeIntel4000_GBA() {
         writeWord_GBA(currBlock + currSdBuffer + currWriteBuffer + 62, 0xD0);
 
         // Read the status register at last written address
-        statusReg = readWord_GBA(currBlock + currSdBuffer + currWriteBuffer + 62);
-        while ((statusReg | 0xFF7F) != 0xFFFF) {
-          statusReg = readWord_GBA(currBlock + currSdBuffer + currWriteBuffer + 62);
-        }
+        waitIntel4000Ready_GBA(currBlock + currSdBuffer + currWriteBuffer + 62);
       }
     }
   }
