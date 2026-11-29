@@ -19,14 +19,14 @@ jobs:
       matrix:
         include:
           - { id: baseline, level: '', flags: '' }
-          - { id: tail-merge, level: '', flags: '-fno-tree-tail-merge' }
-          - { id: tail-switch, level: '', flags: '-fno-tree-tail-merge -fno-tree-switch-conversion' }
-          - { id: tail-ipa-sra, level: '', flags: '-fno-tree-tail-merge -fno-ipa-sra' }
-          - { id: tail-store-merging, level: '', flags: '-fno-tree-tail-merge -fno-store-merging' }
-          - { id: tail-code-hoisting, level: '', flags: '-fno-tree-tail-merge -fno-code-hoisting' }
-          - { id: tail-tree-pre, level: '', flags: '-fno-tree-tail-merge -fno-tree-pre' }
-          - { id: tail-thread-jumps, level: '', flags: '-fno-tree-tail-merge -fno-thread-jumps' }
-          - { id: tail-shrink-wrap, level: '', flags: '-fno-tree-tail-merge -fno-shrink-wrap' }
+          - { id: store, level: '', flags: '-fno-store-merging' }
+          - { id: tail-store, level: '', flags: '-fno-tree-tail-merge -fno-store-merging' }
+          - { id: store-switch, level: '', flags: '-fno-store-merging -fno-tree-switch-conversion' }
+          - { id: tail-store-switch, level: '', flags: '-fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion' }
+          - { id: split-store, level: '', flags: '-fno-split-wide-types -fno-store-merging' }
+          - { id: tail-split-store, level: '', flags: '-fno-tree-tail-merge -fno-split-wide-types -fno-store-merging' }
+          - { id: split-store-switch, level: '', flags: '-fno-split-wide-types -fno-store-merging -fno-tree-switch-conversion' }
+          - { id: tail-split-store-switch, level: '', flags: '-fno-tree-tail-merge -fno-split-wide-types -fno-store-merging -fno-tree-switch-conversion' }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -117,7 +117,7 @@ jobs:
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
               print(f"HW3 firmware at {base['commit']}", file=summary)
               print("\n| Setting | Flash B | Flash delta B | RAM B | RAM delta B |\n|---|---:|---:|---:|---:|", file=summary)
-              for variant in ['baseline', 'tail-merge', 'tail-switch', 'tail-ipa-sra', 'tail-store-merging', 'tail-code-hoisting', 'tail-tree-pre', 'tail-thread-jumps', 'tail-shrink-wrap']:
+              for variant in ['baseline', 'store', 'tail-store', 'store-switch', 'tail-store-switch', 'split-store', 'tail-split-store', 'split-store-switch', 'tail-split-store-switch']:
                   if variant not in results:
                       print(f"| {variant} | unavailable | | | |", file=summary)
                       continue
