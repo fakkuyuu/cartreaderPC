@@ -468,6 +468,12 @@ static void readSaveBlockR38_SMS(word start) {
   writeSdBufferBlock();
 }
 
+static void __attribute__((noinline)) readSaveRangeR87_SMS(word startAddress, word length) {
+  for (word currBuffer = 0; currBuffer < length; currBuffer += 512) {
+    readSaveBlockR38_SMS(startAddress + currBuffer);
+  }
+}
+
 void readROM_SMS() {
   changeToStorageRoot();
   // Get name, add extension depending on the system and convert to char array for sd lib
@@ -507,9 +513,7 @@ void readROM_SMS() {
     blinkLED();
 
     // Read 16KB from slot 2 which starts at 0x8000
-    for (word currBuffer = 0; currBuffer < bankSize; currBuffer += 512) {
-      readSaveBlockR38_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer);
-    }
+    readSaveRangeR87_SMS((system_sg1000 || cartSize == 32768) ? 0 : 0x8000, bankSize);
 
     // Update progress bar
     processedProgressBar += bankSize;
@@ -553,9 +557,7 @@ void readSRAM_SMS() {
     blinkLED();
 
     // Read 16 KiB from slot 2 which starts at 0x8000
-    for (word currBuffer = 0; currBuffer < bankSize; currBuffer += 512) {
-      readSaveBlockR38_SMS(0x8000 + currBuffer);
-    }
+    readSaveRangeR87_SMS(0x8000, bankSize);
   }
   // Close file
   closeCurrentFile();
