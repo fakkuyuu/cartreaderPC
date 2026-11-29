@@ -1,11 +1,11 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46220646690",
+  "run_id": "46221383979",
   "run_attempt": "1",
-  "workflow_commit": "32c5f5fe7574d5de27b36e49465460d7cd6a4aa3",
+  "workflow_commit": "c76d31cdfd65e13d9356e8a4c705bb7ce4a7fdb3",
   "request": {
-    "id": "round91-auto",
+    "id": "round91-clean-resubmission",
     "base": "1e1be954986ea2a5653fde56f35af4c050c96096",
     "expected_base_flash": 200188,
     "expected_base_ram": 6059,
@@ -13,7 +13,7 @@
     "dry_run": false,
     "candidates": [
       {
-        "id": "r91-crc32-nibble-table",
+        "id": "r91-crc32-nibble-table-clean",
         "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
         "functions": [
           "updateCRC",
@@ -21,8 +21,8 @@
           "calculateCRC(FsFile&)",
           "UPDATE_CRC"
         ],
-        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
-        "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+        "head": "38e18a990b9a64d23208a30e9930613e12be6598",
+        "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
         "reviewed": true
       }
     ]
@@ -31,16 +31,16 @@
     "schema": 1,
     "applicable": true,
     "base_sha": "1e1be954986ea2a5653fde56f35af4c050c96096",
-    "request_id": "round91-auto",
-    "ledger_entries_seen": 748,
+    "request_id": "round91-clean-resubmission",
+    "ledger_entries_seen": 749,
     "candidate_count": 1,
     "eligible_count": 1,
     "candidates": [
       {
-        "id": "r91-crc32-nibble-table",
-        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+        "id": "r91-crc32-nibble-table-clean",
+        "head": "38e18a990b9a64d23208a30e9930613e12be6598",
         "candidate": {
-          "id": "r91-crc32-nibble-table",
+          "id": "r91-crc32-nibble-table-clean",
           "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
           "functions": [
             "updateCRC",
@@ -48,16 +48,15 @@
             "calculateCRC(FsFile&)",
             "UPDATE_CRC"
           ],
-          "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
-          "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+          "head": "38e18a990b9a64d23208a30e9930613e12be6598",
+          "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
           "reviewed": true,
           "skip": false,
           "precheck_status": "new",
           "ledger_identity": {
-            "patch_id": "0cd5deb25fe44dffd153f834295f7313c73af9c9",
-            "diff_sha256": "ff2762010dc7eeffc287199fc01b93f82c08b6cc5f8b95c6050fee74e0c75356",
+            "patch_id": "008916450abd6ecfe74d6bf3a6a6d85b5bd49c8b",
+            "diff_sha256": "f9b5e9ceda23c68fd5da4ef1e3382dbc85fdaf4af983d2e16cb8bad0edc09cc1",
             "files": [
-              ".github/size-parallel-request.json",
               "Cart_Reader/Cart_Reader.ino"
             ],
             "functions": [
@@ -70,16 +69,15 @@
               "byte iNES_HEADER[16];"
             ],
             "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
-            "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
-            "subject": "Reduce CRC32 lookup table to 4-bit table"
+            "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
+            "subject": "Round 91: reduce common CRC32 table to nibble table (clean candidate)"
           },
           "retest_of": []
         },
         "identity": {
-          "patch_id": "0cd5deb25fe44dffd153f834295f7313c73af9c9",
-          "diff_sha256": "ff2762010dc7eeffc287199fc01b93f82c08b6cc5f8b95c6050fee74e0c75356",
+          "patch_id": "008916450abd6ecfe74d6bf3a6a6d85b5bd49c8b",
+          "diff_sha256": "f9b5e9ceda23c68fd5da4ef1e3382dbc85fdaf4af983d2e16cb8bad0edc09cc1",
           "files": [
-            ".github/size-parallel-request.json",
             "Cart_Reader/Cart_Reader.ino"
           ],
           "functions": [
@@ -92,18 +90,30 @@
             "byte iNES_HEADER[16];"
           ],
           "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
-          "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
-          "subject": "Reduce CRC32 lookup table to 4-bit table"
+          "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
+          "subject": "Round 91: reduce common CRC32 table to nibble table (clean candidate)"
         },
         "status": "new",
         "reason": "No identical patch or commit was found in the ledger.",
-        "related_candidates": [],
+        "related_candidates": [
+          {
+            "candidate_id": "r91-crc32-nibble-table",
+            "round_id": "round91-auto",
+            "head_sha": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
+            "functions": [
+              "updateCRC",
+              "calculateCRC",
+              "calculateCRC(FsFile&)",
+              "UPDATE_CRC"
+            ]
+          }
+        ],
         "skip": false
       }
     ],
     "eligible": [
       {
-        "id": "r91-crc32-nibble-table",
+        "id": "r91-crc32-nibble-table-clean",
         "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
         "functions": [
           "updateCRC",
@@ -111,16 +121,15 @@
           "calculateCRC(FsFile&)",
           "UPDATE_CRC"
         ],
-        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
-        "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+        "head": "38e18a990b9a64d23208a30e9930613e12be6598",
+        "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
         "reviewed": true,
         "skip": false,
         "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "0cd5deb25fe44dffd153f834295f7313c73af9c9",
-          "diff_sha256": "ff2762010dc7eeffc287199fc01b93f82c08b6cc5f8b95c6050fee74e0c75356",
+          "patch_id": "008916450abd6ecfe74d6bf3a6a6d85b5bd49c8b",
+          "diff_sha256": "f9b5e9ceda23c68fd5da4ef1e3382dbc85fdaf4af983d2e16cb8bad0edc09cc1",
           "files": [
-            ".github/size-parallel-request.json",
             "Cart_Reader/Cart_Reader.ino"
           ],
           "functions": [
@@ -133,8 +142,8 @@
             "byte iNES_HEADER[16];"
           ],
           "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
-          "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
-          "subject": "Reduce CRC32 lookup table to 4-bit table"
+          "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
+          "subject": "Round 91: reduce common CRC32 table to nibble table (clean candidate)"
         },
         "retest_of": []
       }
@@ -144,13 +153,13 @@
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46220646690",
+      "run_id": "46221383979",
       "run_attempt": "1",
-      "workflow_commit": "32c5f5fe7574d5de27b36e49465460d7cd6a4aa3",
+      "workflow_commit": "c76d31cdfd65e13d9356e8a4c705bb7ce4a7fdb3",
       "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r91-crc32-nibble-table",
+        "id": "r91-crc32-nibble-table-clean",
         "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
         "functions": [
           "updateCRC",
@@ -158,16 +167,15 @@
           "calculateCRC(FsFile&)",
           "UPDATE_CRC"
         ],
-        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
-        "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+        "head": "38e18a990b9a64d23208a30e9930613e12be6598",
+        "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
         "reviewed": true,
         "skip": false,
         "precheck_status": "new",
         "ledger_identity": {
-          "patch_id": "0cd5deb25fe44dffd153f834295f7313c73af9c9",
-          "diff_sha256": "ff2762010dc7eeffc287199fc01b93f82c08b6cc5f8b95c6050fee74e0c75356",
+          "patch_id": "008916450abd6ecfe74d6bf3a6a6d85b5bd49c8b",
+          "diff_sha256": "f9b5e9ceda23c68fd5da4ef1e3382dbc85fdaf4af983d2e16cb8bad0edc09cc1",
           "files": [
-            ".github/size-parallel-request.json",
             "Cart_Reader/Cart_Reader.ino"
           ],
           "functions": [
@@ -180,8 +188,8 @@
             "byte iNES_HEADER[16];"
           ],
           "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
-          "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
-          "subject": "Reduce CRC32 lookup table to 4-bit table"
+          "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
+          "subject": "Round 91: reduce common CRC32 table to nibble table (clean candidate)"
         },
         "retest_of": [],
         "base": "1e1be954986ea2a5653fde56f35af4c050c96096",
@@ -614,8 +622,8 @@
           }
         },
         {
-          "commit": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
-          "subject": "Reduce CRC32 lookup table to 4-bit table",
+          "commit": "38e18a990b9a64d23208a30e9930613e12be6598",
+          "subject": "Round 91: reduce common CRC32 table to nibble table (clean candidate)",
           "status": "ok",
           "flash": 199548,
           "ram": 6059,
@@ -1083,7 +1091,7 @@
       ],
       "fatal_error": null,
       "candidate": {
-        "id": "r91-crc32-nibble-table",
+        "id": "r91-crc32-nibble-table-clean",
         "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
         "functions": [
           "updateCRC",
@@ -1091,8 +1099,8 @@
           "calculateCRC(FsFile&)",
           "UPDATE_CRC"
         ],
-        "head": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
-        "description": "Replace the 256-entry (1024-byte) reflected CRC-32 lookup table with a 16-entry (64-byte) nibble table. Each input byte is processed as two 4-bit updates using the same 0xEDB88320 polynomial; preserve the existing initial CRC, final complement, buffer/file paths, and all callers. Expected table reduction is 960 bytes before code-size effects; CRC results were cross-checked against the standard CRC-32 result for '123456789' and randomized buffers.",
+        "head": "38e18a990b9a64d23208a30e9930613e12be6598",
+        "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
         "reviewed": true
       }
     }

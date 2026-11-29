@@ -27599,6 +27599,41 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "1e1be954986ea2a5653fde56f35af4c050c96096"
+    },
+    {
+      "patch_id": "008916450abd6ecfe74d6bf3a6a6d85b5bd49c8b",
+      "diff_sha256": "f9b5e9ceda23c68fd5da4ef1e3382dbc85fdaf4af983d2e16cb8bad0edc09cc1",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "updateCRC",
+        "calculateCRC",
+        "calculateCRC(FsFile&)",
+        "UPDATE_CRC"
+      ],
+      "function_contexts": [
+        "byte iNES_HEADER[16];"
+      ],
+      "target": "Common CRC32 lookup table in Cart_Reader/Cart_Reader.ino",
+      "description": "Clean resubmission of Round 91. The prior independently measured commit reduced Flash by 640 B, but automatic integration rejected it because its diff also contained a stale .github/size-parallel-request.json change. This commit is based directly on the same baseline and contains only Cart_Reader/Cart_Reader.ino: replace the 256-entry reflected CRC-32 table with a 16-entry nibble table. Re-measure and integrate only if the clean source-only diff passes policy.",
+      "subject": "Round 91: reduce common CRC32 table to nibble table (clean candidate)",
+      "candidate_id": "r91-crc32-nibble-table-clean",
+      "base_sha": "1e1be954986ea2a5653fde56f35af4c050c96096",
+      "head_sha": "38e18a990b9a64d23208a30e9930613e12be6598",
+      "run_id": "46221383979",
+      "run_attempt": "1",
+      "round_id": "round91-clean-resubmission",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46221383979",
+      "independent_flash_delta": -640,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
