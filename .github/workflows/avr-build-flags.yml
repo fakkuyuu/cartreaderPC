@@ -19,14 +19,14 @@ jobs:
       matrix:
         include:
           - { id: baseline, level: '', flags: '' }
-          - { id: oz, level: '-Oz', flags: '' }
+          - { id: tail-merge, level: '', flags: '-fno-tree-tail-merge' }
+          - { id: split-wide, level: '', flags: '-fno-split-wide-types' }
           - { id: known-pair, level: '', flags: '-fno-tree-tail-merge -fno-split-wide-types' }
-          - { id: oz-pair, level: '-Oz', flags: '-fno-tree-tail-merge -fno-split-wide-types' }
-          - { id: inline-functions, level: '', flags: '-fno-inline-functions' }
-          - { id: early-inlining, level: '', flags: '-fno-early-inlining' }
-          - { id: tree-sra, level: '', flags: '-fno-tree-sra' }
-          - { id: tree-ter, level: '', flags: '-fno-tree-ter' }
-          - { id: branch-probability, level: '', flags: '-fno-guess-branch-probability' }
+          - { id: switch, level: '', flags: '-fno-tree-switch-conversion' }
+          - { id: split-switch, level: '', flags: '-fno-split-wide-types -fno-tree-switch-conversion' }
+          - { id: pair-switch, level: '', flags: '-fno-tree-tail-merge -fno-split-wide-types -fno-tree-switch-conversion' }
+          - { id: jump-tables, level: '', flags: '-fno-jump-tables' }
+          - { id: pair-jump-tables, level: '', flags: '-fno-tree-tail-merge -fno-split-wide-types -fno-jump-tables' }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -117,7 +117,7 @@ jobs:
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
               print(f"HW3 firmware at {base['commit']}", file=summary)
               print("\n| Setting | Flash B | Flash delta B | RAM B | RAM delta B |\n|---|---:|---:|---:|---:|", file=summary)
-              for variant in ['baseline','oz','known-pair','oz-pair','inline-functions','early-inlining','tree-sra','tree-ter','branch-probability']:
+              for variant in ['baseline', 'tail-merge', 'split-wide', 'known-pair', 'switch', 'split-switch', 'pair-switch', 'jump-tables', 'pair-jump-tables']:
                   if variant not in results:
                       print(f"| {variant} | unavailable | | | |", file=summary)
                       continue
