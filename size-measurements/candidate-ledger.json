@@ -28008,6 +28008,279 @@
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "de828ec7af36ee38e7aae95ad00c15434d582282",
+      "diff_sha256": "534c9ceb932b5b60ebd33ab84b7e8dc4c65e99d0db096c0e92c398bb91f4cf73",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "writeBufferedAmdFlash_GBA(uint32_t, byte)",
+        "writeMSP55LV128_GBA()",
+        "writeMX29GL128E_GBA()"
+      ],
+      "function_contexts": [
+        "void writeIntel4000_GBA() {"
+      ],
+      "target": "Cart_Reader/GBA.ino: shared AMD buffered flash writer for MSP55LV128 and MX29GL128E",
+      "description": "Replace the duplicated MSP55LV128 and MX29GL128E AMD-style buffered write loops with one parameterized helper. Preserve sector sizes, 16/32-word buffer counts, unlock/program commands, byte packing, final status address and polling comparison.",
+      "subject": "Round 98 candidate: share GBA AMD buffered flash writer",
+      "candidate_id": "r98-gba-amd-buffer-write",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "86ba2e67d1f87029e9f833872cdd635f8957105d",
+      "run_id": "46263638540",
+      "run_attempt": "1",
+      "round_id": "round98-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46263638540",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "89640494c84fa97a0c6dfc9c75760754798a49f7",
+      "diff_sha256": "b5b82307ad38deaa39372c33d2b0503b693f60e166f6cd4469b40c584604ccea",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "waitIntel4000Ready_GBA(unsigned long)",
+        "writeIntel4000_GBA()"
+      ],
+      "function_contexts": [
+        "byte checksumHeader_GBA(const byte* header) {",
+        "if (myFile.open(\"gba.txt\", O_READ)) {",
+        "void sectorEraseMX29GL128E_GBA() {",
+        "void writeIntel4000_GBA() {"
+      ],
+      "target": "Cart_Reader/GBA.ino: repeated Intel 4000 ready-status polling",
+      "description": "Extract the identical Intel 4000 ready-status polling loops used before and after each buffered write. Preserve the 0xFF7F mask, 0xFFFF ready comparison, addresses and command order.",
+      "subject": "Round 98 candidate: r98-gba-intel-ready-poll",
+      "candidate_id": "r98-gba-intel-ready-poll",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "741628b95dfa158b74b3f4dd2152c255321906ca",
+      "run_id": "46263638540",
+      "run_attempt": "1",
+      "round_id": "round98-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46263638540",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "55342e78d30b7052f3088887b8756e2a807d763a",
+      "diff_sha256": "5775f6f6fde873204545f812c5dfec10837e608bddb1b2c37fc6dfbc86fa5087",
+      "files": [
+        "Cart_Reader/VBOY.ino"
+      ],
+      "functions": [
+        "readSramBlock_VB(unsigned long)",
+        "readSRAM_VB()",
+        "verifySRAM_VB()"
+      ],
+      "function_contexts": [
+        "void writeSRAM_VB() {",
+        "void readSRAM_VB() {",
+        "unsigned long verifySRAM_VB() {"
+      ],
+      "target": "Cart_Reader/VBOY.ino: shared 512-byte SRAM read block for dump and verify",
+      "description": "Extract the identical 512-byte SRAM read loop used by Virtual Boy save dump and verify into one helper. Preserve byte addressing, sdBuffer contents and file/compare order.",
+      "subject": "Round 98 candidate: r98-vboy-sram-read-block",
+      "candidate_id": "r98-vboy-sram-read-block",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "cfb9011061b486dfb6a3fe5c37f9f19f87739bab",
+      "run_id": "46263638540",
+      "run_attempt": "1",
+      "round_id": "round98-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46263638540",
+      "independent_flash_delta": -8,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "54e706c35324ae23cfb77ae843a57ffe1c27e056",
+      "diff_sha256": "f478afd43335fa2bad7abe4a3faa4dbd9df2d46081086d7b53e393c0528dc18b",
+      "files": [
+        "Cart_Reader/VBOY.ino"
+      ],
+      "functions": [
+        "writeSRAM_VB()"
+      ],
+      "function_contexts": [
+        "void writeSRAM_VB() {"
+      ],
+      "target": "Cart_Reader/VBOY.ino: SRAM file-to-cartridge write loop",
+      "description": "Change the Virtual Boy SRAM write path from one SD file read per byte to the existing 512-byte SD buffer block read followed by a bounded block write loop. Preserve exact sramSize bounds and byte order.",
+      "subject": "Round 98 candidate: buffer Virtual Boy SRAM writes",
+      "candidate_id": "r98-vboy-write-block",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "dd9c1d81891270a353de88a8bf95d3e9494da82d",
+      "run_id": "46263638540",
+      "run_attempt": "1",
+      "round_id": "round98-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46263638540",
+      "independent_flash_delta": 54,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "7de4a9176937ee24bfa8d1f98d55bf91454bce61",
+      "diff_sha256": "f21f57fd9f5dfab29c70ec182c0ae4ae99d58e8c27a062b478c67d860d8fa621",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "disableMapper85Sram_NES()",
+        "readRAM()",
+        "writeRAM()"
+      ],
+      "function_contexts": [
+        "static void setMapper80SramAccess_NES(byte value) {",
+        "void readRAM() {",
+        "void writeRAM() {",
+        "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+      ],
+      "target": "Cart_Reader/NES.ino: mapper 85 PRG RAM disable after RAM read/write",
+      "description": "Factor the identical mapper 85 PRG RAM disable register write used after NES RAM reads and writes into one helper. Preserve address 0xE000, value zero and conditional timing.",
+      "subject": "Round 98 candidate: r98-nes-mapper85-disable-helper",
+      "candidate_id": "r98-nes-mapper85-disable-helper",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "ee2c857c36104ee7b0035b06b76baa31fa98c45e",
+      "run_id": "46263638540",
+      "run_attempt": "1",
+      "round_id": "round98-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46263638540",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "a70956ed668893e4401d96d7ae9caa57cf183a25",
+      "diff_sha256": "41440cd3cd26e5b45e675439f55cf49af2e0e4417a5112341e1898bd2b69b437",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "verifySramRange_SNES(byte, long, long, bool, byte)"
+      ],
+      "function_contexts": [
+        "void readSRAM() {"
+      ],
+      "target": "Cart_Reader/SNES.ino: SRAM verify file-versus-fill expected byte selection",
+      "description": "Move the file-versus-fill mode branch outside the per-byte SRAM verification loop. Preserve 512-byte block reads, expected values, address traversal and error accounting; measure code-size tradeoff.",
+      "subject": "Round 98 candidate: r98-snes-verify-hoist-mode",
+      "candidate_id": "r98-snes-verify-hoist-mode",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "ec64238a43da809e90e879ae412ecf1df9d4e3a5",
+      "run_id": "46263638540",
+      "run_attempt": "1",
+      "round_id": "round98-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46263638540",
+      "independent_flash_delta": 100,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e3a0f88c5d72c6fb298bc35cec9e0298fc227dee",
+      "diff_sha256": "fd51d1752fb3a0b58a0321a600aa3ca54f6adc2436e48b22f4c2e4a4f6ffdc2b",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "writeSramRange_SNES(byte, long, long, bool, byte)"
+      ],
+      "function_contexts": [
+        "void readROM_SNES() {"
+      ],
+      "target": "Cart_Reader/SNES.ino: SRAM write file-versus-fill byte source selection",
+      "description": "Move the file-versus-fill source branch outside the per-byte SRAM write loop. Preserve address order and the exact myFile.read() or fill-value source; measure the flash-size tradeoff.",
+      "subject": "Round 98 candidate: r98-snes-write-hoist-mode",
+      "candidate_id": "r98-snes-write-hoist-mode",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "fac144edbbb8935003b7898cc5f7b480eeed85d9",
+      "run_id": "46263638540",
+      "run_attempt": "1",
+      "round_id": "round98-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46263638540",
+      "independent_flash_delta": 22,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "ec13f969bd7e73325790f41ec4f392fd02d5a9a9",
+      "diff_sha256": "b4c0a7404439683c216781fa2fefbdd28ffe40e9f1fb4ab9b5fb5bdb4c404b11",
+      "files": [
+        "Cart_Reader/NGP.ino"
+      ],
+      "functions": [
+        "readROM_NGP(char* outPathBuf, size_t bufferSize)",
+        "getCartInfo_NGP()"
+      ],
+      "function_contexts": [
+        "bool getCartInfo_NGP() {",
+        "void readROM_NGP(char* outPathBuf, size_t bufferSize) {"
+      ],
+      "target": "Cart_Reader/NGP.ino: bounded loop counters in ROM read and cart identification",
+      "description": "Narrow loop counters whose bounds are fixed at 512, 28 and 17 from uint32_t to uint16_t/uint8_t. Keep ROM address and cartSize counters 32-bit, preserving full cartridge address range.",
+      "subject": "Round 98 candidate: narrow bounded NGP loop counters",
+      "candidate_id": "r98-ngp-bounded-counters",
+      "base_sha": "0255f2406ded43f49a33c35536570778e881a5e0",
+      "head_sha": "644dcfec10f8ffeec900a42593ec5656e1bf41c1",
+      "run_id": "46263638540",
+      "run_attempt": "1",
+      "round_id": "round98-eight-independent",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46263638540",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
