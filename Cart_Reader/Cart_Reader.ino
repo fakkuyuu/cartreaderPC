@@ -4036,7 +4036,7 @@ redraw:
         currPage++;
         break;
       } else {
-        choice = (choice + 1) % num_answers;
+        if (++choice >= num_answers) choice = 0;
       }
 
       display.drawBox(1, 8 * choice + 11, 3, 3);
