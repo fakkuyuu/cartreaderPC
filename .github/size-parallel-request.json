@@ -1,5 +1,5 @@
 {
-  "id": "round106",
+  "id": "round106-cumulative",
   "base": "bb0f112022bc6a81220726884c55aa226801f7f5",
   "expected_base_flash": 198682,
   "expected_base_ram": 6059,
@@ -7,31 +7,8 @@
   "dry_run": false,
   "candidates": [
     {
-      "id": "r106-nes-mapper-dictionaries",
-      "head": "a2f6141c5b391b26cbefb63a4b911bd56080093f",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/NES.ino: nes-mapper-dictionaries",
-      "functions": [
-        "checkMapperSize",
-        "mapsize"
-      ],
-      "description": "Encode the 196 mapper rows with three bounds dictionaries."
-    },
-    {
-      "id": "r106-ws-developer-names",
-      "head": "ac092f9181f27a1bffe052ad7d0183841a6fdf67",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/WS.ino: ws-developer-names",
-      "functions": [
-        "getDeveloperName_WS"
-      ],
-      "description": "Index three-letter developer codes directly, preserving special and unknown IDs and bounded output."
-    },
-    {
-      "id": "r106-msx-mapper-bounds",
-      "head": "6fb9da4c449a23e42450cb9f15f2124f47c3afb4",
+      "id": "r106-stage-1",
+      "head": "7cb08e038c0f25d416f08d1334aa7b321e5abb17",
       "profile": "hw3-flash-off",
       "reviewed": true,
       "target": "Cart_Reader/MSX.ino: msx-mapper-bounds",
@@ -43,42 +20,31 @@
       "description": "Use the 15 sequential mapper IDs as indices and pack each pair of bounds into a byte."
     },
     {
-      "id": "r106-md-checksum-exceptions",
-      "head": "f984028741acf62e065caa15efc59c2b01c6c16c",
+      "id": "r106-stage-2",
+      "head": "2e3aa57d1b5a7d34a73a91cc19150f12d5937b22",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MD.ino: md-checksum-exceptions",
+      "target": "Cart_Reader/WS.ino: ws-developer-names",
       "functions": [
-        "applyMdSizeFixes"
+        "getDeveloperName_WS"
       ],
-      "description": "Separate 27 size-only and 14 checksum-changing rules; all original checksum keys are unique."
+      "description": "Index three-letter developer codes directly, preserving special and unknown IDs and bounded output."
     },
     {
-      "id": "r106-md-corrected-size-units",
-      "head": "b564c7a2412b91a0ba7045e0b1b6c0c0896d8a04",
+      "id": "r106-stage-3",
+      "head": "8a7c80e5c79f67bf627277645a40171c1c0a0816",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MD.ino: md-corrected-size-units",
+      "target": "Cart_Reader/NES.ino: nes-mapper-dictionaries",
       "functions": [
-        "applyMdSizeFixes"
+        "checkMapperSize",
+        "mapsize"
       ],
-      "description": "Encode 14 corrected sizes in 64 KiB units plus one exact unaligned exception."
+      "description": "Encode the 196 mapper rows with three bounds dictionaries."
     },
     {
-      "id": "r106-gb-multicart-signatures",
-      "head": "a61b104a743c01568143fb707df2ba98e5436545",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/GB.ino: gb-multicart-signatures",
-      "functions": [
-        "matchesGbMulticart",
-        "getCartInfo_GB"
-      ],
-      "description": "Store ten exact length/checksum/title records in two ordered groups."
-    },
-    {
-      "id": "r106-md-sram-attributes",
-      "head": "170f7859309bb366fd8d503e8b963698b90eeb5d",
+      "id": "r106-stage-4",
+      "head": "c3087e2e6866cb5b2528111e243519ccaa5485ff",
       "profile": "hw3-flash-off",
       "reviewed": true,
       "target": "Cart_Reader/MD.ino: md-sram-attributes",
@@ -88,8 +54,19 @@
       "description": "Pack type and size units for 19 SRAM header overrides while keeping address arithmetic unchanged."
     },
     {
-      "id": "r106-gb-mapper-label-offsets",
-      "head": "983658e7dc3e6170e2f9e907da22281d766bed3d",
+      "id": "r106-stage-5",
+      "head": "a227babe456fbdccad825a2b28d2fb80d5e7074e",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MD.ino: md-corrected-size-units",
+      "functions": [
+        "applyMdSizeFixes"
+      ],
+      "description": "Encode 14 corrected sizes in 64 KiB units plus one exact unaligned exception."
+    },
+    {
+      "id": "r106-stage-6",
+      "head": "b99b2b920491e4f85e4169a000ad1077f2a6b2ec",
       "profile": "hw3-flash-off",
       "reviewed": true,
       "target": "Cart_Reader/GB.ino: gb-mapper-label-offsets",
@@ -98,5 +75,6 @@
       ],
       "description": "Use byte offsets for all 18 ranges referencing 15 strings in an 82-byte pool."
     }
-  ]
+  ],
+  "endpoints_only": true
 }
