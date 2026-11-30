@@ -75,14 +75,10 @@ static const char N64CartMenuItem5[] PROGMEM = "Force ROM size";
 static const char* const menuOptionsN64Cart[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, N64CartMenuItem4, N64CartMenuItem5, FSTRING_RESET };
 
 // Rom menu
-static const char N64RomItem1[] PROGMEM = "4 MB";
-static const char N64RomItem2[] PROGMEM = "8 MB";
 static const char N64RomItem3[] PROGMEM = "12 MB";
-static const char N64RomItem4[] PROGMEM = "16 MB";
-static const char N64RomItem5[] PROGMEM = "32 MB";
 static const char N64RomItem6[] PROGMEM = "64 MB";
 static const char N64RomItem7[] PROGMEM = "128 MB";
-static const char* const romOptionsN64[] PROGMEM = { N64RomItem1, N64RomItem2, N64RomItem3, N64RomItem4, N64RomItem5, N64RomItem6, N64RomItem7 };
+static const char* const romOptionsN64[] PROGMEM = { SharedFlashText::text4MB, SharedFlashText::text8MB, N64RomItem3, SharedFlashText::text16MB, SharedFlashText::text32MB, N64RomItem6, N64RomItem7 };
 
 // Both ROM and repro flash menus use the same size choices in MiB.
 static const uint8_t n64ManualSizes[] PROGMEM = { 4, 8, 12, 16, 32, 64, 128 };
@@ -95,11 +91,10 @@ static void setManualSize_N64(uint8_t choice) {
 
 // Save menu
 static const char N64SaveItem1[] PROGMEM = "None";
-static const char N64SaveItem2[] PROGMEM = "4K EEPROM";
 static const char N64SaveItem3[] PROGMEM = "16K EEPROM";
 static const char N64SaveItem4[] PROGMEM = "SRAM";
 static const char N64SaveItem5[] PROGMEM = "FLASH";
-static const char* const saveOptionsN64[] PROGMEM = { N64SaveItem1, N64SaveItem2, N64SaveItem3, N64SaveItem4, N64SaveItem5 };
+static const char* const saveOptionsN64[] PROGMEM = { N64SaveItem1, SharedFlashText::text4KEEPROM, N64SaveItem3, N64SaveItem4, N64SaveItem5 };
 
 #if defined(ENABLE_FLASH)
 // N64 erase selection items

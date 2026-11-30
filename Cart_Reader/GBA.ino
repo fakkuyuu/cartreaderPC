@@ -20,22 +20,12 @@ static const char* const Options369GBA[] PROGMEM = { Menu369Item1, Menu369Item2,
 #endif
 
 // Rom menu
-static const char GBARomItem1[] PROGMEM = "1 MB";
-static const char GBARomItem2[] PROGMEM = "2 MB";
-static const char GBARomItem3[] PROGMEM = "4 MB";
-static const char GBARomItem4[] PROGMEM = "8 MB";
-static const char GBARomItem5[] PROGMEM = "16 MB";
-static const char GBARomItem6[] PROGMEM = "32 MB";
-static const char* const romOptionsGBA[] PROGMEM = { GBARomItem1, GBARomItem2, GBARomItem3, GBARomItem4, GBARomItem5, GBARomItem6 };
+static const char* const romOptionsGBA[] PROGMEM = { SharedFlashText::text1MB, SharedFlashText::text2MB, SharedFlashText::text4MB, SharedFlashText::text8MB, SharedFlashText::text16MB, SharedFlashText::text32MB };
 
 // Save menu
-static const char GBASaveItem1[] PROGMEM = "4K EEPROM";
-static const char GBASaveItem2[] PROGMEM = "64K EEPROM";
 static const char GBASaveItem3[] PROGMEM = "256K SRAM/FRAM";
 static const char GBASaveItem4[] PROGMEM = "512K SRAM/FRAM";
-static const char GBASaveItem5[] PROGMEM = "512K FLASH";
-static const char GBASaveItem6[] PROGMEM = "1M FLASH";
-static const char* const saveOptionsGBA[] PROGMEM = { GBASaveItem1, GBASaveItem2, GBASaveItem3, GBASaveItem4, GBASaveItem5, GBASaveItem6 };
+static const char* const saveOptionsGBA[] PROGMEM = { SharedFlashText::text4KEEPROM, SharedFlashText::text64KEEPROM, GBASaveItem3, GBASaveItem4, SharedFlashText::text512KFLASH, SharedFlashText::text1MFLASH };
 
 static uint32_t flashBankSizeP30_GBA(bool skip) __attribute__((noinline));
 static uint32_t flashBankSizeP30_GBA(bool skip) {
@@ -315,13 +305,10 @@ void setup_GBA() {
     showReproCartSizeMb();
   }
   print_Msg(FS(SharedFlashText::textSaveType));
-  static const char save64KEeprom[] PROGMEM = "64K EEPROM";
   static const char save256KSram[] PROGMEM = "256K SRAM";
-  static const char save512KFlash[] PROGMEM = "512K FLASH";
-  static const char save1MFlash[] PROGMEM = "1M FLASH";
   static const char* const saveLabels[] PROGMEM = {
     SharedFlashText::textNoneUnknown, SharedFlashText::text4KEEPROM,
-    save64KEeprom, save256KSram, save512KFlash, save1MFlash
+    SharedFlashText::text64KEEPROM, save256KSram, SharedFlashText::text512KFLASH, SharedFlashText::text1MFLASH
   };
   if (saveType < sizeof(saveLabels) / sizeof(saveLabels[0]))
     println_Msg(FS((const char*)pgm_read_ptr(&saveLabels[saveType])));
