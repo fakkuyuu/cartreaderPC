@@ -30413,6 +30413,270 @@
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c1f1ff6e7fdf83d60cc8ade35de142c4102be578",
+      "diff_sha256": "ea1e7ff0a191e8c0a9e65395e5d7e63aa99f2fbc4ed601dce9c239671f4a41c8",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "checkMapperSize",
+        "mapsize"
+      ],
+      "function_contexts": [
+        "void CreateRAMFileInSD() {",
+        "chooseMapper:",
+        "setmapper:",
+        "void checkMapperSize() {"
+      ],
+      "target": "Cart_Reader/NES.ino: nes-mapper-four-byte",
+      "description": "Pack mapper ID and RAM bounds into one word for all 196 rows; mask every mapper-number lookup.",
+      "subject": "Round 105: r105-nes-mapper-four-byte",
+      "candidate_id": "r105-nes-mapper-four-byte",
+      "base_sha": "c7c41b2b2f0f31185bb4046a3dffc811e08fca0d",
+      "head_sha": "054b60950214573c26afab53db69df8c2016d122",
+      "run_id": "46349272992",
+      "run_attempt": "1",
+      "round_id": "round105",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46349272992",
+      "independent_decision": "build_failed_or_missing",
+      "measurement_status": "build_failed",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "aacb3c8f8b821a3790f4d45b9176849dfec308f9",
+      "diff_sha256": "f216a617bddd81a277e762ff2620852c0f0e23077468155a291f709feb905c76",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "applyMdSizeFixes"
+      ],
+      "function_contexts": [
+        "byte copyToRomName_MD(char* output, const byte* input, byte length) {"
+      ],
+      "target": "Cart_Reader/MD.ino: md-size-fix-groups",
+      "description": "Share 14 size pairs across 41 checksum rules, preserving rule order and zero keep-size semantics.",
+      "subject": "Round 105: r105-md-size-fix-groups",
+      "candidate_id": "r105-md-size-fix-groups",
+      "base_sha": "c7c41b2b2f0f31185bb4046a3dffc811e08fca0d",
+      "head_sha": "ce859c9fc2109837e8c9b8b267cf3dc849d152aa",
+      "run_id": "46349272992",
+      "run_attempt": "1",
+      "round_id": "round105",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46349272992",
+      "independent_flash_delta": -74,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "631b214285c058b3d54cdc1d9b7ac3ebf70f32dd",
+      "diff_sha256": "dd9d90b9b892726cc9d0b18825a02751ce16dd645e3b30ac6cc019296e17d923",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "applyMdIdFixes"
+      ],
+      "function_contexts": [
+        "void applyMdSizeFixes() {"
+      ],
+      "target": "Cart_Reader/MD.ino: md-id-prefix-pool",
+      "description": "Pool exact ID prefixes using byte offsets; preserve spaces, prefix comparison and checksum order.",
+      "subject": "Round 105: r105-md-id-prefix-pool",
+      "candidate_id": "r105-md-id-prefix-pool",
+      "base_sha": "c7c41b2b2f0f31185bb4046a3dffc811e08fca0d",
+      "head_sha": "86227ac95f236ee3421792400242514acacc2d53",
+      "run_id": "46349272992",
+      "run_attempt": "1",
+      "round_id": "round105",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46349272992",
+      "independent_flash_delta": -32,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c9239035101dbfa210ad8899c1bcf546e2489e40",
+      "diff_sha256": "505f7c93eaa2d290715cf4111f0b3e61b2127f9430caad2b22b74f9a1af2f01d",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "mapperRanges"
+      ],
+      "function_contexts": [
+        "void showCartInfo_GB() {"
+      ],
+      "target": "Cart_Reader/GB.ino: gb-mapper-range-width",
+      "description": "Store GB mapper range extent in a byte while preserving 16-bit starting IDs.",
+      "subject": "Round 105: r105-gb-mapper-range-width",
+      "candidate_id": "r105-gb-mapper-range-width",
+      "base_sha": "c7c41b2b2f0f31185bb4046a3dffc811e08fca0d",
+      "head_sha": "6c21a3adf7ab357822deb45f7c396d00633b9fc2",
+      "run_id": "46349272992",
+      "run_attempt": "1",
+      "round_id": "round105",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46349272992",
+      "independent_flash_delta": -14,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "a402143608851ec8c50da1f535fe05fc4a6d6090",
+      "diff_sha256": "ba56d2e3a5789bde6c40b2451c867afd4cf2f24a887007f3d4f356ec9db35f33",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "chipLabels"
+      ],
+      "function_contexts": [
+        "void getCartInfo_SNES() {"
+      ],
+      "target": "Cart_Reader/SNES.ino: snes-chip-label-offset",
+      "description": "Use byte offsets into 139 bytes of chip-label text for 20 entries; preserve SA handling.",
+      "subject": "Round 105: r105-snes-chip-label-offset",
+      "candidate_id": "r105-snes-chip-label-offset",
+      "base_sha": "c7c41b2b2f0f31185bb4046a3dffc811e08fca0d",
+      "head_sha": "154a56a4175a78fbac88d4c754f10ecbc76fe434",
+      "run_id": "46349272992",
+      "run_attempt": "1",
+      "round_id": "round105",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46349272992",
+      "independent_flash_delta": -20,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "8c80affff071a314ab4a0577e45b941d3a3a617f",
+      "diff_sha256": "9f991020312d8dddf754a09fee3efa7576be21d9acb23dca1ec0c39445e028be",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "printRomSizeR70_NES"
+      ],
+      "function_contexts": [
+        "const char _file_name_with_number_fmt[] PROGMEM = \"%s.%02d.%s\";"
+      ],
+      "target": "Cart_Reader/NES.ino: nes-prg-chr-size-span",
+      "description": "Overlay identical PRG and CHR capacity sequences at offsets two and zero.",
+      "subject": "Round 105: r105-nes-prg-chr-size-span",
+      "candidate_id": "r105-nes-prg-chr-size-span",
+      "base_sha": "c7c41b2b2f0f31185bb4046a3dffc811e08fca0d",
+      "head_sha": "e99160428ddc3d40fedf2fe547fac7a391a937d2",
+      "run_id": "46349272992",
+      "run_attempt": "1",
+      "round_id": "round105",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46349272992",
+      "independent_flash_delta": -18,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "134a38b99fb1de6afc57624dc0c2e8c128c69bb2",
+      "diff_sha256": "9f0c887bd9bfb3afc444804bcef6dc3ad940e9d6f493b82279193001687c7176",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/SMS.ino",
+        "Cart_Reader/VBOY.ino"
+      ],
+      "functions": [
+        "smsMenu",
+        "vboyMenu"
+      ],
+      "function_contexts": [
+        "constexpr char string_right_to_select14[] PROGMEM = \"and right to Select\";",
+        "static const char SMSAdapterItem6[] PROGMEM = \"SG-1000 raphnet\";",
+        "void operationsMenu() {",
+        "void setup_VBOY() {"
+      ],
+      "target": "Cart_Reader/SMS.ino, Cart_Reader/VBOY.ino, Cart_Reader/Cart_Reader.ino: sms-vboy-menu-array",
+      "description": "Share the five identical ROM/save/size/reset entries with either module enabled.",
+      "subject": "Round 105: r105-sms-vboy-menu-array",
+      "candidate_id": "r105-sms-vboy-menu-array",
+      "base_sha": "c7c41b2b2f0f31185bb4046a3dffc811e08fca0d",
+      "head_sha": "04bd6a47b9bae08296fa88ca86761a2b86090736",
+      "run_id": "46349272992",
+      "run_attempt": "1",
+      "round_id": "round105",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46349272992",
+      "independent_flash_delta": -10,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "6dab9bb7f3fd6f3f43aa7500d1df63b93cf5c6db",
+      "diff_sha256": "13fda55598b0959713422942e748790e6860dfde8172ab1e40cc530dee1e2f1c",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "gbaMenu"
+      ],
+      "function_contexts": [
+        "void gbaMenu() {"
+      ],
+      "target": "Cart_Reader/GBA.ino: gba-rom-size-index",
+      "description": "Calculate the six manual ROM sizes from the selected menu index.",
+      "subject": "Round 105: r105-gba-rom-size-index",
+      "candidate_id": "r105-gba-rom-size-index",
+      "base_sha": "c7c41b2b2f0f31185bb4046a3dffc811e08fca0d",
+      "head_sha": "b45f09dca8ecc4984ee33e66f43badfb75a5fac0",
+      "run_id": "46349272992",
+      "run_attempt": "1",
+      "round_id": "round105",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46349272992",
+      "independent_flash_delta": -2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
