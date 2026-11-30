@@ -194,9 +194,10 @@ int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin
     standaloneError();return -1;
   }
   if(standaloneStage!=1) { standaloneError();return -1; }
+  const bool rootMenu=standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader));
   for(uint8_t i=0;i<count;i++) {
     uint8_t target=standaloneTarget(title,answers[i],false);
-    if(standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))) {
+    if(rootMenu) {
       if((standaloneRun<=2 && !strcmp_P(answers[i],modeItem1))
          || ((standaloneRun==7 || standaloneRun==8) && !strcmp_P(answers[i],modeItem7))
          || target==standaloneRun) return i;
@@ -208,7 +209,7 @@ int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin
     if(standaloneRun==4 && standaloneIs(title,FS(FSTRING_SELECT_CART_TYPE))
         && !strcmp_P(answers[i],SharedFlashText::textSnesCartridgeTitle)) return i;
   }
-  if(standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader)) && currPage<numPages) {
+  if(rootMenu && currPage<numPages) {
     lastPage=currPage;currPage++;return -2;
   }
   standaloneError();return -1;
