@@ -148,10 +148,9 @@ static const char standaloneBootLabel[] PROGMEM = "BootDump: ";
 uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, bool resolving) {
   if(standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))) {
     if(!strcmp_P(answer,modeItem1)) return resolving && standalonePreset<=2 ? standalonePreset : 0;
-    if(!strcmp_P(answer,modeItem2)) return 3;
-    if(!strcmp_P(answer,modeItem3)) return 4;
-    if(!strcmp_P(answer,modeItem4)) return 5;
-    if(!strcmp_P(answer,modeItem5)) return 6;
+    for (uint8_t target=3; target<=6; ++target) {
+      if (!strcmp_P(answer,reinterpret_cast<const char*>(standaloneName(target)))) return target;
+    }
     if(!strcmp_P(answer,modeItem7)) return resolving && (standalonePreset==7 || standalonePreset==8) ? standalonePreset : 0;
     if(!strcmp_P(answer,modeItem8)) return 9;
   }
