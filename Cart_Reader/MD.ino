@@ -1005,7 +1005,7 @@ void getCartInfo_MD() {
 
       if (!strncmp("GM 00001009-0", idLockon, 13) || !strncmp("GM 00004049-0", idLockon, 13)) { // Sonic1 ID:GM 00001009-0? or GM 00004049-0?
         SnKmode = 2;
-      } else if (!strcmp("GM 00001051-00", idLockon) || !strcmp("GM 00001051-01", idLockon) || !strcmp("GM 00001051-02", idLockon)) { // Sonic2 ID:GM 00001051-00 or GM 00001051-01 or GM 00001051-02
+      } else if (!strncmp_P(idLockon, PSTR("GM 00001051-0"), 13) && idLockon[13] >= '0' && idLockon[13] <= '2') { // Sonic2 ID:GM 00001051-00 or GM 00001051-01 or GM 00001051-02
         SnKmode = 3;
         // Prepare Sonic2 Banks
         writeSSF2Map(0x509878, 1);  // 0xA130F1
