@@ -69,7 +69,6 @@ static const char menuOptionspceCart_5[] PROGMEM = "Set %dK ROM size";
 static const char menuOptionspceCart_5_fmt[] PROGMEM = "ROM size now %dK";
 
 // Turbochip menu items
-static const char *const menuOptionspceTC[] PROGMEM = { FSTRING_READ_ROM, FSTRING_RESET };
 
 #ifdef ENABLE_FLASH
 // Flash repro menu items
@@ -1021,7 +1020,7 @@ void pceMenu() {
     }
   } else if (pce_internal_mode == TURBOCHIP) {
     // Copy menuOptions out of progmem
-    mainMenu = chooseFlashMenuOption(F("TG TurboChip menu"), menuOptionspceTC, 2);
+    mainMenu = chooseFlashMenuOption(F("TG TurboChip menu"), readRomResetMenu, 2);
 
     // wait for user choice to come back from the question box menu
     switch (mainMenu) {

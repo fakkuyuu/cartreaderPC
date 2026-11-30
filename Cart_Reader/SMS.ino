@@ -18,7 +18,6 @@ static const char* const SMSAdapterMenu[] PROGMEM = { SMSAdapterItem1, SMSAdapte
 // Operations menu
 
 // SG Operations menu
-static const char* const SGOperationsMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRING_RESET };
 
 // Rom sizes menu
 static const char SMSRomSizeItem1[] PROGMEM = "8 KB";
@@ -70,7 +69,7 @@ void operationsMenu() {
   unsigned char SMSOperation = '3';
 
   if (system_sg1000) {
-    SMSOperation = chooseFlashMenuOption(FS(SMSAdapterItem6), SGOperationsMenu, 2);
+    SMSOperation = chooseFlashMenuOption(FS(SMSAdapterItem6), readRomResetMenu, 2);
     if (SMSOperation != 0) SMSOperation = 4;
   } else {
     convertPgm(saveSizeOperationsMenu, 5);
