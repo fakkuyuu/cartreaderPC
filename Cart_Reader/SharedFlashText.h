@@ -197,6 +197,7 @@ static const char textROMMap[] PROGMEM = "ROM Map: ";
 static const char textROMSIZE0K[] PROGMEM = "ROM SIZE 0K";
 static const char textROMSIZE[] PROGMEM = "ROM SIZE:   ";
 static const char textROMSize[] PROGMEM = "ROM Size = ";
+static const char textReadInesRom[] PROGMEM = "Read iNES Rom";
 static const char textReadingSRAM[] PROGMEM = "Reading SRAM...";
 static const char textReading[] PROGMEM = "Reading...";
 static const char textReproCartridge[] PROGMEM = "Repro Cartridge.";

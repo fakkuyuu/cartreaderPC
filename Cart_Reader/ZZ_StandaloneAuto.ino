@@ -182,7 +182,7 @@ int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin
   if(!standaloneStage) return -1;
   if(PcLink::connected()) { standaloneError(); return -1; }
   if(standaloneReadMenu(title)) {
-    const char* wanted=standaloneStage==4 ? FSTRING_READ_SAVE : (standaloneRun==3 ? PSTR("Read iNES Rom") : FSTRING_READ_ROM);
+    const char* wanted=standaloneStage==4 ? FSTRING_READ_SAVE : (standaloneRun==3 ? SharedFlashText::textReadInesRom : FSTRING_READ_ROM);
     if(standaloneStage!=1 && standaloneStage!=4) { standaloneError(); return -1; }
     for(uint8_t i=0;i<count;i++) if(!strcmp_P(answers[i],wanted)) {
       standaloneStage=standaloneStage==4 ? 3 : 2; standaloneFlags=0; return i;
