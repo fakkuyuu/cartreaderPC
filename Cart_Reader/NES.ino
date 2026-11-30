@@ -28,20 +28,12 @@ struct mapper_NES {
 };
 static_assert(sizeof(mapper_NES) == 3, "Mapper row must fit in three bytes");
 
-static const uint8_t prgBoundsNES[] PROGMEM = {
-  0x10, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0xB0, 0x11, 0x21, 0x31, 0x41,
-  0x51, 0x61, 0x71, 0x81, 0x91, 0x22, 0x32, 0x42, 0x33, 0x43, 0x53, 0x83,
-  0x44, 0x54, 0x74, 0x55, 0x65, 0x75, 0x66, 0x76, 0x86, 0x77, 0x88,
-};
-
-static const uint8_t chrBoundsNES[] PROGMEM = {
-  0x00, 0x10, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0x90, 0x11, 0x31, 0x41,
-  0x51, 0x61, 0x81, 0x91, 0x32, 0x42, 0x33, 0x53, 0x44, 0x54, 0x55, 0x65,
-  0x75, 0x85, 0x66, 0x76, 0x77, 0x87, 0x88,
-};
-
-static const uint8_t ramBoundsNES[] PROGMEM = {
-  0x00, 0x10, 0x20, 0x30, 0x11,
+// RAM indices have 3 bits, CHR indices 5, and PRG indices 6.
+static const uint8_t mapperBoundsNES[] PROGMEM = {
+  0x00, 0x10, 0x20, 0x30, 0x11, 0x40, 0x50, 0x60, 0x70, 0x80,
+  0x90, 0x31, 0x41, 0x51, 0x61, 0x81, 0x91, 0x32, 0x42, 0x33,
+  0x53, 0x44, 0x54, 0x55, 0x65, 0x75, 0x85, 0x66, 0x76, 0x77,
+  0x87, 0x88, 0xB0, 0x21, 0x71, 0x22, 0x43, 0x83, 0x74, 0x86,
 };
 
 constexpr mapper_NES nesMapperRow(uint16_t id, uint8_t prgIndex, uint8_t chrIndex, uint8_t ramIndex);
@@ -55,133 +47,133 @@ constexpr mapper_NES nesMapperRow(uint16_t id, uint8_t prgIndex, uint8_t chrInde
 // Supported Mapper Array (iNES Mapper #s)
 // Format = {mapper,prglo,prghi,chrlo,chrhi,ramlo,ramhi}
 static const struct mapper_NES PROGMEM mapsize[] = {
-  nesMapperRow(0, 0, 1, 2),  // Nintendo NROM                                       [sram r/w]
-  nesMapperRow(1, 12, 4, 3),  // Nintendo SxROM (MMC1B)                              [sram r/w]
-  nesMapperRow(2, 19, 0, 0),  // Nintendo UxROM
-  nesMapperRow(3, 0, 8, 0),  // Nintendo CNROM
-  nesMapperRow(4, 12, 5, 1),  // Nintendo TxROM / HKROM (MMC3)                       [sram/prgram r/w]
-  nesMapperRow(5, 22, 24, 3),  // Nintendo ExROM (MMC5)                               [sram r/w]
+  nesMapperRow(0, 1, 1, 2),  // Nintendo NROM                                       [sram r/w]
+  nesMapperRow(1, 13, 6, 3),  // Nintendo SxROM (MMC1B)                              [sram r/w]
+  nesMapperRow(2, 18, 0, 0),  // Nintendo UxROM
+  nesMapperRow(3, 1, 10, 0),  // Nintendo CNROM
+  nesMapperRow(4, 13, 7, 1),  // Nintendo TxROM / HKROM (MMC3)                       [sram/prgram r/w]
+  nesMapperRow(5, 20, 25, 3),  // Nintendo ExROM (MMC5)                               [sram r/w]
   // 6 - irrelevant (FFE RAM cartridges)
-  nesMapperRow(7, 19, 0, 0),  // Nintendo AxROM
+  nesMapperRow(7, 18, 0, 0),  // Nintendo AxROM
   // 8 - irrelevant (FFE RAM cartridges)
-  nesMapperRow(9, 1, 4, 0),   // Nintendo PNROM (MMC2)
-  nesMapperRow(10, 2, 21, 4),  // Nintendo FJROM / FKROM (MMC4)                      [sram r/w]
-  nesMapperRow(11, 10, 12, 0),  // Color Dreams
-  nesMapperRow(12, 3, 6, 0),  // 哥德 [Gēdé] SL-5020B
-  nesMapperRow(13, 8, 0, 0),  // Nintendo CPROM (Videomation)
+  nesMapperRow(9, 3, 6, 0),   // Nintendo PNROM (MMC2)
+  nesMapperRow(10, 5, 22, 4),  // Nintendo FJROM / FKROM (MMC4)                      [sram r/w]
+  nesMapperRow(11, 11, 13, 0),  // Color Dreams
+  nesMapperRow(12, 6, 8, 0),  // 哥德 [Gēdé] SL-5020B
+  nesMapperRow(13, 4, 0, 0),  // Nintendo CPROM (Videomation)
   // 14 - 哥德 [Gēdé] SL-1632 (武士魂/Samurai Spirits 8 characters version) [TODO]
-  nesMapperRow(15, 30, 0, 0),  // K-1029 / K-1030P
-  nesMapperRow(16, 21, 23, 1),  // Bandai FCG                                         [eep r/w]
+  nesMapperRow(15, 27, 0, 0),  // K-1029 / K-1030P
+  nesMapperRow(16, 36, 24, 1),  // Bandai FCG                                         [eep r/w]
   // 17 - irrelevant (FFE RAM cartridges)
-  nesMapperRow(18, 21, 23, 1),  // Jaleco SS 8806                                     [sram r/w]
-  nesMapperRow(19, 21, 23, 1),  // Namco N129/N163                                    [sram/prgram r/w]
+  nesMapperRow(18, 36, 24, 1),  // Jaleco SS 8806                                     [sram r/w]
+  nesMapperRow(19, 36, 24, 1),  // Namco N129/N163                                    [sram/prgram r/w]
   // 20 - irrelevant (FDS emulation)
-  nesMapperRow(21, 24, 24, 1),  // Konami VRC4a / VRC4c                               [sram r/w]
-  nesMapperRow(22, 20, 24, 0),  // Konami 351618 (VRC2a)
-  nesMapperRow(23, 20, 24, 0),  // Konami VRC2b / VRC4e / VRC4f
-  nesMapperRow(24, 2, 5, 0),  // Konami 351951 (VRC6a)
-  nesMapperRow(25, 21, 24, 1),  // Konami VRC2c / VRC4b / VRC4d                       [sram r/w]
-  nesMapperRow(26, 2, 5, 4),  // Konami 351949A (VRC6b)                             [sram r/w]
-  nesMapperRow(27, 5, 7, 0),  // CC-21
-  nesMapperRow(28, 29, 0, 0),  // Action 53
-  nesMapperRow(29, 1, 2, 0),  // RET-CUFROM (Sealie Computing)
-  nesMapperRow(30, 25, 0, 0),  // UNROM-512
-  nesMapperRow(31, 30, 0, 0),  // 2A03 Puritans Album
-  nesMapperRow(32, 21, 22, 0),  // Irem G-101
-  nesMapperRow(33, 21, 23, 0),  // Taito TC0190 / TC0390
-  nesMapperRow(34, 16, 3, 0),  // AVE NINA-001 / Nintendo BNROM
-  nesMapperRow(35, 5, 14, 0),  // 晶太 [Jīngtài] EL870914C
-  nesMapperRow(36, 1, 12, 0),  // TXC 01-22000-200/400
-  nesMapperRow(37, 24, 26, 0),  // Nintendo ZZ (3-in-1)
-  nesMapperRow(38, 10, 2, 0),  // 普澤 [Bit Corp.] PCI556 (Crime Busters)
-  nesMapperRow(39, 22, 0, 0),  // Subor Study & Game 32-in-1 (duplicate of 241)
-  nesMapperRow(40, 1, 2, 0),  // NTDEC 2722/2752
-  nesMapperRow(41, 24, 22, 0),  // NTDEC 2399 (Caltron 6-in-1)
-  nesMapperRow(42, 1, 4, 0),  // AC08/LH09 (FDS games hacked to cartridges)
-  nesMapperRow(43, 17, 0, 0),  // TONY-I / YS-612 [88KiB]
-  nesMapperRow(44, 28, 29, 0),  // Super HiK 7-in-1
-  nesMapperRow(45, 23, 7, 0),  // TC3294 / GA23C
-  nesMapperRow(46, 13, 7, 0),  // GameStation / RumbleStation
-  nesMapperRow(47, 25, 27, 0),  // Nintendo NES-QJ (2-in-1)
-  nesMapperRow(48, 21, 26, 0),  // Taito TC0690/TC0190+PAL16R4
-  nesMapperRow(49, 3, 6, 0),  // 820401 / T-217 (Super HIK 4-in-1 MMC3 multicart)
-  nesMapperRow(50, 20, 0, 0),  // N-32 (761214)
+  nesMapperRow(21, 21, 25, 1),  // Konami VRC4a / VRC4c                               [sram r/w]
+  nesMapperRow(22, 19, 25, 0),  // Konami 351618 (VRC2a)
+  nesMapperRow(23, 19, 25, 0),  // Konami VRC2b / VRC4e / VRC4f
+  nesMapperRow(24, 5, 7, 0),  // Konami 351951 (VRC6a)
+  nesMapperRow(25, 36, 25, 1),  // Konami VRC2c / VRC4b / VRC4d                       [sram r/w]
+  nesMapperRow(26, 5, 7, 4),  // Konami 351949A (VRC6b)                             [sram r/w]
+  nesMapperRow(27, 8, 9, 0),  // CC-21
+  nesMapperRow(28, 25, 0, 0),  // Action 53
+  nesMapperRow(29, 3, 3, 0),  // RET-CUFROM (Sealie Computing)
+  nesMapperRow(30, 22, 0, 0),  // UNROM-512
+  nesMapperRow(31, 27, 0, 0),  // 2A03 Puritans Album
+  nesMapperRow(32, 36, 23, 0),  // Irem G-101
+  nesMapperRow(33, 36, 24, 0),  // Taito TC0190 / TC0390
+  nesMapperRow(34, 16, 5, 0),  // AVE NINA-001 / Nintendo BNROM
+  nesMapperRow(35, 8, 15, 0),  // 晶太 [Jīngtài] EL870914C
+  nesMapperRow(36, 3, 13, 0),  // TXC 01-22000-200/400
+  nesMapperRow(37, 21, 27, 0),  // Nintendo ZZ (3-in-1)
+  nesMapperRow(38, 11, 3, 0),  // 普澤 [Bit Corp.] PCI556 (Crime Busters)
+  nesMapperRow(39, 20, 0, 0),  // Subor Study & Game 32-in-1 (duplicate of 241)
+  nesMapperRow(40, 3, 3, 0),  // NTDEC 2722/2752
+  nesMapperRow(41, 21, 23, 0),  // NTDEC 2399 (Caltron 6-in-1)
+  nesMapperRow(42, 3, 6, 0),  // AC08/LH09 (FDS games hacked to cartridges)
+  nesMapperRow(43, 35, 0, 0),  // TONY-I / YS-612 [88KiB]
+  nesMapperRow(44, 24, 30, 0),  // Super HiK 7-in-1
+  nesMapperRow(45, 37, 9, 0),  // TC3294 / GA23C
+  nesMapperRow(46, 14, 9, 0),  // GameStation / RumbleStation
+  nesMapperRow(47, 22, 28, 0),  // Nintendo NES-QJ (2-in-1)
+  nesMapperRow(48, 36, 27, 0),  // Taito TC0690/TC0190+PAL16R4
+  nesMapperRow(49, 6, 8, 0),  // 820401 / T-217 (Super HIK 4-in-1 MMC3 multicart)
+  nesMapperRow(50, 19, 0, 0),  // N-32 (761214)
   // 51 - 820718C (11-in-1 Ball Games) [TODO]
-  nesMapperRow(52, 3, 6, 0),  // Realtec 8213
+  nesMapperRow(52, 6, 8, 0),  // Realtec 8213
   // 53 - Supervision 16-in-1 [TODO]
   // 54 - not used
-  nesMapperRow(55, 8, 0, 0),  // NCN-35A / BTL-MARIO1-MALEE2 [56KiB]
-  nesMapperRow(56, 5, 5, 0),  // Kaiser KS202 (SMB3)
-  nesMapperRow(57, 1, 4, 0),  // GK 6-in-1
-  nesMapperRow(58, 13, 13, 0),  // GK-192 (duplicate of 213)
-  nesMapperRow(59, 1, 3, 0),  // BS-01/VT1512A (BMC-T3H53 + BMC-D1038)
-  nesMapperRow(60, 9, 10, 0),  // Reset-based 4-in-1 NROM-128 multicarts
-  nesMapperRow(61, 3, 4, 0),  // NTDEC GS-2017/0324
-  nesMapperRow(62, 33, 30, 0),  // N-190B / K-1016 / K-1017P (Super 700-in-1)
-  nesMapperRow(63, 34, 0, 0),  // NTDEC 2291 (Powerful multicart) / CH-011 / 82AB
-  nesMapperRow(64, 18, 21, 0),  // Tengen 800032 (RAMBO-1)
-  nesMapperRow(65, 21, 23, 0),  // Irem H-3001
-  nesMapperRow(66, 18, 16, 0),  // Nintendo GNROM / MHROM
-  nesMapperRow(67, 20, 22, 0),  // Sunsoft-3
-  nesMapperRow(68, 20, 23, 1),  // Sunsoft-4                                          [sram r/w]
-  nesMapperRow(69, 21, 23, 1),  // Sunsoft-5 (FME-5A, FME-5B, FME-7)                  [sram r/w]
-  nesMapperRow(70, 20, 22, 0),  // Bandai UOROM
-  nesMapperRow(71, 19, 0, 0),  // Codemasters BIC BF9093 / BF9097
-  nesMapperRow(72, 20, 22, 0),  // Jaleco JF-17
-  nesMapperRow(73, 20, 0, 0),  // Konami VRC3
-  nesMapperRow(74, 3, 5, 0),  // 43-393 / 43-406 / 860908C
-  nesMapperRow(75, 20, 22, 0),  // Konami VRC1
-  nesMapperRow(76, 20, 22, 0),  // Namco 3446
-  nesMapperRow(77, 20, 18, 0),  // Irem LROG017 (Napoleon Senki)
-  nesMapperRow(78, 20, 22, 0),  // Jaleco JF-16 / Irem IF-12
-  nesMapperRow(79, 9, 16, 0),  // AVE NINA-03, NINA-06, MB-91 / 聖謙 [Sachen] 3015, SA-016
-  nesMapperRow(80, 20, 23, 1),  // Taito P3-33/34/36 (X1-005)                         [prgram r/w]
+  nesMapperRow(55, 4, 0, 0),  // NCN-35A / BTL-MARIO1-MALEE2 [56KiB]
+  nesMapperRow(56, 8, 7, 0),  // Kaiser KS202 (SMB3)
+  nesMapperRow(57, 3, 6, 0),  // GK 6-in-1
+  nesMapperRow(58, 14, 14, 0),  // GK-192 (duplicate of 213)
+  nesMapperRow(59, 3, 5, 0),  // BS-01/VT1512A (BMC-T3H53 + BMC-D1038)
+  nesMapperRow(60, 33, 11, 0),  // Reset-based 4-in-1 NROM-128 multicarts
+  nesMapperRow(61, 6, 6, 0),  // NTDEC GS-2017/0324
+  nesMapperRow(62, 29, 31, 0),  // N-190B / K-1016 / K-1017P (Super 700-in-1)
+  nesMapperRow(63, 31, 0, 0),  // NTDEC 2291 (Powerful multicart) / CH-011 / 82AB
+  nesMapperRow(64, 17, 22, 0),  // Tengen 800032 (RAMBO-1)
+  nesMapperRow(65, 36, 24, 0),  // Irem H-3001
+  nesMapperRow(66, 17, 17, 0),  // Nintendo GNROM / MHROM
+  nesMapperRow(67, 19, 23, 0),  // Sunsoft-3
+  nesMapperRow(68, 19, 24, 1),  // Sunsoft-4                                          [sram r/w]
+  nesMapperRow(69, 36, 24, 1),  // Sunsoft-5 (FME-5A, FME-5B, FME-7)                  [sram r/w]
+  nesMapperRow(70, 19, 23, 0),  // Bandai UOROM
+  nesMapperRow(71, 18, 0, 0),  // Codemasters BIC BF9093 / BF9097
+  nesMapperRow(72, 19, 23, 0),  // Jaleco JF-17
+  nesMapperRow(73, 19, 0, 0),  // Konami VRC3
+  nesMapperRow(74, 6, 7, 0),  // 43-393 / 43-406 / 860908C
+  nesMapperRow(75, 19, 23, 0),  // Konami VRC1
+  nesMapperRow(76, 19, 23, 0),  // Namco 3446
+  nesMapperRow(77, 19, 19, 0),  // Irem LROG017 (Napoleon Senki)
+  nesMapperRow(78, 19, 23, 0),  // Jaleco JF-16 / Irem IF-12
+  nesMapperRow(79, 33, 17, 0),  // AVE NINA-03, NINA-06, MB-91 / 聖謙 [Sachen] 3015, SA-016
+  nesMapperRow(80, 19, 24, 1),  // Taito P3-33/34/36 (X1-005)                         [prgram r/w]
   // 81 - NTDEC N715021 (Super Gun) [TODO]
-  nesMapperRow(82, 20, 23, 1),  // Taito P3-044 (X1-017, wrong bank order)            [prgram r/w]
+  nesMapperRow(82, 19, 24, 1),  // Taito P3-044 (X1-017, wrong bank order)            [prgram r/w]
   // 83 - Cony [TODO]
   // 84 - not used (PC-SMB2J)
-  nesMapperRow(85, 22, 4, 1),  // Konami VRC7                                        [sram r/w]
-  nesMapperRow(86, 20, 20, 0),  // Jaleco JF-13
-  nesMapperRow(87, 0, 16, 0),  // Jaleco/Konami CNROM
-  nesMapperRow(88, 20, 22, 0),  // Namco 3433
-  nesMapperRow(89, 20, 22, 0),  // Sunsoft-2
-  nesMapperRow(90, 5, 14, 0),  // 晶太 [Jīngtài] EL861226C
-  nesMapperRow(91, 22, 29, 0),  // EJ-006-1 / 晶太 [Jīngtài] YY830624C/JY830848C
-  nesMapperRow(92, 24, 22, 0),  // Jaleco JF-19
-  nesMapperRow(93, 20, 0, 0),  // Sunsoft-3R
-  nesMapperRow(94, 20, 0, 0),  // Nintendo UN1ROM
-  nesMapperRow(95, 20, 18, 0),  // Namco 3425 (Dragon Buster)
-  nesMapperRow(96, 20, 0, 0),  // Oeka Kids
-  nesMapperRow(97, 24, 0, 0),  // Irem TAM-S1 (Kaiketsu Yanchamaru)
+  nesMapperRow(85, 20, 6, 1),  // Konami VRC7                                        [sram r/w]
+  nesMapperRow(86, 19, 21, 0),  // Jaleco JF-13
+  nesMapperRow(87, 1, 17, 0),  // Jaleco/Konami CNROM
+  nesMapperRow(88, 19, 23, 0),  // Namco 3433
+  nesMapperRow(89, 19, 23, 0),  // Sunsoft-2
+  nesMapperRow(90, 8, 15, 0),  // 晶太 [Jīngtài] EL861226C
+  nesMapperRow(91, 20, 30, 0),  // EJ-006-1 / 晶太 [Jīngtài] YY830624C/JY830848C
+  nesMapperRow(92, 21, 23, 0),  // Jaleco JF-19
+  nesMapperRow(93, 19, 0, 0),  // Sunsoft-3R
+  nesMapperRow(94, 19, 0, 0),  // Nintendo UN1ROM
+  nesMapperRow(95, 19, 19, 0),  // Namco 3425 (Dragon Buster)
+  nesMapperRow(96, 19, 0, 0),  // Oeka Kids
+  nesMapperRow(97, 21, 0, 0),  // Irem TAM-S1 (Kaiketsu Yanchamaru)
   // 98 - irrelevant (GBC to NES ports)
   // 99 - irrelevant (Nintendo Vs. System)
   // 100 - irrelevant (Nesticle MMC3)
   // 101 - irrelevant (Jaleco / Konami CNROM with wrong bit order, use mapper 87 instead)
   // 102 - Quietust's Drip port (duplicate of 284)
   // 103 - Whirlwind Manu LH30 (Doki Doki Panic) [TODO]
-  nesMapperRow(104, 33, 0, 0),  // Pegasus 5-in-1 [1280K]
-  nesMapperRow(105, 24, 0, 0),  // NES-EVENT (Nintendo World Championships)
+  nesMapperRow(104, 29, 0, 0),  // Pegasus 5-in-1 [1280K]
+  nesMapperRow(105, 21, 0, 0),  // NES-EVENT (Nintendo World Championships)
   // 106 - 890418 (Super Mario Bros 3 bootleg) [TODO]
-  nesMapperRow(107, 5, 8, 0),  // Magic Dragon
+  nesMapperRow(107, 8, 10, 0),  // Magic Dragon
   // 108 - DH-08 (Whirlwind Manu FDS-to-cartridge conversions) [TODO]
   // 109 - not used (duplicate of 137)
   // 110 - not used (duplicate of 243)
-  nesMapperRow(111, 27, 0, 0),  // GTROM
-  nesMapperRow(112, 5, 5, 0),  // NTDEC MMC3
-  nesMapperRow(113, 11, 4, 0),  // HES NTD-8
-  nesMapperRow(114, 21, 23, 0),  // 6122 (SuperGame MMC3-clone)
-  nesMapperRow(115, 3, 6, 0),  // 卡聖 [Kǎshèng] SFC-02B/-03/-004
-  nesMapperRow(116, 3, 6, 0),  // 哥德 [Gēdé] SOMARI-P
-  nesMapperRow(117, 5, 5, 0),  // Future Media
-  nesMapperRow(118, 21, 22, 1),  // Nintendo TKSROM / TLSROM                          [sram r/w]
-  nesMapperRow(119, 20, 20, 0),  // Nintendo TQROM
-  nesMapperRow(120, 20, 0, 0),  // Whirlwind Manu LH15 (Tobidase Daisakusen) [96KiB]
+  nesMapperRow(111, 23, 0, 0),  // GTROM
+  nesMapperRow(112, 8, 7, 0),  // NTDEC MMC3
+  nesMapperRow(113, 12, 6, 0),  // HES NTD-8
+  nesMapperRow(114, 36, 24, 0),  // 6122 (SuperGame MMC3-clone)
+  nesMapperRow(115, 6, 8, 0),  // 卡聖 [Kǎshèng] SFC-02B/-03/-004
+  nesMapperRow(116, 6, 8, 0),  // 哥德 [Gēdé] SOMARI-P
+  nesMapperRow(117, 8, 7, 0),  // Future Media
+  nesMapperRow(118, 36, 23, 1),  // Nintendo TKSROM / TLSROM                          [sram r/w]
+  nesMapperRow(119, 19, 21, 0),  // Nintendo TQROM
+  nesMapperRow(120, 19, 0, 0),  // Whirlwind Manu LH15 (Tobidase Daisakusen) [96KiB]
   // 121 - 卡聖 [Kǎshèng] A9711/A9713 [TODO]
-  nesMapperRow(122, 8, 16, 0),  // JY043 (duplicate of 184)
+  nesMapperRow(122, 4, 17, 0),  // JY043 (duplicate of 184)
   // 123 - 卡聖 [Kǎshèng] H2288 [TODO]
   // 124 - irrelevant (Super Game Mega Type III pirate arcade board)
-  nesMapperRow(125, 20, 0, 0),  // Whirlwind Manu LH32 (Montyのドキドキ大脱走)
-  nesMapperRow(126, 15, 7, 0),  // TEC9719 with swapped CHR
+  nesMapperRow(125, 19, 0, 0),  // Whirlwind Manu LH32 (Montyのドキドキ大脱走)
+  nesMapperRow(126, 15, 9, 0),  // TEC9719 with swapped CHR
   // 127 - Double Dragon pirate [TODO]
   // 128 - 1994 Super HiK 4-in-1 [TODO]
   // 129 - not used (duplicate of 58)
@@ -189,172 +181,172 @@ static const struct mapper_NES PROGMEM mapsize[] = {
   // 131 - not used (duplicate of 205)
   // { 132, 0, 2, 0, 3, 0, 0 },  // TXC Corporation 01-22003-400 / 01-22111-100 / 01-22270-000 [TODO]
   // 133 - 聖謙 [Sachen] 3009 / 72008 聖謙 [Dao Shuai] [TODO]
-  nesMapperRow(134, 4, 7, 0),  // WX-KB4K / T4A54A / BS-5652
+  nesMapperRow(134, 7, 9, 0),  // WX-KB4K / T4A54A / BS-5652
   // 135 - 聖謙 [Sachen] TC-021A (duplicate of 141?) [TODO]
   // 136 - 聖謙 [Sachen] 3011 / SA-002 [TODO]
   // 137 - 聖謙 [Sachen] SA8259D [TODO]
   // 138 - 聖謙 [Sachen] SA8259B [TODO]
   // 139 - 聖謙 [Sachen] SA8259C [TODO]
-  nesMapperRow(140, 20, 19, 0),  // Jaleco GNROM
+  nesMapperRow(140, 19, 20, 0),  // Jaleco GNROM
   // 141 - 聖謙 [Sachen] 2M-RAM-COB [TODO]
-  nesMapperRow(142, 10, 0, 0),  // Kaiser KS-7032
+  nesMapperRow(142, 11, 0, 0),  // Kaiser KS-7032
   // 143 - 聖謙 [Sachen] TC-A001-72P / SA-014 [TODO]
-  nesMapperRow(144, 17, 20, 0),  // AGCI-50282 (Death Race)
+  nesMapperRow(144, 35, 21, 0),  // AGCI-50282 (Death Race)
   // 145 - 聖謙 [Sachen] SA-72007 [TODO]
-  nesMapperRow(146, 9, 16, 0),  // 聖謙 [Sachen] 3015 (duplicate of 79)
+  nesMapperRow(146, 33, 17, 0),  // 聖謙 [Sachen] 3015 (duplicate of 79)
   // 147 - 聖謙 [Sachen] 3018 [TODO]
-  nesMapperRow(148, 9, 3, 0),  // 聖謙 [Sachen] SA-008-A
+  nesMapperRow(148, 33, 5, 0),  // 聖謙 [Sachen] SA-008-A
   // 149 - 聖謙 [Sachen] SA-0036 [TODO]
   // 150 - 聖謙 [Sachen] SA-015 / SA-630 [TODO]
   // 151 - not used (duplicate of 75)
-  nesMapperRow(152, 18, 22, 0),  // Bandai UOROM 1SM
-  nesMapperRow(153, 27, 0, 4),  // Bandai FCG with 8 KiB PRG-RAM                     [sram r/w]
-  nesMapperRow(154, 20, 22, 0),  // Namco 3453 (Devil Man)
-  nesMapperRow(155, 20, 19, 1),  // Nintendo SxROM (MMC1A)                            [sram r/w]
+  nesMapperRow(152, 17, 23, 0),  // Bandai UOROM 1SM
+  nesMapperRow(153, 23, 0, 4),  // Bandai FCG with 8 KiB PRG-RAM                     [sram r/w]
+  nesMapperRow(154, 19, 23, 0),  // Namco 3453 (Devil Man)
+  nesMapperRow(155, 19, 20, 1),  // Nintendo SxROM (MMC1A)                            [sram r/w]
   // 156 - DIS23C01 다우 [DAOU] ROM Controller [TODO]
-  nesMapperRow(157, 24, 0, 0),  // Datach
-  nesMapperRow(158, 20, 22, 0),  // Tengen 800037 (RAMBO-1 variant)
-  nesMapperRow(159, 21, 23, 4),  // Bandai FCG with 24C01 EEPROM                      [eep r/w]
+  nesMapperRow(157, 21, 0, 0),  // Datach
+  nesMapperRow(158, 19, 23, 0),  // Tengen 800037 (RAMBO-1 variant)
+  nesMapperRow(159, 36, 24, 4),  // Bandai FCG with 24C01 EEPROM                      [eep r/w]
   // 160 - not used (duplicate of 90)
   // 161 - not used (duplicate of 1)
-  nesMapperRow(162, 31, 0, 0),  // 外星 [Wàixīng] FS304
-  nesMapperRow(163, 31, 0, 0),  // 南晶 [Nánjīng] FC-001
+  nesMapperRow(162, 28, 0, 0),  // 外星 [Wàixīng] FS304
+  nesMapperRow(163, 28, 0, 0),  // 南晶 [Nánjīng] FC-001
   // 164 - 燕城 [Yànchéng] cy2000-3 [TODO]
-  nesMapperRow(165, 27, 22, 0),  // 圣火徽章 [Fire Emblem] Chinese version by 外星 [Wàixīng]
+  nesMapperRow(165, 23, 23, 0),  // 圣火徽章 [Fire Emblem] Chinese version by 外星 [Wàixīng]
   // 166 - not used (wrong bank order, use 167 instead)
   // 167 - Subor educational cartridges [TODO]
-  nesMapperRow(168, 17, 0, 0),  // Racermate Challenge 2
+  nesMapperRow(168, 35, 0, 0),  // Racermate Challenge 2
   // 169 - not used (duplicate of 15)
   // 170 - 藤屋 [Fujiya] NROM [TODO]
   // 171 - 步步高 [Bùbùgāo / BBK] [TODO]
   // 172 - Super Mega SMCYII-900 [TODO]
   // 173 - Idea-Tek ET.xx [TODO]
-  nesMapperRow(174, 20, 20, 0),  // NTDEC 5-in-1
-  nesMapperRow(175, 24, 22, 0),  // Kaiser KS-122 (15-in-1)
-  nesMapperRow(176, 24, 22, 0),  // YH-xxx / SFC-12B / many others...
-  nesMapperRow(177, 14, 0, 0),  // 恒格电子 [Hénggé Diànzǐ]
-  nesMapperRow(178, 28, 0, 0),  // 外星 [Wàixīng] FS305 / 南晶 [Nánjīng] NJ0430 / PB030703-1x1
+  nesMapperRow(174, 19, 21, 0),  // NTDEC 5-in-1
+  nesMapperRow(175, 21, 23, 0),  // Kaiser KS-122 (15-in-1)
+  nesMapperRow(176, 21, 23, 0),  // YH-xxx / SFC-12B / many others...
+  nesMapperRow(177, 34, 0, 0),  // 恒格电子 [Hénggé Diànzǐ]
+  nesMapperRow(178, 24, 0, 0),  // 外星 [Wàixīng] FS305 / 南晶 [Nánjīng] NJ0430 / PB030703-1x1
   // 179 - duplicate of 176
-  nesMapperRow(180, 20, 0, 0),  // Inverse UNROM (Crazy Climber)
+  nesMapperRow(180, 19, 0, 0),  // Inverse UNROM (Crazy Climber)
   // 181 - duplicate of 185
-  nesMapperRow(182, 21, 23, 0),  // YH-001 (duplicate of 114)
+  nesMapperRow(182, 36, 24, 0),  // YH-001 (duplicate of 114)
   // 183 - 09035 [TODO]
-  nesMapperRow(184, 8, 16, 0),  // Sunsoft-1
-  nesMapperRow(185, 0, 9, 0),  // Nintendo CNROM + Security
+  nesMapperRow(184, 4, 17, 0),  // Sunsoft-1
+  nesMapperRow(185, 1, 4, 0),  // Nintendo CNROM + Security
   // 186 - irrelevant (Fukutake Shoten's Family Study Box BIOS)
   // 187 - 卡聖 [Kǎshèng] A98402 [TODO]
   // 188 - Bandai Karaoke Studio [TODO]
-  nesMapperRow(189, 22, 24, 0),  // TXC 01-22017-000 / 01-22018-400
+  nesMapperRow(189, 20, 25, 0),  // TXC 01-22017-000 / 01-22018-400
   // 190 - Zemina [TODO]
   // 191 - Pirate TQROM variant [TODO]
   // 192 - Waixing FS308 [TODO]
   // 193 - NTDEC 2394 [TODO]
   // 194 - Waixing FS30x [TODO]
-  nesMapperRow(195, 3, 5, 0),  // 外星 [Wàixīng] FS303
-  nesMapperRow(196, 3, 5, 0),  // MRCM UT1374
+  nesMapperRow(195, 6, 7, 0),  // 外星 [Wàixīng] FS303
+  nesMapperRow(196, 6, 7, 0),  // MRCM UT1374
   // 197 - TLROM-512 [TODO]
   // 198 - TNROM-640 [TODO]
   // 199 - 外星 [Wàixīng] FS309 [TODO]
-  nesMapperRow(200, 11, 11, 0),  // 36-in-1 (HN-02 / MG109, address-latch-based NROM-128 multicarts)
-  nesMapperRow(201, 15, 15, 0),  // 21-in-1 (address-latch-based NROM-256 multicarts)
-  nesMapperRow(202, 1, 11, 0),  // SP60 famiclone's 150-in-1
-  nesMapperRow(203, 11, 11, 0),  // 35-in-1 (NROM-128 multicarts)
+  nesMapperRow(200, 12, 12, 0),  // 36-in-1 (HN-02 / MG109, address-latch-based NROM-128 multicarts)
+  nesMapperRow(201, 15, 16, 0),  // 21-in-1 (address-latch-based NROM-256 multicarts)
+  nesMapperRow(202, 3, 12, 0),  // SP60 famiclone's 150-in-1
+  nesMapperRow(203, 12, 12, 0),  // 35-in-1 (NROM-128 multicarts)
   // 204 - address-latch-based NROM-128 multicarts [TODO]
   // 205 - JC-016-2 [TODO]
-  nesMapperRow(206, 10, 17, 0),  // Namco N118 (DxROM)
-  nesMapperRow(207, 24, 22, 0),  // Taito Ashura (不動明王伝 / Fudou Myouou Den, duplicate of 80)
+  nesMapperRow(206, 11, 18, 0),  // Namco N118 (DxROM)
+  nesMapperRow(207, 21, 23, 0),  // Taito Ashura (不動明王伝 / Fudou Myouou Den, duplicate of 80)
   // 208 - 哥德 [Gēdé] SL-37017 (快打傳説 / Street Fighter IV) [TODO]
-  nesMapperRow(209, 5, 14, 0),  // 晶太 [Jīngtài] YY850629C
-  nesMapperRow(210, 22, 23, 0),  // Namco N175 / N340
-  nesMapperRow(211, 5, 14, 0),  // 晶太 [Jīngtài] EL860339C
-  nesMapperRow(212, 1, 3, 0),  // CS669 (BMC Super HiK 300-in-1)
-  nesMapperRow(213, 13, 13, 0),  // GK-192 (duplicate of 58)
-  nesMapperRow(214, 1, 3, 0),  // Super Gun 20-in-1
+  nesMapperRow(209, 8, 15, 0),  // 晶太 [Jīngtài] YY850629C
+  nesMapperRow(210, 20, 24, 0),  // Namco N175 / N340
+  nesMapperRow(211, 8, 15, 0),  // 晶太 [Jīngtài] EL860339C
+  nesMapperRow(212, 3, 5, 0),  // CS669 (BMC Super HiK 300-in-1)
+  nesMapperRow(213, 14, 14, 0),  // GK-192 (duplicate of 58)
+  nesMapperRow(214, 3, 5, 0),  // Super Gun 20-in-1
   // 215 - Realtec 823x(A) [TODO]
   // 216 - Bonza [TODO]
   // 217 - GI 9549 / ET-450 [TODO]
   // 218 - Magic Floor [TODO]
   // 219 - 卡聖 [Kǎshèng] A9746 [TODO]
   // 220 - not used (reserved for debugging)
-  nesMapperRow(221, 5, 0, 0),  // NTDEC N625092 (400-in-1)
+  nesMapperRow(221, 8, 0, 0),  // NTDEC N625092 (400-in-1)
   // 222 - 810343-C [TODO]
   // 223 - not used (duplicate of 199)
-  nesMapperRow(224, 7, 7, 0),  // 晶科泰 [Jncota] KT-008
-  nesMapperRow(225, 26, 25, 0),   // ET-4310 / K-1010
-  nesMapperRow(226, 31, 0, 0),   // 0380 / 910307
-  nesMapperRow(227, 12, 0, 0),   // 810449-C-A1 / 外星 [Wàixīng] FW01 / N120-72
-  nesMapperRow(228, 26, 24, 0),   // Action 52 / Cheetahmen II
-  nesMapperRow(229, 27, 26, 0),   // SC 0892 / BMC 31-IN-1
+  nesMapperRow(224, 32, 9, 0),  // 晶科泰 [Jncota] KT-008
+  nesMapperRow(225, 38, 26, 0),   // ET-4310 / K-1010
+  nesMapperRow(226, 28, 0, 0),   // 0380 / 910307
+  nesMapperRow(227, 13, 0, 0),   // 810449-C-A1 / 外星 [Wàixīng] FW01 / N120-72
+  nesMapperRow(228, 38, 25, 0),   // Action 52 / Cheetahmen II
+  nesMapperRow(229, 23, 27, 0),   // SC 0892 / BMC 31-IN-1
   // 230 - CTC-43A [TODO]
   // 231 - 20-in-1 [TODO]
-  nesMapperRow(232, 24, 0, 0),  // BIC BF9096 (Camerica/Codemasters "Quattro" cartridges)
-  nesMapperRow(233, 30, 0, 0),  // Reset-based Tsang Hai 4+4 Mib
+  nesMapperRow(232, 21, 0, 0),  // BIC BF9096 (Camerica/Codemasters "Quattro" cartridges)
+  nesMapperRow(233, 27, 0, 0),  // Reset-based Tsang Hai 4+4 Mib
   // 234 - Maxi 15 [undumpable from cartridge edge connectors]
-  nesMapperRow(235, 32, 0, 0),  // Golden Game modular multicart
-  nesMapperRow(236, 4, 4, 0),  // Realtec 8031 / 8099 / 8106 / 8155
-  nesMapperRow(237, 30, 0, 0),  // Teletubbies 420-in-1 / 42-in-1 Y2K
+  nesMapperRow(235, 39, 0, 0),  // Golden Game modular multicart
+  nesMapperRow(236, 7, 6, 0),  // Realtec 8031 / 8099 / 8106 / 8155
+  nesMapperRow(237, 27, 0, 0),  // Teletubbies 420-in-1 / 42-in-1 Y2K
   // 238 - Sakano MMC3 (Contra Fighter) [TODO]
   // 239 - not used
-  nesMapperRow(240, 12, 12, 3),  // 聖火列傳 [Sheng Huo Lie Zhuan] / 荊軻新傳 [Jing Ke Xin Zhuan]
-  nesMapperRow(241, 22, 0, 0),  // BNROM with WRAM
-  nesMapperRow(242, 27, 0, 0),  // ET-113 / 43272
+  nesMapperRow(240, 13, 13, 3),  // 聖火列傳 [Sheng Huo Lie Zhuan] / 荊軻新傳 [Jing Ke Xin Zhuan]
+  nesMapperRow(241, 20, 0, 0),  // BNROM with WRAM
+  nesMapperRow(242, 23, 0, 0),  // ET-113 / 43272
   // 243 - 聖謙 [Sachen] SA-020A (duplicate of 150)
   // 244 - C&E's Decathlon [TODO]
-  nesMapperRow(245, 30, 0, 0),  // 外星 [Wàixīng] FS003 (勇者斗恶龙 VII)
-  nesMapperRow(246, 27, 28, 0),  // G0151-1 (封神榜/Fēngshénbǎng)
+  nesMapperRow(245, 27, 0, 0),  // 外星 [Wàixīng] FS003 (勇者斗恶龙 VII)
+  nesMapperRow(246, 23, 29, 0),  // G0151-1 (封神榜/Fēngshénbǎng)
   // 247 - not used
-  nesMapperRow(248, 3, 6, 0),  // 卡聖 [Kǎshèng] SFC-02B/-03/-004 (duplicate of 115)
+  nesMapperRow(248, 6, 8, 0),  // 卡聖 [Kǎshèng] SFC-02B/-03/-004 (duplicate of 115)
   // 249 - 外星 [Wàixīng] T9552 (duplicate of 4)
   // 250 - Nitra L4015 [TODO]
   // 251 - duplicate of 45
-  nesMapperRow(252, 24, 22, 0),  // 外星 [Wàixīng] (三国志/Sangokushi)
-  nesMapperRow(253, 24, 28, 0),  // 外星 [Wàixīng] F009S (Dragon Ball Z: 強襲! サイヤ人)
+  nesMapperRow(252, 21, 23, 0),  // 外星 [Wàixīng] (三国志/Sangokushi)
+  nesMapperRow(253, 21, 29, 0),  // 外星 [Wàixīng] F009S (Dragon Ball Z: 強襲! サイヤ人)
   // 254 - Pikachu Y2K (Felix the Cat hack)
-  nesMapperRow(255, 26, 25, 0),  // ET-4310 / K-1010 (duplicate of 225)
+  nesMapperRow(255, 38, 26, 0),  // ET-4310 / K-1010 (duplicate of 225)
   // 256 - irrelevant (OneBus)
   // 257 - irrelevant (东达 [Dōngdá] Pyramid PEC-586)
   // 258 - Shanghai Paradise 158B [TODO]
   // 259 - F-15 [TODO]
   // 260 - HP10xx / HP20xx [TODO]
-  nesMapperRow(261, 2, 4, 0),  // 810544-C-A1 / NTDEC 2746
+  nesMapperRow(261, 5, 6, 0),  // 810544-C-A1 / NTDEC 2746
   // 262 - 侍魂/Street Heroes [TODO]
   // 263 - S.M.I. NSM-xxx [TODO]
   // 264 - Yoko Soft / Cony Soft [TODO]
   // 265 - T-262 multicarts [TODO]
   // 266 - City Fighter IV [TODO]
   // 267 - 晶太 [Jīngtài] EL861121C / JY-119 multicart [TODO]
-  nesMapperRow(268, 7, 7, 0),  // KP6022 / AA6023 ASIC (Mindkids/Coolboy) [268.0-1]
-  nesMapperRow(272, 1, 4, 0),   // J-2012-II (bootleg ぼくDracula君)
-  nesMapperRow(286, 1, 4, 0),   // Benshieng BS-5 multicarts [TODO]
-  nesMapperRow(288, 1, 3, 0),   // GKCXIN1 (21-in-1)
-  nesMapperRow(289, 29, 0, 0),   // 60311C / N76A-1
-  nesMapperRow(290, 3, 3, 0),   // Asder 20-in-1
-  nesMapperRow(312, 1, 0, 0),   // Kaiser's Highway Star
+  nesMapperRow(268, 32, 9, 0),  // KP6022 / AA6023 ASIC (Mindkids/Coolboy) [268.0-1]
+  nesMapperRow(272, 3, 6, 0),   // J-2012-II (bootleg ぼくDracula君)
+  nesMapperRow(286, 3, 6, 0),   // Benshieng BS-5 multicarts [TODO]
+  nesMapperRow(288, 3, 5, 0),   // GKCXIN1 (21-in-1)
+  nesMapperRow(289, 25, 0, 0),   // 60311C / N76A-1
+  nesMapperRow(290, 6, 5, 0),   // Asder 20-in-1
+  nesMapperRow(312, 3, 0, 0),   // Kaiser's Highway Star
   // 313 - undumpable (reset-based TKROM multicarts)
-  nesMapperRow(314, 31, 6, 0),   // bmc-64in1norepeat
-  nesMapperRow(315, 3, 6, 0),   // 820732C / 830134C
-  nesMapperRow(319, 20, 20, 0),   // HP-898F / KD-7/9-E
-  nesMapperRow(329, 14, 0, 3),   // EDU2000 (duplicate of 177)
-  nesMapperRow(331, 3, 6, 0),   // NewStar multicarts (NS03, 7-in-1, 12-in-1)
-  nesMapperRow(332, 21, 21, 0),   // WS-1001
-  nesMapperRow(351, 4, 7, 0),   // Techline XB multicarts
-  nesMapperRow(366, 4, 7, 0),   // GN-45
-  nesMapperRow(380, 3, 0, 0),   // 970630C / KN-35A
-  nesMapperRow(396, 4, 0, 0),   // 晶太 [Jīngtài] YY850437C
-  nesMapperRow(399, 4, 0, 0),   // BATMAP-000
-  nesMapperRow(422, 15, 7, 0),   // TEC9719
-  nesMapperRow(446, 6, 0, 0),   // SMD172B_FPGA
-  nesMapperRow(470, 7, 0, 0),  // INX_007T_V01
-  nesMapperRow(519, 4, 7, 0),   // VT-29B/VT1210
-  nesMapperRow(532, 24, 26, 0),   // CHINA_ER_SAN2 (duplicate of 19)
-  nesMapperRow(534, 15, 7, 0),   // ING003C / PJ-008 / AT-207
+  nesMapperRow(314, 28, 8, 0),   // bmc-64in1norepeat
+  nesMapperRow(315, 6, 8, 0),   // 820732C / 830134C
+  nesMapperRow(319, 19, 21, 0),   // HP-898F / KD-7/9-E
+  nesMapperRow(329, 34, 0, 3),   // EDU2000 (duplicate of 177)
+  nesMapperRow(331, 6, 8, 0),   // NewStar multicarts (NS03, 7-in-1, 12-in-1)
+  nesMapperRow(332, 36, 22, 0),   // WS-1001
+  nesMapperRow(351, 7, 9, 0),   // Techline XB multicarts
+  nesMapperRow(366, 7, 9, 0),   // GN-45
+  nesMapperRow(380, 6, 0, 0),   // 970630C / KN-35A
+  nesMapperRow(396, 7, 0, 0),   // 晶太 [Jīngtài] YY850437C
+  nesMapperRow(399, 7, 0, 0),   // BATMAP-000
+  nesMapperRow(422, 15, 9, 0),   // TEC9719
+  nesMapperRow(446, 9, 0, 0),   // SMD172B_FPGA
+  nesMapperRow(470, 32, 0, 0),  // INX_007T_V01
+  nesMapperRow(519, 7, 9, 0),   // VT-29B/VT1210
+  nesMapperRow(532, 21, 27, 0),   // CHINA_ER_SAN2 (duplicate of 19)
+  nesMapperRow(534, 15, 9, 0),   // ING003C / PJ-008 / AT-207
   // 551 - 晶科泰 [Jncota] KT-xxx [TODO]
-  nesMapperRow(552, 3, 5, 0),   // Taito P3-044 (X1-017, actual bank order)
-  nesMapperRow(995, 7, 7, 0),  // [placeholder for 268.2-3]
-  nesMapperRow(996, 6, 7, 0),   // [placeholder for 268.4-5]
-  nesMapperRow(997, 7, 7, 0),  // [placeholder for 268.6-7]
-  nesMapperRow(998, 4, 5, 0),   // [placeholder for 268.8-9]
-  nesMapperRow(999, 4, 5, 0)    // [placeholder for 268.10-11]
+  nesMapperRow(552, 6, 7, 0),   // Taito P3-044 (X1-017, actual bank order)
+  nesMapperRow(995, 32, 9, 0),  // [placeholder for 268.2-3]
+  nesMapperRow(996, 9, 9, 0),   // [placeholder for 268.4-5]
+  nesMapperRow(997, 32, 9, 0),  // [placeholder for 268.6-7]
+  nesMapperRow(998, 7, 7, 0),   // [placeholder for 268.8-9]
+  nesMapperRow(999, 7, 7, 0)    // [placeholder for 268.10-11]
 };
 
 const char _file_name_no_number_fmt[] PROGMEM = "%s.%s";
@@ -1668,9 +1660,9 @@ void checkMapperSize() {
     const uint16_t key = pgm_read_word(&mapsize[i].idAndPrg);
     if (mapper == (key & 0x03FFu)) {
       const uint8_t indexes = pgm_read_byte(&mapsize[i].chrAndRam);
-      const uint8_t prgBounds = pgm_read_byte(prgBoundsNES + (key >> 10));
-      const uint8_t chrBounds = pgm_read_byte(chrBoundsNES + (indexes & 31));
-      const uint8_t ramBounds = pgm_read_byte(ramBoundsNES + (indexes >> 5));
+      const uint8_t prgBounds = pgm_read_byte(mapperBoundsNES + (key >> 10));
+      const uint8_t chrBounds = pgm_read_byte(mapperBoundsNES + (indexes & 31));
+      const uint8_t ramBounds = pgm_read_byte(mapperBoundsNES + (indexes >> 5));
       prglo = prgBounds & 15;
       prghi = prgBounds >> 4;
       chrlo = chrBounds & 15;
