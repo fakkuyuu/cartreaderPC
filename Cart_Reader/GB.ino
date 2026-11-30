@@ -650,7 +650,8 @@ void showCartInfo_GB() {
       "MBC1M",
       "M161",
     };
-    struct MapperRange { uint16_t first; uint8_t span; uint8_t nameOffset; };
+    struct MapperRange { uint16_t first : 12; uint16_t span : 4; uint8_t nameOffset; };
+    static_assert(sizeof(MapperRange) == 3, "Mapper range must occupy three bytes");
     static const MapperRange mapperRanges[] PROGMEM = {
       {0, 0, offsetof(MapperNames, mapperLabel0)},
       {8, 1, offsetof(MapperNames, mapperLabel0)},
@@ -672,9 +673,11 @@ void showCartInfo_GB() {
       {260, 0, offsetof(MapperNames, mapperLabel14)}
     };
     for (byte i = 0; i < sizeof(mapperRanges) / sizeof(mapperRanges[0]); ++i) {
-      const uint16_t first = pgm_read_word(&mapperRanges[i].first);
-      if (romType >= first && romType - first <= pgm_read_byte(&mapperRanges[i].span)) {
-        print_Msg(FS(reinterpret_cast<const char*>(&names) + pgm_read_byte(&mapperRanges[i].nameOffset)));
+      MapperRange range;
+      memcpy_P(&range, &mapperRanges[i], sizeof(range));
+      const uint16_t first = range.first;
+      if (romType >= first && romType - first <= range.span) {
+        print_Msg(FS(reinterpret_cast<const char*>(&names) + range.nameOffset));
         break;
       }
     }
