@@ -61,7 +61,7 @@ void gbaMenu() {
         // create submenu with title and 4 options to choose from
         unsigned char GBARomMenu;
         // Copy menuOptions out of progmem
-        GBARomMenu = chooseFlashMenuOption(F("Select ROM size"), romOptionsGBA, 6);
+        GBARomMenu = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), romOptionsGBA, 6);
 
         // wait for user choice to come back from the question box menu
         cartSize = pgm_read_byte(&romOptionsGBASize[GBARomMenu]);

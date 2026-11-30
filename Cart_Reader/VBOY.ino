@@ -557,7 +557,7 @@ unsigned long verifySRAM_VB() {
 
 void setRomSize() {
   unsigned char VBRomSize;
-  VBRomSize = chooseFlashMenuOption(F("Select ROM size"), VBRomSizeMenu, 5);
+  VBRomSize = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), VBRomSizeMenu, 5);
   switch (VBRomSize) {
     case 0:
       cartSize = 0x10000;    // 64KB
