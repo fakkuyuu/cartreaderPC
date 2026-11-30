@@ -1330,13 +1330,17 @@ int navigateMenu(__attribute__((unused)) int min, __attribute__((unused)) int ma
 #endif /* (ENABLE_OLED | ENABLE_LCD) */
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
-void starting_letter__subDraw(byte selection, byte line, const char* databaseName) {
-  display.setDrawColor(0);
-  for (uint8_t i = 0; i < 4; i++) display.drawLine(0, 10 + i * 16, 128, 10 + i * 16);
+static void __attribute__((noinline)) drawAlphabetHighlightR102(byte selection, byte line, const char* databaseName) {
   display.setDrawColor(1);
   display.drawLine(4 + selection * 16, 10 + line * 16, 9 + selection * 16, 10 + line * 16);
   display_Update();
   pcAlphabetReady(selection + line * 7, databaseName);
+}
+
+void starting_letter__subDraw(byte selection, byte line, const char* databaseName) {
+  display.setDrawColor(0);
+  for (uint8_t i = 0; i < 4; i++) display.drawLine(0, 10 + i * 16, 128, 10 + i * 16);
+  drawAlphabetHighlightR102(selection, line, databaseName);
 }
 #endif /* (ENABLE_OLED | ENABLE_LCD) */
 
@@ -1361,11 +1365,7 @@ byte starting_letter(const char* databaseName) {
   println_Msg(F("[U] [V] [W] [X] [Y] [Z] [?]"));
 
   // Draw selection line
-  display.setDrawColor(1);
-  display.drawLine(4 + selection * 16, 10 + line * 16, 9 + selection * 16, 10 + line * 16);
-  display_Update();
-
-  pcAlphabetReady(selection + line * 7, databaseName);
+  drawAlphabetHighlightR102(selection, line, databaseName);
 
   while (1) {
 #ifdef PC_MENU
