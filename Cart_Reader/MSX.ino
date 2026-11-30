@@ -90,22 +90,22 @@ static const char* const msxMapperLabels[] PROGMEM = {
   SharedFlashText::textHUDSONSOFTBEEPACK
 };
 
-static const byte PROGMEM msxmapsize[][2] = {
-  {0x41, 0x00},   // No Mapper
-  {0x74, 0x20},   // ASCII8                                 [sram r/w] 2K (Dires), 8K (Xanadu/Wizardry)
-  {0x84, 0x20},   // ASCII16                                [sram r/w] 2K (Daisenryaku/Hydlide 2), 8K (A-Train)
-  {0x44, 0x00},   // Cross Blaim (db-Soft) 64K
-  {0x55, 0x22},   // Game Master 2 128K                     [sram r/w] 8K
-  {0x88, 0x33},   // Halnote (HAL) 1024K                    [sram r/w] 16K
-  {0x44, 0x00},   // Harry Fox (Micro Cabin) 64K
-  {0x86, 0x42},   // Koei                                   [sram r/w] 8K (Nobunaga no Yabou - Zenkoku Ban), 32K (Sangokushi II)
-  {0x84, 0x00},   // Konami without SCC "Konami4"
-  {0x85, 0x00},   // Konami with SCC "Konami5"
-  {0x44, 0x00},  // MSX-DOS2 64K
-  {0x40, 0x22},  // PAC 0K/FM-PAC 64K                     [sram r/w] 8K
-  {0x77, 0x00},  // R-Type 384K
-  {0x55, 0x00},  // Super Lode Runner (Irem) 128K
-  {0x32, 0x00},  // Hudson Soft Bee Pack
+static const byte msxRomBounds[] PROGMEM = {
+  0x41, // No Mapper
+  0x74, // ASCII8                                 [sram r/w] 2K (Dires), 8K (Xanadu/Wizardry)
+  0x84, // ASCII16                                [sram r/w] 2K (Daisenryaku/Hydlide 2), 8K (A-Train)
+  0x44, // Cross Blaim (db-Soft) 64K
+  0x55, // Game Master 2 128K                     [sram r/w] 8K
+  0x88, // Halnote (HAL) 1024K                    [sram r/w] 16K
+  0x44, // Harry Fox (Micro Cabin) 64K
+  0x86, // Koei                                   [sram r/w] 8K (Nobunaga no Yabou - Zenkoku Ban), 32K (Sangokushi II)
+  0x84, // Konami without SCC "Konami4"
+  0x85, // Konami with SCC "Konami5"
+  0x44, // MSX-DOS2 64K
+  0x40, // PAC 0K/FM-PAC 64K                     [sram r/w] 8K
+  0x77, // R-Type 384K
+  0x55, // Super Lode Runner (Irem) 128K
+  0x32, // Hudson Soft Bee Pack
 };
 
 // MSX1 = 8,16,32,128,256
@@ -123,7 +123,7 @@ static byte ramCapacityKiB_MSX(byte index) {
 byte msxramlo = 0;  // Lowest Entry
 byte msxramhi = 4;  // Highest Entry
 
-constexpr byte msxmapcount = sizeof(msxmapsize) / sizeof(msxmapsize[0]);
+constexpr byte msxmapcount = sizeof(msxRomBounds);
 boolean msxmapfound = false;
 byte msxmapselect;
 
@@ -924,8 +924,24 @@ setmapper:
 
 void checkMapperSize_MSX() {
   if (msxmapper >= msxmapcount) return;
-  const byte rom = pgm_read_byte(&msxmapsize[msxmapper][0]);
-  const byte ram = pgm_read_byte(&msxmapsize[msxmapper][1]);
+  const byte rom = pgm_read_byte(&msxRomBounds[msxmapper]);
+  byte ram = 0;
+  switch (msxmapper) {
+    case 1:
+    case 2:
+      ram = 0x20;
+      break;
+    case 4:
+    case 11:
+      ram = 0x22;
+      break;
+    case 5:
+      ram = 0x33;
+      break;
+    case 7:
+      ram = 0x42;
+      break;
+  }
   msxlo = rom & 15;
   msxhi = rom >> 4;
   msxramlo = ram & 15;
