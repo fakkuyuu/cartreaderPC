@@ -1,5 +1,5 @@
 {
-  "id": "round105-nes-repair",
+  "id": "round105-cumulative",
   "base": "c7c41b2b2f0f31185bb4046a3dffc811e08fca0d",
   "auto_integrate": false,
   "dry_run": false,
@@ -7,8 +7,8 @@
   "expected_base_ram": 6059,
   "candidates": [
     {
-      "id": "r105-nes-mapper-four-byte-v2",
-      "head": "2cea8c3bdaa793976196df34c858d785d5f67267",
+      "id": "r105-stage-1",
+      "head": "55ffb2c10a9af4d3b5494f4d7d4bbff373725ac8",
       "reviewed": true,
       "profile": "hw3-flash-off",
       "target": "Cart_Reader/NES.ino: nes-mapper-four-byte",
@@ -17,6 +17,85 @@
         "mapsize"
       ],
       "description": "Pack mapper ID and RAM bounds into one word for all 196 rows; mask every mapper-number lookup. Corrects 054b60950214573c26afab53db69df8c2016d122 from Run 46349272992: default constructor for memcpy_P destination."
+    },
+    {
+      "id": "r105-stage-2",
+      "head": "627e32dcf6bdcdabcfc10bca2f6a79788e2998c3",
+      "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/MD.ino: md-size-fix-groups",
+      "functions": [
+        "applyMdSizeFixes"
+      ],
+      "description": "Share 14 size pairs across 41 checksum rules, preserving rule order and zero keep-size semantics."
+    },
+    {
+      "id": "r105-stage-3",
+      "head": "e32b662705dcf99255aaa2f7932d15b12fbf1bf2",
+      "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/MD.ino: md-id-prefix-pool",
+      "functions": [
+        "applyMdIdFixes"
+      ],
+      "description": "Pool exact ID prefixes using byte offsets; preserve spaces, prefix comparison and checksum order."
+    },
+    {
+      "id": "r105-stage-4",
+      "head": "f76047e6ebf811e038cf35bf672fc85456a101f7",
+      "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/SNES.ino: snes-chip-label-offset",
+      "functions": [
+        "chipLabels"
+      ],
+      "description": "Use byte offsets into 139 bytes of chip-label text for 20 entries; preserve SA handling."
+    },
+    {
+      "id": "r105-stage-5",
+      "head": "a8fbabdfdac34ca26c6de39cc142753898f1c2f3",
+      "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/NES.ino: nes-prg-chr-size-span",
+      "functions": [
+        "printRomSizeR70_NES"
+      ],
+      "description": "Overlay identical PRG and CHR capacity sequences at offsets two and zero."
+    },
+    {
+      "id": "r105-stage-6",
+      "head": "e2ff50d4a81f52b4419b4192f6de95c21ba8ac53",
+      "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/GB.ino: gb-mapper-range-width",
+      "functions": [
+        "mapperRanges"
+      ],
+      "description": "Store GB mapper range extent in a byte while preserving 16-bit starting IDs."
+    },
+    {
+      "id": "r105-stage-7",
+      "head": "96e6b40c18d7450d7fa94d897e68960931bbb678",
+      "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/SMS.ino, Cart_Reader/VBOY.ino, Cart_Reader/Cart_Reader.ino: sms-vboy-menu-array",
+      "functions": [
+        "smsMenu",
+        "vboyMenu"
+      ],
+      "description": "Share the five identical ROM/save/size/reset entries with either module enabled."
+    },
+    {
+      "id": "r105-stage-8",
+      "head": "bb0f112022bc6a81220726884c55aa226801f7f5",
+      "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/GBA.ino: gba-rom-size-index",
+      "functions": [
+        "gbaMenu"
+      ],
+      "description": "Calculate the six manual ROM sizes from the selected menu index."
     }
-  ]
+  ],
+  "endpoints_only": true
 }
