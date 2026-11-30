@@ -178,7 +178,7 @@ static void pcMSXMapperReady() {
     byte mapper = i;
     printOptionPrefixP31_MSX(i);
     PcConsole.print(mapper);
-    PcConsole.print(F("  "));
+    PcConsole.print(FS(SharedFlashText::textMapperLabel + sizeof(SharedFlashText::textMapperLabel) - 3));
     if (mapper < sizeof(msxMapperLabels) / sizeof(msxMapperLabels[0]))
       PcConsole.print(FS((const char*)pgm_read_ptr(&msxMapperLabels[mapper])));
   }
