@@ -317,16 +317,21 @@ static bool receiveTimed(uint8_t& value, unsigned long deadline) {
   value = Serial.read();
   return true;
 }
-static bool pollInput(uint16_t& replyLength) {
-  periodicRam(RAM_IDLE);
-  static uint8_t consecutiveFailures=0;
-  const uint8_t op=14;
-  const uint16_t seq=++sequence;
+static void sendEmptyControlRequest(uint8_t op, uint16_t seq) {
   uint8_t h[]={1,op,(uint8_t)seq,(uint8_t)(seq>>8),0,0};
   uint16_t c=0xffff;
   Serial.write((const uint8_t*)"CRPC",4);
   for(uint8_t b:h) { Serial.write(b); c=crc(c,b); }
   Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8)); Serial.flush();
+}
+
+static bool pollInput(uint16_t& replyLength) {
+  periodicRam(RAM_IDLE);
+  static uint8_t consecutiveFailures=0;
+  const uint8_t op=14;
+  const uint16_t seq=++sequence;
+  sendEmptyControlRequest(op,seq);
+  uint16_t c;
   unsigned long deadline=millis()+750UL;
   uint8_t b;
   const char* magic="CRPC";
@@ -600,11 +605,8 @@ bool tryStart(uint16_t timeoutMs) {
   delay(100);
   const uint8_t op=1;
   const uint16_t seq=++sequence;
-  uint8_t h[]={1,op,(uint8_t)seq,(uint8_t)(seq>>8),0,0};
-  uint16_t c=0xffff;
-  Serial.write((const uint8_t*)"CRPC",4);
-  for(uint8_t b:h) { Serial.write(b); c=crc(c,b); }
-  Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8)); Serial.flush();
+  sendEmptyControlRequest(op,seq);
+  uint16_t c;
   // A standalone boot should not pay the full host timeout. Give the host a
   // short window to start the reply; once the first correct magic byte is
   // seen, restore the full timeout for the remainder of the handshake.
