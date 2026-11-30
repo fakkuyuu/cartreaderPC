@@ -116,7 +116,7 @@ jobs:
     needs: prepare
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 16
       matrix:
         candidate: ${{ fromJSON(needs.prepare.outputs.candidates) }}
     runs-on: windows-latest
