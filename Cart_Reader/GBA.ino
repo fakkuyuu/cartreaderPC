@@ -1534,7 +1534,7 @@ void eraseFLASH_GBA() {
   delay(500);
 }
 
-boolean blankcheckFLASH_GBA(uint32_t flashSize) {
+static void __attribute__((noinline)) setupFlashInputR102_GBA() {
   // Output a HIGH signal on CS_ROM(PH3) WE_FLASH(PH5)
   PORTH |= (1 << 3) | (1 << 5);
 
@@ -1547,6 +1547,10 @@ boolean blankcheckFLASH_GBA(uint32_t flashSize) {
 
   // Set data pins to input
   DDRC = 0x00;
+}
+
+boolean blankcheckFLASH_GBA(uint32_t flashSize) {
+  setupFlashInputR102_GBA();
   // Disable Pullups
   //PORTC = 0x00;
 
@@ -1596,18 +1600,7 @@ void switchBank_GBA(byte bankNum) {
 }
 
 void readFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, bool closeFile) {
-  // Output a HIGH signal on CS_ROM(PH3) WE_FLASH(PH5)
-  PORTH |= (1 << 3) | (1 << 5);
-
-  // Set address ports to output
-  DDRF = 0xFF;
-  DDRK = 0xFF;
-  // Set address to 0
-  PORTF = 0x00;
-  PORTK = 0x00;
-
-  // Set data pins to input
-  DDRC = 0x00;
+  setupFlashInputR102_GBA();
 
   if (browseFile) {
     // Get name, add extension and convert to char array for sd lib
