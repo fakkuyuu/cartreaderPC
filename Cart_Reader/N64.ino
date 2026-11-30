@@ -2159,7 +2159,7 @@ void idCart() {
   readN64HeaderAndIdentity();
 
   // 18-in-1 repro
-  if (strcmp("CZN Production!", romName) == 0) {
+  if (strcmp_P(romName, PSTR("CZN Production!")) == 0) {
     word cmdOne;
     word cmdTwo;
     byte slotNum = selectSlotNumber();
