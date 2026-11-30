@@ -1854,7 +1854,7 @@ static_assert((sizeof(systemMenuActionsR51) / sizeof(systemMenuActionsR51[0])) =
               "systemMenuActionsR51 must follow SYSTEM_MENU");
 
 void mainMenu() {
-  const uint8_t selected = pageMenu(F("OPEN SOURCE CART READER"), modeOptions, SYSTEM_MENU_TOTAL);
+  const uint8_t selected = pageMenu(FS(SharedFlashText::textOpenSourceCartReader), modeOptions, SYSTEM_MENU_TOTAL);
   if (selected >= SYSTEM_MENU_TOTAL) {
     print_MissingModule();
     return;

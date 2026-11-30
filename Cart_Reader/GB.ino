@@ -164,7 +164,7 @@ void gbxMenu() {
   // create menu with title and 5 options to choose from
   unsigned char gbType;
   // Copy menuOptions out of progmem
-  gbType = chooseFlashMenuOption(F("Select Game Boy"), menuOptionsGBx, 7);
+  gbType = chooseFlashMenuOption(FS(SharedFlashText::textSelectGameBoy), menuOptionsGBx, 7);
 
   // wait for user choice to come back from the question box menu
   switch (gbType) {

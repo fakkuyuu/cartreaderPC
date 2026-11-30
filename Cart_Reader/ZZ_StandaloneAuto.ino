@@ -143,13 +143,10 @@ bool standaloneWait() {
   }
   return false; // Keep the final result until the user acknowledges it.
 }
-static const char standaloneMainTitle[] PROGMEM = "OPEN SOURCE CART READER";
-static const char standaloneGameBoyTitle[] PROGMEM = "Select Game Boy";
-static const char standaloneDeviceTitle[] PROGMEM = "Select device";
 static const char standaloneBootLabel[] PROGMEM = "BootDump: ";
 
 uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, bool resolving) {
-  if(standaloneIs(title,FS(standaloneMainTitle))) {
+  if(standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))) {
     if(!strcmp_P(answer,modeItem1)) return resolving && standalonePreset<=2 ? standalonePreset : 0;
     if(!strcmp_P(answer,modeItem2)) return 3;
     if(!strcmp_P(answer,modeItem3)) return 4;
@@ -158,11 +155,11 @@ uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, b
     if(!strcmp_P(answer,modeItem7)) return resolving && (standalonePreset==7 || standalonePreset==8) ? standalonePreset : 0;
     if(!strcmp_P(answer,modeItem8)) return 9;
   }
-  if(standaloneIs(title,FS(standaloneGameBoyTitle))) {
+  if(standaloneIs(title,FS(SharedFlashText::textSelectGameBoy))) {
     if(!strcmp_P(answer,SharedFlashText::textGameBoyColor)) return 1;
     if(!strcmp_P(answer,SharedFlashText::textGBAdvance3V)) return 2;
   }
-  if(standaloneIs(title,FS(standaloneDeviceTitle))) {
+  if(standaloneIs(title,FS(SharedFlashText::textSelectDevice))) {
     if(!strcmp_P(answer,PSTR("HuCARD(swapped)"))) return 7;
     if(!strcmp_P(answer,PSTR("HuCARD(not swapped)"))) return 8;
   }
@@ -195,7 +192,7 @@ int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin
   if(standaloneStage!=1) { standaloneError();return -1; }
   for(uint8_t i=0;i<count;i++) {
     uint8_t target=standaloneTarget(title,answers[i],false);
-    if(standaloneIs(title,FS(standaloneMainTitle))) {
+    if(standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))) {
       if((standaloneRun<=2 && !strcmp_P(answers[i],modeItem1))
          || ((standaloneRun==7 || standaloneRun==8) && !strcmp_P(answers[i],modeItem7))
          || target==standaloneRun) return i;
@@ -207,7 +204,7 @@ int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin
     if(standaloneRun==4 && standaloneIs(title,FS(FSTRING_SELECT_CART_TYPE))
         && !strcmp_P(answers[i],PSTR("SNES/SFC cartridge"))) return i;
   }
-  if(standaloneIs(title,FS(standaloneMainTitle)) && currPage<numPages) {
+  if(standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader)) && currPage<numPages) {
     lastPage=currPage;currPage++;return -2;
   }
   standaloneError();return -1;
@@ -265,8 +262,8 @@ bool standaloneHold(uint8_t target, bool& presetChanged, bool allowAuto) {
 
 void standaloneTitle(const __FlashStringHelper* title) {
 #if defined(ENABLE_LCD) || defined(ENABLE_OLED)
-  if(standalonePreset && (standaloneIs(title,FS(standaloneMainTitle))
-      || standaloneIs(title,FS(standaloneGameBoyTitle)) || standaloneIs(title,FS(standaloneDeviceTitle)))) {
+  if(standalonePreset && (standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))
+      || standaloneIs(title,FS(SharedFlashText::textSelectGameBoy)) || standaloneIs(title,FS(SharedFlashText::textSelectDevice)))) {
     display.setCursor(6,8);
     display.print(FS(standaloneBootLabel)); display.println(standaloneDisplayName(standalonePreset));
   } else display.println(title);
@@ -278,8 +275,8 @@ bool standaloneFileTracking() { return standaloneStage==2 || standaloneStage==3;
 
 bool standaloneHeaderSelectable(const __FlashStringHelper* title) {
   return standalonePreset && (
-      standaloneIs(title,FS(standaloneMainTitle))
-      || standaloneIs(title,FS(standaloneGameBoyTitle)) || standaloneIs(title,FS(standaloneDeviceTitle)));
+      standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))
+      || standaloneIs(title,FS(SharedFlashText::textSelectGameBoy)) || standaloneIs(title,FS(SharedFlashText::textSelectDevice)));
 }
 void standaloneDisablePreset() {
   if(standalonePreset) standaloneSetPreset(standalonePreset);
