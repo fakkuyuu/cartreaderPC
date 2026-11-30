@@ -44,54 +44,61 @@ byte eepType;
 //*********************************************************
 const byte MDSize[] PROGMEM = { 1, 2, 4, 8, 12, 16, 20, 24, 32, 40, 72, 120 };
 
-static const word PROGMEM eepid[] = {
-  // ACCLAIM TYPE 1
-  0x5B9F, 0x101,  // NBA Jam (J)
-  0x694F, 0x101,  // NBA Jam (UE) (Rev 0)
-  0xBFA9, 0x101,  // NBA Jam (UE) (Rev 1)
-  // ACCLAIM TYPE 2
-  0x16B2, 0x102,   // Blockbuster World Videogame Championship II (U)   [NO HEADER SAVE DATA]
-  0xCC3F, 0x102,   // NBA Jam Tournament Edition (W) (Rev 0)            [NO HEADER SAVE DATA]
-  0x8AE1, 0x102,   // NBA Jam Tournament Edition (W) (Rev 1)            [NO HEADER SAVE DATA]
-  0xDB97, 0x102,   // NBA Jam Tournament Edition 32X (W)
-  0x7651, 0x102,   // NFL Quarterback Club (W)
-  0xDFE4, 0x102,   // NFL Quarterback Club 32X (W)
-  0x3DE6, 0x802,   // NFL Quarterback Club '96 (UE)
-  0xCB78, 0x2002,  // Frank Thomas Big Hurt Baseball (UE)
-  0x6DD9, 0x2002,  // College Slam (U)
-  // CAPCOM
-  0xAD23, 0x83,  // Mega Man:  The Wily Wars (E)
-  0xEA80, 0x83,  // Rockman Megaworld (J)
-  // SEGA
-  0x760F, 0x83,  // Evander "Real Deal" Holyfield Boxing (JU)
-  0x95E7, 0x83,  // Greatest Heavyweights of the Ring (E)
-  0x0000, 0x83,  // Greatest Heavyweights of the Ring (J)             [BLANK CHECKSUM 0000]
-  0x7270, 0x83,  // Greatest Heavyweights of the Ring (U)
-  0xBACC, 0x83,  // Honoo no Toukyuuji Dodge Danpei (J)
-  0xB939, 0x83,  // MLBPA Sports Talk Baseball (U)                    [BAD HEADER SAVE DATA]
-  0x487C, 0x83,  // Ninja Burai Densetsu (J)
-  0x740D, 0x83,  // Wonder Boy in Monster World (B)
-  0x0278, 0x83,  // Wonder Boy in Monster World (J)
-  0x9D79, 0x83,  // Wonder Boy in Monster World (UE)
-  // EA
-  0x8512, 0x84,  // Bill Walsh College Football (UE)                  [BAD HEADER SAVE DATA]
-  0xA107, 0x84,  // John Madden Football '93 (UE)                     [NO HEADER SAVE DATA]
-  0x246A, 0x84,  // John Madden Football '93 (U) (EA Sports)          [NO HEADER SAVE DATA]
-  0x5807, 0x84,  // John Madden Football '93 Championship Edition (U) [NO HEADER SAVE DATA]
-  0x2799, 0x84,  // NHLPA Hockey '93 (UE) (Rev 0)                     [NO HEADER SAVE DATA]
-  0xFA57, 0x84,  // NHLPA Hockey '93 (UE) (Rev 1)                     [NO HEADER SAVE DATA]
-  0x8B9F, 0x84,  // Rings of Power (UE)                               [NO HEADER SAVE DATA]
-  // CODEMASTERS
-  0x7E65, 0x405,   // Brian Lara Cricket (E)                            [NO HEADER SAVE DATA]
-  0x9A5C, 0x2005,  // Brian Lara Cricket 96 (E) (Rev 1.0)               [NO HEADER SAVE DATA]
-  0xC4EE, 0x2005,  // Brian Lara Cricket 96 (E) (Rev 1.1)               [NO HEADER SAVE DATA]
-  0x7E50, 0x805,   // Micro Machines 2 (E) (J-Cart)                     [NO HEADER SAVE DATA]
-  0x165E, 0x805,   // Micro Machines '96 (E) (J-Cart) (Rev 1.0/1.1)     [NO HEADER SAVE DATA]
-  0x168B, 0x405,   // Micro Machines Military (E) (J-Cart)              [NO HEADER SAVE DATA]
-  0x12C1, 0x2005,  // Shane Warne Cricket (E)                           [NO HEADER SAVE DATA]
+static const uint16_t eepChecksums[] PROGMEM = {
+  0x5B9F,  // NBA Jam (J)
+  0x694F,  // NBA Jam (UE) (Rev 0)
+  0xBFA9,  // NBA Jam (UE) (Rev 1)
+  0x16B2,  // Blockbuster World Videogame Championship II (U)   [NO HEADER SAVE DATA]
+  0xCC3F,  // NBA Jam Tournament Edition (W) (Rev 0)            [NO HEADER SAVE DATA]
+  0x8AE1,  // NBA Jam Tournament Edition (W) (Rev 1)            [NO HEADER SAVE DATA]
+  0xDB97,  // NBA Jam Tournament Edition 32X (W)
+  0x7651,  // NFL Quarterback Club (W)
+  0xDFE4,  // NFL Quarterback Club 32X (W)
+  0x3DE6,  // NFL Quarterback Club '96 (UE)
+  0xCB78,  // Frank Thomas Big Hurt Baseball (UE)
+  0x6DD9,  // College Slam (U)
+  0xAD23,  // Mega Man:  The Wily Wars (E)
+  0xEA80,  // Rockman Megaworld (J)
+  0x760F,  // Evander "Real Deal" Holyfield Boxing (JU)
+  0x95E7,  // Greatest Heavyweights of the Ring (E)
+  0x0000,  // Greatest Heavyweights of the Ring (J)             [BLANK CHECKSUM 0000]
+  0x7270,  // Greatest Heavyweights of the Ring (U)
+  0xBACC,  // Honoo no Toukyuuji Dodge Danpei (J)
+  0xB939,  // MLBPA Sports Talk Baseball (U)                    [BAD HEADER SAVE DATA]
+  0x487C,  // Ninja Burai Densetsu (J)
+  0x740D,  // Wonder Boy in Monster World (B)
+  0x0278,  // Wonder Boy in Monster World (J)
+  0x9D79,  // Wonder Boy in Monster World (UE)
+  0x8512,  // Bill Walsh College Football (UE)                  [BAD HEADER SAVE DATA]
+  0xA107,  // John Madden Football '93 (UE)                     [NO HEADER SAVE DATA]
+  0x246A,  // John Madden Football '93 (U) (EA Sports)          [NO HEADER SAVE DATA]
+  0x5807,  // John Madden Football '93 Championship Edition (U) [NO HEADER SAVE DATA]
+  0x2799,  // NHLPA Hockey '93 (UE) (Rev 0)                     [NO HEADER SAVE DATA]
+  0xFA57,  // NHLPA Hockey '93 (UE) (Rev 1)                     [NO HEADER SAVE DATA]
+  0x8B9F,  // Rings of Power (UE)                               [NO HEADER SAVE DATA]
+  0x7E65,  // Brian Lara Cricket (E)                            [NO HEADER SAVE DATA]
+  0x9A5C,  // Brian Lara Cricket 96 (E) (Rev 1.0)               [NO HEADER SAVE DATA]
+  0xC4EE,  // Brian Lara Cricket 96 (E) (Rev 1.1)               [NO HEADER SAVE DATA]
+  0x7E50,  // Micro Machines 2 (E) (J-Cart)                     [NO HEADER SAVE DATA]
+  0x165E,  // Micro Machines '96 (E) (J-Cart) (Rev 1.0/1.1)     [NO HEADER SAVE DATA]
+  0x168B,  // Micro Machines Military (E) (J-Cart)              [NO HEADER SAVE DATA]
+  0x12C1,  // Shane Warne Cricket (E)                           [NO HEADER SAVE DATA]
 };
 
-byte eepcount = (sizeof(eepid) / sizeof(eepid[0])) / 2;
+struct MdEepromGroup { uint8_t end; uint16_t settings; };
+static const MdEepromGroup eepGroups[] PROGMEM = {
+  {3, 0x101},
+  {9, 0x102},
+  {10, 0x802},
+  {12, 0x2002},
+  {24, 0x83},
+  {31, 0x84},
+  {32, 0x405},
+  {34, 0x2005},
+  {36, 0x805},
+  {37, 0x405},
+  {38, 0x2005},
+};
 word eepdata;
 
 // CD BACKUP RAM
@@ -1021,11 +1028,12 @@ void getCartInfo_MD() {
   }
 
   // PcConsole EEPROM Check
-  for (int i = 0; i < eepcount; i++) {
-    int index = i * 2;
-    word eepcheck = pgm_read_word(eepid + index);
+  for (byte i = 0; i < sizeof(eepChecksums) / sizeof(eepChecksums[0]); ++i) {
+    word eepcheck = pgm_read_word(&eepChecksums[i]);
     if (eepcheck == chksum) {
-      eepdata = pgm_read_word(eepid + index + 1);
+      byte group = 0;
+      while (i >= pgm_read_byte(&eepGroups[group].end)) ++group;
+      eepdata = pgm_read_word(&eepGroups[group].settings);
       eepType = eepdata & 0x7;
       eepSize = eepdata & 0xFFF8;
       saveType = 4;  // SERIAL EEPROM
