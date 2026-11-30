@@ -86,11 +86,7 @@ static void setManualSize_N64(uint8_t choice) {
 }
 
 // Save menu
-static const char N64SaveItem1[] PROGMEM = "None";
-static const char N64SaveItem3[] PROGMEM = "16K EEPROM";
-static const char N64SaveItem4[] PROGMEM = "SRAM";
-static const char N64SaveItem5[] PROGMEM = "FLASH";
-static const char* const saveOptionsN64[] PROGMEM = { N64SaveItem1, SharedFlashText::text4KEEPROM, N64SaveItem3, N64SaveItem4, N64SaveItem5 };
+static const char* const saveOptionsN64[] PROGMEM = { SharedFlashText::textNone, SharedFlashText::text4KEEPROM, SharedFlashText::text16KEEPROM, SharedFlashText::textSRAM, SharedFlashText::textFLASH };
 
 #if defined(ENABLE_FLASH)
 // N64 erase selection items
