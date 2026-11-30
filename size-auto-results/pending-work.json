@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "description": "Canonical queue for unresolved automatic size-reduction work. New chats should process only items whose status is pending or needs_human.",
-  "updated_by_run_id": "46397013087",
+  "updated_by_run_id": "46408807540",
   "items": [
     {
       "key": "46129657989/gb-0x0000",
@@ -608,7 +608,7 @@
       "updated_by_run_id": "46377248002"
     },
     {
-      "status": "pending",
+      "status": "resolved",
       "created_by_run_id": "46392149717",
       "candidate_id": "r110-unit-label-suffixes",
       "key": "46392149717/r110-unit-label-suffixes",
@@ -624,7 +624,31 @@
         "run_id": "46392149717",
         "base_sha": "67ffea291bec8c0eae3ba027d1322feb882296a3",
         "rebase_onto_firmware": "1ce619fd42d9e5c67f0664a9a55ad718f4076d9b"
-      }
+      },
+      "latest_resubmission": {
+        "decision": "adopted",
+        "request_id": "round112",
+        "run_id": "46408807540",
+        "candidate_sha": "49aac2b334c44041c74be8955bd2fea0d272ba22",
+        "target_base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+        "accepted_commit": "746661106d011b110d7a22fffe11a4e5bae39662",
+        "integration_record": "size-auto-results/round112-46408807540-1.json",
+        "measurement_record": "size-measurements/round112-46408807540-1.json"
+      },
+      "result": {
+        "final_flash": 196752,
+        "independent_ram_delta": 0,
+        "reason": "Neither resource increased and at least one decreased",
+        "decision": "adopted",
+        "final_ram": 5777,
+        "incremental_ram_delta": 0,
+        "accepted_commit": "746661106d011b110d7a22fffe11a4e5bae39662",
+        "hardware_validation": "pending",
+        "incremental_flash_delta": -20,
+        "final_firmware_commit": "4420946856adb649b9d293e13b57322c443ce318",
+        "independent_flash_delta": -20
+      },
+      "updated_by_run_id": "46408807540"
     },
     {
       "status": "pending",
@@ -643,7 +667,26 @@
         "run_id": "46392149717",
         "base_sha": "67ffea291bec8c0eae3ba027d1322feb882296a3",
         "rebase_onto_firmware": "1ce619fd42d9e5c67f0664a9a55ad718f4076d9b"
-      }
+      },
+      "latest_resubmission": {
+        "decision": "pending_conflict",
+        "request_id": "round112",
+        "run_id": "46408807540",
+        "candidate_sha": "f832b22af778b53dfbefb3208146b93d5786e015",
+        "target_base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+        "accepted_commit": null,
+        "integration_record": "size-auto-results/round112-46408807540-1.json",
+        "measurement_record": "size-measurements/round112-46408807540-1.json"
+      },
+      "latest_conflict": {
+        "rebase_onto_firmware": "4420946856adb649b9d293e13b57322c443ce318",
+        "candidate_sha": "f832b22af778b53dfbefb3208146b93d5786e015",
+        "files": [
+          "Cart_Reader/PcStorage.cpp"
+        ],
+        "conflict_onto_sha": "de38ea2cd6aa61a74d870f54c867f50c76ba87da"
+      },
+      "updated_by_run_id": "46408807540"
     }
   ],
   "last_round81_resolution": {
