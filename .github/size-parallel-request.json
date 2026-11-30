@@ -1,192 +1,216 @@
 {
-  "id": "round111",
-  "base": "afa41960ea90244e144e40f619d6da5cfc85248d",
-  "expected_base_flash": 197280,
-  "expected_base_ram": 5937,
+  "id": "round112",
+  "base": "6ac43503906766910f1bcd678c7f46885124a974",
+  "expected_base_flash": 197064,
+  "expected_base_ram": 5813,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r111-md-sonic-one-three-id-flash",
-      "head": "7b92c3a81014a5f675f118ceb22bce1c0b7de711",
+      "id": "r112-baud-probe-round-loop",
+      "head": "f832b22af778b53dfbefb3208146b93d5786e015",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MD.ino: md-sonic-one-three-id-flash",
+      "target": "Cart_Reader/PcStorage.cpp: baud-probe-round-loop",
       "functions": [
-        "getCartInfo_MD"
+        "benchmark",
+        "benchmarkOne"
       ],
-      "description": "Read both Sonic 1 prefixes and the exact Sonic 3 ID from program memory; preserve prefix lengths and the lock-on probe."
+      "description": "Resolve round 110 conflict onto round 111; retain the shared rates table and new benchmark result reporting.",
+      "retest": true,
+      "retest_reason": "Resolve round 110 conflict onto round 111; retain the shared rates table and new benchmark result reporting.",
+      "resubmission": {
+        "original_run_id": "46392149717",
+        "original_candidate_sha": "54b47c1b0b1a742950f02d480a3f8058dd85c67f",
+        "target_base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+        "candidate_sha": "f832b22af778b53dfbefb3208146b93d5786e015"
+      }
     },
     {
-      "id": "r111-md-exception-id-text",
-      "head": "fd115c02d32e48b91a7ea8b549050e0071fd0810",
+      "id": "r112-unit-label-suffixes",
+      "head": "49aac2b334c44041c74be8955bd2fea0d272ba22",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MD.ino: md-exception-id-text",
+      "target": "Cart_Reader/SharedFlashText.h: unit-label-suffixes",
       "functions": [
-        "getCartInfo_MD"
+        "textBytes",
+        "unitKBWithSpace",
+        "unitMBWithSpace",
+        "ellipsis"
       ],
-      "description": "Keep four special-case product and title keys in flash, with original lengths and checksum guards."
+      "description": "Resolve round 110 conflict; reuse four literal suffixes while preserving the already integrated shared definitions.",
+      "retest": true,
+      "retest_reason": "Resolve round 110 conflict; reuse four literal suffixes while preserving the already integrated shared definitions.",
+      "resubmission": {
+        "original_run_id": "46392149717",
+        "original_candidate_sha": "b84e92f620522b783961e813e00e298b5cd1d6f2",
+        "target_base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+        "candidate_sha": "49aac2b334c44041c74be8955bd2fea0d272ba22"
+      }
     },
     {
-      "id": "r111-md-svp-region-prefixes",
-      "head": "9a5356bd54170539cad53e9aa4f152bd27c1784f",
+      "id": "r112-baud-probe-negotiation",
+      "head": "eb2780dd0ac5337c5c65a4c1382c33d08ad97e4b",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MD.ino: md-svp-region-prefixes",
+      "target": "Cart_Reader/PcStorage.cpp: baud-probe-negotiation",
       "functions": [
-        "getCartInfo_MD"
+        "benchmark",
+        "benchmarkOne"
       ],
-      "description": "Move the exact two 11-byte SVP recognition keys to flash without changing cartridge reads."
+      "description": "Share the pre-probe log and host handshake with unchanged baud rates, error paths, waits and flush order."
     },
     {
-      "id": "r111-pc-led-status-frames",
-      "head": "b6799656521e278ce443fb7f90f946c90b3eaafe",
+      "id": "r112-browser-copy-status",
+      "head": "b0c74391a16035d6584f819393498a80eb9cb3ba",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: pc-led-status-frames",
-      "functions": [
-        "activityNotify",
-        "activityBlinking",
-        "pressButtonReady"
-      ],
-      "description": "Use the two complete constant LED status messages in flash, retaining op 13, frame lengths and final newline."
-    },
-    {
-      "id": "r111-browser-error-message-pool",
-      "head": "1216585b1db056f2cac08c26d202c432b81b018f",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: browser-error-message-pool",
+      "target": "Cart_Reader/PcStorage.cpp: browser-copy-status",
       "functions": [
         "HybridSdFs::browserRequest"
       ],
-      "description": "Use one flash copy of each of the two repeated browser failure reasons; keep error reporting calls intact."
+      "description": "Share copy begin and completion captions while preserving exact serial bytes, token and flush boundaries."
     },
     {
-      "id": "r111-pc-menu-storage-mode-prefix",
-      "head": "49c3bb9c711761b3a1e6da1e1867f1aa3f6105ee",
+      "id": "r112-ngp-three-large-cart-ids",
+      "head": "1f0259453a94d850fbeb82fc6f40493871b5dee5",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: pc-menu-storage-mode-prefix",
+      "target": "Cart_Reader/NGP.ino: ngp-three-large-cart-ids",
+      "functions": [
+        "getCartInfo_NGP"
+      ],
+      "description": "Recognize the three forced-size titles from their already formatted four-digit ID; all 65536 IDs checked."
+    },
+    {
+      "id": "r112-direct-menu-hex-reader",
+      "head": "8c033c96c1266f9893bb5a9b197fc14c6d8e1130",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: direct-menu-hex-reader",
+      "functions": [
+        "navigateMenu",
+        "starting_letter"
+      ],
+      "description": "Share 2/8-digit PC menu parsing including per-digit deadline, missing-byte substitution, and strtoul behavior."
+    },
+    {
+      "id": "r112-browser-bounded-row-labels",
+      "head": "f77d09bca8c80d7f556d85fad88b22265a56967a",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: browser-bounded-row-labels",
+      "functions": [
+        "fileBrowser"
+      ],
+      "description": "Build directory and file labels by bounded copying with the original slash and truncation; store the empty-folder text in flash."
+    },
+    {
+      "id": "r112-pc-menu-page-navigation",
+      "head": "0c9b1ef16567da2916eb47032f1a05fea0909b94",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: pc-menu-page-navigation",
       "functions": [
         "handlePcMenuInputR82"
       ],
-      "description": "Share the three storage-mode status prefixes. PcSerial still flushes on the same newline and 64-byte boundaries."
+      "description": "Share next/previous command dispatch, keeping single-page fallthrough, boundary acknowledgements and return codes."
     },
     {
-      "id": "r111-cross-module-benchmark-verdict",
-      "head": "d86af2d95489ba4888dda5030d1a467832a2d4b2",
+      "id": "r112-n64-db-fixed-width-fields",
+      "head": "14886d14ee69f284eb33d55956239aebf082abbb",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: cross-module-benchmark-verdict",
+      "target": "Cart_Reader/N64.ino: n64-db-fixed-width-fields",
       "functions": [
-        "benchmark",
-        "handlePcMenuInputR82"
+        "getCartInfo_N64"
       ],
-      "description": "Consolidate complete baud verdict messages across the menu and sweep, preserving the waits and reporting order."
+      "description": "Share bounded DB field reads including termination after short reads and on -1; retain offsets and conversion."
     },
     {
-      "id": "r111-sd-fallback-rate-selection",
-      "head": "5c35ac40019413ce1dc71a41af26d75a9010a1d6",
+      "id": "r112-ws-rom-output-paths",
+      "head": "46189d190e3e5c57fe7ee8bc560e99189b0c7687",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: sd-fallback-rate-selection",
+      "target": "Cart_Reader/WS.ino: ws-rom-output-paths",
       "functions": [
-        "HybridSdFs::beginPhysical"
+        "readROM_WS"
       ],
-      "description": "Select the two fallback clock values from the attempt number; preserve default/4 MHz/1 MHz order and delays."
+      "description": "Move filename and numbered ROM directory formats to flash without changing path limits or WS/WSC extensions."
     },
     {
-      "id": "r111-ws-header-id-hex",
-      "head": "bacdbf86757448130e99c19c5b8aa9ef8d090c8b",
+      "id": "r112-sfm-header-crc-text",
+      "head": "cb7d3017d11d124e605e6ec957032bca25b6bd23",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/WS.ino: ws-header-id-hex",
+      "target": "Cart_Reader/SFM.ino: sfm-header-crc-text",
       "functions": [
-        "getCartInfo_WS"
+        "checkcart_SFM"
       ],
-      "description": "Use the existing uppercase fixed-width hex writer for cart ID and header checksum; retain terminators."
+      "description": "Render the same full eight-digit uppercase header CRC with the established fixed-width formatter."
     },
     {
-      "id": "r111-ws-checksum-pair-hex",
-      "head": "7a4e9aa082368186154d89b5d513d43c034fa74c",
+      "id": "r112-pc-control-mode-prefix",
+      "head": "6d6db4c37314383afb0ff0414caad58b73ef2d25",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/WS.ino: ws-checksum-pair-hex",
+      "target": "Cart_Reader/Cart_Reader.ino: pc-control-mode-prefix",
       "functions": [
-        "compareChecksum_WS"
+        "checkCartSelection",
+        "pcPhysicalControlsReady",
+        "pcAlphabetReady",
+        "aboutScreen"
       ],
-      "description": "Format the original two four-digit fields in the existing 11-byte report buffer. No change to checksum computation."
+      "description": "Share the prefix for four control-mode lines. Preserve the original bytes and newline-triggered console flush."
     },
     {
-      "id": "r111-snes-header-checksum-gates",
-      "head": "331f8541f4b43c3d2b245523a86d7a6958f4bb29",
+      "id": "r112-db-record-key-terminators",
+      "head": "2fefbf7c53b65a5f34e6a3665738062c1a79b223",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: snes-header-checksum-gates",
+      "target": "Cart_Reader/PcStorage.cpp: db-record-key-terminators",
       "functions": [
-        "checkcart_SNES"
+        "PcFsFile::findRecord"
       ],
-      "description": "Reuse the numeric checksum for the invalid-ROM-type override and pre-database filter; preserve the formatted global string."
+      "description": "Copy each search key together with its terminator. Preserve capacity checks, optional second key and frame length."
     },
     {
-      "id": "r111-snes-db-query-formats",
-      "head": "ec6e8d681621564970d53226016d5b11b022acc1",
+      "id": "r112-db-save-next-directory",
+      "head": "eef7b92794c1552a23b8032783811732c2d63b78",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: snes-db-query-formats",
+      "target": "Cart_Reader/Cart_Reader.ino: db-save-next-directory",
       "functions": [
-        "snesSaveTitleIsUnique",
-        "checkAltConf"
-      ],
-      "description": "Keep database query patterns in flash, keeping buffer sizes, IDs and separators unchanged."
-    },
-    {
-      "id": "r111-core-output-directory-patterns",
-      "head": "971d79dfb1e49372e1354ace03b486a9168e5210",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: core-output-directory-patterns",
-      "functions": [
-        "createDbSaveFolder",
-        "createFolder"
-      ],
-      "description": "Move the three numbered output-directory formats to flash; preserve folder numbering and path length behavior."
-    },
-    {
-      "id": "r111-core-bounded-filename",
-      "head": "79249cd064bd60c98d18f5e1050aad69e06d4083",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: core-bounded-filename",
-      "functions": [
-        "createFolder",
         "createDbSaveFolder"
       ],
-      "description": "Reuse the bounded title.extension formatter and one flash format in both file creation paths."
+      "description": "Advance the folder counter at one point; preserve retries, wraparound, failure state and EEPROM writes."
     },
     {
-      "id": "r111-core-numbered-log-pattern",
-      "head": "99d26819488f4f86d863dc93f35937669bb98e22",
+      "id": "r112-core-padded-hex-halves",
+      "head": "49049f5527a3057bc7bd9a69c50b4c351e859221",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: core-numbered-log-pattern",
+      "target": "Cart_Reader/Cart_Reader.ino: core-padded-hex-halves",
       "functions": [
-        "setup"
+        "print_Msg_PaddedHex32"
       ],
-      "description": "Format the numbered log basename from one flash pattern instead of three separate strings."
+      "description": "Reuse the existing 16-bit printer for each half. Preserve byte order, leading zeroes and all output sinks."
     },
     {
-      "id": "r111-gba-padding-message-template",
-      "head": "120c434adb28578fc1a3f3491802300b54cdbd0f",
+      "id": "r112-n64-save-type-error",
+      "head": "2d73f29699c05b3718dbd566d5598a6752daa6bd",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/GBA.ino: gba-padding-message-template",
+      "target": "Cart_Reader/N64.ino: n64-save-type-error",
       "functions": [
-        "showRomPadding_GBA"
+        "n64CartMenu",
+        "writeEeprom_N64",
+        "readEeprom_N64",
+        "verifyEeprom_N64",
+        "writeSram",
+        "readSram"
       ],
-      "description": "Keep the padding status template in flash and copy to the same-sized writable display buffer; preserve RAM-text wrapping."
+      "description": "Use one out-of-line invalid-save-type diagnostic, leaving all original guards and fatal error behavior intact."
     }
   ]
 }
