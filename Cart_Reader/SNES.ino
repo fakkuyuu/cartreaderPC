@@ -1110,7 +1110,8 @@ boolean checkcart_SNES() {
   formatFixedHex(crcStr, calculateCRC(snesHeader, 80), 8);
 
   // Get Checksum as string
-  formatFixedHex(checksumStr, (uint16_t(snesHeader[0xFFDF - headerStart]) << 8) | snesHeader[0xFFDE - headerStart], 4);
+  const uint16_t headerChecksum = (uint16_t(snesHeader[0xFFDF - headerStart]) << 8) | snesHeader[0xFFDE - headerStart];
+  formatFixedHex(checksumStr, headerChecksum, 4);
 
   romType = snesHeader[0xFFD5 - headerStart];
   if ((romType >> 5) != 1) {  // Detect invalid romType byte due to too long ROM name (22 chars)
@@ -1119,7 +1120,7 @@ boolean checkcart_SNES() {
     romType = EX;  // Check if ExHiROM
   } else if (romType == 0x3A) {
     romType = HI;                                 // Check if SPC7110
-  } else if (strcmp("3BB0", checksumStr) == 0) {  // invalid romType due to too long ROM name (Yuyu no Quiz de GO!GO!)
+  } else if (headerChecksum == 0x3BB0) {  // invalid romType due to too long ROM name (Yuyu no Quiz de GO!GO!)
     romType = LO;
   } else {
     romType &= 1;  // Must be LoROM or HiROM
@@ -1169,7 +1170,7 @@ boolean checkcart_SNES() {
   }
 
   //Check SD card for alt config, pass CRC32 of snesHeader but filter out 0000 and FFFF checksums
-  if (!(strcmp(checksumStr, "0000") == 0) && !(strcmp(checksumStr, "FFFF") == 0)) {
+  if (headerChecksum != 0 && headerChecksum != 0xFFFF) {
     checkAltConf(crcStr);
   }
 
