@@ -884,11 +884,19 @@ static const struct {
   {offsetof(MdPrefixPool, s14), 0x0000, 0x8040, 64},  // Coffee Crisis
 };
 
+static bool mdIdHasPrefix(const char* id, const char* prefix) {
+  for (;;) {
+    const char expected = pgm_read_byte(prefix++);
+    if (!expected) return true;
+    if (*id++ != expected) return false;
+  }
+}
+
 void applyMdIdFixes(const char* id) {
   for (const auto& fix : mdIdFixes) {
     if (chksum != pgm_read_word(&fix.checksum)) continue;
     const char* prefix = reinterpret_cast<const char*>(&mdPrefixes) + pgm_read_byte(&fix.prefixOffset);
-    if (strncmp_P(id, prefix, strlen_P(prefix)) != 0) continue;
+    if (!mdIdHasPrefix(id, prefix)) continue;
     chksum = pgm_read_word(&fix.correctedChecksum);
     const byte units = pgm_read_byte(&fix.sizeIn64KiB);
     if (units) cartSize = (uint32_t)units << 16;
