@@ -3696,6 +3696,11 @@ byte questionBox_Serial(const __FlashStringHelper* question, char answers[7][20]
 // Display a question box with selectable answers. Make sure default choice is in (0, num_answers]
 #ifdef PC_MENU
 // Handle one PC-side menu command; physical controls remain in questionBox_Display.
+static void printStorageMode(const __FlashStringHelper* mode) {
+  PcConsole.print(F("[Storage Mode] "));
+  PcConsole.println(mode);
+}
+
 static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
                                     bool &bootHeaderSelected, uint8_t &pcButtonEvent)
     __attribute__((noinline));
@@ -3745,16 +3750,16 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
             }
           }
 #endif
-          PcConsole.println(F("[Storage Mode] SD"));
+          printStorageMode(F("SD"));
         } else {
-          PcConsole.println(F("[Storage Mode] SD init failed; PC retained"));
+          printStorageMode(F("SD init failed; PC retained"));
         }
         PcLink::menuReady();
     return 1;
       }
       if (incomingByte == 'J') {
         sd.selectPc();
-        PcConsole.println(F("[Storage Mode] PC"));
+        printStorageMode(F("PC"));
         PcLink::menuReady();
     return 1;
       }
