@@ -751,7 +751,7 @@ boolean checkcart_SFM() {
 
   // Calculate CRC32 of header
   char crcStr[9];
-  sprintf(crcStr, "%08lX", calculateCRC(snesHeader, 80));
+  formatFixedHex(crcStr, calculateCRC(snesHeader, 80), 8);
 
   // Get Checksum as string
   sprintf(checksumStr, "%02X%02X", readBank_SFM(0, 65503), readBank_SFM(0, 65502));
