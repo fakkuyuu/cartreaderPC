@@ -753,26 +753,31 @@ static void readBenchmarkWord(uint8_t* word) {
   word[1] = benchmarkByte++;
 }
 
+static void printTxTestLine(const __FlashStringHelper* message) {
+  PcConsole.print(F("[TX test] "));
+  PcConsole.println(message);
+}
+
 void transmitTest(bool test2M, bool compareRetry) {
   if(!connected()) return;
   PcSdFs fs;
   strcpy_P((char*)sdBuffer,PSTR("/__diagnostics__"));
   if(!fs.mkdir((char*)sdBuffer)) {
-    PcConsole.println(F("[TX test] directory error"));
+    printTxTestLine(F("directory error"));
     return;
   }
   PcFsFile file;
   strcpy_P((char*)sdBuffer,PSTR("/__diagnostics__/tx-test.crpctest"));
   if(!file.open((char*)sdBuffer,O_WRITE|O_CREAT|O_TRUNC)) {
-    PcConsole.println(F("[TX test] open error"));
+    printTxTestLine(F("open error"));
     return;
   }
   // Reuse the cartridge block buffer; no extra SRAM and no cartridge access.
   for(uint16_t i=0;i<512;i++) sdBuffer[i]=(uint8_t)i;
-  PcConsole.println(F("[TX test] starting 1048576 bytes"));
+  printTxTestLine(F("starting 1048576 bytes"));
   const uint32_t configuredDumpBaud = dumpBaud;
   if(test2M) {
-    PcConsole.println(F("[TX test] diagnostic 2M"));
+    printTxTestLine(F("diagnostic 2M"));
     dumpBaud = 2000000UL;
   }
   if(!enterDumpBaud()) stop();
@@ -796,7 +801,7 @@ void transmitTest(bool test2M, bool compareRetry) {
     PcConsole.println(retryUs);
   }
   PcConsole.print(F("[TX test] transfer_us=")); PcConsole.println(transferUs);
-  PcConsole.println(F("[TX test] complete"));
+  printTxTestLine(F("complete"));
 }
 static bool path(uint8_t op, const char* p) {
   size_t n=strlen(p); if(n>260) stop();
