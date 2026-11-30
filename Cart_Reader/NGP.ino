@@ -320,7 +320,7 @@ void changeSize_NGP() {
 
   // Copy menuOptions out of progmem
   convertPgm(ngpRomOptions, 4);
-  ngpRomMenu = chooseMenuOption(F("Select ROM size"), 4);
+  ngpRomMenu = chooseMenuOption(FS(SharedFlashText::textSelectRomSizeShort), 4);
 
   // wait for user choice to come back from the question box menu
   switch (ngpRomMenu) {

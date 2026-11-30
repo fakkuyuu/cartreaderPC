@@ -429,13 +429,13 @@ void manual_selectRomSize() {
 
   if (system_sg1000) {
     // Rom sizes for SG-1000
-    SMSRomSize = chooseFlashMenuOption(F("Select ROM size"), SG1RomSizeMenu, 4);
+    SMSRomSize = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), SG1RomSizeMenu, 4);
     if (SMSRomSize < 4)
       cartSize = (uint32_t)(SMSRomSize + 1) * 8192UL;
 
   } else {
     // Rom sizes for SMS and GG
-    SMSRomSize = chooseFlashMenuOption(F("Select ROM size"), SMSRomSizeMenu, 6);
+    SMSRomSize = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), SMSRomSizeMenu, 6);
     if (SMSRomSize < 6)
       cartSize = 32768UL << SMSRomSize;
 

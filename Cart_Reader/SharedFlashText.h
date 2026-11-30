@@ -232,6 +232,7 @@ static const char textSelectN64Device[] PROGMEM = "Select N64 device";
 static const char textSelectRAMFile[] PROGMEM = "Select RAM File";
 static const char textSelectRAMSize[] PROGMEM = "Select RAM Size:  ";
 static const char textSelectROMSize[] PROGMEM = "Select ROM Size:  ";
+static const char textSelectRomSizeShort[] PROGMEM = "Select ROM size";
 static const char textSelectSRMFile[] PROGMEM = "Select SRM file";
 static const char textSelectEepFile[] PROGMEM = "Select eep file";
 static const char textSelectFlaFile[] PROGMEM = "Select fla file";

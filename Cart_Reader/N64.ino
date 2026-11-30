@@ -371,7 +371,7 @@ void n64CartMenu() {
       // Set cartsize manually
       unsigned char N64RomMenu;
       // Copy menuOptions out of progmem
-      N64RomMenu = chooseFlashMenuOption(F("Select ROM size"), romOptionsN64, 7);
+      N64RomMenu = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), romOptionsN64, 7);
 
       setManualSize_N64(N64RomMenu);
       break;
