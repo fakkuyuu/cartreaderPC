@@ -160,8 +160,8 @@ uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, b
     if(!strcmp_P(answer,SharedFlashText::textGBAdvance3V)) return 2;
   }
   if(standaloneIs(title,FS(SharedFlashText::textSelectDevice))) {
-    if(!strcmp_P(answer,PSTR("HuCARD(swapped)"))) return 7;
-    if(!strcmp_P(answer,PSTR("HuCARD(not swapped)"))) return 8;
+    if(!strcmp_P(answer,SharedFlashText::textHuCardSwapped)) return 7;
+    if(!strcmp_P(answer,SharedFlashText::textHuCardUnswapped)) return 8;
   }
   return 0;
 }
