@@ -2716,9 +2716,8 @@ void getFramType() {
       print_Msg(sdBuffer[c], HEX);
       if (c < 7)
         print_Msg(F(", "));
-      if (c == 7)
-        printBlankLine();
     }
+    printBlankLine();
     print_FatalError(F("Flashram unknown"));
   }
   // Pull ale_H(PC1) high
