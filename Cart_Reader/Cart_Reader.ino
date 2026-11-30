@@ -860,14 +860,14 @@ void createDbSaveFolder(const char* system, const char* suffix) {
     foldern = 0;
   for (uint8_t attempt = 0; attempt < 100; ++attempt) {
     snprintf_P(filePath, FILEPATH_LENGTH, PSTR("%s/SAVE/%s/%d"), system, romName, foldern);
-    if (!sd.exists(filePath)) {
-      if (!sd.mkdir(filePath, true) || !sd.chdir(filePath))
-        break;
-      foldern = (foldern == 32767) ? 0 : foldern + 1;
+    const bool available = !sd.exists(filePath);
+    if (available && (!sd.mkdir(filePath, true) || !sd.chdir(filePath)))
+      break;
+    foldern = (foldern == 32767) ? 0 : foldern + 1;
+    if (available) {
       EEPROM_writeAnything(0, foldern);
       return;
     }
-    foldern = (foldern == 32767) ? 0 : foldern + 1;
   }
   fatalSdError();
 }
