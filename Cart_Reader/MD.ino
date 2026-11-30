@@ -1010,13 +1010,13 @@ void getCartInfo_MD() {
       // Get IdLockon
       readHeaderWords_MD(0x200180UL / 2, idLockon, 14);
 
-      if (!strncmp("GM 00001009-0", idLockon, 13) || !strncmp("GM 00004049-0", idLockon, 13)) { // Sonic1 ID:GM 00001009-0? or GM 00004049-0?
+      if (!strncmp_P(idLockon, PSTR("GM 00001009-0"), 13) || !strncmp_P(idLockon, PSTR("GM 00004049-0"), 13)) { // Sonic1 ID:GM 00001009-0? or GM 00004049-0?
         SnKmode = 2;
       } else if (!strncmp_P(idLockon, PSTR("GM 00001051-0"), 13) && idLockon[13] >= '0' && idLockon[13] <= '2') { // Sonic2 ID:GM 00001051-00 or GM 00001051-01 or GM 00001051-02
         SnKmode = 3;
         // Prepare Sonic2 Banks
         writeSSF2Map(0x509878, 1);  // 0xA130F1
-      } else if (!strcmp("GM MK-1079 -00", idLockon)) { // Sonic3 ID:GM MK-1079 -00
+      } else if (!strcmp_P(idLockon, PSTR("GM MK-1079 -00"))) { // Sonic3 ID:GM MK-1079 -00
         SnKmode = 4;
       } else { // Other game
         SnKmode = 5;
