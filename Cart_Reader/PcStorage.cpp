@@ -875,9 +875,14 @@ bool PcFsFile::open(const char* path,uint8_t flags) {
   if(ok && (flags&O_APPEND)) pos=size;
   return ok;
 }
+static uint16_t callWithHandle(uint8_t op, uint8_t handle) {
+  PcLink::data[0]=handle;
+  return PcLink::call(op,1);
+}
+
 bool PcFsFile::openNext(PcFsFile* dir,uint8_t) {
-  close(); PcLink::data[0]=dir->handle;
-  return metadata(PcLink::call(10,1));
+  close();
+  return metadata(callWithHandle(10,dir->handle));
 }
 void PcFsFile::flush() {
   if(dirty && used) {
@@ -933,7 +938,7 @@ void PcFsFile::close() {
     if(cancelled) PcLink::cancelRequested=true;
   }
   if(writable && !PcLink::leaveDumpBaud()) PcLink::stop();
-  PcLink::data[0]=handle; uint16_t got=PcLink::call(3,1);
+  uint16_t got=callWithHandle(3,handle);
   if(PcLink::data[0]) PcLink::stop();
   if(got > 1 && PcLink::data[1]) pcVerificationResult(PcLink::data[1]);
   handle=0; writable=false; pendingBlocks=0;
@@ -1009,7 +1014,7 @@ bool PcFsFile::findRecord(uint8_t field,const char* key1,const char* key2,bool* 
 }
 void PcFsFile::rewind() {
   seekSet(0);
-  if(isDir()) { PcLink::data[0]=handle; PcLink::call(11,1); if(PcLink::data[0]) PcLink::stop(); }
+  if(isDir()) { callWithHandle(11,handle); if(PcLink::data[0]) PcLink::stop(); }
 }
 int PcFsFile::fgets(char* dst,int n,const char* delim) {
   int i=0,c; while(i<n-1 && (c=read())>=0) {
@@ -1019,7 +1024,7 @@ int PcFsFile::fgets(char* dst,int n,const char* delim) {
   if(n>0) dst[i]=0; return i;
 }
 size_t PcFsFile::getName(char* dst,size_t n) {
-  PcLink::data[0]=handle; uint16_t got=PcLink::call(15,1);
+  uint16_t got=callWithHandle(15,handle);
   if(PcLink::data[0] || !n) return 0;
   size_t take=min(n-1,(size_t)(got-1)); memcpy(dst,PcLink::data+1,take); dst[take]=0; return take;
 }
