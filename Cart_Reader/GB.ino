@@ -16,6 +16,8 @@ boolean audioWE = 0;
    Menu
  *****************************************/
 // GBx start menu
+
+static const char megaMemSaveName[] PROGMEM = "SaveData.bin";
 static const char gbxMenuItem1[] PROGMEM = "Game Boy (Color)";
 static const char gbxMenuItem2[] PROGMEM = "GB Advance (3V)";
 static const char gbxMenuItem4[] PROGMEM = "NPower GB Memory";
@@ -3000,10 +3002,10 @@ void readMegaMem_GB() {
   closeCurrentFile();
 
   // Dump the Save Data SST28LF040
-  strcpy_P(fileName, PSTR("SaveData.bin"));
+  strcpy_P(fileName, megaMemSaveName);
 
   clearAndShowSavingFolder();
-  println_Msg(F("SaveData.bin"));
+  println_Msg(FS(megaMemSaveName));
   display_Update();
 
   // write new folder number back to eeprom
