@@ -1,101 +1,102 @@
 {
-  "id": "round105-cumulative",
-  "base": "c7c41b2b2f0f31185bb4046a3dffc811e08fca0d",
+  "id": "round106",
+  "base": "bb0f112022bc6a81220726884c55aa226801f7f5",
+  "expected_base_flash": 198682,
+  "expected_base_ram": 6059,
   "auto_integrate": false,
   "dry_run": false,
-  "expected_base_flash": 199038,
-  "expected_base_ram": 6059,
   "candidates": [
     {
-      "id": "r105-stage-1",
-      "head": "55ffb2c10a9af4d3b5494f4d7d4bbff373725ac8",
-      "reviewed": true,
+      "id": "r106-nes-mapper-dictionaries",
+      "head": "a2f6141c5b391b26cbefb63a4b911bd56080093f",
       "profile": "hw3-flash-off",
-      "target": "Cart_Reader/NES.ino: nes-mapper-four-byte",
+      "reviewed": true,
+      "target": "Cart_Reader/NES.ino: nes-mapper-dictionaries",
       "functions": [
         "checkMapperSize",
         "mapsize"
       ],
-      "description": "Pack mapper ID and RAM bounds into one word for all 196 rows; mask every mapper-number lookup. Corrects 054b60950214573c26afab53db69df8c2016d122 from Run 46349272992: default constructor for memcpy_P destination."
+      "description": "Encode the 196 mapper rows with three bounds dictionaries."
     },
     {
-      "id": "r105-stage-2",
-      "head": "627e32dcf6bdcdabcfc10bca2f6a79788e2998c3",
-      "reviewed": true,
+      "id": "r106-ws-developer-names",
+      "head": "ac092f9181f27a1bffe052ad7d0183841a6fdf67",
       "profile": "hw3-flash-off",
-      "target": "Cart_Reader/MD.ino: md-size-fix-groups",
+      "reviewed": true,
+      "target": "Cart_Reader/WS.ino: ws-developer-names",
+      "functions": [
+        "getDeveloperName_WS"
+      ],
+      "description": "Index three-letter developer codes directly, preserving special and unknown IDs and bounded output."
+    },
+    {
+      "id": "r106-msx-mapper-bounds",
+      "head": "6fb9da4c449a23e42450cb9f15f2124f47c3afb4",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MSX.ino: msx-mapper-bounds",
+      "functions": [
+        "checkMapperSize_MSX",
+        "setMapper_MSX",
+        "printMapperSelection_MSX"
+      ],
+      "description": "Use the 15 sequential mapper IDs as indices and pack each pair of bounds into a byte."
+    },
+    {
+      "id": "r106-md-checksum-exceptions",
+      "head": "f984028741acf62e065caa15efc59c2b01c6c16c",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MD.ino: md-checksum-exceptions",
       "functions": [
         "applyMdSizeFixes"
       ],
-      "description": "Share 14 size pairs across 41 checksum rules, preserving rule order and zero keep-size semantics."
+      "description": "Separate 27 size-only and 14 checksum-changing rules; all original checksum keys are unique."
     },
     {
-      "id": "r105-stage-3",
-      "head": "e32b662705dcf99255aaa2f7932d15b12fbf1bf2",
-      "reviewed": true,
+      "id": "r106-md-corrected-size-units",
+      "head": "b564c7a2412b91a0ba7045e0b1b6c0c0896d8a04",
       "profile": "hw3-flash-off",
-      "target": "Cart_Reader/MD.ino: md-id-prefix-pool",
+      "reviewed": true,
+      "target": "Cart_Reader/MD.ino: md-corrected-size-units",
       "functions": [
-        "applyMdIdFixes"
+        "applyMdSizeFixes"
       ],
-      "description": "Pool exact ID prefixes using byte offsets; preserve spaces, prefix comparison and checksum order."
+      "description": "Encode 14 corrected sizes in 64 KiB units plus one exact unaligned exception."
     },
     {
-      "id": "r105-stage-4",
-      "head": "f76047e6ebf811e038cf35bf672fc85456a101f7",
-      "reviewed": true,
+      "id": "r106-gb-multicart-signatures",
+      "head": "a61b104a743c01568143fb707df2ba98e5436545",
       "profile": "hw3-flash-off",
-      "target": "Cart_Reader/SNES.ino: snes-chip-label-offset",
+      "reviewed": true,
+      "target": "Cart_Reader/GB.ino: gb-multicart-signatures",
       "functions": [
-        "chipLabels"
+        "matchesGbMulticart",
+        "getCartInfo_GB"
       ],
-      "description": "Use byte offsets into 139 bytes of chip-label text for 20 entries; preserve SA handling."
+      "description": "Store ten exact length/checksum/title records in two ordered groups."
     },
     {
-      "id": "r105-stage-5",
-      "head": "a8fbabdfdac34ca26c6de39cc142753898f1c2f3",
-      "reviewed": true,
+      "id": "r106-md-sram-attributes",
+      "head": "170f7859309bb366fd8d503e8b963698b90eeb5d",
       "profile": "hw3-flash-off",
-      "target": "Cart_Reader/NES.ino: nes-prg-chr-size-span",
+      "reviewed": true,
+      "target": "Cart_Reader/MD.ino: md-sram-attributes",
       "functions": [
-        "printRomSizeR70_NES"
+        "getCartInfo_MD"
       ],
-      "description": "Overlay identical PRG and CHR capacity sequences at offsets two and zero."
+      "description": "Pack type and size units for 19 SRAM header overrides while keeping address arithmetic unchanged."
     },
     {
-      "id": "r105-stage-6",
-      "head": "e2ff50d4a81f52b4419b4192f6de95c21ba8ac53",
-      "reviewed": true,
+      "id": "r106-gb-mapper-label-offsets",
+      "head": "983658e7dc3e6170e2f9e907da22281d766bed3d",
       "profile": "hw3-flash-off",
-      "target": "Cart_Reader/GB.ino: gb-mapper-range-width",
-      "functions": [
-        "mapperRanges"
-      ],
-      "description": "Store GB mapper range extent in a byte while preserving 16-bit starting IDs."
-    },
-    {
-      "id": "r105-stage-7",
-      "head": "96e6b40c18d7450d7fa94d897e68960931bbb678",
       "reviewed": true,
-      "profile": "hw3-flash-off",
-      "target": "Cart_Reader/SMS.ino, Cart_Reader/VBOY.ino, Cart_Reader/Cart_Reader.ino: sms-vboy-menu-array",
+      "target": "Cart_Reader/GB.ino: gb-mapper-label-offsets",
       "functions": [
-        "smsMenu",
-        "vboyMenu"
+        "showCartInfo_GB"
       ],
-      "description": "Share the five identical ROM/save/size/reset entries with either module enabled."
-    },
-    {
-      "id": "r105-stage-8",
-      "head": "bb0f112022bc6a81220726884c55aa226801f7f5",
-      "reviewed": true,
-      "profile": "hw3-flash-off",
-      "target": "Cart_Reader/GBA.ino: gba-rom-size-index",
-      "functions": [
-        "gbaMenu"
-      ],
-      "description": "Calculate the six manual ROM sizes from the selected menu index."
+      "description": "Use byte offsets for all 18 ranges referencing 15 strings in an 82-byte pool."
     }
-  ],
-  "endpoints_only": true
+  ]
 }
