@@ -204,26 +204,20 @@ static uint8_t getCartInfo_WS() {
 
   // some game has wrong info in header
   // patch here
-  switch (wsGameChecksum) {
-    // games with wrong save type/size
-    // 256kbits sram
-    case 0xe600:  // BAN007
-    case 0x8eed:  // BANC16
-    case 0xee90:  // WIZC01
-      {
+  // Header overrides: first three checksums set SRAM size, remaining five set COLOR.
+  static const uint16_t headerOverridesR103[] PROGMEM = {
+    0xe600, 0x8eed, 0xee90, 0x26db, 0xbfdf, 0x50ca, 0x9238, 0x04F1
+  };
+  for (byte i = 0; i < sizeof(headerOverridesR103) / sizeof(headerOverridesR103[0]); ++i) {
+    if (wsGameChecksum == pgm_read_word(&headerOverridesR103[i])) {
+      if (i < 3)
         sdBuffer[11] = 0x02;
-        break;
-      }
-    // games missing 'COLOR' flag
-    case 0x26db:  // SQRC01
-    case 0xbfdf:  // SUMC07
-    case 0x50ca:  // BANC09
-    case 0x9238:  // BANC0E
-    case 0x04F1:  // BANC1A
-      {
+      else
         sdBuffer[7] |= 0x01;
-        break;
-      }
+      break;
+    }
+  }
+  switch (wsGameChecksum) {
     case 0x7f73:  // BAN030
       {
         // missing developerId and cartId
