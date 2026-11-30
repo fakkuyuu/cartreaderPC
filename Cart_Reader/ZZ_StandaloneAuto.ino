@@ -202,7 +202,7 @@ int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin
     } else if(target==standaloneRun) return i;
     if((standaloneRun==6 && standaloneIs(title,FS(SharedFlashText::textSelectMDDevice)))
         || (standaloneRun==5 && standaloneIs(title,FS(SharedFlashText::textSelectN64Device)))) {
-      if(!strcmp_P(answers[i],PSTR("Game Cartridge"))) return i;
+      if(!strcmp_P(answers[i],SharedFlashText::textGameCartridge)) return i;
     }
     if(standaloneRun==4 && standaloneIs(title,FS(FSTRING_SELECT_CART_TYPE))
         && !strcmp_P(answers[i],PSTR("SNES/SFC cartridge"))) return i;

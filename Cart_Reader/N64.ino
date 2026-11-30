@@ -56,12 +56,10 @@ unsigned long flashSize;
   Menu
 *****************************************/
 // N64 start menu
-static const char n64MenuItem1[] PROGMEM = "Game Cartridge";
 static const char n64MenuItem2[] PROGMEM = "Controller";
-static const char n64MenuItem3[] PROGMEM = "Flash Repro";
 static const char n64MenuItem4[] PROGMEM = "Flash Gameshark";
 static const char n64MenuItem5[] PROGMEM = "Flash Xplorer 64";
-static const char* const menuOptionsN64[] PROGMEM = { n64MenuItem1, n64MenuItem2, n64MenuItem3, n64MenuItem4, n64MenuItem5, FSTRING_RESET };
+static const char* const menuOptionsN64[] PROGMEM = { SharedFlashText::textGameCartridge, n64MenuItem2, SharedFlashText::textFlashRepro, n64MenuItem4, n64MenuItem5, FSTRING_RESET };
 
 // N64 controller menu items
 static const char N64ContMenuItem1[] PROGMEM = "Test Controller";
@@ -70,9 +68,7 @@ static const char N64ContMenuItem3[] PROGMEM = "Write ControllerPak";
 static const char* const menuOptionsN64Controller[] PROGMEM = { N64ContMenuItem1, N64ContMenuItem2, N64ContMenuItem3, FSTRING_RESET };
 
 // N64 cart menu items
-static const char N64CartMenuItem4[] PROGMEM = "Force Savetype";
-static const char N64CartMenuItem5[] PROGMEM = "Force ROM size";
-static const char* const menuOptionsN64Cart[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, N64CartMenuItem4, N64CartMenuItem5, FSTRING_RESET };
+static const char* const menuOptionsN64Cart[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceSavetype, SharedFlashText::textForceRomSize, FSTRING_RESET };
 
 // Rom menu
 static const char N64RomItem3[] PROGMEM = "12 MB";

@@ -295,4 +295,8 @@ static const char textNotDumpedDueToA[] PROGMEM = "not dumped due to a";
 static const char textOrMissing[] PROGMEM = "or missing";
 static const char textPassed[] PROGMEM = "passed";
 static const char textToTryAgain[] PROGMEM = "to try again";
+static const char textFlashRepro[] PROGMEM = "Flash Repro";
+static const char textGameCartridge[] PROGMEM = "Game Cartridge";
+static const char textForceSavetype[] PROGMEM = "Force Savetype";
+static const char textForceRomSize[] PROGMEM = "Force ROM size";
 }

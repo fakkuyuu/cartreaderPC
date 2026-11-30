@@ -7,8 +7,7 @@
    Menu
  *****************************************/
 // GBA menu items
-static const char GBAMenuItem4[] PROGMEM = "Force Savetype";
-static const char* const menuOptionsGBA[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, GBAMenuItem4, FSTRING_RESET };
+static const char* const menuOptionsGBA[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceSavetype, FSTRING_RESET };
 
 #if defined(ENABLE_FLASH)
 // 369-in-1 menu items
