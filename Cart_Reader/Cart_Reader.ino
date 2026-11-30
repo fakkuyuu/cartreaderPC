@@ -3007,10 +3007,8 @@ void print_Msg_PaddedHex16(word message) {
 }
 
 void print_Msg_PaddedHex32(unsigned long message) {
-  print_Msg_PaddedHexByte((message >> 24) & 0xFF);
-  print_Msg_PaddedHexByte((message >> 16) & 0xFF);
-  print_Msg_PaddedHexByte((message >> 8) & 0xFF);
-  print_Msg_PaddedHexByte((message >> 0) & 0xFF);
+  print_Msg_PaddedHex16((word)(message >> 16));
+  print_Msg_PaddedHex16((word)message);
 }
 void println_Msg(String string) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
