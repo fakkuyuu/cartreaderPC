@@ -294,25 +294,20 @@ bool streamCheckpoint(uint8_t handle, uint32_t expectedEnd, bool& cancelled) {
 uint8_t streamCheckpointBlocks() { return checkpointBlocks; }
 uint16_t streamBlockSize() { return transferBlockSize; }
 void menuReady() { reportRam(RAM_MENU); notify(20,0); }
-static void activityNotify(const char* state) {
-  const char prefix[] = "[LED Activity]\t";
-  uint8_t prefixLength = sizeof(prefix) - 1;
-  uint8_t stateLength = strlen(state);
-  memcpy(data, prefix, prefixLength);
-  memcpy(data + prefixLength, state, stateLength);
-  data[prefixLength + stateLength] = '\n';
-  notify(13, prefixLength + stateLength + 1);
+static void activityNotify(const char* message, uint8_t length) {
+  memcpy_P(data, message, length);
+  notify(13, length);
 }
 void activityBlinking() {
   if(started && !ledActivity) {
     ledActivity=true;
-    activityNotify("blinking");
+    activityNotify(PSTR("[LED Activity]\tblinking\n"), sizeof("[LED Activity]\tblinking\n") - 1);
   }
 }
 void pressButtonReady() {
   if(ledActivity) {
     ledActivity=false;
-    activityNotify("idle");
+    activityNotify(PSTR("[LED Activity]\tidle\n"), sizeof("[LED Activity]\tidle\n") - 1);
   }
   reportRam(RAM_PRESS_BUTTON);
   notify(23,0);
