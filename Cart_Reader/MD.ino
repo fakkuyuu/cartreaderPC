@@ -1123,31 +1123,16 @@ void getCartInfo_MD() {
       }
     } else {
       // SRAM CARTS WITH BAD/MISSING HEADER SAVE DATA
-      struct SramOverride { uint16_t checksum; byte attributes; /* bit 7: type 3, bits 0-6: size units */ };
-      static const SramOverride overrides[] PROGMEM = {
-        {0xC2DB, 0x01},
-        {0xD7B6, 0x04},
-        {0xFE3E, 0x04},
-        {0xFDAD, 0x04},
-        {0x632E, 0x04},
-        {0xD2BA, 0x04},
-        {0x44FE, 0x04},
-        {0xDB5E, 0x88},
-        {0x3428, 0x88},
-        {0x43EE, 0x88},
-        {0xBF72, 0x10},
-        {0x72EF, 0x10},
-        {0xD723, 0x10},
-        {0x06C1, 0x10},
-        {0xDB17, 0x10},
-        {0x5B3A, 0x10},
-        {0x2CF2, 0x10},
-        {0xE9B1, 0x10},
-        {0xEEE8, 0x10}
+      // Groups of 1, 6, 3 and 9 cartridges have identical SRAM geometry.
+      static const uint16_t overrides[] PROGMEM = {
+        0xC2DB,
+        0xD7B6, 0xFE3E, 0xFDAD, 0x632E, 0xD2BA, 0x44FE,
+        0xDB5E, 0x3428, 0x43EE,
+        0xBF72, 0x72EF, 0xD723, 0x06C1, 0xDB17, 0x5B3A, 0x2CF2, 0xE9B1, 0xEEE8,
       };
       for (byte i = 0; i < sizeof(overrides) / sizeof(overrides[0]); ++i) {
-        if (chksum == pgm_read_word(&overrides[i].checksum)) {
-          const byte attributes = pgm_read_byte(&overrides[i].attributes);
+        if (chksum == pgm_read_word(&overrides[i])) {
+          const byte attributes = i == 0 ? 0x01 : i < 7 ? 0x04 : i < 10 ? 0x88 : 0x10;
           saveType = (attributes & 0x80) ? 3 : 1;
           sramBase = 0x200001;
           sramEnd = 0x200000UL + (uint32_t)(attributes & 0x7F) * 4096UL - 1;
