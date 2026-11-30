@@ -2972,6 +2972,8 @@ bool isToggle(byte byte1, byte byte2) {
   Datel Mega Memory Card Gameboy Device Read Function
 ******************************************************/
 // Read Mega Memory Card Rom and Save Backup Data
+static const char megaMemSaveName[] PROGMEM = "SaveData.bin";
+
 void readMegaMem_GB() {
   // Dump the Rom
   createFolder("GB", "ROM", "MegaMem", "GB");
@@ -3000,10 +3002,10 @@ void readMegaMem_GB() {
   closeCurrentFile();
 
   // Dump the Save Data SST28LF040
-  strcpy_P(fileName, PSTR("SaveData.bin"));
+  strcpy_P(fileName, megaMemSaveName);
 
   clearAndShowSavingFolder();
-  println_Msg(F("SaveData.bin"));
+  println_Msg(FS(megaMemSaveName));
   display_Update();
 
   // write new folder number back to eeprom
