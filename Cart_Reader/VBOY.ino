@@ -552,23 +552,8 @@ unsigned long verifySRAM_VB() {
 void setRomSize() {
   unsigned char VBRomSize;
   VBRomSize = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), VBRomSizeMenu, 5);
-  switch (VBRomSize) {
-    case 0:
-      cartSize = 0x10000;    // 64KB
-      break;
-    case 1:
-      cartSize = 0x80000;    // 512KB
-      break;
-    case 2:
-      cartSize = 0x100000;   // 1MB
-      break;
-    case 3:
-      cartSize = 0x200000;   // 2MB
-      break;
-    case 4:
-      cartSize = 0x400000;   // 4MB
-      break;
-  }
+  if (VBRomSize == 0) cartSize = 0x10000UL;
+  else if (VBRomSize <= 4) cartSize = 0x40000UL << VBRomSize;
   getCartInfo_VB();
 }
 #endif
