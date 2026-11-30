@@ -901,7 +901,7 @@ static void __attribute__((noinline)) finishDbSaveLog(uint32_t startedAt) {
     print_Error(F("Cannot create save TXT"));
     return;
   }
-  myFile.print(F("Save size: "));
+  myFile.print(FS(SharedFlashText::textSaveSizeLabel));
   myFile.print(size);
   myFile.println(FS(SharedFlashText::textBytes));
   myFile.print(FS(SharedFlashText::textSaveCRC32));

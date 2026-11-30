@@ -1796,7 +1796,7 @@ static uint16_t __attribute__((noinline)) ramDisplaySizeR70_NES(int index) {
 
 void printRamSize_NES(int index) {
   display_Clear();
-  print_Msg(F("RAM Size: "));
+  print_Msg(FS(SharedFlashText::textRamSizeLabel));
   if (mapper == 19 && index == 2) {
     println_Msg(F("128"));
     return;
@@ -1970,7 +1970,7 @@ void checkStatus_NES() {
 }
 
 static void printNESSettings(void) {
-  print_Msg(F("MAPPER:   "));
+  print_Msg(FS(SharedFlashText::textMapperLabel));
   println_Msg(mapper);
   print_Msg(F("PRG SIZE: "));
   print_Msg(prg);
@@ -1978,7 +1978,7 @@ static void printNESSettings(void) {
   print_Msg(F("CHR SIZE: "));
   print_Msg(chr);
   println_Msg(FS(SharedFlashText::unitK));
-  print_Msg(F("RAM SIZE: "));
+  print_Msg(FS(SharedFlashText::textRamSizeCapsLabel));
   if (mapper == 19 && ramsize == 2) {
     println_Msg(FS(SharedFlashText::text128B));
   } else if (mapper == 16 || mapper == 80 || mapper == 159) {
@@ -4206,7 +4206,7 @@ static void writeNesSaveLog(uint32_t saveSize, uint32_t saveCrc) {
       myFile.println(F("Manual DB selection"));
     myFile.print(F("Mapper: "));
     myFile.println(mapper);
-    myFile.print(F("Save size: "));
+    myFile.print(FS(SharedFlashText::textSaveSizeLabel));
     myFile.print(saveSize);
     myFile.println(FS(SharedFlashText::textBytes));
     char crcText[9];

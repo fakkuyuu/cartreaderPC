@@ -4,6 +4,10 @@
 namespace SharedFlashText {
 static const char unitK[] PROGMEM = "K";
 static const char unitKB[] PROGMEM = "KB";
+static const char textSaveSizeLabel[] PROGMEM = "Save size: ";
+static const char textRamSizeLabel[] PROGMEM = "RAM Size: ";
+static const char textMapperLabel[] PROGMEM = "MAPPER:   ";
+static const char textRamSizeCapsLabel[] PROGMEM = "RAM SIZE: ";
 static const char unitMB[] PROGMEM = "MB";
 static const char equalsWithSpaces[] PROGMEM = " = ";
 static const char ellipsis[] PROGMEM = "...";
