@@ -34044,6 +34044,555 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "afa41960ea90244e144e40f619d6da5cfc85248d"
+    },
+    {
+      "patch_id": "aa5a6debc2895d98d9199f62d10162729848eab2",
+      "diff_sha256": "6bd3c2c91a5e6fd6fe05acb904ab1c349bb40ceaf7aad80f13d1837c7faf767f",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "benchmark",
+        "benchmarkOne"
+      ],
+      "function_contexts": [
+        "void printBenchmarkResult(bool passed, uint32_t baud) {",
+        "uint32_t benchmark() {",
+        "bool benchmarkOne(uint8_t index, uint32_t& candidate) {"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp: baud-probe-round-loop",
+      "description": "Resolve round 110 conflict onto round 111; retain the shared rates table and new benchmark result reporting.",
+      "subject": "Round 112: r112-baud-probe-round-loop",
+      "candidate_id": "r112-baud-probe-round-loop",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "f832b22af778b53dfbefb3208146b93d5786e015",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -8,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e3b01a11e66311c6d3ae0cdf87f087892791a567",
+      "diff_sha256": "0184b4dc3d2ab2407da2ef2088edf0816167a37a1435c6c275dbdcaa505b6bdb",
+      "files": [
+        "Cart_Reader/SharedFlashText.h"
+      ],
+      "functions": [
+        "textBytes",
+        "unitKBWithSpace",
+        "unitMBWithSpace",
+        "ellipsis"
+      ],
+      "function_contexts": [
+        "static const char textMapperLabel[] PROGMEM = \"MAPPER:   \";",
+        "static const char textMBit[] PROGMEM = \" MBit\";",
+        "static const char text29EE020W29C020[] PROGMEM = \"29EE020 / W29C020\";",
+        "static const char textSelectSaveType[] PROGMEM = \"Select save type\";"
+      ],
+      "target": "Cart_Reader/SharedFlashText.h: unit-label-suffixes",
+      "description": "Resolve round 110 conflict; reuse four literal suffixes while preserving the already integrated shared definitions.",
+      "subject": "Round 112: r112-unit-label-suffixes",
+      "candidate_id": "r112-unit-label-suffixes",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "49aac2b334c44041c74be8955bd2fea0d272ba22",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -20,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "aa4a00a9a427f218b6b934fde63ec009f0d8f54f",
+      "diff_sha256": "5fc90f426e5760ad911da641bf2ee80cfbce8db7b19de94fe21900e3f38fc189",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "benchmark",
+        "benchmarkOne"
+      ],
+      "function_contexts": [
+        "void printBenchmarkResult(bool passed, uint32_t baud) {",
+        "bool benchmarkOne(uint8_t index, uint32_t& candidate) {"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp: baud-probe-negotiation",
+      "description": "Share the pre-probe log and host handshake with unchanged baud rates, error paths, waits and flush order.",
+      "subject": "Round 112: r112-baud-probe-negotiation",
+      "candidate_id": "r112-baud-probe-negotiation",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "eb2780dd0ac5337c5c65a4c1382c33d08ad97e4b",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -58,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "5901219290a5463d198ce7858aea6914f5ee7752",
+      "diff_sha256": "ee1707d3318b9539c50bcfacc66d7b885f666f5bc9f7a7e95854ed6ea342b235",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "HybridSdFs::browserRequest"
+      ],
+      "function_contexts": [
+        "static bool copyOnePhysicalFile(const char* name) {",
+        "bool HybridSdFs::browserRequest(uint8_t chipSelect) {"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp: browser-copy-status",
+      "description": "Share copy begin and completion captions while preserving exact serial bytes, token and flush boundaries.",
+      "subject": "Round 112: r112-browser-copy-status",
+      "candidate_id": "r112-browser-copy-status",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "b0c74391a16035d6584f819393498a80eb9cb3ba",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -18,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "50510f8f95175ccf1a9ae58abcd7e01608ca5b6a",
+      "diff_sha256": "1acd072d3082f19993cb94f0601679692eaf3c8110e83481cbf6f46df7994e48",
+      "files": [
+        "Cart_Reader/NGP.ino"
+      ],
+      "functions": [
+        "getCartInfo_NGP"
+      ],
+      "function_contexts": [
+        "bool getCartInfo_NGP() {"
+      ],
+      "target": "Cart_Reader/NGP.ino: ngp-three-large-cart-ids",
+      "description": "Recognize the three forced-size titles from their already formatted four-digit ID; all 65536 IDs checked.",
+      "subject": "Round 112: r112-ngp-three-large-cart-ids",
+      "candidate_id": "r112-ngp-three-large-cart-ids",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "1f0259453a94d850fbeb82fc6f40493871b5dee5",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -24,
+      "independent_ram_delta": -14,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "4d57507b6ba7187e78c7647254c10c343918a3b5",
+      "diff_sha256": "0beb8ba9ea140260258d7e9eaba8e46ebf9328314c980f994914ef1092c553d4",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "navigateMenu",
+        "starting_letter"
+      ],
+      "function_contexts": [
+        "void printInstructions() {",
+        "int navigateMenu(int min, int max, void (*printSelection)(int)) {",
+        "byte starting_letter(const char* databaseName) {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: direct-menu-hex-reader",
+      "description": "Share 2/8-digit PC menu parsing including per-digit deadline, missing-byte substitution, and strtoul behavior.",
+      "subject": "Round 112: r112-direct-menu-hex-reader",
+      "candidate_id": "r112-direct-menu-hex-reader",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "8c033c96c1266f9893bb5a9b197fc14c6d8e1130",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -112,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "5965977a2e13e283e98c271bfdc883780f3d5cfc",
+      "diff_sha256": "a6831c994148fa8300e9644b5653e4224a6ed7d9baab7c0969d11e541f0cb858",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "fileBrowser"
+      ],
+      "function_contexts": [
+        "browserstart:",
+        "page:"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: browser-bounded-row-labels",
+      "description": "Build directory and file labels by bounded copying with the original slash and truncation; store the empty-folder text in flash.",
+      "subject": "Round 112: r112-browser-bounded-row-labels",
+      "candidate_id": "r112-browser-bounded-row-labels",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "f77d09bca8c80d7f556d85fad88b22265a56967a",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": 10,
+      "independent_ram_delta": -12,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "84ff2aa9f3521d2e86123a8a8a53328419c3a8aa",
+      "diff_sha256": "73396e62c82db033cdbc0e0beb15b1d1ccaf7d5ce7d93a7a12b3e36eb4c71492",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "handlePcMenuInputR82"
+      ],
+      "function_contexts": [
+        "static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: pc-menu-page-navigation",
+      "description": "Share next/previous command dispatch, keeping single-page fallthrough, boundary acknowledgements and return codes.",
+      "subject": "Round 112: r112-pc-menu-page-navigation",
+      "candidate_id": "r112-pc-menu-page-navigation",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "0c9b1ef16567da2916eb47032f1a05fea0909b94",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -8,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "7617a0fbcda6c25995cbd173a0d9e766995f73f8",
+      "diff_sha256": "5efdf4e49eddb29cb48cdc69e3159cd417dba0e83af37762e53f39e22ef5992b",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "getCartInfo_N64"
+      ],
+      "function_contexts": [
+        "void printCartInfo_N64() {",
+        "void getCartInfo_N64() {"
+      ],
+      "target": "Cart_Reader/N64.ino: n64-db-fixed-width-fields",
+      "description": "Share bounded DB field reads including termination after short reads and on -1; retain offsets and conversion.",
+      "subject": "Round 112: r112-n64-db-fixed-width-fields",
+      "candidate_id": "r112-n64-db-fixed-width-fields",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "14886d14ee69f284eb33d55956239aebf082abbb",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": 2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "3f2d7cbe593895715f95f5e9803fa59bdfb04f5a",
+      "diff_sha256": "d3ae0e751eeb8fbf3c9e79c6f41ff196aa0508de973262f9bf4163aecda3ca72",
+      "files": [
+        "Cart_Reader/WS.ino"
+      ],
+      "functions": [
+        "readROM_WS"
+      ],
+      "function_contexts": [
+        "static void getDeveloperName_WS(uint8_t id, char *buf, size_t length) {"
+      ],
+      "target": "Cart_Reader/WS.ino: ws-rom-output-paths",
+      "description": "Move filename and numbered ROM directory formats to flash without changing path limits or WS/WSC extensions.",
+      "subject": "Round 112: r112-ws-rom-output-paths",
+      "candidate_id": "r112-ws-rom-output-paths",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "46189d190e3e5c57fe7ee8bc560e99189b0c7687",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": -20,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "485e40aaf54d5a9a9b612afdbc4e833504e639be",
+      "diff_sha256": "4b93dd4b16cbbe3407643b00170917cbb98ef686c388df68cbda10db1881b797",
+      "files": [
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "checkcart_SFM"
+      ],
+      "function_contexts": [
+        "boolean checkcart_SFM() {"
+      ],
+      "target": "Cart_Reader/SFM.ino: sfm-header-crc-text",
+      "description": "Render the same full eight-digit uppercase header CRC with the established fixed-width formatter.",
+      "subject": "Round 112: r112-sfm-header-crc-text",
+      "candidate_id": "r112-sfm-header-crc-text",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "cb7d3017d11d124e605e6ec957032bca25b6bd23",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -16,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "cd3c1ddc5c212e3cc19fffb7285c41a4068b7db4",
+      "diff_sha256": "5f7df6ff33f096fd40c2124175f803864eccf0d755ccb06ac397aca58af927c4",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "checkCartSelection",
+        "pcPhysicalControlsReady",
+        "pcAlphabetReady",
+        "aboutScreen"
+      ],
+      "function_contexts": [
+        "void setDbSaveTitle(const char* input) {",
+        "boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v",
+        "static char pcDirectMenuCode = 0;",
+        "void pcAlphabetReady(byte index, const char* databaseName) {",
+        "void aboutScreen() {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: pc-control-mode-prefix",
+      "description": "Share the prefix for four control-mode lines. Preserve the original bytes and newline-triggered console flush.",
+      "subject": "Round 112: r112-pc-control-mode-prefix",
+      "candidate_id": "r112-pc-control-mode-prefix",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "6d6db4c37314383afb0ff0414caad58b73ef2d25",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "f55fd747451e48426250115480715307d6059668",
+      "diff_sha256": "06e47ba38b4c3573121a27569355da83eeea9c7a1dac9f4c951bd3d9a75868ca",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "PcFsFile::findRecord"
+      ],
+      "function_contexts": [
+        "bool PcFsFile::findRecord(uint8_t field,const char* key1,const char* key2,bool*"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp: db-record-key-terminators",
+      "description": "Copy each search key together with its terminator. Preserve capacity checks, optional second key and frame length.",
+      "subject": "Round 112: r112-db-record-key-terminators",
+      "candidate_id": "r112-db-record-key-terminators",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "2fefbf7c53b65a5f34e6a3665738062c1a79b223",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -10,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "1b4d4bf3db22397e622ddba31e86f5bd55714bb3",
+      "diff_sha256": "a300db4f173d25157e217c2a127b854dc32b479925ff6e9ac8e020c334515c14",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "createDbSaveFolder"
+      ],
+      "function_contexts": [
+        "void createDbSaveFolder(const char* system, const char* suffix) {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: db-save-next-directory",
+      "description": "Advance the folder counter at one point; preserve retries, wraparound, failure state and EEPROM writes.",
+      "subject": "Round 112: r112-db-save-next-directory",
+      "candidate_id": "r112-db-save-next-directory",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "eef7b92794c1552a23b8032783811732c2d63b78",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -20,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "57bdbaf936e24dda712f759206fca8e424d6ddad",
+      "diff_sha256": "dc1af9a021909af19f70aa8d6e32a3fbf47a667cee0d52d98bb91f74d868701a",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "print_Msg_PaddedHex32"
+      ],
+      "function_contexts": [
+        "void print_Msg_PaddedHex16(word message) {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: core-padded-hex-halves",
+      "description": "Reuse the existing 16-bit printer for each half. Preserve byte order, leading zeroes and all output sinks.",
+      "subject": "Round 112: r112-core-padded-hex-halves",
+      "candidate_id": "r112-core-padded-hex-halves",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "49049f5527a3057bc7bd9a69c50b4c351e859221",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -22,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c7abd00070226851d3ea5d8c3bd1d5a7bf8de4f8",
+      "diff_sha256": "ccbd273b6fa78c41d6cbbc924718e17022b8ad7cfb3bb79ed7526865902aa39d",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "n64CartMenu",
+        "writeEeprom_N64",
+        "readEeprom_N64",
+        "verifyEeprom_N64",
+        "writeSram",
+        "readSram"
+      ],
+      "function_contexts": [
+        "static void showSaveReadP27_N64(const __FlashStringHelper* label) {",
+        "void writeEeprom_N64() {",
+        "void readEeprom_N64() {",
+        "unsigned long verifyEeprom_N64() {",
+        "void writeSram(unsigned long sramSize) {",
+        "void readSram(unsigned long sramSize, byte flashramType) {",
+        "void writeFram(byte flashramType) {",
+        "void eraseFram() {",
+        "void readFram(byte flashramType) {"
+      ],
+      "target": "Cart_Reader/N64.ino: n64-save-type-error",
+      "description": "Use one out-of-line invalid-save-type diagnostic, leaving all original guards and fatal error behavior intact.",
+      "subject": "Round 112: r112-n64-save-type-error",
+      "candidate_id": "r112-n64-save-type-error",
+      "base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "head_sha": "2d73f29699c05b3718dbd566d5598a6752daa6bd",
+      "run_id": "46408807540",
+      "run_attempt": "1",
+      "round_id": "round112",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46408807540",
+      "independent_flash_delta": -2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
