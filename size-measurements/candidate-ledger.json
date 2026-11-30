@@ -29428,6 +29428,293 @@
       "accepted_commit": "55c9420eb6328e5852b7f312d2f5c6807602e5a8",
       "conflict_paths": [],
       "integration_base_sha": "72a650d6b4223e1239eef3cd82f24f94585e97b4"
+    },
+    {
+      "patch_id": "ca0bd1ce47a6e85fc20c9a922ca00e2252a53b57",
+      "diff_sha256": "a49c495160bb913f5c31b2681dc767ba785b152fab1e4089c98bf3ea882f4f8d",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "controllerTest_Display"
+      ],
+      "function_contexts": [
+        "void controllerTest_Display() {"
+      ],
+      "target": "Cart_Reader/N64.ino: controllerTest_Display",
+      "description": "Combine two stick result cases after distinct coordinate assignments; preserve button toggle and drawing order.",
+      "subject": "Round 102: n64-stick-result-tail",
+      "candidate_id": "r102-n64-stick-result-tail",
+      "base_sha": "52ce51453da2ac82de26e9b0cd6cba3ad30addd4",
+      "head_sha": "cc3ec80bae8c91538bb38011fe0f0ec5c7b3f88f",
+      "run_id": "46326076695",
+      "run_attempt": "1",
+      "round_id": "round102",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46326076695",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "40b91adbcb79056e845defb6ef51610bd902f34e",
+      "diff_sha256": "d8a88bcfd4ae665a0faf6d8c3ae09d2043befdc7f6ccb33de8636524ddd9d2e9",
+      "files": [
+        "Cart_Reader/WS.ino"
+      ],
+      "functions": [
+        "verifySRAM_WS",
+        "verifyEEPROM_WS",
+        "showVerifyResultR102_WS"
+      ],
+      "function_contexts": [
+        "static void showVerifyStartP17_WS() {",
+        "static void verifySRAM_WS() {",
+        "static void verifyEEPROM_WS() {"
+      ],
+      "target": "Cart_Reader/WS.ino: verifySRAM_WS / verifyEEPROM_WS",
+      "description": "Share identical SRAM and EEPROM verification result reporting.",
+      "subject": "Round 102: ws-verify-result",
+      "candidate_id": "r102-ws-verify-result",
+      "base_sha": "52ce51453da2ac82de26e9b0cd6cba3ad30addd4",
+      "head_sha": "393da81b6c8d66353d829a9cb01fc05d18f34771",
+      "run_id": "46326076695",
+      "run_attempt": "1",
+      "round_id": "round102",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46326076695",
+      "independent_flash_delta": 10,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "cdff47b1ada6489e8201c3b33534160e85f40374",
+      "diff_sha256": "e67d1f33094b9fd4672f8fcf7e5044e7c83e87a1a2c9fc9b1295c929d561800c",
+      "files": [
+        "Cart_Reader/PCE.ino"
+      ],
+      "functions": [
+        "crc_search",
+        "showSavedPathR102_PCE"
+      ],
+      "function_contexts": [
+        "uint32_t calculate_crc32(int n, unsigned char c[], uint32_t r) {",
+        "void crc_search(char *file_p, char *folder_p, uint32_t rom_size __attribute__((u"
+      ],
+      "target": "Cart_Reader/PCE.ino: crc_search",
+      "description": "Share identical saved path printing in CRC search success, skip and failure branches.",
+      "subject": "Round 102: pce-crc-saved-path",
+      "candidate_id": "r102-pce-crc-saved-path",
+      "base_sha": "52ce51453da2ac82de26e9b0cd6cba3ad30addd4",
+      "head_sha": "c830cba0890648a57356a4689ad564b22c91526b",
+      "run_id": "46326076695",
+      "run_attempt": "1",
+      "round_id": "round102",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46326076695",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "3f12a797d68bf909fa7fb601777fead5232b2889",
+      "diff_sha256": "882bdcf1741d3beb466e7c7c513161dbba029524c603d64735bc8385c3c51aaf",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "nesMenu",
+        "nesChipMenu",
+        "resetAndPromptR102_NES"
+      ],
+      "function_contexts": [
+        "static const char* const menuOptionsNESFlash[] PROGMEM = { nesFlashMenuItem1, ne",
+        "void nesMenu() {",
+        "void nesChipMenu() {",
+        "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+      ],
+      "target": "Cart_Reader/NES.ino: nesMenu / nesChipMenu",
+      "description": "Share resetROM, blank line and wait sequence in two NES menu paths.",
+      "subject": "Round 102: nes-reset-prompt",
+      "candidate_id": "r102-nes-reset-prompt",
+      "base_sha": "52ce51453da2ac82de26e9b0cd6cba3ad30addd4",
+      "head_sha": "1416437caea14000ae698203a556c02542e07cfb",
+      "run_id": "46326076695",
+      "run_attempt": "1",
+      "round_id": "round102",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46326076695",
+      "independent_flash_delta": 8,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "ec84c77a1d467d52468b8260373889a62d24699e",
+      "diff_sha256": "7cdf9c93234741347c265ca4900ed8fc834e756c44f3c9f9e22da5a9bdb7168b",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "writeMegaMem_GB",
+        "writeGameshark_GB",
+        "verifyAccessoryBanksR102_GB"
+      ],
+      "function_contexts": [
+        "void send28LF040Potection_GB(bool enable) {",
+        "static void setMegaMemFlashProtection_GB(word finalAddress) {",
+        "void writeMegaMem_GB() {",
+        "void writeGameshark_GB() {"
+      ],
+      "target": "Cart_Reader/GB.ino: writeMegaMem_GB / writeGameshark_GB",
+      "description": "Share accessory verification prologue, bank loop and reporting; retain distinct bank registers and address ranges.",
+      "subject": "Round 102: gb-accessory-verify-banks",
+      "candidate_id": "r102-gb-accessory-verify-banks",
+      "base_sha": "52ce51453da2ac82de26e9b0cd6cba3ad30addd4",
+      "head_sha": "7bb792c45b99cdca51091382474f9bbb17108500",
+      "run_id": "46326076695",
+      "run_attempt": "1",
+      "round_id": "round102",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46326076695",
+      "independent_flash_delta": -30,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "dc932e7490cba5347aa5b9f448487ee18ce978f9",
+      "diff_sha256": "5fb9e4a6323a0c30964c543ffdc2db08d4e39b08266bbe51ccd4d0d92a16ecd8",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "blankcheckFLASH_GBA",
+        "readFLASH_GBA",
+        "setupFlashInputR102_GBA"
+      ],
+      "function_contexts": [
+        "byte checksumHeader_GBA(const byte* header) {",
+        "if (myFile.open(\"gba.txt\", O_READ)) {",
+        "void eraseFLASH_GBA() {",
+        "boolean blankcheckFLASH_GBA(uint32_t flashSize) {",
+        "void switchBank_GBA(byte bankNum) {"
+      ],
+      "target": "Cart_Reader/GBA.ino: blankcheckFLASH_GBA / readFLASH_GBA",
+      "description": "Share identical save flash input pin configuration before operations, preserving register write order.",
+      "subject": "Round 102: gba-save-flash-input",
+      "candidate_id": "r102-gba-save-flash-input",
+      "base_sha": "52ce51453da2ac82de26e9b0cd6cba3ad30addd4",
+      "head_sha": "24880c918f16d3c4aa69c05676940a38aa22757f",
+      "run_id": "46326076695",
+      "run_attempt": "1",
+      "round_id": "round102",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46326076695",
+      "independent_flash_delta": -12,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "4686ca17b6696f21da06ea81157eed1c5d5c35c6",
+      "diff_sha256": "3574dfd5587632a0ac8daadadfb93072e3b7f8bb54889208858eff871e916705",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "starting_letter",
+        "starting_letter__subDraw",
+        "drawAlphabetHighlightR102"
+      ],
+      "function_contexts": [
+        "void __attribute__((noinline)) setupSnesTailR49() {",
+        "int navigateMenu(__attribute__((unused)) int min, __attribute__((unused)) int ma",
+        "byte starting_letter(const char* databaseName) {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: starting_letter / starting_letter__subDraw",
+      "description": "Share alphabet selection highlight, display update and PC event without changing the initial clear behavior.",
+      "subject": "Round 102: core-alphabet-highlight",
+      "candidate_id": "r102-core-alphabet-highlight",
+      "base_sha": "52ce51453da2ac82de26e9b0cd6cba3ad30addd4",
+      "head_sha": "0188859cdae17bd397ee77186b78c92fbed5461c",
+      "run_id": "46326076695",
+      "run_attempt": "1",
+      "round_id": "round102",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46326076695",
+      "independent_flash_delta": -14,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "de2c03471ceb2ed356e56a38c2cf731e09d3c854",
+      "diff_sha256": "6e23e86aa853f8070c6b629c9b514ebd3daf104de4b41ccf93b68883aefeed11",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "readMPK",
+        "verifyCRC",
+        "finishMpkBlockR102_N64",
+        "closeMpkFilesR102_N64"
+      ],
+      "function_contexts": [
+        "byte readBlock(byte* output, word myAddress) {",
+        "void readMPK() {",
+        "void verifyCRC() {"
+      ],
+      "target": "Cart_Reader/N64.ino: readMPK / verifyCRC",
+      "description": "Share identical controller pak progress update and file-close sequence.",
+      "subject": "Round 102: n64-mpk-close",
+      "candidate_id": "r102-n64-mpk-close",
+      "base_sha": "52ce51453da2ac82de26e9b0cd6cba3ad30addd4",
+      "head_sha": "b5485ef3d70e9312d7253f6d3981584c3995e7b7",
+      "run_id": "46326076695",
+      "run_attempt": "1",
+      "round_id": "round102",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46326076695",
+      "independent_flash_delta": 60,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
