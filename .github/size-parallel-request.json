@@ -1,39 +1,14 @@
 {
-  "id": "round113",
-  "base": "8d4b453fbcbf33e7fd4d5238c18ce3f634f8f3c4",
-  "expected_base_flash": 196752,
+  "id": "round113-retry",
+  "base": "329027dc409a40350b2029e702766f6dee25fd6e",
+  "expected_base_flash": 196486,
   "expected_base_ram": 5777,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r113-control-empty-send",
-      "head": "82373be891c62a52098d2ec806cf223e10cbc818",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: control-empty-send",
-      "functions": [
-        "tryStart",
-        "pollInput"
-      ],
-      "description": "Share zero-payload control frame serialization, retaining sequence, CRC, byte order and flush."
-    },
-    {
-      "id": "r113-control-header-receive",
-      "head": "cfaed5b32567ab5f99f50a460f9db00bc8374308",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: control-header-receive",
-      "functions": [
-        "pollInput",
-        "echoTest",
-        "tryStart"
-      ],
-      "description": "Share six-byte response header reader including CRC initialization and per-byte deadline."
-    },
-    {
-      "id": "r113-control-trailer",
-      "head": "479eb54c69a52e026625330c912f540b079fcda6",
+      "id": "r113-retry-control-trailer",
+      "head": "8bb61c4413b9028a6ad1e966131c248daa88e22e",
       "profile": "hw3-flash-off",
       "reviewed": true,
       "target": "Cart_Reader/PcStorage.cpp: control-trailer",
@@ -42,11 +17,19 @@
         "echoTest",
         "tryStart"
       ],
-      "description": "Share timed little-endian response trailer validation across three control paths."
+      "description": "Share timed little-endian response trailer validation across three control paths.",
+      "retest": true,
+      "retest_reason": "Port the original pending change onto the accepted empty-frame sender; keep its sequence, CRC, final flush and caller error paths.",
+      "resubmission": {
+        "original_run_id": "46423412817",
+        "original_candidate_sha": "479eb54c69a52e026625330c912f540b079fcda6",
+        "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+        "candidate_sha": "8bb61c4413b9028a6ad1e966131c248daa88e22e"
+      }
     },
     {
-      "id": "r113-control-magic",
-      "head": "881b60fa724ba66b10985a437e426c95639647aa",
+      "id": "r113-retry-control-magic",
+      "head": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f",
       "profile": "hw3-flash-off",
       "reviewed": true,
       "target": "Cart_Reader/PcStorage.cpp: control-magic",
@@ -54,144 +37,15 @@
         "pollInput",
         "echoTest"
       ],
-      "description": "Share magic validation in fixed-deadline control paths; preserve the special HELLO timeout."
-    },
-    {
-      "id": "r113-file-handle-rpc",
-      "head": "68448513a297b73312e275b08521a3df3b8e3a4f",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: file-handle-rpc",
-      "functions": [
-        "openNext",
-        "close",
-        "rewind",
-        "getName"
-      ],
-      "description": "Share serialization of one-byte file handles for four metadata requests."
-    },
-    {
-      "id": "r113-physical-path-offset",
-      "head": "9a4218629c3390481a48f3ab9708b6d27b7e4455",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: physical-path-offset",
-      "functions": [
-        "physicalPath"
-      ],
-      "description": "Build relative SD paths at the offsets already obtained for the capacity check."
-    },
-    {
-      "id": "r113-auto-read-title-table",
-      "head": "334d49b1f0106c92f4a522ac9c9dcb635a00d1bb",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-read-title-table",
-      "functions": [
-        "standaloneReadMenu"
-      ],
-      "description": "Index the nine read-menu title pointers in program memory, keeping invalid targets rejected."
-    },
-    {
-      "id": "r113-auto-root-targets",
-      "head": "5a0ea84560437978003a4a0452174c2f6e825eb1",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-root-targets",
-      "functions": [
-        "standaloneTarget",
-        "standaloneName"
-      ],
-      "description": "Use the existing target-name mapping for the four direct console entries."
-    },
-    {
-      "id": "r113-auto-cache-root-title",
-      "head": "33cccac11d38a563d5ac2809b315fdee0e2e374a",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-cache-root-title",
-      "functions": [
-        "standaloneMenu"
-      ],
-      "description": "Evaluate the root title once per menu before scanning answers and pagination."
-    },
-    {
-      "id": "r113-auto-save-ranges",
-      "head": "326c3c4e34f76e53bd9e51ecb77771771a995e3f",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-save-ranges",
-      "functions": [
-        "standaloneHasSave"
-      ],
-      "description": "Share unsigned save-type classification, preserving N64 type 3 and unknown as errors."
-    },
-    {
-      "id": "r113-auto-clear-state",
-      "head": "34a6616349813ffa276b711349f3104d92c7f21f",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-clear-state",
-      "functions": [
-        "standaloneComplete",
-        "standaloneError"
-      ],
-      "description": "Share the three state clears on successful completion and on manual fallback."
-    },
-    {
-      "id": "r113-auto-wait-completion",
-      "head": "377e6e2eda42a88768cac05007b6ead64a15d0f5",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-wait-completion",
-      "functions": [
-        "standaloneWait"
-      ],
-      "description": "Join the verified ROM-only and completed save exits while retaining every error and wait state."
-    },
-    {
-      "id": "r113-split-lorom-id",
-      "head": "e87dc9924e6288ba33a0e63a2707a228c83c2d91",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: split-lorom-id",
-      "functions": [
-        "readROM_SNES"
-      ],
-      "description": "Share the two special 96-bank LoROM checksum comparisons for SD and PC layout selection."
-    },
-    {
-      "id": "r113-benchmark-reset-tail",
-      "head": "d6f505bcdf95caac52d728209862b3f3e99a7379",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: benchmark-reset-tail",
-      "functions": [
-        "handlePcMenuInputR82"
-      ],
-      "description": "Share the watchdog restart after both PC benchmark commands, preserving each delay."
-    },
-    {
-      "id": "r113-vendor-fallback-hex",
-      "head": "fb70fb9f35ba102182f768797da74686c03c1021",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/WS.ino: vendor-fallback-hex",
-      "functions": [
-        "getDeveloperName_WS"
-      ],
-      "description": "Use existing uppercase fixed hex conversion for unknown developer IDs and preserve truncation."
-    },
-    {
-      "id": "r113-ws-rom-name-join",
-      "head": "6512ab4687d2cc449bfb9f367114df2d36dc5d97",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/WS.ino: ws-rom-name-join",
-      "functions": [
-        "getCartInfo_WS"
-      ],
-      "description": "Join the terminated developer code and cart ID with bounded string operations in place of formatting."
+      "description": "Share magic validation in fixed-deadline control paths; preserve the special HELLO timeout.",
+      "retest": true,
+      "retest_reason": "Port the original pending change onto the accepted empty-frame sender; keep its sequence, CRC, final flush and caller error paths.",
+      "resubmission": {
+        "original_run_id": "46423412817",
+        "original_candidate_sha": "881b60fa724ba66b10985a437e426c95639647aa",
+        "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+        "candidate_sha": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f"
+      }
     }
   ]
 }

@@ -20,3 +20,12 @@ Base 8d4b453fbcbf33e7fd4d5238c18ce3f634f8f3c4; HW3 FLASH OFF: 196752 B flash, 57
 | r113-benchmark-reset-tail | d6f505bcdf95caac52d728209862b3f3e99a7379 | Share the watchdog restart after both PC benchmark commands, preserving each delay. |
 | r113-vendor-fallback-hex | fb70fb9f35ba102182f768797da74686c03c1021 | Use existing uppercase fixed hex conversion for unknown developer IDs and preserve truncation. |
 | r113-ws-rom-name-join | 6512ab4687d2cc449bfb9f367114df2d36dc5d97 | Join the terminated developer code and cart ID with bounded string operations in place of formatting. |
+
+## Conflict resubmission
+
+Run 46423412817 integrated nine candidates, Flash 196486 B, static RAM 5777 B. Two pending PcStorage.cpp changes were independently ported to 329027dc409a40350b2029e702766f6dee25fd6e. The following SHAs link the original candidates and the retests.
+
+| Candidate | Original SHA | Retest SHA |
+|---|---|---|
+| r113-retry-control-trailer | 479eb54c69a52e026625330c912f540b079fcda6 | 8bb61c4413b9028a6ad1e966131c248daa88e22e |
+| r113-retry-control-magic | 881b60fa724ba66b10985a437e426c95639647aa | 7adf1e55a0ee5701befbd9cb95833d43f8d1059f |
