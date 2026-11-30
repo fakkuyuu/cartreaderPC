@@ -3705,6 +3705,12 @@ byte questionBox_Serial(const __FlashStringHelper* question, char answers[7][20]
 static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
                                     bool &bootHeaderSelected, uint8_t &pcButtonEvent)
     __attribute__((noinline));
+static void rebootAfterPcBenchmark() {
+  standaloneSuppressNextBoot();
+  wdt_enable(WDTO_15MS);
+  while (1) {}
+}
+
 static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
                                     bool &bootHeaderSelected, uint8_t &pcButtonEvent) {
       if (incomingByte == 'T' || incomingByte == 'Y' || incomingByte == 'W') {
@@ -3769,9 +3775,7 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
         bool passed = PcLink::benchmarkOne(incomingByte - 'A', testedBaud);
         PcLink::printBenchmarkResult(passed, testedBaud);
         delay(300);
-        standaloneSuppressNextBoot();
-        wdt_enable(WDTO_15MS);
-        while (1) {}
+        rebootAfterPcBenchmark();
       }
       if (incomingByte == 'b' || incomingByte == 'B') {
         PcConsole.println(F("[Benchmark] command received"));
@@ -3779,9 +3783,7 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
         PcConsole.print(F("[Benchmark] stable baud="));
         PcConsole.println(selectedBaud);
         delay(750);
-        standaloneSuppressNextBoot();
-        wdt_enable(WDTO_15MS);
-        while (1) {}
+        rebootAfterPcBenchmark();
       }
       // The GUI page buttons must change pages immediately.  Lower-case
       // u/d deliberately remain physical-button gestures for cursor motion.
