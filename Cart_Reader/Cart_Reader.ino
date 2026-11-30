@@ -3778,23 +3778,16 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
       }
       // The GUI page buttons must change pages immediately.  Lower-case
       // u/d deliberately remain physical-button gestures for cursor motion.
-      if (incomingByte == '[' && numPages > 1) {
-        if (currPage > 1) {
+      if ((incomingByte == '[' || incomingByte == ']') && numPages > 1) {
+        const bool previous = incomingByte == '[';
+        if (previous ? currPage > 1 : numPages > currPage) {
           lastPage = currPage;
-          currPage--;
-    return 2;
+          if (previous) --currPage;
+          else ++currPage;
+          return 2;
         }
         PcLink::menuReady();
-    return 1;
-      }
-      if (incomingByte == ']' && numPages > 1) {
-        if (numPages > currPage) {
-          lastPage = currPage;
-          currPage++;
-    return 2;
-        }
-        PcLink::menuReady();
-    return 1;
+        return 1;
       }
       // Persistent PC controls emulate the physical HW3 button even in an
       // ordinary numbered menu.  This preserves cursor movement within a
