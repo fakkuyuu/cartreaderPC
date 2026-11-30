@@ -1097,33 +1097,26 @@ void getCartInfo_GB() {
     romType = 0x104;
   }
 
-  static const char title0[] PROGMEM = "BOUKENJIMA2 SET";
-  static const char title1[] PROGMEM = "BUBBLEBOBBLE SET";
-  static const char title2[] PROGMEM = "GANBARUGA SET";
-  static const char title3[] PROGMEM = "RTYPE 2 SET";
-  static const char title4[] PROGMEM = "MOMOCOL";
-  static const char title5[] PROGMEM = "BOMCOL";
-  static const char title6[] PROGMEM = "GENCOL";
-  static const char title7[] PROGMEM = "SUPERCHINESE 123";
-  static const char title8[] PROGMEM = "MORTALKOMBATI&II";
-  static const char title9[] PROGMEM = "MORTALKOMBAT DUO";
-  struct MulticartSignature { const char* title; byte length; byte checksum; };
-  static const MulticartSignature signatures[] PROGMEM = {
-    {title0, 15, 0},
-    {title1, 16, 0xC6},
-    {title2, 13, 0x90},
-    {title3, 11, 0x32},
-    {title4, 7, 0x28},
-    {title5, 6, 0x86},
-    {title6, 6, 0x8A},
-    {title7, 16, 0xE4},
-    {title8, 16, 0xB9},
-    {title9, 16, 0xA7}
-  };
+  static const char titles[] PROGMEM =
+    "BOUKENJIMA2 SET"
+    "BUBBLEBOBBLE SET"
+    "GANBARUGA SET"
+    "RTYPE 2 SET"
+    "MOMOCOL"
+    "BOMCOL"
+    "GENCOL"
+    "SUPERCHINESE 123"
+    "MORTALKOMBATI&II"
+    "MORTALKOMBAT DUO";
+  static const uint8_t titleOffsets[] PROGMEM = { 0, 15, 31, 44, 55, 62, 68, 74, 90, 106, 122 };
+  static const uint8_t titleChecksums[] PROGMEM = { 0, 0xC6, 0x90, 0x32, 0x28, 0x86, 0x8A, 0xE4, 0xB9, 0xA7 };
+  static_assert(sizeof(titleOffsets) == sizeof(titleChecksums) + 1, "Each title needs an end offset");
   // MMM01 and MBC1M: preserve the original group order.
-  for (byte i = 0; i < sizeof(signatures) / sizeof(signatures[0]); ++i) {
-    if (strncmp_P(romName, (const char*)pgm_read_ptr(&signatures[i].title), pgm_read_byte(&signatures[i].length)) == 0 &&
-        sdBuffer[0x14D] == pgm_read_byte(&signatures[i].checksum)) {
+  for (byte i = 0; i < sizeof(titleChecksums); ++i) {
+    if (sdBuffer[0x14D] != pgm_read_byte(&titleChecksums[i])) continue;
+    const byte start = pgm_read_byte(&titleOffsets[i]);
+    const byte end = pgm_read_byte(&titleOffsets[i + 1]);
+    if (strncmp_P(romName, titles + start, end - start) == 0) {
       if (i < 4) {
         romType = 0x0B;
         i = 3;
