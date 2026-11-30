@@ -1080,9 +1080,9 @@ static bool physicalPath(char* out, size_t capacity, const char* path) {
   size_t cwdLength=strlen(physicalCwd), pathLength=strlen(path);
   bool root=cwdLength==1 && physicalCwd[0]=='/';
   if(cwdLength + pathLength + (root?1:2) > capacity) return false;
-  strcpy(out,physicalCwd);
-  if(!root) strcat(out,"/");
-  strcat(out,path);
+  memcpy(out,physicalCwd,cwdLength);
+  if(!root) out[cwdLength++]='/';
+  memcpy(out+cwdLength,path,pathLength+1);
   return true;
 }
 
