@@ -300,6 +300,10 @@ constexpr char string_right_to_select14[] PROGMEM = "and right to Select";
 constexpr char string_rotate_to_change15[] PROGMEM = "Rotate to Change";
 constexpr char string_press_to_select16[] PROGMEM = "Press to Select";
 
+#if defined(ENABLE_SMS) || defined(ENABLE_VBOY)
+static const char* const saveSizeOperationsMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_SET_SIZE, FSTRING_RESET };
+#endif
+
 static constexpr const char* const string_table[] PROGMEM = {
   string_press_button0, string_sd_error1, FSTRING_RESET,
   string_did_not_verify3, string_bytes4, string_error5, string_create_file6,
