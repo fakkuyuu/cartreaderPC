@@ -855,7 +855,7 @@ void createDbSaveFolder(const char* system, const char* suffix) {
   if (foldern < 0)
     foldern = 0;
   for (uint8_t attempt = 0; attempt < 100; ++attempt) {
-    snprintf(filePath, FILEPATH_LENGTH, "%s/SAVE/%s/%d", system, romName, foldern);
+    snprintf_P(filePath, FILEPATH_LENGTH, PSTR("%s/SAVE/%s/%d"), system, romName, foldern);
     if (!sd.exists(filePath)) {
       if (!sd.mkdir(filePath, true) || !sd.chdir(filePath))
         break;
@@ -938,9 +938,9 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
   // create a new folder for the rom file
   EEPROM_readAnything(0, foldern);
   if (subfolder == NULL) {
-    sprintf(folder, "%s/%s/%d", system, gameName, foldern);
+    sprintf_P(folder, PSTR("%s/%s/%d"), system, gameName, foldern);
   } else {
-    sprintf(folder, "%s/%s/%s/%d", system, subfolder, gameName, foldern);
+    sprintf_P(folder, PSTR("%s/%s/%s/%d"), system, subfolder, gameName, foldern);
   }
 #ifdef ENABLE_GLOBAL_LOG
   if (subfolder && !strcmp(subfolder, "ROM") && loggingEnabled && !PcLink::usingPcStorage() && myLog)
