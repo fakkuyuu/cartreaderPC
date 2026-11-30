@@ -1205,6 +1205,15 @@ bool HybridSdFs::begin(uint8_t chipSelect) {
   PcLink::setPcStorage(false);
   return beginPhysical(chipSelect);
 }
+// OSCR directory operations prefix the supplied name even when it starts with '/'.
+static bool makeRootedSdPath(char* absolute, size_t capacity, const char* path) {
+  const size_t length = strlen(path);
+  if (length + 2 > capacity) return false;
+  absolute[0] = '/';
+  memcpy(absolute + 1, path, length + 1);
+  return true;
+}
+
 bool HybridSdFs::chdir(const char* path) {
   if(PcLink::usingPcStorage()) return remote.chdir(path);
   local.chvol();
@@ -1212,8 +1221,7 @@ bool HybridSdFs::chdir(const char* path) {
   // OSCR directory strings are volume-root paths even without a leading '/'.
   if(!path || !*path || !strcmp(path,"/")) strcpy(absolute,"/");
   else {
-    size_t n=strlen(path); if(n+2>sizeof(absolute)) return false;
-    absolute[0]='/'; memcpy(absolute+1,path,n+1);
+    if (!makeRootedSdPath(absolute, sizeof(absolute), path)) return false;
   }
   bool ok=local.chdir(absolute);
   if(ok) strcpy(physicalCwd,absolute);
@@ -1224,22 +1232,23 @@ bool HybridSdFs::chdir(const char* path) {
 }
 bool HybridSdFs::mkdir(const char* path,bool parents) {
   if(PcLink::usingPcStorage()) return remote.mkdir(path,parents);
-  char absolute[260]; size_t n=strlen(path);
-  if(n+2>sizeof(absolute)) return false;
-  absolute[0]='/'; memcpy(absolute+1,path,n+1);
+  char absolute[260];
+  if (!makeRootedSdPath(absolute, sizeof(absolute), path)) return false;
   bool ok=local.mkdir(absolute,parents);
   if(!ok && PcLink::connected()) { PcConsole.print(F("[SD] mkdir failed path=")); PcConsole.println(absolute); }
   return ok;
 }
 bool HybridSdFs::exists(const char* path) {
   if(PcLink::usingPcStorage()) return remote.exists(path);
-  char absolute[260]; size_t n=strlen(path); if(n+2>sizeof(absolute)) return false;
-  absolute[0]='/'; memcpy(absolute+1,path,n+1); return local.exists(absolute);
+  char absolute[260];
+  if (!makeRootedSdPath(absolute, sizeof(absolute), path)) return false;
+  return local.exists(absolute);
 }
 bool HybridSdFs::remove(const char* path) {
   if(PcLink::usingPcStorage()) return remote.remove(path);
-  char absolute[260]; size_t n=strlen(path); if(n+2>sizeof(absolute)) return false;
-  absolute[0]='/'; memcpy(absolute+1,path,n+1); return local.remove(absolute);
+  char absolute[260];
+  if (!makeRootedSdPath(absolute, sizeof(absolute), path)) return false;
+  return local.remove(absolute);
 }
 bool HybridSdFs::selectPhysical(uint8_t chipSelect) {
   if(!beginPhysical(chipSelect)) return false;
