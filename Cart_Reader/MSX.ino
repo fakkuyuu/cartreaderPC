@@ -1067,7 +1067,7 @@ setrom:
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
 void printRamSize_MSX(uint8_t index) {
   display_Clear();
-  print_Msg(F("RAM Size: "));
+  print_Msg(FS(SharedFlashText::textRamSizeLabel));
   println_Msg(MSXRAM[index]);
 }
 #endif
@@ -1149,7 +1149,7 @@ void checkStatus_MSX() {
   println_Msg(F("MSX READER"));
   printCurrentSettingsLine();
   printBlankLine();
-  print_Msg(F("MAPPER:   "));
+  print_Msg(FS(SharedFlashText::textMapperLabel));
   println_Msg(msxmapper);
   printMapper(msxmapper);
   printRomSizeLabel();
@@ -1158,7 +1158,7 @@ void checkStatus_MSX() {
   else
     print_Msg(MSX[msxsize]);
   println_Msg(FS(SharedFlashText::unitK));
-  print_Msg(F("RAM SIZE: "));
+  print_Msg(FS(SharedFlashText::textRamSizeCapsLabel));
   print_Msg(MSXRAM[msxramsize]);
   println_Msg(FS(SharedFlashText::unitK));
   updateDisplayAndWait();
