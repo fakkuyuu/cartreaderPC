@@ -1179,23 +1179,17 @@ boolean checkcart_SNES() {
   // If name consists out of all japanese characters use game code
   if (myLength == 0) {
     // Get rom code
-    romName[0] = 'S';
-    romName[1] = 'H';
-    romName[2] = 'V';
-    romName[3] = 'C';
-    romName[4] = '-';
-    for (unsigned int i = 0; i < 4; i++) {
-      byte myByte;
-      myByte = snesHeader[0xFFB2 + i - headerStart];
-      if (((myByte >= '0' && myByte <= '9') || (myByte >= 'A' && myByte <= 'z')) && myLength < 4) {
-        romName[myLength + 5] = myByte;
-        myLength++;
-      }
+    char* out = romName + 5;
+    for (byte i = 0; i < 4; ++i) {
+      byte code = snesHeader[0xFFB2 + i - headerStart];
+      if ((code >= '0' && code <= '9') || (code >= 'A' && code <= 'z'))
+        *out++ = code;
     }
-    if (myLength == 0) {
+    if (out == romName + 5) {
       strcpy(romName, "UNKNOWN");
     } else {
-      romName[myLength + 5] = 0;
+      memcpy_P(romName, PSTR("SHVC-"), 5);
+      *out = 0;
     }
   }
 
