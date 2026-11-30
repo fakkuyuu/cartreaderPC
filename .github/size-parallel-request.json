@@ -1,112 +1,100 @@
 {
-  "id": "round104",
-  "base": "0b022b521ad9b2a6556906ad5c8b8ecb0e6fd048",
+  "id": "round105",
+  "base": "c7c41b2b2f0f31185bb4046a3dffc811e08fca0d",
   "auto_integrate": false,
   "dry_run": false,
-  "expected_base_flash": 199540,
+  "expected_base_flash": 199038,
   "expected_base_ram": 6059,
   "candidates": [
     {
+      "id": "r105-nes-mapper-four-byte",
+      "head": "054b60950214573c26afab53db69df8c2016d122",
       "reviewed": true,
-      "functions": [
-        "standaloneName"
-      ],
-      "id": "r104-standalone-mode-names",
-      "description": "Reuse the main menu PROGMEM labels in standaloneName() instead of five duplicate F() literals (NES/Famicom, Super Nintendo/SFC, Nintendo 64 (3V), Mega Drive/Genesis, WonderSwan (3V)). Function: standaloneName(uint8_t). Condition: always built (ZZ_StandaloneAuto.ino is unguarded; modeItem2-5,8 are defined earlier in Cart_Reader.ino).",
-      "head": "047dacbbe2c1e08757008d4092965c3e49e7bc32",
       "profile": "hw3-flash-off",
-      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: standalone-mode-names"
+      "target": "Cart_Reader/NES.ino: nes-mapper-four-byte",
+      "functions": [
+        "checkMapperSize",
+        "mapsize"
+      ],
+      "description": "Pack mapper ID and RAM bounds into one word for all 196 rows; mask every mapper-number lookup."
     },
     {
+      "id": "r105-md-size-fix-groups",
+      "head": "ce859c9fc2109837e8c9b8b267cf3dc849d152aa",
       "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/MD.ino: md-size-fix-groups",
       "functions": [
-        "gbaMenu",
-        "n64CartMenu",
-        "ngpMenu",
+        "applyMdSizeFixes"
+      ],
+      "description": "Share 14 size pairs across 41 checksum rules, preserving rule order and zero keep-size semantics."
+    },
+    {
+      "id": "r105-md-id-prefix-pool",
+      "head": "86227ac95f236ee3421792400242514acacc2d53",
+      "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/MD.ino: md-id-prefix-pool",
+      "functions": [
+        "applyMdIdFixes"
+      ],
+      "description": "Pool exact ID prefixes using byte offsets; preserve spaces, prefix comparison and checksum order."
+    },
+    {
+      "id": "r105-gb-mapper-range-width",
+      "head": "6c21a3adf7ab357822deb45f7c396d00633b9fc2",
+      "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/GB.ino: gb-mapper-range-width",
+      "functions": [
+        "mapperRanges"
+      ],
+      "description": "Store GB mapper range extent in a byte while preserving 16-bit starting IDs."
+    },
+    {
+      "id": "r105-snes-chip-label-offset",
+      "head": "154a56a4175a78fbac88d4c754f10ecbc76fe434",
+      "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/SNES.ino: snes-chip-label-offset",
+      "functions": [
+        "chipLabels"
+      ],
+      "description": "Use byte offsets into 139 bytes of chip-label text for 20 entries; preserve SA handling."
+    },
+    {
+      "id": "r105-nes-prg-chr-size-span",
+      "head": "e99160428ddc3d40fedf2fe547fac7a391a937d2",
+      "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/NES.ino: nes-prg-chr-size-span",
+      "functions": [
+        "printRomSizeR70_NES"
+      ],
+      "description": "Overlay identical PRG and CHR capacity sequences at offsets two and zero."
+    },
+    {
+      "id": "r105-sms-vboy-menu-array",
+      "head": "04bd6a47b9bae08296fa88ca86761a2b86090736",
+      "reviewed": true,
+      "profile": "hw3-flash-off",
+      "target": "Cart_Reader/SMS.ino, Cart_Reader/VBOY.ino, Cart_Reader/Cart_Reader.ino: sms-vboy-menu-array",
+      "functions": [
         "smsMenu",
-        "setRomSize"
+        "vboyMenu"
       ],
-      "id": "r104-select-rom-size-shared",
-      "description": "Share the identical 'Select ROM size' menu title (6 call sites) through SharedFlashText::textSelectRomSizeShort. Functions: gbaMenu (GBA.ino), n64CartMenu path (N64.ino), ngp read menu (NGP.ino), SMS ROM size menu x2 (SMS.ino), VBOY ROM size menu (VBOY.ino). Condition: ENABLE_GBX, ENABLE_N64, ENABLE_NGP, ENABLE_SMS, ENABLE_VBOY (all active in hw3-flash-off).",
-      "head": "5a501b3fcbe8ea22b39f510c48893be39b40ceb6",
-      "profile": "hw3-flash-off",
-      "target": "Cart_Reader/GBA.ino, Cart_Reader/N64.ino, Cart_Reader/NGP.ino, Cart_Reader/SMS.ino, Cart_Reader/SharedFlashText.h, Cart_Reader/VBOY.ino: select-rom-size-shared"
+      "description": "Share the five identical ROM/save/size/reset entries with either module enabled."
     },
     {
+      "id": "r105-gba-rom-size-index",
+      "head": "b45f09dca8ecc4984ee33e66f43badfb75a5fac0",
       "reviewed": true,
-      "functions": [
-        "gbxMenu",
-        "gbaMenu",
-        "mdMenu",
-        "n64Menu",
-        "nesMenu",
-        "standaloneSelect"
-      ],
-      "id": "r104-menu-labels-shared",
-      "description": "Share identical menu labels through SharedFlashText instead of per-module PROGMEM copies: 'Flash Repro' (GB, MD, N64, NES), 'Game Cartridge' (MD, N64, and PSTR in ZZ_StandaloneAuto.ino), 'Force Savetype' (GBA, N64), 'Force ROM size' (MD, N64). Condition: the menu tables are built when ENABLE_GBX, ENABLE_MD, ENABLE_N64, ENABLE_NES are active (all on in hw3-flash-off).",
-      "head": "421854261b85a4ead67553fe152617410dacc1b8",
       "profile": "hw3-flash-off",
-      "target": "Cart_Reader/GB.ino, Cart_Reader/GBA.ino, Cart_Reader/MD.ino, Cart_Reader/N64.ino, Cart_Reader/NES.ino, Cart_Reader/SharedFlashText.h, Cart_Reader/ZZ_StandaloneAuto.ino: menu-labels-shared"
-    },
-    {
-      "reviewed": true,
+      "target": "Cart_Reader/GBA.ino: gba-rom-size-index",
       "functions": [
-        "pageMenu",
-        "gbxMenu",
-        "pceMenu",
-        "standaloneIs"
+        "gbaMenu"
       ],
-      "id": "r104-standalone-titles-shared",
-      "description": "Share the menu titles 'OPEN SOURCE CART READER', 'Select Game Boy' and 'Select device', currently duplicated between Cart_Reader.ino/GB.ino/PCE.ino and ZZ_StandaloneAuto.ino, via SharedFlashText. Functions: setup menu in Cart_Reader.ino (pageMenu call), gbxMenu path in GB.ino, PCE device menu in PCE.ino, standalone title checks in ZZ_StandaloneAuto.ino. Condition: ZZ_StandaloneAuto.ino is unguarded; ENABLE_GBX and ENABLE_PCE active in hw3-flash-off.",
-      "head": "a207944ec2a8df22e410d9c32ab58d9123f5ff2e",
-      "profile": "hw3-flash-off",
-      "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/GB.ino, Cart_Reader/PCE.ino, Cart_Reader/SharedFlashText.h, Cart_Reader/ZZ_StandaloneAuto.ino: standalone-titles-shared"
-    },
-    {
-      "reviewed": true,
-      "functions": [
-        "getCartInfo_MD"
-      ],
-      "id": "r104-md-eeprom-reset-merge",
-      "description": "Merge the two identical 'NOT SERIAL EEPROM' reset blocks (eepType/eepSize/saveType = 0) in getCartInfo_MD() into one condition. The checksum cases (0x0000 versus 0x165E/0x168B) are mutually exclusive and readWord_MD() is still called only for the matching checksum, so behaviour and read order are unchanged. Condition: ENABLE_MD (active in hw3-flash-off).",
-      "head": "a0b1659e1a51d5ea83670ebf313e0e4ea799d4c9",
-      "profile": "hw3-flash-off",
-      "target": "Cart_Reader/MD.ino: md-eeprom-reset-merge"
-    },
-    {
-      "reviewed": true,
-      "functions": [
-        "print_Msg",
-        "printCartInfo"
-      ],
-      "id": "r104-size-labels-shared",
-      "description": "Share four identical size/mapper labels via SharedFlashText instead of duplicate F() literals: 'Save size: ' (Cart_Reader.ino, NES.ino), 'RAM Size: ', 'MAPPER:   ' and 'RAM SIZE: ' (MSX.ino, NES.ino). Condition: ENABLE_NES and ENABLE_MSX (both active in hw3-flash-off).",
-      "head": "b835780c388a11c155d7d3de9e428d019a8d72c7",
-      "profile": "hw3-flash-off",
-      "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/MSX.ino, Cart_Reader/NES.ino, Cart_Reader/SharedFlashText.h: size-labels-shared"
-    },
-    {
-      "reviewed": true,
-      "functions": [
-        "chooseFlashMenuOption"
-      ],
-      "id": "r104-size-strings-shared",
-      "description": "Replace per-module PROGMEM copies of identical size labels with SharedFlashText constants: '1 MB', '2 MB', '4 MB', '8 MB', '16 MB', '32 MB' (GBA, GB, N64, VBOY), '4K EEPROM', '64K EEPROM', '512K FLASH', '1M FLASH' (GBA save menu and save-label table, N64), '32 KB', '64 KB', '512 KB' (SMS, VBOY, reusing existing constants). Condition: menu tables are referenced when ENABLE_GBX, ENABLE_N64, ENABLE_SMS and ENABLE_VBOY are active (all on in hw3-flash-off). Each removed definition was asserted to equal the shared string.",
-      "head": "fc9cbfb65c025e2adaad1959144359f00078ca64",
-      "profile": "hw3-flash-off",
-      "target": "Cart_Reader/GB.ino, Cart_Reader/GBA.ino, Cart_Reader/N64.ino, Cart_Reader/SMS.ino, Cart_Reader/SharedFlashText.h, Cart_Reader/VBOY.ino: size-strings-shared"
-    },
-    {
-      "reviewed": true,
-      "functions": [
-        "questionBox_Serial",
-        "questionBox_Display"
-      ],
-      "id": "r104-pc-menu-list-print",
-      "description": "Move the identical PcConsole menu listing loop (question line plus numbered answers) out of questionBox_Serial() and questionBox_Display() (PC_MENU section) into one noinline helper printPcMenuItems(). Order and output text are unchanged. Condition: ENABLE_SERIAL and PC_MENU are both active in hw3-flash-off (HW3 profile).",
-      "head": "d3898d39aba91f4d012230fdc0329bff42877b78",
-      "profile": "hw3-flash-off",
-      "target": "Cart_Reader/Cart_Reader.ino: pc-menu-list-print"
+      "description": "Calculate the six manual ROM sizes from the selected menu index."
     }
   ]
 }
