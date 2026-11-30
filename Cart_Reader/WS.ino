@@ -307,10 +307,10 @@ static uint8_t getCartInfo_WS() {
   static const uint8_t romSizeUnits[] PROGMEM = { 0, 2, 4, 8, 16, 0, 32, 0, 64, 128 };
   cartSize = romSize < sizeof(romSizeUnits) ? (uint32_t)pgm_read_byte(&romSizeUnits[romSize]) * 131072UL : 0;
 
-  static const uint16_t sramSizes[] PROGMEM = { 0, 64, 256, 1024, 2048, 4096 };
+  static const uint8_t sramSizesIn64s[] PROGMEM = { 0, 1, 4, 16, 32, 64 };
   if (sramSize <= 5) {
     saveType = sramSize != 0;
-    sramSize = pgm_read_word(&sramSizes[sramSize]);
+    sramSize = uint16_t(pgm_read_byte(&sramSizesIn64s[sramSize])) << 6;
   } else if (sramSize == 0x10 || sramSize == 0x20 || sramSize == 0x50) {
     saveType = 2;
     sramSize = sramSize == 0x10 ? 1 : (sramSize == 0x20 ? 16 : 8);
