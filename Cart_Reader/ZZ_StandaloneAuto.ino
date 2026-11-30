@@ -98,10 +98,11 @@ bool standaloneCandidate(uint8_t target) {
       && (target!=3 || standaloneNesCandidate) && !PcLink::connected();
 }
 static int8_t standaloneHasSave() {
+  uint8_t maxType;
   switch(standaloneRun) {
 #ifdef ENABLE_GBX
     case 1: return lastByte>0;
-    case 2: return saveType>=1 && saveType<=6 ? 1 : (saveType==0 ? 0 : -1);
+    case 2: maxType=6; break;
 #endif
 #ifdef ENABLE_NES
     case 3: return ram>0;
@@ -110,17 +111,19 @@ static int8_t standaloneHasSave() {
     case 4: return sramSize>0;
 #endif
 #ifdef ENABLE_N64
-    case 5: return saveType==0 ? 0 : (saveType==1 || saveType==2 || saveType==4 || saveType==5 || saveType==6 ? 1 : -1);
+    case 5: if (saveType==3) return -1;
+            maxType=6; break;
 #endif
 #ifdef ENABLE_MD
-    case 6: return saveType==0 ? 0 : (saveType<=4 ? 1 : -1);
+    case 6: maxType=4; break;
 #endif
     case 7: case 8: return 0;
 #ifdef ENABLE_WS
-    case 9: return saveType == 0 ? 0 : ((saveType == 1 || saveType == 2) ? 1 : -1);
+    case 9: maxType=2; break;
 #endif
+    default: return -1;
   }
-  return -1;
+  return saveType>maxType ? -1 : (saveType!=0);
 }
 static void standaloneComplete() {
   standaloneStage=0; standaloneRun=0; standaloneFlags=0;
