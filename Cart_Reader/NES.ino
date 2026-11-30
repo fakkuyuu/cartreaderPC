@@ -1380,11 +1380,11 @@ void CreateRAMFileInSD() {
     title = fallback;
   }
 
-  snprintf(fileName, FILENAME_LENGTH, "%s.sav", title);
+  snprintf_P(fileName, FILENAME_LENGTH, PSTR("%s.sav"), title);
   changeToStorageRoot();
   EEPROM_readAnything(0, foldern);
   for (uint8_t attempt = 0; attempt < 100; ++attempt) {
-    snprintf(filePath, FILEPATH_LENGTH, "NES/SAVE/%s/%d", title, foldern);
+    snprintf_P(filePath, FILEPATH_LENGTH, PSTR("NES/SAVE/%s/%d"), title, foldern);
     if (!sd.exists(filePath) && sd.mkdir(filePath, true) && sd.chdir(filePath)) {
       if (!sd.exists(fileName))
         myFile = sd.open(fileName, O_RDWR | O_CREAT);
