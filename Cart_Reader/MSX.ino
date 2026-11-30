@@ -997,6 +997,10 @@ static byte selectDisplaySizeR85_MSX(bool ram) {
 }
 #endif
 
+static int displayRomCapacityKiB_MSX(byte index) {
+  return msxmapper == 12 ? 384 : romCapacityKiB_MSX(index);
+}
+
 void setROMSize_MSX() {
   byte newmsxsize;
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
@@ -1008,10 +1012,7 @@ void setROMSize_MSX() {
     display.setCursor(0, 56);  // Display selection at bottom
   }
   printRomSizeLabel();
-  if (msxmapper == 12)  // R-Type
-    print_Msg(F("384"));
-  else
-    print_Msg(romCapacityKiB_MSX(newmsxsize));
+  print_Msg(displayRomCapacityKiB_MSX(newmsxsize));
   finishSizeDisplayP19_MSX();
 #else
   if (msxlo == msxhi)
@@ -1023,10 +1024,7 @@ setrom:
       PcConsole.print(FS(SharedFlashText::textSelectROMSize));
       PcConsole.print(i);
       PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
-      if (msxmapper == 12)  // R-Type
-        PcConsole.print(F("384"));
-      else
-        PcConsole.print(romCapacityKiB_MSX(i + msxlo));
+      PcConsole.print(displayRomCapacityKiB_MSX(i + msxlo));
       PcConsole.println(FS(SharedFlashText::unitK));
     }
     PcConsole.print(FS(SharedFlashText::textEnterROMSize));
@@ -1048,10 +1046,7 @@ setrom:
     }
   }
   PcConsole.print(FS(SharedFlashText::textROMSize));
-  if (msxmapper == 12)  // R-Type
-    PcConsole.print(F("384"));
-  else
-    PcConsole.print(romCapacityKiB_MSX(newmsxsize));
+  PcConsole.print(displayRomCapacityKiB_MSX(newmsxsize));
   PcConsole.println(FS(SharedFlashText::unitK));
 #endif
   EEPROM_writeAnything(8, newmsxsize);
@@ -1151,10 +1146,7 @@ void checkStatus_MSX() {
   println_Msg(msxmapper);
   printMapper(msxmapper);
   printRomSizeLabel();
-  if (msxmapper == 12)  // R-Type
-    print_Msg(F("384"));
-  else
-    print_Msg(romCapacityKiB_MSX(msxsize));
+  print_Msg(displayRomCapacityKiB_MSX(msxsize));
   println_Msg(FS(SharedFlashText::unitK));
   print_Msg(FS(SharedFlashText::textRamSizeCapsLabel));
   print_Msg(ramCapacityKiB_MSX(msxramsize));
@@ -1164,10 +1156,7 @@ void checkStatus_MSX() {
   PcConsole.print(FS(SharedFlashText::textCURRENTMAPPER));
   PcConsole.println(msxmapper);
   PcConsole.print(FS(SharedFlashText::textCURRENTROMSIZE));
-  if (msxmapper == 12)  // R-Type
-    PcConsole.print(F("384"));
-  else
-    PcConsole.print(romCapacityKiB_MSX(msxsize));
+  PcConsole.print(displayRomCapacityKiB_MSX(msxsize));
   PcConsole.println(FS(SharedFlashText::unitK));
   PcConsole.print(F("CURRENT RAM SIZE: "));
   PcConsole.print(ramCapacityKiB_MSX(msxramsize));
