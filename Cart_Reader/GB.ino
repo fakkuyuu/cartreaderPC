@@ -3055,6 +3055,24 @@ static void setMegaMemFlashProtection_GB(word finalAddress) {
   delay(100);
 }
 
+static void __attribute__((noinline)) verifyAccessoryBanksR102_GB(bool gameShark) {
+  clearAndShowVerifying();
+  rewindCurrentFile();
+  writeErrors = 0;
+  word romAddress = 0x4000;
+  for (word bank = 0; bank < romBanks; bank++) {
+    if (gameShark)
+      writeGBRegister7FE1(bank);
+    else
+      writeGBRegister2000(bank);
+    romAddress = 0x4000;
+    blinkLED();
+    verifyFlashRange_GB(romAddress, gameShark ? 0x6000 : 0x8000);
+  }
+  closeCurrentFile();
+  showAccessoryVerifyResult_GB();
+}
+
 void writeMegaMem_GB() {
   // Write Datel Mega Memory Card Save Storage Chip SST28LF040
   browseRootFileAndClear();
@@ -3152,31 +3170,7 @@ void writeMegaMem_GB() {
     setMegaMemFlashProtection_GB(0x440A);
   }
 
-  clearAndShowVerifying();
-
-  // Go back to file beginning
-  rewindCurrentFile();
-  //unsigned int addr = 0;  // unused
-  writeErrors = 0;
-
-  // Verify flashrom
-  word romAddress = 0x4000;
-
-  // Read number of banks and switch banks
-  for (word bank = 0; bank < romBanks; bank++) {
-    writeGBRegister2000(bank);  // Set ROM bank
-    romAddress = 0x4000;
-
-    // Blink led
-    blinkLED();
-
-    // Read up to 3FFF per bank
-    verifyFlashRange_GB(romAddress, 0x8000);
-  }
-  // Close the file:
-  closeCurrentFile();
-
-  showAccessoryVerifyResult_GB();
+  verifyAccessoryBanksR102_GB(false);
 }
 
 /***************************************************
@@ -3367,31 +3361,7 @@ void writeGameshark_GB() {
     }
   }
 
-  clearAndShowVerifying();
-
-  // Go back to file beginning
-  rewindCurrentFile();
-  //unsigned int addr = 0;  // unused
-  writeErrors = 0;
-
-  // Verify flashrom
-  word romAddress = 0x4000;
-
-  // Read number of banks and switch banks
-  for (word bank = 0; bank < romBanks; bank++) {
-    writeGBRegister7FE1( bank);  // Set ROM bank
-    romAddress = 0x4000;
-
-    // Blink led
-    blinkLED();
-
-    // Read up to 1FFF per bank
-    verifyFlashRange_GB(romAddress, 0x6000);
-  }
-  // Close the file:
-  closeCurrentFile();
-
-  showAccessoryVerifyResult_GB();
+  verifyAccessoryBanksR102_GB(true);
 }
 
 #endif
