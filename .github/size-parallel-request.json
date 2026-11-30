@@ -1,189 +1,201 @@
 {
-  "id": "round109",
-  "base": "d781a3db5d632b3978958091788c7559f1dffc5e",
-  "expected_base_flash": 197768,
+  "id": "round110",
+  "base": "67ffea291bec8c0eae3ba027d1322feb882296a3",
+  "expected_base_flash": 197652,
   "expected_base_ram": 6021,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r109-vb-serial-groups",
+      "id": "r110-sd-browser-failure-prefix",
+      "head": "e65a5abbcf4ffb7dd89b52b672a2972c5f180a25",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/VBOY.ino: getCartInfo_VB",
+      "target": "Cart_Reader/PcStorage.cpp: sd-browser-failure-prefix",
       "functions": [
-        "getCartInfo_VB"
+        "copyOnePhysicalFile",
+        "HybridSdFs::browserRequest"
       ],
-      "description": "Store contiguous serials with equal ROM/SRAM settings in seven groups, retaining probe order and conditional SRAM assignment.",
-      "head": "0dbf6a6590fa46742cc7523805122dfe1bbecfaa"
+      "description": "Share the failure message prefix and false return, keeping all failure branches and exact serial bytes."
     },
     {
-      "id": "r109-md-sram-checksum-groups",
+      "id": "r110-profile-payload-caption",
+      "head": "86a38e94a0424680b96ac323249d3d22111f4e59",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MD.ino: getCartInfo_MD",
+      "target": "Cart_Reader/PcStorage.cpp: profile-payload-caption",
+      "functions": [
+        "gbaRetryTransfer"
+      ],
+      "description": "Factor the common suffix of five post-transfer profiling lines after the timed region."
+    },
+    {
+      "id": "r110-benchmark-baud-flash-table",
+      "head": "ddd745e8b562c2cdabbafbdb00ffcbd3ebba004a",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PcStorage.cpp: benchmark-baud-flash-table",
+      "functions": [
+        "benchmark",
+        "benchmarkOne"
+      ],
+      "description": "Use one seven-element flash baud table for the sweep and indexed test."
+    },
+    {
+      "id": "r110-physical-sd-rooted-path",
+      "head": "fccf139669d1393dab9e3973ab3594f864ab418b",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PcStorage.cpp: physical-sd-rooted-path",
+      "functions": [
+        "HybridSdFs::chdir",
+        "HybridSdFs::mkdir",
+        "HybridSdFs::exists",
+        "HybridSdFs::remove"
+      ],
+      "description": "Share the same length check and slash-prefixed copy. Preserve chdir root handling and remote dispatch."
+    },
+    {
+      "id": "r110-tx-test-file-path",
+      "head": "85164cd00ece72fda1df3263401d899f47bf0f89",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PcStorage.cpp: tx-test-file-path",
+      "functions": [
+        "transmitTest"
+      ],
+      "description": "Share the flash path used to create and reopen the diagnostic file."
+    },
+    {
+      "id": "r110-tx-test-line-prefix",
+      "head": "ea34ae9b75f0e9e1962629301f58f3b383d97f79",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PcStorage.cpp: tx-test-line-prefix",
+      "functions": [
+        "transmitTest"
+      ],
+      "description": "Emit the shared prefix once in code for five diagnostic lines. Keep measured transfer interval unchanged."
+    },
+    {
+      "id": "r110-md-eeprom-setting-runs",
+      "head": "f4779839fb7ebcd7c59f589578d073568d8a7525",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MD.ino: md-eeprom-setting-runs",
       "functions": [
         "getCartInfo_MD"
       ],
-      "description": "Use the four contiguous attribute groups in the 19 checksum overrides instead of a third byte per checksum.",
-      "head": "a2d0fd951ce6147058ea0a1b8728043c844201fd"
+      "description": "Keep all 38 checksum keys in order and store EEPROM settings at run boundaries; all mappings verified."
     },
     {
-      "id": "r109-ws-sram-units",
+      "id": "r110-md-sonic-two-revisions",
+      "head": "a5693c116378476f676ea717c74c7a939f478751",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/WS.ino: getCartInfo_WS",
+      "target": "Cart_Reader/MD.ino: md-sonic-two-revisions",
       "functions": [
-        "getCartInfo_WS"
+        "getCartInfo_MD"
       ],
-      "description": "Encode SRAM sizes in 64-unit multiples and widen before scaling. EEPROM and unknown codes retain their original paths.",
-      "head": "2da4c6060087cf42d34bef9f93ea0aa3f671bcfa"
+      "description": "Match one 13-byte ROM header prefix and its three revision characters. The 14-byte lock-on ID is explicitly terminated."
     },
     {
-      "id": "r109-sms-header-size-nibble",
+      "id": "r110-menu-label-suffixes",
+      "head": "739a3120de5cb16ec2d43ee44d16ed435028d166",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/SMS.ino: getCartInfo_SMS",
+      "target": "Cart_Reader/SharedFlashText.h: menu-label-suffixes",
       "functions": [
-        "getCartInfo_SMS"
+        "textRamSizeLabel",
+        "textType"
       ],
-      "description": "Rotate the four-bit header index so the ten defined capacities occupy a contiguous table, preserving the six invalid codes.",
-      "head": "435101d3372f0e969bcb6a31d8c791fedd5a9df4"
+      "description": "Address existing null-terminated flash string suffixes: 'RAM Size: ', 'Type: '."
     },
     {
-      "id": "r109-msx-sparse-ram-bounds",
+      "id": "r110-status-label-suffixes",
+      "head": "f9091631e1d49ddda1d8641a89863802292e5faf",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MSX.ino: checkMapperSize_MSX",
+      "target": "Cart_Reader/SharedFlashText.h: status-label-suffixes",
       "functions": [
-        "checkMapperSize_MSX"
+        "textERROR",
+        "textError",
+        "textUnknown",
+        "textFailed"
       ],
-      "description": "Keep ROM bounds indexed by mapper and encode the four nonzero RAM range values in the setup switch.",
-      "head": "d94c33210f1ca4dbff8c95771bea91c629e3c82a"
+      "description": "Address existing null-terminated flash string suffixes: 'ERROR', 'Error', 'Unknown', 'failed'."
     },
     {
-      "id": "r109-gb-unique-title-checksum",
+      "id": "r110-capacity-label-suffixes",
+      "head": "3185a0d061e52c7fc01d2370dac5024ddce2ad29",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/GB.ino: getCartInfo_GB",
+      "target": "Cart_Reader/SharedFlashText.h: capacity-label-suffixes",
       "functions": [
-        "getCartInfo_GB"
+        "text4KEEPROM",
+        "textFLASH",
+        "text2MB"
       ],
-      "description": "Exit title classification after its unique checksum matches, retaining the existing prefix length and both mapper actions.",
-      "head": "568ed8aaf6ede825e1b3c55cad16ce092c9a7f04"
+      "description": "Address existing null-terminated flash string suffixes: '4K EEPROM', 'FLASH', '2 MB'."
     },
     {
-      "id": "r109-nes-mapper-search",
+      "id": "r110-unit-label-suffixes",
+      "head": "b84e92f620522b783961e813e00e298b5cd1d6f2",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NES.ino: setMapper",
+      "target": "Cart_Reader/SharedFlashText.h: unit-label-suffixes",
       "functions": [
-        "setMapper",
-        "checkMapperSize"
+        "textBytes",
+        "unitKBWithSpace",
+        "unitMBWithSpace",
+        "ellipsis"
       ],
-      "description": "Share the existing ordered mapper-ID search between OLED validation and bounds lookup; keep the original table format.",
-      "head": "ba0a1a4cb985902d02a4a560bbd906e29e88637b"
+      "description": "Address existing null-terminated flash string suffixes: ' bytes', ' KB', ' MB', '...'."
     },
     {
-      "id": "r109-msx-rtype-capacity",
+      "id": "r110-gb-mbc-write-mode-captions",
+      "head": "b533201f7cd7d778f2bd767375504f5ed61ab6c5",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MSX.ino: setROMSize_MSX",
+      "target": "Cart_Reader/GB.ino: gb-mbc-write-mode-captions",
       "functions": [
-        "setROMSize_MSX",
-        "checkStatus_MSX"
+        "writeFlash_GB"
       ],
-      "description": "Select R-Type capacity as the integer 384 before printing, sharing the existing numeric output path.",
-      "head": "e07327cc94768ccd14d5df0fa26d562363be7eda"
+      "description": "Compose the six MBC1/3/5 audio and WR banners before flash writes; keep exact text and a single newline."
     },
     {
-      "id": "r109-snes-correction-labels",
+      "id": "r110-gba-ereader-region-id",
+      "head": "d4c3a4341cf081caf3904b8644f6cfab5ae9856f",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: checkAltConf",
+      "target": "Cart_Reader/GBA.ino: gba-ereader-region-id",
       "functions": [
-        "checkAltConf"
+        "gbaMenu"
       ],
-      "description": "Share the two correction arrows and print the existing Mbit unit without its leading space.",
-      "head": "caf75a6c1f32f1aa1d8cdfafbe0e8947828fbeef"
+      "description": "Match the common PSA prefix, valid region and terminator for the two e-Reader flash bank exceptions."
     },
     {
-      "id": "r109-gb-small-ram-labels",
+      "id": "r110-baud-probe-round-loop",
+      "head": "54b47c1b0b1a742950f02d480a3f8058dd85c67f",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/GB.ino: showCartInfo_GB",
+      "target": "Cart_Reader/PcStorage.cpp: baud-probe-round-loop",
       "functions": [
-        "showCartInfo_GB"
+        "benchmark",
+        "benchmarkOne"
       ],
-      "description": "Use the matching suffixes of the existing 32 KB and 128 KB labels for the two smaller SRAM sizes.",
-      "head": "f6ce242437b6f1367907294aab737c6e58171f3c"
+      "description": "Share the 16/128 probe rounds, retaining early exit, restore order, wait times and callers distinct fallback handling."
     },
     {
-      "id": "r109-sms-rom-size-label",
+      "id": "r110-n64-fram-type-captions",
+      "head": "cf2ee7969796bc88899bfacc4070fae99e130467",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/SMS.ino: readROM_SMS",
+      "target": "Cart_Reader/N64.ino: n64-fram-type-captions",
       "functions": [
-        "readROM_SMS"
+        "getFramType"
       ],
-      "description": "Use the existing ROM size label printer once during file setup before the dump loop.",
-      "head": "4f864065b8a236b7969203b378823027c69fded3"
-    },
-    {
-      "id": "r109-core-verify-bytes",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: showVerificationBytesTail",
-      "functions": [
-        "showVerificationBytesTail"
-      ],
-      "description": "Reference the existing byte-count label directly in the verification summary.",
-      "head": "90c4c2341939fec74eb1d8685542151c304f3ea0"
-    },
-    {
-      "id": "r109-core-missing-file-labels",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: calculateCRC",
-      "functions": [
-        "calculateCRC",
-        "selfTest"
-      ],
-      "description": "Reuse the suffix of the already linked clock-generator message for two missing-file/device diagnostics.",
-      "head": "f1bb3dd702c1322f3d662d2a94db89dcb9ff0dd3"
-    },
-    {
-      "id": "r109-nes-pc-ram-unit",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/NES.ino: setRAMSize",
-      "functions": [
-        "setRAMSize"
-      ],
-      "description": "Reuse the existing space-prefixed KB unit in the PC save-size menu.",
-      "head": "ca884159cbec0d9a0f195fa35fd1cc7d3c1ec81c"
-    },
-    {
-      "id": "r109-n64-manual-mib",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/N64.ino: setManualSize_N64",
-      "functions": [
-        "setManualSize_N64"
-      ],
-      "description": "Derive the seven menu capacities from their two progressions, preserving the no-op for all invalid choices.",
-      "head": "f2e3a9db60582e7640dbcc8ce3e9e310f9c5d184"
-    },
-    {
-      "id": "r109-msx-pc-mapper-label",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/MSX.ino: pcMSXMapperReady",
-      "functions": [
-        "pcMSXMapperReady"
-      ],
-      "description": "Reuse the two trailing spaces of the existing mapper label when formatting the PC option list.",
-      "head": "29ca54abba69f0556ced3399cea7255367d837bf"
+      "description": "Share the Type prefix across four FlashRAM type messages; preserve all identification logic."
     }
   ]
 }
