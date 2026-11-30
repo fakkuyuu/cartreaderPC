@@ -818,34 +818,70 @@ void applyMdSizeFixes() {
   }
 }
 
+struct MdPrefixPool {
+  char s0[sizeof("SF-001")];
+  char s1[sizeof("SF-002")];
+  char s2[sizeof("GM 10101010")];
+  char s3[sizeof("MU REMUTE01")];
+  char s4[sizeof("GM REMUTE02")];
+  char s5[sizeof("GM HHARVYSG")];
+  char s6[sizeof("GM T-107036")];
+  char s7[sizeof("GM 00000000-43")];
+  char s8[sizeof("GM 00000000-00")];
+  char s9[sizeof("GM 00000005-00")];
+  char s10[sizeof("GM T-574323-00")];
+  char s11[sizeof("GM MK-0000 -00")];
+  char s12[sizeof("GM CSET0001-02")];
+  char s13[sizeof("1774          ")];
+  char s14[sizeof("JN-20160131-03")];
+};
+static_assert(sizeof(MdPrefixPool) <= 256, "Offsets must fit in one byte");
+static const MdPrefixPool mdPrefixes PROGMEM = {
+  "SF-001",
+  "SF-002",
+  "GM 10101010",
+  "MU REMUTE01",
+  "GM REMUTE02",
+  "GM HHARVYSG",
+  "GM T-107036",
+  "GM 00000000-43",
+  "GM 00000000-00",
+  "GM 00000005-00",
+  "GM T-574323-00",
+  "GM MK-0000 -00",
+  "GM CSET0001-02",
+  "1774          ",
+  "JN-20160131-03",
+};
 static const struct {
-  char prefix[15];
+  uint8_t prefixOffset;
   uint16_t checksum, correctedChecksum;
   uint8_t sizeIn64KiB;
 } mdIdFixes[] PROGMEM = {
-  {"SF-001", 0x3E08, 0x3E08, 64},  // Beggar Prince (Rev 1)
-  {"SF-002", 0x12B0, 0x45C6, 0},  // Legend of Wukong
-  {"GM 10101010", 0xC439, 0x21B0, 16},  // YM2612 Instrument Editor
-  {"MU REMUTE01", 0x0000, 0xB55C, 64},  // Technoptimistic
-  {"GM REMUTE02", 0x0000, 0x5426, 64},  // Decoder
-  {"GM HHARVYSG", 0x0000, 0xD9D2, 16},  // Handy Harvy
-  {"GM T-107036", 0x0000, 0xAA28, 0},  // Jim Power - The Lost Dimension in 3D
-  {"GM 00000000-43", 0x0000, 0x921B, 64},  // mikeyeldey95
-  {"GM 00000000-00", 0x1E0C, 0xE7E5, 64},  // Enryuu Seiken Xiao-Mei
-  {"GM 00000000-00", 0x6BD5, 0x1FEA, 64},  // Life on Earth - Reimagined
-  {"GM 00000005-00", 0x9F34, 0xA094, 64},  // Sasha Darko's Sacred Line I
-  {"GM 00000005-00", 0x0E9B, 0x6B4B, 64},  // Sasha Darko's Sacred Line II
-  {"GM T-574323-00", 0xAEDD, 0xAEDD, 64},  // Sasha Darko's Sacred Line (Watermelon Release)
-  {"GM MK-0000 -00", 0xC536, 0xFAB1, 32},  // Kromasphere
-  {"GM CSET0001-02", 0x0000, 0xE3A9, 0},  // YM2017
-  {"1774          ", 0x0000, 0x6E34, 64},  // The Curse of Illmore Bay
-  {"JN-20160131-03", 0x0000, 0x8040, 64},  // Coffee Crisis
+  {offsetof(MdPrefixPool, s0), 0x3E08, 0x3E08, 64},  // Beggar Prince (Rev 1)
+  {offsetof(MdPrefixPool, s1), 0x12B0, 0x45C6, 0},  // Legend of Wukong
+  {offsetof(MdPrefixPool, s2), 0xC439, 0x21B0, 16},  // YM2612 Instrument Editor
+  {offsetof(MdPrefixPool, s3), 0x0000, 0xB55C, 64},  // Technoptimistic
+  {offsetof(MdPrefixPool, s4), 0x0000, 0x5426, 64},  // Decoder
+  {offsetof(MdPrefixPool, s5), 0x0000, 0xD9D2, 16},  // Handy Harvy
+  {offsetof(MdPrefixPool, s6), 0x0000, 0xAA28, 0},  // Jim Power - The Lost Dimension in 3D
+  {offsetof(MdPrefixPool, s7), 0x0000, 0x921B, 64},  // mikeyeldey95
+  {offsetof(MdPrefixPool, s8), 0x1E0C, 0xE7E5, 64},  // Enryuu Seiken Xiao-Mei
+  {offsetof(MdPrefixPool, s8), 0x6BD5, 0x1FEA, 64},  // Life on Earth - Reimagined
+  {offsetof(MdPrefixPool, s9), 0x9F34, 0xA094, 64},  // Sasha Darko's Sacred Line I
+  {offsetof(MdPrefixPool, s9), 0x0E9B, 0x6B4B, 64},  // Sasha Darko's Sacred Line II
+  {offsetof(MdPrefixPool, s10), 0xAEDD, 0xAEDD, 64},  // Sasha Darko's Sacred Line (Watermelon Release)
+  {offsetof(MdPrefixPool, s11), 0xC536, 0xFAB1, 32},  // Kromasphere
+  {offsetof(MdPrefixPool, s12), 0x0000, 0xE3A9, 0},  // YM2017
+  {offsetof(MdPrefixPool, s13), 0x0000, 0x6E34, 64},  // The Curse of Illmore Bay
+  {offsetof(MdPrefixPool, s14), 0x0000, 0x8040, 64},  // Coffee Crisis
 };
 
 void applyMdIdFixes(const char* id) {
   for (const auto& fix : mdIdFixes) {
     if (chksum != pgm_read_word(&fix.checksum)) continue;
-    if (strncmp_P(id, fix.prefix, strlen_P(fix.prefix)) != 0) continue;
+    const char* prefix = reinterpret_cast<const char*>(&mdPrefixes) + pgm_read_byte(&fix.prefixOffset);
+    if (strncmp_P(id, prefix, strlen_P(prefix)) != 0) continue;
     chksum = pgm_read_word(&fix.correctedChecksum);
     const byte units = pgm_read_byte(&fix.sizeIn64KiB);
     if (units) cartSize = (uint32_t)units << 16;
