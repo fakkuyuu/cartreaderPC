@@ -3761,12 +3761,7 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
       if (incomingByte >= 'A' && incomingByte <= 'G') {
         uint32_t testedBaud = 0;
         bool passed = PcLink::benchmarkOne(incomingByte - 'A', testedBaud);
-        if (passed) {
-          PcConsole.print(F("[Benchmark] passed baud="));
-        } else {
-          PcConsole.print(F("[Benchmark] failed baud="));
-        }
-        PcConsole.println(testedBaud);
+        PcLink::printBenchmarkResult(passed, testedBaud);
         delay(300);
         standaloneSuppressNextBoot();
         wdt_enable(WDTO_15MS);

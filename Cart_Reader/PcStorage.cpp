@@ -686,6 +686,11 @@ void start() {
 }
 static const uint32_t benchmarkRates[] PROGMEM = {285714UL, 333333UL, 400000UL, 500000UL, 666667UL, 1000000UL, 2000000UL};
 
+void printBenchmarkResult(bool passed, uint32_t baud) {
+  PcConsole.print(passed ? F("[Benchmark] passed baud=") : F("[Benchmark] failed baud="));
+  PcConsole.println(baud);
+}
+
 uint32_t benchmark() {
   // Exact or low-error divisors for the Mega2560's 16 MHz UART.
   for (uint8_t r = 0; r < 7; r++) {
@@ -708,16 +713,14 @@ uint32_t benchmark() {
     }
     if (passed) {
       activeBaud = candidate;
-      PcConsole.print(F("[Benchmark] passed baud="));
-      PcConsole.println(candidate);
+      printBenchmarkResult(true, candidate);
     } else {
       Serial.flush(); Serial.end(); Serial.begin(previous); activeBaud=previous;
       // The host may still be blocked in a one-second read at the failed
       // speed. Keep silent long enough for its timeout/fallback, then send
       // the recovery status at the restored speed.
       delay(3200);
-      PcConsole.print(F("[Benchmark] failed baud="));
-      PcConsole.println(candidate);
+      printBenchmarkResult(false, candidate);
       // A USB-UART can reject 666667 while supporting standard 1M/2M rates.
       // Treat every candidate as an independent test.
       continue;
