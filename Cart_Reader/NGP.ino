@@ -307,12 +307,7 @@ void changeSize_NGP() {
   ngpRomMenu = chooseMenuOption(FS(SharedFlashText::textSelectRomSizeShort), 4);
 
   // wait for user choice to come back from the question box menu
-  switch (ngpRomMenu) {
-    case 0: cartSize = 524288; break;
-    case 1: cartSize = 1048576; break;
-    case 2: cartSize = 2097152; break;
-    case 3: cartSize = 4194304; break;
-  }
+  if (ngpRomMenu < 4) cartSize = 524288UL << ngpRomMenu;
 }
 
 void writeByte_NGP(uint32_t addr, uint8_t data) {
