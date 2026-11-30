@@ -1,72 +1,189 @@
 {
-  "id": "round108-conflicts",
-  "base": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
-  "expected_base_flash": 197826,
+  "id": "round109",
+  "base": "d781a3db5d632b3978958091788c7559f1dffc5e",
+  "expected_base_flash": 197768,
   "expected_base_ram": 6021,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r108-gb-accessory-save-name-fix",
-      "head": "53399448208aaa398bd03b383e9c5562e41cffab",
+      "id": "r109-vb-serial-groups",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/GB.ino: gb-accessory-save-name",
+      "target": "Cart_Reader/VBOY.ino: getCartInfo_VB",
       "functions": [
-        "readMegaMem_GB"
+        "getCartInfo_VB"
       ],
-      "description": "Share identical flash literals at their original call sites, with unchanged text and arguments.",
-      "retest": true,
-      "retest_reason": "Original candidate conflicted during cumulative integration. Reapplied only the string sharing on the accepted firmware while preserving the integrated menus.",
-      "resubmission": {
-        "original_run_id": "46359837493",
-        "original_candidate_id": "r108-gb-accessory-save-name",
-        "original_candidate_sha": "3d081fdd82c6927666fcc6c9dc6fe2c6688564d9",
-        "target_base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
-        "candidate_sha": "53399448208aaa398bd03b383e9c5562e41cffab"
-      }
+      "description": "Store contiguous serials with equal ROM/SRAM settings in seven groups, retaining probe order and conditional SRAM assignment.",
+      "head": "0dbf6a6590fa46742cc7523805122dfe1bbecfaa"
     },
     {
-      "id": "r108-snes-cartridge-title-text-fix",
-      "head": "0b98ad7c066cd85e39e9340ab46d61eaa032ba0c",
+      "id": "r109-md-sram-checksum-groups",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: snes-cartridge-title-text",
+      "target": "Cart_Reader/MD.ino: getCartInfo_MD",
       "functions": [
-        "snsMenuItem1",
-        "standalone"
+        "getCartInfo_MD"
       ],
-      "description": "Share identical menu labels between console menus and the corresponding standalone selections.",
-      "retest": true,
-      "retest_reason": "Original candidate conflicted during cumulative integration. Reapplied only the string sharing on the accepted firmware while preserving the integrated menus.",
-      "resubmission": {
-        "original_run_id": "46359837493",
-        "original_candidate_id": "r108-snes-cartridge-title-text",
-        "original_candidate_sha": "f1e06e825f86ee05818e2301fff78c25dd40e9ae",
-        "target_base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
-        "candidate_sha": "0b98ad7c066cd85e39e9340ab46d61eaa032ba0c"
-      }
+      "description": "Use the four contiguous attribute groups in the 19 checksum overrides instead of a third byte per checksum.",
+      "head": "a2d0fd951ce6147058ea0a1b8728043c844201fd"
     },
     {
-      "id": "r108-nes-ines-option-text-fix",
-      "head": "c06aa0bbe997014ce68f4f5a88da23a4de335d54",
+      "id": "r109-ws-sram-units",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NES.ino: nes-ines-option-text",
+      "target": "Cart_Reader/WS.ino: getCartInfo_WS",
       "functions": [
-        "nesMenuItem1",
-        "standaloneRun"
+        "getCartInfo_WS"
       ],
-      "description": "Share identical menu labels between console menus and the corresponding standalone selections.",
-      "retest": true,
-      "retest_reason": "Original candidate conflicted during cumulative integration. Reapplied only the string sharing on the accepted firmware while preserving the integrated menus.",
-      "resubmission": {
-        "original_run_id": "46359837493",
-        "original_candidate_id": "r108-nes-ines-option-text",
-        "original_candidate_sha": "7f28e380b2342eca3e897b475d453fa11802fd90",
-        "target_base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
-        "candidate_sha": "c06aa0bbe997014ce68f4f5a88da23a4de335d54"
-      }
+      "description": "Encode SRAM sizes in 64-unit multiples and widen before scaling. EEPROM and unknown codes retain their original paths.",
+      "head": "2da4c6060087cf42d34bef9f93ea0aa3f671bcfa"
+    },
+    {
+      "id": "r109-sms-header-size-nibble",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/SMS.ino: getCartInfo_SMS",
+      "functions": [
+        "getCartInfo_SMS"
+      ],
+      "description": "Rotate the four-bit header index so the ten defined capacities occupy a contiguous table, preserving the six invalid codes.",
+      "head": "435101d3372f0e969bcb6a31d8c791fedd5a9df4"
+    },
+    {
+      "id": "r109-msx-sparse-ram-bounds",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MSX.ino: checkMapperSize_MSX",
+      "functions": [
+        "checkMapperSize_MSX"
+      ],
+      "description": "Keep ROM bounds indexed by mapper and encode the four nonzero RAM range values in the setup switch.",
+      "head": "d94c33210f1ca4dbff8c95771bea91c629e3c82a"
+    },
+    {
+      "id": "r109-gb-unique-title-checksum",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/GB.ino: getCartInfo_GB",
+      "functions": [
+        "getCartInfo_GB"
+      ],
+      "description": "Exit title classification after its unique checksum matches, retaining the existing prefix length and both mapper actions.",
+      "head": "568ed8aaf6ede825e1b3c55cad16ce092c9a7f04"
+    },
+    {
+      "id": "r109-nes-mapper-search",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/NES.ino: setMapper",
+      "functions": [
+        "setMapper",
+        "checkMapperSize"
+      ],
+      "description": "Share the existing ordered mapper-ID search between OLED validation and bounds lookup; keep the original table format.",
+      "head": "ba0a1a4cb985902d02a4a560bbd906e29e88637b"
+    },
+    {
+      "id": "r109-msx-rtype-capacity",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MSX.ino: setROMSize_MSX",
+      "functions": [
+        "setROMSize_MSX",
+        "checkStatus_MSX"
+      ],
+      "description": "Select R-Type capacity as the integer 384 before printing, sharing the existing numeric output path.",
+      "head": "e07327cc94768ccd14d5df0fa26d562363be7eda"
+    },
+    {
+      "id": "r109-snes-correction-labels",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/SNES.ino: checkAltConf",
+      "functions": [
+        "checkAltConf"
+      ],
+      "description": "Share the two correction arrows and print the existing Mbit unit without its leading space.",
+      "head": "caf75a6c1f32f1aa1d8cdfafbe0e8947828fbeef"
+    },
+    {
+      "id": "r109-gb-small-ram-labels",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/GB.ino: showCartInfo_GB",
+      "functions": [
+        "showCartInfo_GB"
+      ],
+      "description": "Use the matching suffixes of the existing 32 KB and 128 KB labels for the two smaller SRAM sizes.",
+      "head": "f6ce242437b6f1367907294aab737c6e58171f3c"
+    },
+    {
+      "id": "r109-sms-rom-size-label",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/SMS.ino: readROM_SMS",
+      "functions": [
+        "readROM_SMS"
+      ],
+      "description": "Use the existing ROM size label printer once during file setup before the dump loop.",
+      "head": "4f864065b8a236b7969203b378823027c69fded3"
+    },
+    {
+      "id": "r109-core-verify-bytes",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: showVerificationBytesTail",
+      "functions": [
+        "showVerificationBytesTail"
+      ],
+      "description": "Reference the existing byte-count label directly in the verification summary.",
+      "head": "90c4c2341939fec74eb1d8685542151c304f3ea0"
+    },
+    {
+      "id": "r109-core-missing-file-labels",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: calculateCRC",
+      "functions": [
+        "calculateCRC",
+        "selfTest"
+      ],
+      "description": "Reuse the suffix of the already linked clock-generator message for two missing-file/device diagnostics.",
+      "head": "f1bb3dd702c1322f3d662d2a94db89dcb9ff0dd3"
+    },
+    {
+      "id": "r109-nes-pc-ram-unit",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/NES.ino: setRAMSize",
+      "functions": [
+        "setRAMSize"
+      ],
+      "description": "Reuse the existing space-prefixed KB unit in the PC save-size menu.",
+      "head": "ca884159cbec0d9a0f195fa35fd1cc7d3c1ec81c"
+    },
+    {
+      "id": "r109-n64-manual-mib",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/N64.ino: setManualSize_N64",
+      "functions": [
+        "setManualSize_N64"
+      ],
+      "description": "Derive the seven menu capacities from their two progressions, preserving the no-op for all invalid choices.",
+      "head": "f2e3a9db60582e7640dbcc8ce3e9e310f9c5d184"
+    },
+    {
+      "id": "r109-msx-pc-mapper-label",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MSX.ino: pcMSXMapperReady",
+      "functions": [
+        "pcMSXMapperReady"
+      ],
+      "description": "Reuse the two trailing spaces of the existing mapper label when formatting the PC option list.",
+      "head": "29ca54abba69f0556ced3399cea7255367d837bf"
     }
   ]
 }

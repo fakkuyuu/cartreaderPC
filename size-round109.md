@@ -1,0 +1,24 @@
+# Size round 109
+
+Base `d781a3db5d632b3978958091788c7559f1dffc5e`. Measured HW3 FLASH OFF firmware uses 197,768 B Flash and 6,021 B static RAM. All 16 candidates have this single parent. The workflow permits 16 independent builds in parallel. Hardware validation is pending.
+
+The review used the final symbol map and disassembly from run 46377248002, attempt 1. All changes concern cartridge identification, setup, menus or messages. Size effects require measurement.
+
+| Candidate | Independent commit | Change and prior comparison |
+|---|---|---|
+| r109-vb-serial-groups | `0dbf6a6590fa46742cc7523805122dfe1bbecfaa` | Round 108 stored attributes once per serial. Here capacity and optional SRAM assignment are shared by adjacent equal rows. The 25 serials retain order and all seven group endpoints cover the original rows. |
+| r109-md-sram-checksum-groups | `a2d0fd951ce6147058ea0a1b8728043c844201fd` | Round 106 packed type and size into one byte per row. This trial instead represents the four attribute runs by their index boundaries. The 19 checksum keys, register-independent size arithmetic and unknown-header fallback are preserved. |
+| r109-ws-sram-units | `2da4c6060087cf42d34bef9f93ea0aa3f671bcfa` | The existing six word values are all multiples of 64. Only normal SRAM header codes 0 through 5 use the scaled table. EEPROM and unsupported codes follow the original paths. |
+| r109-sms-header-size-nibble | `435101d3372f0e969bcb6a31d8c791fedd5a9df4` | The header read yields exactly one nibble. Rotating its index maps the ten valid codes to ten slots and preserves invalid codes 4 through 9, the blue LED and the 48 KiB fallback. The existing header reads are unchanged. |
+| r109-msx-sparse-ram-bounds | `d94c33210f1ca4dbff8c95771bea91c629e3c82a` | Round 106 packed the four bounds into two bytes per mapper. This keeps the 15 packed ROM bounds and encodes the four distinct nonzero RAM ranges only for their listed mapper IDs, with the existing invalid-ID guard. |
+| r109-gb-unique-title-checksum | `568ed8aaf6ede825e1b3c55cad16ce092c9a7f04` | Round 107 stored title offsets. The ten checksum keys are unique, so only one title can qualify even when its prefix does not match. Keep the same prefix comparison and mapper assignments. |
+| r109-nes-mapper-search | `ba0a1a4cb985902d02a4a560bbd906e29e88637b` | Rounds 105–107 changed the representation of mapper rows and bounds. Here OLED validation and bounds lookup share the ordered search of the same 196 three-byte rows. A miss retains the existing error or unchanged bounds. |
+| r109-msx-rtype-capacity | `e07327cc94768ccd14d5df0fa26d562363be7eda` | Round 85 shared MSX size navigation and round 86 tried the serial UI. This change selects the decimal value 384 only in the five existing R-Type display branches and preserves the ordinary capacity calculation elsewhere. |
+| r109-snes-correction-labels | `caf75a6c1f32f1aa1d8cdfafbe0e8947828fbeef` | The previous out-of-line database lookup attempt had zero independent effect. Here only display references change, including both arrows and the Mbit suffix. Database I/O and matching are unchanged. |
+| r109-gb-small-ram-labels | `f6ce242437b6f1367907294aab737c6e58171f3c` | Round 108 packed a mapper label offset. This change reuses two different existing label suffixes in the small-capacity SRAM display cases. |
+| r109-sms-rom-size-label | `4f864065b8a236b7969203b378823027c69fded3` | Round 87 tried sharing the ROM read range. This candidate changes one status label before the output file opens, using the existing ROM size label printer. |
+| r109-core-verify-bytes | `90c4c2341939fec74eb1d8685542151c304f3ea0` | The linked symbol table contains both the existing bytes label and the summary's private copy. Use the first label directly, including both spaces. |
+| r109-core-missing-file-labels | `f1bb3dd702c1322f3d662d2a94db89dcb9ff0dd3` | The previous CRC-table trial changed per-byte processing. This change affects only the missing-file and clock-generator error messages, using the matching suffixes of a linked constant. |
+| r109-nes-pc-ram-unit | `ca884159cbec0d9a0f195fa35fd1cc7d3c1ec81c` | Round 86 changed size navigation. Here only the PC menu's space-prefixed KB label changes its storage reference. |
+| r109-n64-manual-mib | `f2e3a9db60582e7640dbcc8ce3e9e310f9c5d184` | Round 108 tried manual capacity arithmetic for NGP and VB. This N64 table has two different progressions and a shared setter. Choices 0 through 6 preserve all seven values and all other byte values leave the capacity unchanged. |
+| r109-msx-pc-mapper-label | `29ca54abba69f0556ced3399cea7255367d837bf` | Earlier MSX PC menu trials shared option prefixes and completion code. Here only the separator between decimal mapper ID and label reuses the final two spaces of the linked mapper heading. |
