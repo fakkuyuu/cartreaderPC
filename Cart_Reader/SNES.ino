@@ -836,52 +836,74 @@ void getCartInfo_SNES() {
     println_Msg(romSpeed);
 
   print_Msg(F("ICs: ROM "));
-  static const char chipLabel0[] PROGMEM = "ONLY";
-  static const char chipLabel1[] PROGMEM = "RAM";
-  static const char chipLabel2[] PROGMEM = "SAVE";
-  static const char chipLabel3[] PROGMEM = "DSP1";
-  static const char chipLabel4[] PROGMEM = "DSP1 RAM";
-  static const char chipLabel5[] PROGMEM = "DSP1 SAVE";
-  static const char chipLabel6[] PROGMEM = "SuperFX";
-  static const char chipLabel7[] PROGMEM = "SA1 RAM";
-  static const char chipLabel8[] PROGMEM = "SA1 RAM BATT";
-  static const char chipLabel9[] PROGMEM = "SDD1";
-  static const char chipLabel10[] PROGMEM = "SDD1 BATT";
-  static const char chipLabel11[] PROGMEM = "SRTC RAM BATT";
-  static const char chipLabel12[] PROGMEM = "RAM GBoy";
-  static const char chipLabel13[] PROGMEM = "CX4";
-  static const char chipLabel14[] PROGMEM = "DSP2";
-  static const char chipLabel15[] PROGMEM = "SPC RAM BATT";
-  static const char chipLabel16[] PROGMEM = "SPC RAM RTC";
-  struct ChipLabel { byte id; const char* label; };
+  struct SnesChipText {
+    char s0[sizeof("ONLY")];
+    char s1[sizeof("RAM")];
+    char s2[sizeof("SAVE")];
+    char s3[sizeof("DSP1")];
+    char s4[sizeof("DSP1 RAM")];
+    char s5[sizeof("DSP1 SAVE")];
+    char s6[sizeof("SuperFX")];
+    char s7[sizeof("SA1 RAM")];
+    char s8[sizeof("SA1 RAM BATT")];
+    char s9[sizeof("SDD1")];
+    char s10[sizeof("SDD1 BATT")];
+    char s11[sizeof("SRTC RAM BATT")];
+    char s12[sizeof("RAM GBoy")];
+    char s13[sizeof("CX4")];
+    char s14[sizeof("DSP2")];
+    char s15[sizeof("SPC RAM BATT")];
+    char s16[sizeof("SPC RAM RTC")];
+  };
+  static_assert(sizeof(SnesChipText) <= 256, "Offsets must fit in one byte");
+  static const SnesChipText chipText PROGMEM = {
+    "ONLY",
+    "RAM",
+    "SAVE",
+    "DSP1",
+    "DSP1 RAM",
+    "DSP1 SAVE",
+    "SuperFX",
+    "SA1 RAM",
+    "SA1 RAM BATT",
+    "SDD1",
+    "SDD1 BATT",
+    "SRTC RAM BATT",
+    "RAM GBoy",
+    "CX4",
+    "DSP2",
+    "SPC RAM BATT",
+    "SPC RAM RTC",
+  };
+  struct ChipLabel { byte id; byte offset; };
   static const ChipLabel chipLabels[] PROGMEM = {
-    {0, chipLabel0},
-    {1, chipLabel1},
-    {2, chipLabel2},
-    {3, chipLabel3},
-    {4, chipLabel4},
-    {5, chipLabel5},
-    {19, chipLabel6},
-    {20, chipLabel6},
-    {21, chipLabel6},
-    {26, chipLabel6},
-    {52, chipLabel7},
-    {53, chipLabel8},
-    {67, chipLabel9},
-    {69, chipLabel10},
-    {85, chipLabel11},
-    {227, chipLabel12},
-    {243, chipLabel13},
-    {246, chipLabel14},
-    {245, chipLabel15},
-    {249, chipLabel16}
+    {0, offsetof(SnesChipText, s0)},
+    {1, offsetof(SnesChipText, s1)},
+    {2, offsetof(SnesChipText, s2)},
+    {3, offsetof(SnesChipText, s3)},
+    {4, offsetof(SnesChipText, s4)},
+    {5, offsetof(SnesChipText, s5)},
+    {19, offsetof(SnesChipText, s6)},
+    {20, offsetof(SnesChipText, s6)},
+    {21, offsetof(SnesChipText, s6)},
+    {26, offsetof(SnesChipText, s6)},
+    {52, offsetof(SnesChipText, s7)},
+    {53, offsetof(SnesChipText, s8)},
+    {67, offsetof(SnesChipText, s9)},
+    {69, offsetof(SnesChipText, s10)},
+    {85, offsetof(SnesChipText, s11)},
+    {227, offsetof(SnesChipText, s12)},
+    {243, offsetof(SnesChipText, s13)},
+    {246, offsetof(SnesChipText, s14)},
+    {245, offsetof(SnesChipText, s15)},
+    {249, offsetof(SnesChipText, s16)}
   };
   byte chipIndex = 0;
   for (; chipIndex < sizeof(chipLabels) / sizeof(chipLabels[0]); ++chipIndex) {
     if (romChips == pgm_read_byte(&chipLabels[chipIndex].id)) break;
   }
   if (chipIndex < sizeof(chipLabels) / sizeof(chipLabels[0])) {
-    println_Msg(FS((const char*)pgm_read_ptr(&chipLabels[chipIndex].label)));
+    println_Msg(FS(reinterpret_cast<const char*>(&chipText) + pgm_read_byte(&chipLabels[chipIndex].offset)));
     if (romChips == 52 || romChips == 53) romType = SA;
   } else {
     printBlankLine();
