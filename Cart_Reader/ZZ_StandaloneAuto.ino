@@ -74,9 +74,13 @@ static void standaloneSetPreset(uint8_t target) {
   EEPROM.update(SA_EEPROM,0xA7);
   standalonePreset=target;
 }
+static void clearStandaloneRun() {
+  standaloneStage=0; standaloneRun=0; standaloneFlags=0;
+}
+
 void standaloneError() {
   if(standaloneStage) {
-    standaloneStage=0; standaloneRun=0; standaloneFlags=0;
+    clearStandaloneRun();
     PcConsole.println(F("[Auto] stopped; manual input required"));
   }
 }
@@ -123,7 +127,7 @@ static int8_t standaloneHasSave() {
   return -1;
 }
 static void standaloneComplete() {
-  standaloneStage=0; standaloneRun=0; standaloneFlags=0;
+  clearStandaloneRun();
   println_Msg(F("Auto complete")); rgbLed(green_color); display_Update();
 }
 bool standaloneWait() {
