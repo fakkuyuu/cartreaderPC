@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "description": "Canonical queue for unresolved automatic size-reduction work. New chats should process only items whose status is pending or needs_human.",
-  "updated_by_run_id": "46423412817",
+  "updated_by_run_id": "46429729935",
   "items": [
     {
       "key": "46129657989/gb-0x0000",
@@ -704,8 +704,32 @@
         "conflict_onto_sha": "3d1f1d9ce4dba82a16632c7be20097cc67a32177"
       },
       "key": "46423412817/r113-control-trailer",
-      "status": "pending",
-      "candidate_id": "r113-control-trailer"
+      "status": "resolved",
+      "candidate_id": "r113-control-trailer",
+      "latest_resubmission": {
+        "candidate_sha": "8bb61c4413b9028a6ad1e966131c248daa88e22e",
+        "integration_record": "size-auto-results/round113-retry-46429729935-1.json",
+        "measurement_record": "size-measurements/round113-retry-46429729935-1.json",
+        "request_id": "round113-retry",
+        "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+        "accepted_commit": "ce88628a3f3629a02601a7db9e46aecad2e54830",
+        "run_id": "46429729935",
+        "decision": "adopted"
+      },
+      "result": {
+        "hardware_validation": "pending",
+        "independent_ram_delta": 0,
+        "independent_flash_delta": -16,
+        "accepted_commit": "ce88628a3f3629a02601a7db9e46aecad2e54830",
+        "incremental_ram_delta": 0,
+        "final_ram": 5777,
+        "final_firmware_commit": "579114f75260f6d1ac442af74062b7a66c210681",
+        "incremental_flash_delta": -16,
+        "final_flash": 196452,
+        "reason": "Neither resource increased and at least one decreased",
+        "decision": "adopted"
+      },
+      "updated_by_run_id": "46429729935"
     },
     {
       "created_by_run_id": "46423412817",
@@ -723,8 +747,32 @@
         "conflict_onto_sha": "3d1f1d9ce4dba82a16632c7be20097cc67a32177"
       },
       "key": "46423412817/r113-control-magic",
-      "status": "pending",
-      "candidate_id": "r113-control-magic"
+      "status": "resolved",
+      "candidate_id": "r113-control-magic",
+      "latest_resubmission": {
+        "candidate_sha": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f",
+        "integration_record": "size-auto-results/round113-retry-46429729935-1.json",
+        "measurement_record": "size-measurements/round113-retry-46429729935-1.json",
+        "request_id": "round113-retry",
+        "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+        "accepted_commit": "579114f75260f6d1ac442af74062b7a66c210681",
+        "run_id": "46429729935",
+        "decision": "adopted"
+      },
+      "result": {
+        "hardware_validation": "pending",
+        "independent_ram_delta": 0,
+        "independent_flash_delta": -16,
+        "accepted_commit": "579114f75260f6d1ac442af74062b7a66c210681",
+        "incremental_ram_delta": 0,
+        "final_ram": 5777,
+        "final_firmware_commit": "579114f75260f6d1ac442af74062b7a66c210681",
+        "incremental_flash_delta": -18,
+        "final_flash": 196452,
+        "reason": "Neither resource increased and at least one decreased",
+        "decision": "adopted"
+      },
+      "updated_by_run_id": "46429729935"
     }
   ],
   "last_round81_resolution": {
