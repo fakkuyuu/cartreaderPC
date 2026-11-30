@@ -25,11 +25,9 @@ static const char SMSRomSizeItem2[] PROGMEM = "16 KB";
 static const char SMSRomSizeItem3[] PROGMEM = "24 KB";
 static const char SMSRomSizeItem5[] PROGMEM = "40 KB";  //SG-1000 40k mapping not yet supported
 static const char SMSRomSizeItem6[] PROGMEM = "48 KB";  //SG-1000 48k mapping not yet supported
-static const char SMSRomSizeItem8[] PROGMEM = "128 KB";
-static const char SMSRomSizeItem9[] PROGMEM = "256 KB";
 static const char SMSRomSizeItem11[] PROGMEM = "1024 KB";
 static const char* const SG1RomSizeMenu[] PROGMEM = { SMSRomSizeItem1, SMSRomSizeItem2, SMSRomSizeItem3, SharedFlashText::text32KB };                                      // Rom sizes for SG-1000
-static const char* const SMSRomSizeMenu[] PROGMEM = { SharedFlashText::text32KB, SharedFlashText::text64KB, SMSRomSizeItem8, SMSRomSizeItem9, SharedFlashText::text512KB, SMSRomSizeItem11 };  // Rom sizes for SMS and GG
+static const char* const SMSRomSizeMenu[] PROGMEM = { SharedFlashText::text32KB, SharedFlashText::text64KB, SharedFlashText::text128KB, SharedFlashText::text256KB, SharedFlashText::text512KB, SMSRomSizeItem11 };  // Rom sizes for SMS and GG
 
 // Init systems
 static bool system_sms = false;     // SMS or MarkIII
