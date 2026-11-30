@@ -29,13 +29,13 @@ static const __FlashStringHelper* standaloneName(uint8_t target) {
   switch(target) {
     case 1: return FS(SharedFlashText::textGameBoyColor);
     case 2: return FS(SharedFlashText::textGBAdvance3V);
-    case 3: return F("NES/Famicom");
-    case 4: return F("Super Nintendo/SFC");
-    case 5: return F("Nintendo 64 (3V)");
-    case 6: return F("Mega Drive/Genesis");
+    case 3: return FS(modeItem2);
+    case 4: return FS(modeItem3);
+    case 5: return FS(modeItem4);
+    case 6: return FS(modeItem5);
     case 7: return F("PCE swapped");
     case 8: return F("PCE not swapped");
-    case 9: return F("WonderSwan (3V)");
+    case 9: return FS(modeItem8);
     default: return F("OFF");
   }
 }
