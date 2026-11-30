@@ -246,6 +246,10 @@ static void showSaveReadP27_N64(const __FlashStringHelper* label) {
   display_Update();
 }
 
+static void __attribute__((noinline)) fatalSaveTypeN64() {
+  print_FatalError(FS(SharedFlashText::textSavetypeError));
+}
+
 void n64CartMenu() {
   // create menu with title and 6 options to choose from
   unsigned char mainMenu;
@@ -2244,7 +2248,7 @@ void writeEeprom_N64() {
       fatalSdError();
     }
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
 }
 
@@ -2307,7 +2311,7 @@ void readEeprom_N64() {
     // Close the file:
     closeCurrentFile();
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
 }
 
@@ -2343,7 +2347,7 @@ unsigned long verifyEeprom_N64() {
     // Return 0 if verified ok, or number of errors
     return writeErrors;
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
     return 1;
   }
 }
@@ -2382,7 +2386,7 @@ void writeSram(unsigned long sramSize) {
     }
 
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
 }
 
@@ -2401,7 +2405,7 @@ void readSram(unsigned long sramSize, byte flashramType) {
   } else if (saveType == 2) {
     suffix = "768";
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
   createFolderAndOpenFile("N64", "SAVE", romName, suffix);
 
@@ -2560,7 +2564,7 @@ void writeFram(byte flashramType) {
       fatalSdError();
     }
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
 }
 
@@ -2587,7 +2591,7 @@ void eraseFram() {
       }
     }
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
 }
 
@@ -2600,7 +2604,7 @@ void readFram(byte flashramType) {
     // Read Flashram
     readSram(131072, flashramType);
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
 }
 
