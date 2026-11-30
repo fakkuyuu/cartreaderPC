@@ -664,9 +664,8 @@ void printPRG(unsigned long myOffset) {
   for (size_t currLine = 0; currLine < 512; currLine += 16) {
     for (uint8_t currByte = 0; currByte < 16; currByte++) {
       itoa(read_prg_byte(myOffset + currLine + currByte), myBuffer, 16);
-      for (size_t i = 0; i < 2 - strlen(myBuffer); i++) {
+      if (myBuffer[1] == '\0')
         print_Msg(F("0"));
-      }
       // Now print the significant bits
       print_Msg(myBuffer);
       print_Msg(" ");
