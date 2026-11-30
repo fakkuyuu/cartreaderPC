@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "description": "Canonical queue for unresolved automatic size-reduction work. New chats should process only items whose status is pending or needs_human.",
-  "updated_by_run_id": "46383594842",
+  "updated_by_run_id": "46392149717",
   "items": [
     {
       "key": "46129657989/gb-0x0000",
@@ -606,6 +606,44 @@
         "final_firmware_commit": "d781a3db5d632b3978958091788c7559f1dffc5e"
       },
       "updated_by_run_id": "46377248002"
+    },
+    {
+      "status": "pending",
+      "created_by_run_id": "46392149717",
+      "candidate_id": "r110-unit-label-suffixes",
+      "key": "46392149717/r110-unit-label-suffixes",
+      "original": {
+        "integration_record": "size-auto-results/round110-46392149717-1.json",
+        "conflict_files": [
+          "Cart_Reader/SharedFlashText.h"
+        ],
+        "pending_record": "size-auto-results/round110-46392149717-1-pending.json",
+        "candidate_sha": "b84e92f620522b783961e813e00e298b5cd1d6f2",
+        "conflict_onto_sha": "e0485477617b7bb8df58b0cae4e79eace97cc8de",
+        "candidate_id": "r110-unit-label-suffixes",
+        "run_id": "46392149717",
+        "base_sha": "67ffea291bec8c0eae3ba027d1322feb882296a3",
+        "rebase_onto_firmware": "1ce619fd42d9e5c67f0664a9a55ad718f4076d9b"
+      }
+    },
+    {
+      "status": "pending",
+      "created_by_run_id": "46392149717",
+      "candidate_id": "r110-baud-probe-round-loop",
+      "key": "46392149717/r110-baud-probe-round-loop",
+      "original": {
+        "integration_record": "size-auto-results/round110-46392149717-1.json",
+        "conflict_files": [
+          "Cart_Reader/PcStorage.cpp"
+        ],
+        "pending_record": "size-auto-results/round110-46392149717-1-pending.json",
+        "candidate_sha": "54b47c1b0b1a742950f02d480a3f8058dd85c67f",
+        "conflict_onto_sha": "e0485477617b7bb8df58b0cae4e79eace97cc8de",
+        "candidate_id": "r110-baud-probe-round-loop",
+        "run_id": "46392149717",
+        "base_sha": "67ffea291bec8c0eae3ba027d1322feb882296a3",
+        "rebase_onto_firmware": "1ce619fd42d9e5c67f0664a9a55ad718f4076d9b"
+      }
     }
   ],
   "last_round81_resolution": {
