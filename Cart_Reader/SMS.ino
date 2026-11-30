@@ -16,7 +16,6 @@ static const char SMSAdapterItem6[] PROGMEM = "SG-1000 raphnet";
 static const char* const SMSAdapterMenu[] PROGMEM = { SMSAdapterItem1, SMSAdapterItem2, SMSAdapterItem3, SMSAdapterItem4, SMSAdapterItem5, SMSAdapterItem6 };
 
 // Operations menu
-static const char* const SMSOperationMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_SET_SIZE, FSTRING_RESET };
 
 // SG Operations menu
 static const char* const SGOperationsMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRING_RESET };
@@ -74,7 +73,7 @@ void operationsMenu() {
     SMSOperation = chooseFlashMenuOption(FS(SMSAdapterItem6), SGOperationsMenu, 2);
     if (SMSOperation != 0) SMSOperation = 4;
   } else {
-    convertPgm(SMSOperationMenu, 5);
+    convertPgm(saveSizeOperationsMenu, 5);
     const __FlashStringHelper* label = NULL;
     if (system_sms) {
       if (adapter_raphnet) label = FS(SMSAdapterItem1);
