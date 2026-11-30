@@ -301,55 +301,42 @@ void getCartInfo_VB() {
     word vbSerial = readWord_VB((address - 0x204) / 2);  // Cart PcConsole
 
     // Get Rom/Sram sizes for known serials
-    switch (vbSerial) {
-      case 0x3431:           // 41 = Robonaut
-        cartSize = 0x10000;  // 64KB
+    struct CartInfo { uint16_t serial; uint8_t unitsAndSram; };
+    // Low seven bits count 64 KiB units; bit 7 marks cartridges with 8 KiB SRAM.
+    static const CartInfo carts[] PROGMEM = {
+      {0x3431, 0x01},  // 41 = Robonaut
+      {0x4D54, 0x08},  // MT = Mario's Tennis
+      {0x4832, 0x08},  // H2 = Panic Bomber/Tobidase! Panibomb
+      {0x5350, 0x08},  // SP = Space Invaders
+      {0x5353, 0x08},  // SS = Space Squash
+      {0x5452, 0x08},  // TR = V-Tetris
+      {0x494D, 0x10},  // IM = Insmouse no Yakata
+      {0x4A42, 0x10},  // JB = Jack Bros.
+      {0x4D43, 0x10},  // MC = Mario Clash
+      {0x5245, 0x10},  // RE = Red Alarm
+      {0x4833, 0x10},  // H3 = Vertical Force
+      {0x5642, 0x10},  // VB = Virtual Bowling
+      {0x4A56, 0x10},  // JV = Virtual Lab
+      {0x5650, 0x10},  // VP = Virtual League Baseball/Virtual Pro Yakyuu '95
+      {0x5042, 0x90},  // PB = 3-D Tetris
+      {0x4750, 0x90},  // GP = Galactic Pinball
+      {0x5344, 0x90},  // SD = SD Gundam Dimension War
+      {0x5442, 0x90},  // TB = Teleroboxer
+      {0x5646, 0x90},  // VF = Virtual Fishing
+      {0x5647, 0x20},  // VG = Golf/T&E Virtual Golf
+      {0x4E46, 0x20},  // NF = Nester's Funky Bowling
+      {0x5745, 0x20},  // WE = Waterworld
+      {0x5743, 0xA0},  // WC = Virtual Boy Wario Land
+      {0x4644, 0xC0},  // FD = Hyper Fighting
+      {0x575A, 0xC0},  // WZ = Virtual WarZone
+    };
+    for (const auto& cart : carts) {
+      if (vbSerial == pgm_read_word(&cart.serial)) {
+        const byte flags = pgm_read_byte(&cart.unitsAndSram);
+        cartSize = (uint32_t)(flags & 0x7F) << 16;
+        if (flags & 0x80) sramSize = 0x2000;
         break;
-
-      case 0x4D54:           // MT = Mario's Tennis
-      case 0x4832:           // H2 = Panic Bomber/Tobidase! Panibomb
-      case 0x5350:           // SP = Space Invaders
-      case 0x5353:           // SS = Space Squash
-      case 0x5452:           // TR = V-Tetris
-        cartSize = 0x80000;  // 512KB
-        break;
-
-      case 0x494D:            // IM = Insmouse no Yakata
-      case 0x4A42:            // JB = Jack Bros.
-      case 0x4D43:            // MC = Mario Clash
-      case 0x5245:            // RE = Red Alarm
-      case 0x4833:            // H3 = Vertical Force
-      case 0x5642:            // VB = Virtual Bowling
-      case 0x4A56:            // JV = Virtual Lab
-      case 0x5650:            // VP = Virtual League Baseball/Virtual Pro Yakyuu '95
-        cartSize = 0x100000;  // 1MB
-        break;
-
-      case 0x5042:            // PB = 3-D Tetris
-      case 0x4750:            // GP = Galactic Pinball
-      case 0x5344:            // SD = SD Gundam Dimension War
-      case 0x5442:            // TB = Teleroboxer
-      case 0x5646:            // VF = Virtual Fishing
-        cartSize = 0x100000;  // 1MB
-        sramSize = 0x2000;    // 8KB
-        break;
-
-      case 0x5647:            // VG = Golf/T&E Virtual Golf
-      case 0x4E46:            // NF = Nester's Funky Bowling
-      case 0x5745:            // WE = Waterworld
-        cartSize = 0x200000;  // 2MB
-        break;
-
-      case 0x5743:            // WC = Virtual Boy Wario Land
-        cartSize = 0x200000;  // 2MB
-        sramSize = 0x2000;    // 8KB
-        break;
-
-      case 0x4644:            // FD = Hyper Fighting
-      case 0x575A:            // WZ = Virtual WarZone
-        cartSize = 0x400000;  // 4MB
-        sramSize = 0x2000;    // 8KB
-        break;
+      }
     }
 
     if (cartSize)
