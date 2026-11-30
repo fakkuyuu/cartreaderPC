@@ -973,7 +973,9 @@ static void createRomFile_GBA() {
 
 static void showRomPadding_GBA(byte value) __attribute__((noinline));
 static void showRomPadding_GBA(byte value) {
-  char message[] = "Fixing ROM padding (0x00)";
+  static const char caption[] PROGMEM = "Fixing ROM padding (0x00)";
+  char message[sizeof(caption)];
+  memcpy_P(message, caption, sizeof(caption));
   formatFixedHex(message + sizeof(message) - 4, value, 2);
   message[sizeof(message) - 2] = ')';
   println_Msg(message);
