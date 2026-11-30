@@ -330,6 +330,7 @@ static void __attribute__((noinline)) readHeaderR103_SMS(char* dest, word start,
 }
 
 void getCartInfo_SMS() {
+  static const char segaSignature[] PROGMEM = "TMR SEGA";
   byte cartNib = readNibble(readByte_SMS(0x7FFF), 0);
 
   // Get rom size from header
@@ -348,7 +349,7 @@ void getCartInfo_SMS() {
   // Based on https://www.raphnet.net/electronique/sms_cartridge_programmer/index_en.php#6
   // Note: Logic does not work on US CloudMaster (256K) and Penquin Land (128K) SMS carts.
   //       Both detect as 512 KB based on the logic below.
-  if (strcmp(romName, "TMR SEGA") == 0) {
+  if (strcmp_P(romName, segaSignature) == 0) {
     byte bank = 1;
     char romNameBuf[9];
     while (bank < 64) { // Total number of possible banks: 1 MiB / 16 (KiB/Bank)
@@ -388,11 +389,11 @@ void getCartInfo_SMS() {
   } else { // romName != "TMR SEGA"
     // Fix for "Fantasy Zone (J) (V1.0)" that has not the normal header, but "COPYRIGHT SEGAPRG. BY T.ASAI".
     char headerFZ[29];
-    if (strcmp(romName, "G. BY T.A") != 0) {
+    if (strcmp_P(romName, PSTR("G. BY T.A")) != 0) {
       readHeaderR103_SMS(headerFZ, 0x7FE0, 28);
 
-      if (strcmp(headerFZ, "COPYRIGHT SEGAPRG. BY T.ASAI") == 0) {
-        strcpy(romName, "TMR SEGA");
+      if (strcmp_P(headerFZ, PSTR("COPYRIGHT SEGAPRG. BY T.ASAI")) == 0) {
+        strcpy_P(romName, segaSignature);
         cartSize = 131072; // 128 KiB
       }
     }
