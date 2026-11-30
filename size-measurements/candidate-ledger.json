@@ -35363,6 +35363,78 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "8d4b453fbcbf33e7fd4d5238c18ce3f634f8f3c4"
+    },
+    {
+      "patch_id": "7406a20c5779bd3550d20ff159163d58f4ce0b7c",
+      "diff_sha256": "f8cbf311b627d4776a815bb610dc09012418f4d6f254f5241709c2d8a484ca64",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "pollInput",
+        "echoTest",
+        "tryStart"
+      ],
+      "function_contexts": [
+        "static bool receiveTimed(uint8_t& value, unsigned long deadline) {",
+        "static bool pollInput(uint16_t& replyLength) {",
+        "static bool echoTest(uint16_t length, uint8_t pattern) {",
+        "bool tryStart(uint16_t timeoutMs) {"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp: control-trailer",
+      "description": "Share timed little-endian response trailer validation across three control paths.",
+      "subject": "Round 113 conflict resubmission: control-trailer",
+      "candidate_id": "r113-retry-control-trailer",
+      "base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+      "head_sha": "8bb61c4413b9028a6ad1e966131c248daa88e22e",
+      "run_id": "46429729935",
+      "run_attempt": "1",
+      "round_id": "round113-retry",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46429729935",
+      "independent_flash_delta": -16,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "1621a08726b42a6156da673826fc4eeb13bfe4e2",
+      "diff_sha256": "bcdfeb3b165b313f02c81888c479b43ea91e7eaeb72ee4e794b306c89fc83f9f",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "pollInput",
+        "echoTest"
+      ],
+      "function_contexts": [
+        "static void sendEmptyControlRequest(uint8_t op, uint16_t seq) {",
+        "static bool pollInput(uint16_t& replyLength) {",
+        "static bool echoTest(uint16_t length, uint8_t pattern) {"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp: control-magic",
+      "description": "Share magic validation in fixed-deadline control paths; preserve the special HELLO timeout.",
+      "subject": "Round 113 conflict resubmission: control-magic",
+      "candidate_id": "r113-retry-control-magic",
+      "base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+      "head_sha": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f",
+      "run_id": "46429729935",
+      "run_attempt": "1",
+      "round_id": "round113-retry",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46429729935",
+      "independent_flash_delta": -16,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [

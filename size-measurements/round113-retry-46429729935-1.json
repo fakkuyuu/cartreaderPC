@@ -1,0 +1,2384 @@
+{
+  "schema": 3,
+  "mode": "parallel-independent",
+  "run_id": "46429729935",
+  "run_attempt": "1",
+  "workflow_commit": "124201b4578ccac34a922fe57c0a87500167479d",
+  "request": {
+    "id": "round113-retry",
+    "base": "329027dc409a40350b2029e702766f6dee25fd6e",
+    "expected_base_flash": 196486,
+    "expected_base_ram": 5777,
+    "auto_integrate": true,
+    "dry_run": false,
+    "candidates": [
+      {
+        "id": "r113-retry-control-trailer",
+        "head": "8bb61c4413b9028a6ad1e966131c248daa88e22e",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/PcStorage.cpp: control-trailer",
+        "functions": [
+          "pollInput",
+          "echoTest",
+          "tryStart"
+        ],
+        "description": "Share timed little-endian response trailer validation across three control paths.",
+        "retest": true,
+        "retest_reason": "Port the original pending change onto the accepted empty-frame sender; keep its sequence, CRC, final flush and caller error paths.",
+        "resubmission": {
+          "original_run_id": "46423412817",
+          "original_candidate_sha": "479eb54c69a52e026625330c912f540b079fcda6",
+          "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+          "candidate_sha": "8bb61c4413b9028a6ad1e966131c248daa88e22e"
+        }
+      },
+      {
+        "id": "r113-retry-control-magic",
+        "head": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/PcStorage.cpp: control-magic",
+        "functions": [
+          "pollInput",
+          "echoTest"
+        ],
+        "description": "Share magic validation in fixed-deadline control paths; preserve the special HELLO timeout.",
+        "retest": true,
+        "retest_reason": "Port the original pending change onto the accepted empty-frame sender; keep its sequence, CRC, final flush and caller error paths.",
+        "resubmission": {
+          "original_run_id": "46423412817",
+          "original_candidate_sha": "881b60fa724ba66b10985a437e426c95639647aa",
+          "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+          "candidate_sha": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f"
+        }
+      }
+    ]
+  },
+  "ledger_precheck": {
+    "schema": 1,
+    "applicable": true,
+    "base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+    "request_id": "round113-retry",
+    "ledger_entries_seen": 946,
+    "candidate_count": 2,
+    "eligible_count": 2,
+    "candidates": [
+      {
+        "id": "r113-retry-control-trailer",
+        "head": "8bb61c4413b9028a6ad1e966131c248daa88e22e",
+        "candidate": {
+          "id": "r113-retry-control-trailer",
+          "head": "8bb61c4413b9028a6ad1e966131c248daa88e22e",
+          "profile": "hw3-flash-off",
+          "reviewed": true,
+          "target": "Cart_Reader/PcStorage.cpp: control-trailer",
+          "functions": [
+            "pollInput",
+            "echoTest",
+            "tryStart"
+          ],
+          "description": "Share timed little-endian response trailer validation across three control paths.",
+          "retest": true,
+          "retest_reason": "Port the original pending change onto the accepted empty-frame sender; keep its sequence, CRC, final flush and caller error paths.",
+          "resubmission": {
+            "original_run_id": "46423412817",
+            "original_candidate_sha": "479eb54c69a52e026625330c912f540b079fcda6",
+            "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+            "candidate_sha": "8bb61c4413b9028a6ad1e966131c248daa88e22e"
+          },
+          "skip": false,
+          "precheck_status": "new",
+          "ledger_identity": {
+            "patch_id": "7406a20c5779bd3550d20ff159163d58f4ce0b7c",
+            "diff_sha256": "f8cbf311b627d4776a815bb610dc09012418f4d6f254f5241709c2d8a484ca64",
+            "files": [
+              "Cart_Reader/PcStorage.cpp"
+            ],
+            "functions": [
+              "pollInput",
+              "echoTest",
+              "tryStart"
+            ],
+            "function_contexts": [
+              "static bool receiveTimed(uint8_t& value, unsigned long deadline) {",
+              "static bool pollInput(uint16_t& replyLength) {",
+              "static bool echoTest(uint16_t length, uint8_t pattern) {",
+              "bool tryStart(uint16_t timeoutMs) {"
+            ],
+            "target": "Cart_Reader/PcStorage.cpp: control-trailer",
+            "description": "Share timed little-endian response trailer validation across three control paths.",
+            "subject": "Round 113 conflict resubmission: control-trailer"
+          },
+          "retest_of": []
+        },
+        "identity": {
+          "patch_id": "7406a20c5779bd3550d20ff159163d58f4ce0b7c",
+          "diff_sha256": "f8cbf311b627d4776a815bb610dc09012418f4d6f254f5241709c2d8a484ca64",
+          "files": [
+            "Cart_Reader/PcStorage.cpp"
+          ],
+          "functions": [
+            "pollInput",
+            "echoTest",
+            "tryStart"
+          ],
+          "function_contexts": [
+            "static bool receiveTimed(uint8_t& value, unsigned long deadline) {",
+            "static bool pollInput(uint16_t& replyLength) {",
+            "static bool echoTest(uint16_t length, uint8_t pattern) {",
+            "bool tryStart(uint16_t timeoutMs) {"
+          ],
+          "target": "Cart_Reader/PcStorage.cpp: control-trailer",
+          "description": "Share timed little-endian response trailer validation across three control paths.",
+          "subject": "Round 113 conflict resubmission: control-trailer"
+        },
+        "status": "new",
+        "reason": "No identical patch or commit was found in the ledger.",
+        "related_candidates": [
+          {
+            "candidate_id": "r113-control-empty-send",
+            "round_id": "round113",
+            "head_sha": "82373be891c62a52098d2ec806cf223e10cbc818",
+            "functions": [
+              "tryStart",
+              "pollInput"
+            ]
+          },
+          {
+            "candidate_id": "r113-control-header-receive",
+            "round_id": "round113",
+            "head_sha": "cfaed5b32567ab5f99f50a460f9db00bc8374308",
+            "functions": [
+              "pollInput",
+              "echoTest",
+              "tryStart"
+            ]
+          },
+          {
+            "candidate_id": "r113-control-trailer",
+            "round_id": "round113",
+            "head_sha": "479eb54c69a52e026625330c912f540b079fcda6",
+            "functions": [
+              "pollInput",
+              "echoTest",
+              "tryStart"
+            ]
+          },
+          {
+            "candidate_id": "r113-control-magic",
+            "round_id": "round113",
+            "head_sha": "881b60fa724ba66b10985a437e426c95639647aa",
+            "functions": [
+              "pollInput",
+              "echoTest"
+            ]
+          }
+        ],
+        "skip": false
+      },
+      {
+        "id": "r113-retry-control-magic",
+        "head": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f",
+        "candidate": {
+          "id": "r113-retry-control-magic",
+          "head": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f",
+          "profile": "hw3-flash-off",
+          "reviewed": true,
+          "target": "Cart_Reader/PcStorage.cpp: control-magic",
+          "functions": [
+            "pollInput",
+            "echoTest"
+          ],
+          "description": "Share magic validation in fixed-deadline control paths; preserve the special HELLO timeout.",
+          "retest": true,
+          "retest_reason": "Port the original pending change onto the accepted empty-frame sender; keep its sequence, CRC, final flush and caller error paths.",
+          "resubmission": {
+            "original_run_id": "46423412817",
+            "original_candidate_sha": "881b60fa724ba66b10985a437e426c95639647aa",
+            "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+            "candidate_sha": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f"
+          },
+          "skip": false,
+          "precheck_status": "new",
+          "ledger_identity": {
+            "patch_id": "1621a08726b42a6156da673826fc4eeb13bfe4e2",
+            "diff_sha256": "bcdfeb3b165b313f02c81888c479b43ea91e7eaeb72ee4e794b306c89fc83f9f",
+            "files": [
+              "Cart_Reader/PcStorage.cpp"
+            ],
+            "functions": [
+              "pollInput",
+              "echoTest"
+            ],
+            "function_contexts": [
+              "static void sendEmptyControlRequest(uint8_t op, uint16_t seq) {",
+              "static bool pollInput(uint16_t& replyLength) {",
+              "static bool echoTest(uint16_t length, uint8_t pattern) {"
+            ],
+            "target": "Cart_Reader/PcStorage.cpp: control-magic",
+            "description": "Share magic validation in fixed-deadline control paths; preserve the special HELLO timeout.",
+            "subject": "Round 113 conflict resubmission: control-magic"
+          },
+          "retest_of": []
+        },
+        "identity": {
+          "patch_id": "1621a08726b42a6156da673826fc4eeb13bfe4e2",
+          "diff_sha256": "bcdfeb3b165b313f02c81888c479b43ea91e7eaeb72ee4e794b306c89fc83f9f",
+          "files": [
+            "Cart_Reader/PcStorage.cpp"
+          ],
+          "functions": [
+            "pollInput",
+            "echoTest"
+          ],
+          "function_contexts": [
+            "static void sendEmptyControlRequest(uint8_t op, uint16_t seq) {",
+            "static bool pollInput(uint16_t& replyLength) {",
+            "static bool echoTest(uint16_t length, uint8_t pattern) {"
+          ],
+          "target": "Cart_Reader/PcStorage.cpp: control-magic",
+          "description": "Share magic validation in fixed-deadline control paths; preserve the special HELLO timeout.",
+          "subject": "Round 113 conflict resubmission: control-magic"
+        },
+        "status": "new",
+        "reason": "No identical patch or commit was found in the ledger.",
+        "related_candidates": [
+          {
+            "candidate_id": "r113-control-empty-send",
+            "round_id": "round113",
+            "head_sha": "82373be891c62a52098d2ec806cf223e10cbc818",
+            "functions": [
+              "tryStart",
+              "pollInput"
+            ]
+          },
+          {
+            "candidate_id": "r113-control-header-receive",
+            "round_id": "round113",
+            "head_sha": "cfaed5b32567ab5f99f50a460f9db00bc8374308",
+            "functions": [
+              "pollInput",
+              "echoTest",
+              "tryStart"
+            ]
+          },
+          {
+            "candidate_id": "r113-control-trailer",
+            "round_id": "round113",
+            "head_sha": "479eb54c69a52e026625330c912f540b079fcda6",
+            "functions": [
+              "pollInput",
+              "echoTest",
+              "tryStart"
+            ]
+          },
+          {
+            "candidate_id": "r113-control-magic",
+            "round_id": "round113",
+            "head_sha": "881b60fa724ba66b10985a437e426c95639647aa",
+            "functions": [
+              "pollInput",
+              "echoTest"
+            ]
+          },
+          {
+            "candidate_id": "r113-retry-control-trailer",
+            "round_id": "round113-retry",
+            "head_sha": "8bb61c4413b9028a6ad1e966131c248daa88e22e",
+            "functions": [
+              "pollInput",
+              "echoTest",
+              "tryStart"
+            ]
+          }
+        ],
+        "skip": false
+      }
+    ],
+    "eligible": [
+      {
+        "id": "r113-retry-control-trailer",
+        "head": "8bb61c4413b9028a6ad1e966131c248daa88e22e",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/PcStorage.cpp: control-trailer",
+        "functions": [
+          "pollInput",
+          "echoTest",
+          "tryStart"
+        ],
+        "description": "Share timed little-endian response trailer validation across three control paths.",
+        "retest": true,
+        "retest_reason": "Port the original pending change onto the accepted empty-frame sender; keep its sequence, CRC, final flush and caller error paths.",
+        "resubmission": {
+          "original_run_id": "46423412817",
+          "original_candidate_sha": "479eb54c69a52e026625330c912f540b079fcda6",
+          "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+          "candidate_sha": "8bb61c4413b9028a6ad1e966131c248daa88e22e"
+        },
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "7406a20c5779bd3550d20ff159163d58f4ce0b7c",
+          "diff_sha256": "f8cbf311b627d4776a815bb610dc09012418f4d6f254f5241709c2d8a484ca64",
+          "files": [
+            "Cart_Reader/PcStorage.cpp"
+          ],
+          "functions": [
+            "pollInput",
+            "echoTest",
+            "tryStart"
+          ],
+          "function_contexts": [
+            "static bool receiveTimed(uint8_t& value, unsigned long deadline) {",
+            "static bool pollInput(uint16_t& replyLength) {",
+            "static bool echoTest(uint16_t length, uint8_t pattern) {",
+            "bool tryStart(uint16_t timeoutMs) {"
+          ],
+          "target": "Cart_Reader/PcStorage.cpp: control-trailer",
+          "description": "Share timed little-endian response trailer validation across three control paths.",
+          "subject": "Round 113 conflict resubmission: control-trailer"
+        },
+        "retest_of": []
+      },
+      {
+        "id": "r113-retry-control-magic",
+        "head": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/PcStorage.cpp: control-magic",
+        "functions": [
+          "pollInput",
+          "echoTest"
+        ],
+        "description": "Share magic validation in fixed-deadline control paths; preserve the special HELLO timeout.",
+        "retest": true,
+        "retest_reason": "Port the original pending change onto the accepted empty-frame sender; keep its sequence, CRC, final flush and caller error paths.",
+        "resubmission": {
+          "original_run_id": "46423412817",
+          "original_candidate_sha": "881b60fa724ba66b10985a437e426c95639647aa",
+          "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+          "candidate_sha": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f"
+        },
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "1621a08726b42a6156da673826fc4eeb13bfe4e2",
+          "diff_sha256": "bcdfeb3b165b313f02c81888c479b43ea91e7eaeb72ee4e794b306c89fc83f9f",
+          "files": [
+            "Cart_Reader/PcStorage.cpp"
+          ],
+          "functions": [
+            "pollInput",
+            "echoTest"
+          ],
+          "function_contexts": [
+            "static void sendEmptyControlRequest(uint8_t op, uint16_t seq) {",
+            "static bool pollInput(uint16_t& replyLength) {",
+            "static bool echoTest(uint16_t length, uint8_t pattern) {"
+          ],
+          "target": "Cart_Reader/PcStorage.cpp: control-magic",
+          "description": "Share magic validation in fixed-deadline control paths; preserve the special HELLO timeout.",
+          "subject": "Round 113 conflict resubmission: control-magic"
+        },
+        "retest_of": []
+      }
+    ]
+  },
+  "status": "ok",
+  "candidates": [
+    {
+      "schema": 1,
+      "run_id": "46429729935",
+      "run_attempt": "1",
+      "workflow_commit": "124201b4578ccac34a922fe57c0a87500167479d",
+      "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "status": "ok",
+      "request": {
+        "id": "r113-retry-control-trailer",
+        "head": "8bb61c4413b9028a6ad1e966131c248daa88e22e",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/PcStorage.cpp: control-trailer",
+        "functions": [
+          "pollInput",
+          "echoTest",
+          "tryStart"
+        ],
+        "description": "Share timed little-endian response trailer validation across three control paths.",
+        "retest": true,
+        "retest_reason": "Port the original pending change onto the accepted empty-frame sender; keep its sequence, CRC, final flush and caller error paths.",
+        "resubmission": {
+          "original_run_id": "46423412817",
+          "original_candidate_sha": "479eb54c69a52e026625330c912f540b079fcda6",
+          "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+          "candidate_sha": "8bb61c4413b9028a6ad1e966131c248daa88e22e"
+        },
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "7406a20c5779bd3550d20ff159163d58f4ce0b7c",
+          "diff_sha256": "f8cbf311b627d4776a815bb610dc09012418f4d6f254f5241709c2d8a484ca64",
+          "files": [
+            "Cart_Reader/PcStorage.cpp"
+          ],
+          "functions": [
+            "pollInput",
+            "echoTest",
+            "tryStart"
+          ],
+          "function_contexts": [
+            "static bool receiveTimed(uint8_t& value, unsigned long deadline) {",
+            "static bool pollInput(uint16_t& replyLength) {",
+            "static bool echoTest(uint16_t length, uint8_t pattern) {",
+            "bool tryStart(uint16_t timeoutMs) {"
+          ],
+          "target": "Cart_Reader/PcStorage.cpp: control-trailer",
+          "description": "Share timed little-endian response trailer validation across three control paths.",
+          "subject": "Round 113 conflict resubmission: control-trailer"
+        },
+        "retest_of": [],
+        "base": "329027dc409a40350b2029e702766f6dee25fd6e",
+        "expected_base_flash": 196486,
+        "expected_base_ram": 5777,
+        "expected_head_flash": null,
+        "endpoints_only": false
+      },
+      "baseline_matches_local": true,
+      "head_matches_local": null,
+      "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+      "results": [
+        {
+          "commit": "329027dc409a40350b2029e702766f6dee25fd6e",
+          "subject": "Finalize automatic size integration round113-46423412817-1 (Flash -266 B, RAM 0 B)",
+          "status": "ok",
+          "flash": 196486,
+          "ram": 5777,
+          "delta_previous": null,
+          "delta_base": 0,
+          "classification": "baseline",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2061,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 3942
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 3658
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3162
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 2900
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2842
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2776
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2716
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2190
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2124
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1898
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1778
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1566
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1554
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1520
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1340
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1024
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 972
+              },
+              {
+                "name": "_ZN9ExFatFile4readEPvj",
+                "kind": "t",
+                "bytes": 964
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2741",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.706",
+                "kind": "d",
+                "bytes": 10
+              },
+              {
+                "name": "checksumStr",
+                "kind": "b",
+                "bytes": 9
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
+          }
+        },
+        {
+          "commit": "8bb61c4413b9028a6ad1e966131c248daa88e22e",
+          "subject": "Round 113 conflict resubmission: control-trailer",
+          "status": "ok",
+          "flash": 196470,
+          "ram": 5777,
+          "delta_previous": -16,
+          "delta_base": -16,
+          "classification": "reduced",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2062,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 3942
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 3658
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3162
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2842
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 2824
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2776
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2716
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2190
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2124
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1898
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1778
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1566
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1554
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1520
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1340
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1024
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 972
+              },
+              {
+                "name": "_ZN9ExFatFile4readEPvj",
+                "kind": "t",
+                "bytes": 964
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2741",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.701",
+                "kind": "d",
+                "bytes": 10
+              },
+              {
+                "name": "checksumStr",
+                "kind": "b",
+                "bytes": 9
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
+            "changed_symbols": 9,
+            "largest_increases": [
+              {
+                "name": "_ZN6PcLinkL19readControlChecksumEmj",
+                "kind": "t",
+                "before": 0,
+                "after": 84,
+                "delta": 84
+              },
+              {
+                "name": "_ZN6PcLinkL11periodicRamEh.part.0",
+                "kind": "t",
+                "before": 0,
+                "after": 64,
+                "delta": 64
+              },
+              {
+                "name": "CSWTCH.701",
+                "kind": "d",
+                "before": 0,
+                "after": 10,
+                "delta": 10
+              },
+              {
+                "name": "_ZN6PcLink15streamWritePairEhmPKhjS1_j",
+                "kind": "t",
+                "before": 594,
+                "after": 602,
+                "delta": 8
+              },
+              {
+                "name": "_ZN6PcLinkL7receiveEm",
+                "kind": "t",
+                "before": 174,
+                "after": 176,
+                "delta": 2
+              }
+            ],
+            "largest_decreases": [
+              {
+                "name": "main",
+                "kind": "T",
+                "before": 2900,
+                "after": 2824,
+                "delta": -76
+              },
+              {
+                "name": "_ZN6PcLinkL11periodicRamEh",
+                "kind": "t",
+                "before": 72,
+                "after": 0,
+                "delta": -72
+              },
+              {
+                "name": "_ZN8PcSerial9availableEv",
+                "kind": "t",
+                "before": 604,
+                "after": 574,
+                "delta": -30
+              },
+              {
+                "name": "CSWTCH.706",
+                "kind": "d",
+                "before": 10,
+                "after": 0,
+                "delta": -10
+              }
+            ]
+          }
+        }
+      ],
+      "fatal_error": null,
+      "failure_stage": null,
+      "candidate": {
+        "id": "r113-retry-control-trailer",
+        "head": "8bb61c4413b9028a6ad1e966131c248daa88e22e",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/PcStorage.cpp: control-trailer",
+        "functions": [
+          "pollInput",
+          "echoTest",
+          "tryStart"
+        ],
+        "description": "Share timed little-endian response trailer validation across three control paths.",
+        "retest": true,
+        "retest_reason": "Port the original pending change onto the accepted empty-frame sender; keep its sequence, CRC, final flush and caller error paths.",
+        "resubmission": {
+          "original_run_id": "46423412817",
+          "original_candidate_sha": "479eb54c69a52e026625330c912f540b079fcda6",
+          "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+          "candidate_sha": "8bb61c4413b9028a6ad1e966131c248daa88e22e"
+        }
+      }
+    },
+    {
+      "schema": 1,
+      "run_id": "46429729935",
+      "run_attempt": "1",
+      "workflow_commit": "124201b4578ccac34a922fe57c0a87500167479d",
+      "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "status": "ok",
+      "request": {
+        "id": "r113-retry-control-magic",
+        "head": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/PcStorage.cpp: control-magic",
+        "functions": [
+          "pollInput",
+          "echoTest"
+        ],
+        "description": "Share magic validation in fixed-deadline control paths; preserve the special HELLO timeout.",
+        "retest": true,
+        "retest_reason": "Port the original pending change onto the accepted empty-frame sender; keep its sequence, CRC, final flush and caller error paths.",
+        "resubmission": {
+          "original_run_id": "46423412817",
+          "original_candidate_sha": "881b60fa724ba66b10985a437e426c95639647aa",
+          "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+          "candidate_sha": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f"
+        },
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "1621a08726b42a6156da673826fc4eeb13bfe4e2",
+          "diff_sha256": "bcdfeb3b165b313f02c81888c479b43ea91e7eaeb72ee4e794b306c89fc83f9f",
+          "files": [
+            "Cart_Reader/PcStorage.cpp"
+          ],
+          "functions": [
+            "pollInput",
+            "echoTest"
+          ],
+          "function_contexts": [
+            "static void sendEmptyControlRequest(uint8_t op, uint16_t seq) {",
+            "static bool pollInput(uint16_t& replyLength) {",
+            "static bool echoTest(uint16_t length, uint8_t pattern) {"
+          ],
+          "target": "Cart_Reader/PcStorage.cpp: control-magic",
+          "description": "Share magic validation in fixed-deadline control paths; preserve the special HELLO timeout.",
+          "subject": "Round 113 conflict resubmission: control-magic"
+        },
+        "retest_of": [],
+        "base": "329027dc409a40350b2029e702766f6dee25fd6e",
+        "expected_base_flash": 196486,
+        "expected_base_ram": 5777,
+        "expected_head_flash": null,
+        "endpoints_only": false
+      },
+      "baseline_matches_local": true,
+      "head_matches_local": null,
+      "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+      "results": [
+        {
+          "commit": "329027dc409a40350b2029e702766f6dee25fd6e",
+          "subject": "Finalize automatic size integration round113-46423412817-1 (Flash -266 B, RAM 0 B)",
+          "status": "ok",
+          "flash": 196486,
+          "ram": 5777,
+          "delta_previous": null,
+          "delta_base": 0,
+          "classification": "baseline",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2061,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 3942
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 3658
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3162
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 2900
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2842
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2776
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2716
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2190
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2124
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1898
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1778
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1566
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1554
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1520
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1340
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1024
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 972
+              },
+              {
+                "name": "_ZN9ExFatFile4readEPvj",
+                "kind": "t",
+                "bytes": 964
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2741",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.706",
+                "kind": "d",
+                "bytes": 10
+              },
+              {
+                "name": "checksumStr",
+                "kind": "b",
+                "bytes": 9
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
+          }
+        },
+        {
+          "commit": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f",
+          "subject": "Round 113 conflict resubmission: control-magic",
+          "status": "ok",
+          "flash": 196470,
+          "ram": 5777,
+          "delta_previous": -16,
+          "delta_base": -16,
+          "classification": "reduced",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2062,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 3942
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 3658
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3162
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2884
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2842
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 2836
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2776
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2716
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2190
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2124
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1898
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1778
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1616
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1566
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1554
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1540
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1520
+              },
+              {
+                "name": "_Z7ngpMenuv",
+                "kind": "t",
+                "bytes": 1436
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1340
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1024
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 972
+              },
+              {
+                "name": "_ZN9ExFatFile4readEPvj",
+                "kind": "t",
+                "bytes": 964
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "d",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2741",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "bytes": 10
+              },
+              {
+                "name": "checksumStr",
+                "kind": "b",
+                "bytes": 9
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
+            "changed_symbols": 9,
+            "largest_increases": [
+              {
+                "name": "_ZN6PcLinkL16readControlMagicEm",
+                "kind": "t",
+                "before": 0,
+                "after": 76,
+                "delta": 76
+              },
+              {
+                "name": "_ZN6PcLinkL11periodicRamEh.part.0",
+                "kind": "t",
+                "before": 0,
+                "after": 64,
+                "delta": 64
+              },
+              {
+                "name": "CSWTCH.704",
+                "kind": "d",
+                "before": 0,
+                "after": 10,
+                "delta": 10
+              },
+              {
+                "name": "_ZN6PcLink15streamWritePairEhmPKhjS1_j",
+                "kind": "t",
+                "before": 594,
+                "after": 602,
+                "delta": 8
+              },
+              {
+                "name": "_ZN6PcLinkL7receiveEm",
+                "kind": "t",
+                "before": 174,
+                "after": 176,
+                "delta": 2
+              }
+            ],
+            "largest_decreases": [
+              {
+                "name": "_ZN6PcLinkL11periodicRamEh",
+                "kind": "t",
+                "before": 72,
+                "after": 0,
+                "delta": -72
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "before": 2900,
+                "after": 2836,
+                "delta": -64
+              },
+              {
+                "name": "_ZN8PcSerial9availableEv",
+                "kind": "t",
+                "before": 604,
+                "after": 570,
+                "delta": -34
+              },
+              {
+                "name": "CSWTCH.706",
+                "kind": "d",
+                "before": 10,
+                "after": 0,
+                "delta": -10
+              }
+            ]
+          }
+        }
+      ],
+      "fatal_error": null,
+      "failure_stage": null,
+      "candidate": {
+        "id": "r113-retry-control-magic",
+        "head": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/PcStorage.cpp: control-magic",
+        "functions": [
+          "pollInput",
+          "echoTest"
+        ],
+        "description": "Share magic validation in fixed-deadline control paths; preserve the special HELLO timeout.",
+        "retest": true,
+        "retest_reason": "Port the original pending change onto the accepted empty-frame sender; keep its sequence, CRC, final flush and caller error paths.",
+        "resubmission": {
+          "original_run_id": "46423412817",
+          "original_candidate_sha": "881b60fa724ba66b10985a437e426c95639647aa",
+          "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+          "candidate_sha": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f"
+        }
+      }
+    }
+  ]
+}
