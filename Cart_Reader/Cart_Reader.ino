@@ -4454,7 +4454,9 @@ browserstart:
     myFile.getName(name, sizeof(sdBuffer));
     ordinals[row] = ordinal;
     nameIds[row] = browserNameId(name, directory);
-    snprintf(answers[row], FILEOPTS_LENGTH, directory ? "/%s" : "%s", name);
+    char* label = answers[row];
+    if (directory) *label++ = '/';
+    strlcpy(label, name, FILEOPTS_LENGTH - (directory ? 1 : 0));
   };
 
 page:
@@ -4518,7 +4520,7 @@ page:
   if (filled == 0) {
     // Prevent SD error on empty folder
     count = 1;
-    snprintf(answers[0], FILEOPTS_LENGTH, "%s", "Empty folder");
+    strlcpy_P(answers[0], PSTR("Empty folder"), FILEOPTS_LENGTH);
   } else
     count = filled;
 
