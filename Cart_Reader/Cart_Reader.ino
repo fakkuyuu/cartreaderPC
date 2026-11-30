@@ -2611,7 +2611,7 @@ void setup() {
     // Start new log if file is too big
     EEPROM_readAnything(0, foldern);
     if ((myLog.fileSize() > 262144) && (foldern < 9999) && (foldern > 0)) {
-      sprintf(folder, "%s%d%s", "OSCR_LOG_", foldern, ".txt");
+      sprintf_P(folder, PSTR("OSCR_LOG_%d.txt"), foldern);
       foldern = foldern + 1;
       EEPROM_writeAnything(0, foldern);
       myLog.rename(folder);
