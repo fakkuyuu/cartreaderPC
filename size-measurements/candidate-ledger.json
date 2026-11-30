@@ -29771,6 +29771,266 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "52ce51453da2ac82de26e9b0cd6cba3ad30addd4"
+    },
+    {
+      "patch_id": "13f12c57abb733bf07ccedebd11b36ae91659fa5",
+      "diff_sha256": "3ebd140e9cb62c4dc1e50941405ea6703e21952b2008bc4b884f51ce81d56c4d",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "readROM_GB"
+      ],
+      "function_contexts": [
+        "void readROM_GB() {"
+      ],
+      "target": "Cart_Reader/GB.ino: readROM_GB",
+      "description": "Consolidate MBC1 bank selection while retaining special 0x20/0x40/0x60 mode, register order and address ranges.",
+      "subject": "Round 103: mbc1-bank-branch",
+      "candidate_id": "r103-mbc1-bank-branch",
+      "base_sha": "90d9a639c7b03ba62a8502a8c672bf6449491f0c",
+      "head_sha": "4548ec64d6f2b28f85378173cc89bb76369a9c32",
+      "run_id": "46327463118",
+      "run_attempt": "1",
+      "round_id": "round103",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46327463118",
+      "independent_flash_delta": -8,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "a9350ba7051ec16e3429d7a834557a86a311b2a3",
+      "diff_sha256": "491f9ff1718900b4230a7052153900597748a71e141c06406f0b1437eda31dbc",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "gbaMenu"
+      ],
+      "function_contexts": [
+        "void gbaMenu() {"
+      ],
+      "target": "Cart_Reader/GBA.ino: gbaMenu",
+      "description": "Use two-iteration flash save read loop, preserving bank switch, ROM setup, offsets, open and close flags.",
+      "subject": "Round 103: two-flash-bank-loop",
+      "candidate_id": "r103-two-flash-bank-loop",
+      "base_sha": "90d9a639c7b03ba62a8502a8c672bf6449491f0c",
+      "head_sha": "011ea1ebfe03d6a5ff95679c124ace016a68cdb7",
+      "run_id": "46327463118",
+      "run_attempt": "1",
+      "round_id": "round103",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46327463118",
+      "independent_flash_delta": 6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c4acb0c4afe067fa29366159316afbc9f2c3609e",
+      "diff_sha256": "f5c67a59f91efb91d78e995f2a8e73099da7cf921e9fd2413ff47bc22c417749",
+      "files": [
+        "Cart_Reader/SMS.ino"
+      ],
+      "functions": [
+        "getCartInfo_SMS",
+        "readHeaderR103_SMS"
+      ],
+      "function_contexts": [
+        "static void showSizeP21_SMS() {",
+        "void getCartInfo_SMS() {"
+      ],
+      "target": "Cart_Reader/SMS.ino: getCartInfo_SMS",
+      "description": "Share three sequential header reads and null termination, preserving byte counts and addresses.",
+      "subject": "Round 103: header-read-loop",
+      "candidate_id": "r103-header-read-loop",
+      "base_sha": "90d9a639c7b03ba62a8502a8c672bf6449491f0c",
+      "head_sha": "3d37800639382e2424f6ae9018f2e881a2240ce4",
+      "run_id": "46327463118",
+      "run_attempt": "1",
+      "round_id": "round103",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46327463118",
+      "independent_flash_delta": -46,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b3a59f7a87e3ce8af41c919706f322815c8a56cb",
+      "diff_sha256": "a5369dccf39a60c17f01da27028d7332a0ab3f5e5c49eeb5fc16734d3f90a033",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "idFlashram"
+      ],
+      "function_contexts": [
+        "void getFramType() {"
+      ],
+      "target": "Cart_Reader/N64.ino: flashram identification",
+      "description": "Move single final newline outside eight-byte unknown flash ID loop; preserve separators.",
+      "subject": "Round 103: flash-id-separator",
+      "candidate_id": "r103-flash-id-separator",
+      "base_sha": "90d9a639c7b03ba62a8502a8c672bf6449491f0c",
+      "head_sha": "2c2d13bf354fa75196df8cdadaf43137f129b51d",
+      "run_id": "46327463118",
+      "run_attempt": "1",
+      "round_id": "round103",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46327463118",
+      "independent_flash_delta": -12,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "557cd08db73d6bc7c7ce41aef4c52997592def85",
+      "diff_sha256": "351eb814d3f71e8b9aeb5ef92bc1a0fc53b0a3316fc3a94cea83a92f12c170fd",
+      "files": [
+        "Cart_Reader/WS.ino"
+      ],
+      "functions": [
+        "getCartInfo_WS"
+      ],
+      "function_contexts": [
+        "static uint8_t getCartInfo_WS() {"
+      ],
+      "target": "Cart_Reader/WS.ino: header correction",
+      "description": "Encode eight known checksum corrections in PROGMEM; leave other checksum handling unchanged.",
+      "subject": "Round 103: header-checksum-table",
+      "candidate_id": "r103-header-checksum-table",
+      "base_sha": "90d9a639c7b03ba62a8502a8c672bf6449491f0c",
+      "head_sha": "46f616318880f007b4a8cad4afac723029cc6b75",
+      "run_id": "46327463118",
+      "run_attempt": "1",
+      "round_id": "round103",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46327463118",
+      "independent_flash_delta": -12,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "7c8c3b65bee4de2d3f8dd94e40d2eab4c104a3e4",
+      "diff_sha256": "fbeec822da1a9b7d5250f9dc7b6e0ff88cf6a0c6c94c5a3572b3381f1ba5884e",
+      "files": [
+        "Cart_Reader/PCE.ino"
+      ],
+      "functions": [
+        "read_rom_PCE"
+      ],
+      "function_contexts": [
+        "void read_rom_PCE(void) {"
+      ],
+      "target": "Cart_Reader/PCE.ino: read_rom_PCE",
+      "description": "Calculate selected ROM byte size once for all read segments and progress.",
+      "subject": "Round 103: rom-size-byte-cache",
+      "candidate_id": "r103-rom-size-byte-cache",
+      "base_sha": "90d9a639c7b03ba62a8502a8c672bf6449491f0c",
+      "head_sha": "b65c6ed7ff6114cde7a4b6ce028ca25fb4e97ce6",
+      "run_id": "46327463118",
+      "run_attempt": "1",
+      "round_id": "round103",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46327463118",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "ccd784d28b042977b61685563802a06201e46799",
+      "diff_sha256": "466dabee6eeb0c86d19d714a112845333592b3faeb62b5953540a5afa95a9dd4",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "printPRG"
+      ],
+      "function_contexts": [
+        "void printPRG(unsigned long myOffset) {",
+        "void A29040B_CHR_Write(uint16_t address, uint8_t data) {"
+      ],
+      "target": "Cart_Reader/NES.ino: printPRG",
+      "description": "Check the second character of the one- or two-digit hexadecimal string instead of looping over strlen.",
+      "subject": "Round 103: prg-hex-padding",
+      "candidate_id": "r103-prg-hex-padding",
+      "base_sha": "90d9a639c7b03ba62a8502a8c672bf6449491f0c",
+      "head_sha": "235c0efb73f5806ba1d8d6bd408217a42032b2d0",
+      "run_id": "46327463118",
+      "run_attempt": "1",
+      "round_id": "round103",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46327463118",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "4ee64210c253ace2765bd991efec49c04ce6debb",
+      "diff_sha256": "6df625c87550a71adb77a45de1699bc1af9178a0cdeec6fc3dcef4d7b0b66b8c",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "EepromReadData"
+      ],
+      "function_contexts": [
+        "void EepromWriteMode() {",
+        "void EepromReadData() {"
+      ],
+      "target": "Cart_Reader/MD.ino: EepromReadData",
+      "description": "Share EEPROM type 1/3/4 read loop, preserving distinct clock values and bit shifts, leaving other types unchanged.",
+      "subject": "Round 103: eeprom-read-type-merge",
+      "candidate_id": "r103-eeprom-read-type-merge",
+      "base_sha": "90d9a639c7b03ba62a8502a8c672bf6449491f0c",
+      "head_sha": "bfdff73e7c7e93e28e7cd00c9fd269392c4af655",
+      "run_id": "46327463118",
+      "run_attempt": "1",
+      "round_id": "round103",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46327463118",
+      "independent_flash_delta": -46,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
