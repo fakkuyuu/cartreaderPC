@@ -1,80 +1,103 @@
 {
-  "id": "round106-cumulative",
-  "base": "bb0f112022bc6a81220726884c55aa226801f7f5",
-  "expected_base_flash": 198682,
+  "id": "round107",
+  "base": "b99b2b920491e4f85e4169a000ad1077f2a6b2ec",
+  "expected_base_flash": 198378,
   "expected_base_ram": 6059,
-  "auto_integrate": false,
+  "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r106-stage-1",
-      "head": "7cb08e038c0f25d416f08d1334aa7b321e5abb17",
+      "id": "r107-nes-unified-bounds",
+      "head": "04bb0fa15ca68e0035458b52e2aab4bdca0025ef",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MSX.ino: msx-mapper-bounds",
-      "functions": [
-        "checkMapperSize_MSX",
-        "setMapper_MSX",
-        "printMapperSelection_MSX"
-      ],
-      "description": "Use the 15 sequential mapper IDs as indices and pack each pair of bounds into a byte."
-    },
-    {
-      "id": "r106-stage-2",
-      "head": "2e3aa57d1b5a7d34a73a91cc19150f12d5937b22",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/WS.ino: ws-developer-names",
-      "functions": [
-        "getDeveloperName_WS"
-      ],
-      "description": "Index three-letter developer codes directly, preserving special and unknown IDs and bounded output."
-    },
-    {
-      "id": "r106-stage-3",
-      "head": "8a7c80e5c79f67bf627277645a40171c1c0a0816",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/NES.ino: nes-mapper-dictionaries",
+      "target": "Cart_Reader/NES.ino: nes-unified-bounds",
       "functions": [
         "checkMapperSize",
         "mapsize"
       ],
-      "description": "Encode the 196 mapper rows with three bounds dictionaries."
+      "description": "Use a shared 40-byte dictionary instead of 71 bytes; RAM first, then CHR, then PRG to fit original index widths."
     },
     {
-      "id": "r106-stage-4",
-      "head": "c3087e2e6866cb5b2528111e243519ccaa5485ff",
+      "id": "r107-ws-five-bit-names",
+      "head": "308e8d26b93afac1f3e6048fb341ff6d82c7bbff",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MD.ino: md-sram-attributes",
+      "target": "Cart_Reader/WS.ino: ws-five-bit-names",
       "functions": [
-        "getCartInfo_MD"
+        "getDeveloperName_WS"
       ],
-      "description": "Pack type and size units for 19 SRAM header overrides while keeping address arithmetic unchanged."
+      "description": "Encode the 54 normal-range manufacturer slots in 16 bits; preserve special IDs, bounded writes, and hex fallback."
     },
     {
-      "id": "r106-stage-5",
-      "head": "a227babe456fbdccad825a2b28d2fb80d5e7074e",
+      "id": "r107-md-single-scan-checksum-fixes",
+      "head": "5a92586dcc6b71f33f14f6f135f6cbcbca0697f8",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MD.ino: md-corrected-size-units",
+      "target": "Cart_Reader/MD.ino: md-single-scan-checksum-fixes",
       "functions": [
         "applyMdSizeFixes"
       ],
-      "description": "Encode 14 corrected sizes in 64 KiB units plus one exact unaligned exception."
+      "description": "One lookup loop and an indexed 14-word correction vector instead of the two-loop round106 experiment."
     },
     {
-      "id": "r106-stage-6",
-      "head": "b99b2b920491e4f85e4169a000ad1077f2a6b2ec",
+      "id": "r107-gb-mapper-range-three-byte",
+      "head": "41f443117f71e228fb8fb8af78511a419a594b64",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/GB.ino: gb-mapper-label-offsets",
+      "target": "Cart_Reader/GB.ino: gb-mapper-range-three-byte",
       "functions": [
         "showCartInfo_GB"
       ],
-      "description": "Use byte offsets for all 18 ranges referencing 15 strings in an 82-byte pool."
+      "description": "Store each of 18 mapper ranges in three bytes with a 12-bit base and a four-bit span."
+    },
+    {
+      "id": "r107-msx-capacity-values",
+      "head": "8bf5e2a80d554bf3ea8c2c8a4516e9224a8e7cf8",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MSX.ino: msx-capacity-values",
+      "functions": [
+        "romCapacityKiB_MSX",
+        "ramCapacityKiB_MSX"
+      ],
+      "description": "Eliminate the nine-word SRAM ROM-size array and keep the five RAM-size values in flash."
+    },
+    {
+      "id": "r107-ngp-flash-id-families",
+      "head": "e865100fd9276912ae0c96ac412da01dba7cf0b2",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/NGP.ino: ngp-flash-id-families",
+      "functions": [
+        "getCartInfo_NGP"
+      ],
+      "description": "Factor common Toshiba/Samsung device-ID decoding; compare all 65536 manufacturer/device combinations."
+    },
+    {
+      "id": "r107-read-rom-reset-menus",
+      "head": "fa94d5e01aa1c58610b13161b67773c9ca579959",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/SMS.ino, Cart_Reader/PCE.ino, Cart_Reader/POKEMINI.ino, Cart_Reader/LJPRO.ino, Cart_Reader/Cart_Reader.ino: read-rom-reset-menus",
+      "functions": [
+        "smsMenu",
+        "pceMenu",
+        "pokeMenu",
+        "ljproMenu"
+      ],
+      "description": "Share identical two-option menu across four modules, preserving their individual build switches."
+    },
+    {
+      "id": "r107-gb-multicart-offset-index",
+      "head": "b004508416e015e003b0df4fba1b51b2c4e89cb5",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/GB.ino: gb-multicart-offset-index",
+      "functions": [
+        "getCartInfo_GB"
+      ],
+      "description": "Use adjacent offsets to obtain exact title lengths, preserving the single original scan and its MMM01/MBC1M transitions."
     }
-  ],
-  "endpoints_only": true
+  ]
 }
