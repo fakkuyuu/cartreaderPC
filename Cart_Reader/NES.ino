@@ -1837,7 +1837,7 @@ void setRAMSize() {
       for (uint8_t i = 0; i <= ramhi; i++) {
         printMenuIndexP20_NES(i);
         PcConsole.print(ramDisplaySizeR70_NES(i));
-        PcConsole.print((mapper == 16 || mapper == 159 || mapper == 80 || (mapper == 19 && i == 2)) ? F(" B") : F(" KB"));
+        PcConsole.print((mapper == 16 || mapper == 159 || mapper == 80 || (mapper == 19 && i == 2)) ? F(" B") : FS(SharedFlashText::unitKBWithSpace));
       }
       finishPcMenuP30_NES();
     }
