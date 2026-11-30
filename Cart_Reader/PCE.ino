@@ -601,12 +601,12 @@ void read_tennokoe_bank_PCE(int bank_index) {
   println_Msg(F("RAM bank size: 2KB"));
 
   // Get name, add extension and convert to char array for sd lib
-  sprintf(fileName, "BANKRAM%d.sav", bank_index + 1);
+  sprintf_P(fileName, PSTR("BANKRAM%d.sav"), bank_index + 1);
 
   // create a new folder for the save file
   EEPROM_readAnything(0, foldern);
   changeToStorageRoot();
-  sprintf(folder, "PCE/RAM/%d", foldern);
+  sprintf_P(folder, PSTR("PCE/RAM/%d"), foldern);
   sd.mkdir(folder, true);
   sd.chdir(folder);
 
