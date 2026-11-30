@@ -586,7 +586,7 @@ uint32_t calculateCRC(char* fileName, char* folder, unsigned long offset) {
     //print_Msg(folder);
     //print_Msg(FS(SharedFlashText::pathSeparator));
     //print_Msg(fileName);
-    print_FatalError(F(" not found"));
+    print_FatalError(FS(SharedFlashText::textClockGeneratorNotFound + sizeof("Clock Generator") - 1));
     return 0;
   }
 }
@@ -1978,7 +1978,7 @@ void selfTest() {
     rgbLed(red_color);
     errorLvl = 1;
     println_Msg(F("Error: Clock Generator"));
-    println_Msg(F("not found"));
+    println_Msg(FS(SharedFlashText::textClockGeneratorNotFound + sizeof("Clock Generator ") - 1));
     promptAndResetArduino();
   } else {
     //clockgen.set_correction(cal_factor, SI5351_PLL_INPUT_XO);
