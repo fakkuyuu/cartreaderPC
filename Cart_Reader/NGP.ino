@@ -124,7 +124,9 @@ bool getCartInfo_NGP() {
   dataIn();
   for (uint32_t addr = 0; addr < 28; addr++)
     sdBuffer[addr] = readByte_NGP(addr);
-  if (memcmp_P(sdBuffer, PSTR("COPYRIGHT BY SNK CORPORATION"), 28) != 0 && memcmp_P(sdBuffer, PSTR(" LICENSED BY SNK CORPORATION"), 28) != 0)
+  if (memcmp_P(sdBuffer + 9, PSTR(" BY SNK CORPORATION"), 19) != 0 ||
+      (memcmp_P(sdBuffer, PSTR("COPYRIGHT"), 9) != 0 &&
+       memcmp_P(sdBuffer, PSTR(" LICENSED"), 9) != 0))
     return false;
 
   // get app ID
