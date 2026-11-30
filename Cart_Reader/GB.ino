@@ -707,11 +707,11 @@ void showCartInfo_GB() {
         }
         break;
       case 1:
-        print_Msg(F("2 KB"));
+        print_Msg(FS(SharedFlashText::text32KB + 1));
         break;
 
       case 2:
-        print_Msg(F("8 KB"));
+        print_Msg(FS(SharedFlashText::text128KB + 2));
         break;
 
       case 3:
