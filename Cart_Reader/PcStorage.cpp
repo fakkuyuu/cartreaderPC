@@ -1299,6 +1299,12 @@ static bool copyOnePhysicalFile(const char* name) {
 
 // One request, root-based component traversal. No heap path, recursion, or
 // open ancestor stack. SdFat's current directory is restored before returning.
+static void printBrowserCopyStatus(const __FlashStringHelper* status) {
+  PcConsole.print(F("[SD Browser] copy "));
+  PcConsole.print(status);
+  PcConsole.println(browserToken);
+}
+
 bool HybridSdFs::browserRequest(uint8_t chipSelect) {
   static const char browserOpenFailed[] PROGMEM = "directory open failed";
   static const char invalidBrowserComponent[] PROGMEM = "invalid component";
@@ -1351,10 +1357,9 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
         restore.changed=true;
       }
       memcpy(sdBuffer,name,got-1);
-      PcConsole.print(F("[SD Browser] copy begin\t")); PcConsole.println(browserToken);
+      printBrowserCopyStatus(F("begin\t"));
       bool ok=copyOnePhysicalFile((char*)sdBuffer);
-      PcConsole.print(ok ? F("[SD Browser] copy complete\t") : F("[SD Browser] copy failed\t"));
-      PcConsole.println(browserToken);
+      printBrowserCopyStatus(ok ? F("complete\t") : F("failed\t"));
       return ok;
     }
     if(!physicalVolume->chdir(name)) {
