@@ -77,11 +77,11 @@ static const char N64RomItem7[] PROGMEM = "128 MB";
 static const char* const romOptionsN64[] PROGMEM = { SharedFlashText::text4MB, SharedFlashText::text8MB, N64RomItem3, SharedFlashText::text16MB, SharedFlashText::text32MB, N64RomItem6, N64RomItem7 };
 
 // Both ROM and repro flash menus use the same size choices in MiB.
-static const uint8_t n64ManualSizes[] PROGMEM = { 4, 8, 12, 16, 32, 64, 128 };
 static void setManualSize_N64(uint8_t choice) __attribute__((noinline));
 static void setManualSize_N64(uint8_t choice) {
-  if (choice < sizeof(n64ManualSizes)) {
-    cartSize = pgm_read_byte(n64ManualSizes + choice);
+  if (choice < 7) {
+    const byte mib = choice < 3 ? 4 * (choice + 1) : (2u << choice);
+    cartSize = mib;
   }
 }
 
