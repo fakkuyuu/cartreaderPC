@@ -1108,33 +1108,34 @@ void getCartInfo_MD() {
       }
     } else {
       // SRAM CARTS WITH BAD/MISSING HEADER SAVE DATA
-      struct SramOverride { uint16_t checksum; byte type; byte units; };
+      struct SramOverride { uint16_t checksum; byte attributes; /* bit 7: type 3, bits 0-6: size units */ };
       static const SramOverride overrides[] PROGMEM = {
-        {0xC2DB, 1, 1},
-        {0xD7B6, 1, 4},
-        {0xFE3E, 1, 4},
-        {0xFDAD, 1, 4},
-        {0x632E, 1, 4},
-        {0xD2BA, 1, 4},
-        {0x44FE, 1, 4},
-        {0xDB5E, 3, 8},
-        {0x3428, 3, 8},
-        {0x43EE, 3, 8},
-        {0xBF72, 1, 16},
-        {0x72EF, 1, 16},
-        {0xD723, 1, 16},
-        {0x06C1, 1, 16},
-        {0xDB17, 1, 16},
-        {0x5B3A, 1, 16},
-        {0x2CF2, 1, 16},
-        {0xE9B1, 1, 16},
-        {0xEEE8, 1, 16}
+        {0xC2DB, 0x01},
+        {0xD7B6, 0x04},
+        {0xFE3E, 0x04},
+        {0xFDAD, 0x04},
+        {0x632E, 0x04},
+        {0xD2BA, 0x04},
+        {0x44FE, 0x04},
+        {0xDB5E, 0x88},
+        {0x3428, 0x88},
+        {0x43EE, 0x88},
+        {0xBF72, 0x10},
+        {0x72EF, 0x10},
+        {0xD723, 0x10},
+        {0x06C1, 0x10},
+        {0xDB17, 0x10},
+        {0x5B3A, 0x10},
+        {0x2CF2, 0x10},
+        {0xE9B1, 0x10},
+        {0xEEE8, 0x10}
       };
       for (byte i = 0; i < sizeof(overrides) / sizeof(overrides[0]); ++i) {
         if (chksum == pgm_read_word(&overrides[i].checksum)) {
-          saveType = pgm_read_byte(&overrides[i].type);
+          const byte attributes = pgm_read_byte(&overrides[i].attributes);
+          saveType = (attributes & 0x80) ? 3 : 1;
           sramBase = 0x200001;
-          sramEnd = 0x200000UL + (uint32_t)pgm_read_byte(&overrides[i].units) * 4096UL - 1;
+          sramEnd = 0x200000UL + (uint32_t)(attributes & 0x7F) * 4096UL - 1;
           break;
         }
       }
