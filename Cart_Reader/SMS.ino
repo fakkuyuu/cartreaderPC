@@ -330,6 +330,12 @@ static void showSizeP21_SMS() {
   println_Msg(FS(SharedFlashText::unitKB));
 }
 
+static void __attribute__((noinline)) readHeaderR103_SMS(char* dest, word start, byte len) {
+  for (byte i = 0; i < len; ++i)
+    dest[i] = char(readByte_SMS(start + i));
+  dest[len] = '\0';
+}
+
 void getCartInfo_SMS() {
   byte cartNib = readNibble(readByte_SMS(0x7FFF), 0);
 
@@ -343,10 +349,7 @@ void getCartInfo_SMS() {
   if (!units) rgbLed(blue_color);
 
   // Get rom name (expecting "TMR SEGA" string)
-  for (byte i = 0; i < 8; i++) {
-    romName[i] = char(readByte_SMS(0x7FF0 + i));
-  }
-  romName[8] = '\0';
+  readHeaderR103_SMS(romName, 0x7FF0, 8);
 
   // Attempt to detect cart size by checking if "TMR SEGA" is mirrored
   // Based on https://www.raphnet.net/electronique/sms_cartridge_programmer/index_en.php#6
@@ -358,10 +361,7 @@ void getCartInfo_SMS() {
     while (bank < 64) { // Total number of possible banks: 1 MiB / 16 (KiB/Bank)
       bank++; // Increment the bank
       writeByte_SMS(0xfffe, bank); // Load bank into slot 1
-      for (byte i = 0; i < 8; i++) {
-        romNameBuf[i] = char(readByte_SMS(0x7FF0 + i));
-      }
-      romNameBuf[8] = '\0';
+      readHeaderR103_SMS(romNameBuf, 0x7FF0, 8);
 
       // Debug info:
       // print_Msg(FS(SharedFlashText::textBank));
@@ -396,10 +396,7 @@ void getCartInfo_SMS() {
     // Fix for "Fantasy Zone (J) (V1.0)" that has not the normal header, but "COPYRIGHT SEGAPRG. BY T.ASAI".
     char headerFZ[29];
     if (strcmp(romName, "G. BY T.A") != 0) {
-      for (byte i = 0; i < 28; i++) {
-        headerFZ[i] = char(readByte_SMS(0x7FE0 + i));
-      }
-      headerFZ[28] = '\0';
+      readHeaderR103_SMS(headerFZ, 0x7FE0, 28);
 
       if (strcmp(headerFZ, "COPYRIGHT SEGAPRG. BY T.ASAI") == 0) {
         strcpy(romName, "TMR SEGA");
