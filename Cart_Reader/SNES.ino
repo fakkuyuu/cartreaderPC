@@ -972,6 +972,7 @@ static bool snesSaveTitleIsUnique(const char* headerCrc) {
 }
 
 void checkAltConf(char crcStr[9]) {
+  static const char correctionArrow[] PROGMEM = " -> ";
   char tempStr2[5];
   char tempStr3[9];
 
@@ -1047,12 +1048,12 @@ void checkAltConf(char crcStr[9]) {
             println_Msg(F("Correcting size"));
             print_Msg(FS(FSTRING_SIZE));
             print_Msg(romSize);
-            print_Msg(F(" -> "));
+            print_Msg(FS(correctionArrow));
             print_Msg(romSize2);
-            println_Msg(F("Mbit"));
+            println_Msg(FS(SharedFlashText::textMbit + 1));
             print_Msg(FS(SharedFlashText::textBanks));
             print_Msg(numBanks);
-            print_Msg(F(" -> "));
+            print_Msg(FS(correctionArrow));
             println_Msg(numBanks2);
             display_Update();
             delay(1000);
