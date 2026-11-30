@@ -28,17 +28,15 @@ byte cx4Map = 0;
   Menu
 *****************************************/
 // SNES/Nintendo Power SF Memory start menu
-static const char snsMenuItem1[] PROGMEM = "SNES/SFC cartridge";
 static const char snsMenuItem2[] PROGMEM = "SF Memory Cassette";
 static const char snsMenuItem3[] PROGMEM = "Satellaview BS-X";
-static const char snsMenuItem4[] PROGMEM = "Sufami Turbo";
 static const char snsMenuItem5[] PROGMEM = "Game Processor RAM";
 static const char snsMenuItem6[] PROGMEM = "Flash repro";
 #ifdef OPTION_CLOCKGEN_CALIBRATION
 static const char snsMenuItem7[] PROGMEM = "Calibrate Clock";
-static const char* const menuOptionsSNS[] PROGMEM = { snsMenuItem1, snsMenuItem2, snsMenuItem3, snsMenuItem4, snsMenuItem5, snsMenuItem6, snsMenuItem7 };
+static const char* const menuOptionsSNS[] PROGMEM = { SharedFlashText::textSnesCartridgeTitle, snsMenuItem2, snsMenuItem3, SharedFlashText::textSufamiTitle, snsMenuItem5, snsMenuItem6, snsMenuItem7 };
 #else
-static const char* const menuOptionsSNS[] PROGMEM = { snsMenuItem1, snsMenuItem2, snsMenuItem3, snsMenuItem4, snsMenuItem5, snsMenuItem6, FSTRING_RESET };
+static const char* const menuOptionsSNS[] PROGMEM = { SharedFlashText::textSnesCartridgeTitle, snsMenuItem2, snsMenuItem3, SharedFlashText::textSufamiTitle, snsMenuItem5, snsMenuItem6, FSTRING_RESET };
 #endif
 
 // SNES menu items
