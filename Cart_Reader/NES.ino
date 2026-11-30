@@ -1373,9 +1373,9 @@ void CreateRAMFileInSD() {
     if (!validSaveCrcR70_NES(crc))
       crc = alternate;
     if (validSaveCrcR70_NES(crc)) {
-      snprintf(fallback, sizeof(fallback), "CRC_%08lX", crc);
+      snprintf_P(fallback, sizeof(fallback), PSTR("CRC_%08lX"), crc);
     } else {
-      snprintf(fallback, sizeof(fallback), "Mapper%03u_PRG%uK_CHR%uK_RAM%uK", mapper, prg, chr, static_cast<unsigned>(ram));
+      snprintf_P(fallback, sizeof(fallback), PSTR("Mapper%03u_PRG%uK_CHR%uK_RAM%uK"), mapper, prg, chr, static_cast<unsigned>(ram));
     }
     title = fallback;
   }
