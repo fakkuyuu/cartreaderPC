@@ -3214,7 +3214,7 @@ void __attribute__((noinline)) closeAndGreenLed() {
 }
 
 void __attribute__((noinline)) showVerificationBytesTail() {
-  print_Msg(F(" bytes "));
+  print_Msg(FS(string_bytes4));
   reportVerificationError();
 }
 
