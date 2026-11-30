@@ -3632,16 +3632,24 @@ unsigned char question_box(const __FlashStringHelper* question, char answers[7][
 #endif
 }
 
-#if defined(ENABLE_SERIAL)
-// PcConsole Monitor
-byte questionBox_Serial(const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers, uint8_t default_choice __attribute__((unused))) {
-  // Print menu to serial monitor
+#if defined(ENABLE_SERIAL) || defined(PC_MENU)
+// Shared by the serial-only and the OLED+PC menu: print the question and numbered answers to the PC console.
+static void printPcMenuItems(const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers) __attribute__((noinline));
+static void printPcMenuItems(const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers) {
   PcConsole.println(question);
   for (byte i = 0; i < num_answers; i++) {
     PcConsole.print(i);
     PcConsole.print(F(")"));
     PcConsole.println(answers[i]);
   }
+}
+#endif
+
+#if defined(ENABLE_SERIAL)
+// PcConsole Monitor
+byte questionBox_Serial(const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers, uint8_t default_choice __attribute__((unused))) {
+  // Print menu to serial monitor
+  printPcMenuItems(question, answers, num_answers);
   // Wait for user input
   PcConsole.println(FS(FSTRING_EMPTY));
   PcConsole.println(F("Please browse pages with 'u'(up) and 'd'(down)"));
@@ -3823,12 +3831,7 @@ unsigned char questionBox_Display(const __FlashStringHelper* question, char answ
 #ifdef PC_MENU
   // Mirror the same menu to the PC. Input remains active on both the HW3
   // button and the PC keyboard/clickable menu.
-  PcConsole.println(question);
-  for (byte i = 0; i < num_answers; i++) {
-    PcConsole.print(i);
-    PcConsole.print(F(")"));
-    PcConsole.println(answers[i]);
-  }
+  printPcMenuItems(question, answers, num_answers);
   if (numPages > 1) {
     PcConsole.println(F("u) Previous page"));
     PcConsole.println(F("d) Next page"));
