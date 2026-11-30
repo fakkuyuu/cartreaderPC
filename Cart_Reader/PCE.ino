@@ -86,7 +86,7 @@ static void refreshMenuP17_PCE() {
 
 void pcsMenu(void) {
   unsigned char pceDev;
-  pceDev = chooseFlashMenuOption(F("Select device"), menuOptionspce, 5);
+  pceDev = chooseFlashMenuOption(FS(SharedFlashText::textSelectDevice), menuOptionspce, 5);
 
   switch (pceDev) {
     case 0:
