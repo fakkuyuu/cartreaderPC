@@ -742,22 +742,22 @@ enum MdSizeGroup : uint8_t {
 };
 static const struct {
   uint8_t original64KiB;
-  uint32_t correctedSize;
+  uint8_t corrected64KiB;  // 0xFF denotes the unaligned 0xEAF2F4-byte image.
 } mdSizeGroups[] PROGMEM = {
-  {64, 0x500000},
-  {64, 0xEAF2F4},
-  {64, 0xEA0000},
-  {48, 0x400000},
+  {64, 80},
+  {64, 0xFF},
+  {64, 234},
+  {48, 64},
   {32, 0},
-  {24, 0x200000},
-  {16, 0x400000},
-  {16, 0x200000},
-  {12, 0x100000},
-  {8, 0x200000},
-  {8, 0x100000},
+  {24, 32},
+  {16, 64},
+  {16, 32},
+  {12, 16},
+  {8, 32},
+  {8, 16},
   {8, 0},
-  {4, 0x100000},
-  {2, 0x100000},
+  {4, 16},
+  {2, 16},
 };
 static const struct {
   uint16_t checksum, correctedChecksum;
@@ -812,7 +812,8 @@ void applyMdSizeFixes() {
     const auto& sizes = mdSizeGroups[pgm_read_byte(&fix.group)];
     if (cartSize != ((uint32_t)pgm_read_byte(&sizes.original64KiB) << 16)) continue;
     chksum = pgm_read_word(&fix.correctedChecksum);
-    const uint32_t size = pgm_read_dword(&sizes.correctedSize);
+    const uint8_t units = pgm_read_byte(&sizes.corrected64KiB);
+    const uint32_t size = units == 0xFF ? 0xEAF2F4UL : (uint32_t(units) << 16);
     if (size) cartSize = size;
     break;
   }
