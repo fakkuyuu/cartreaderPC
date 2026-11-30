@@ -30677,6 +30677,42 @@
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "dbbd01b517213d50009ebc3993d3138aa311e7ed",
+      "diff_sha256": "9d11f345400febd7f8f4014c2cd4724ac01cd070bf1c9390d4e3475c650e368a",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "checkMapperSize",
+        "mapsize"
+      ],
+      "function_contexts": [
+        "void CreateRAMFileInSD() {",
+        "chooseMapper:",
+        "setmapper:",
+        "void checkMapperSize() {"
+      ],
+      "target": "Cart_Reader/NES.ino: nes-mapper-four-byte",
+      "description": "Pack mapper ID and RAM bounds into one word for all 196 rows; mask every mapper-number lookup. Corrects 054b60950214573c26afab53db69df8c2016d122 from Run 46349272992: default constructor for memcpy_P destination.",
+      "subject": "Round 105: allow default construction of NES mapper scratch row",
+      "candidate_id": "r105-nes-mapper-four-byte-v2",
+      "base_sha": "c7c41b2b2f0f31185bb4046a3dffc811e08fca0d",
+      "head_sha": "2cea8c3bdaa793976196df34c858d785d5f67267",
+      "run_id": "46350467219",
+      "run_attempt": "1",
+      "round_id": "round105-nes-repair",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46350467219",
+      "independent_flash_delta": -182,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
