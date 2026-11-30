@@ -416,10 +416,9 @@ static bool nesSaveTitleMatchesCrc;
   Menus
 *****************************************/
 // NES start menu
-static const char nesMenuItem1[] PROGMEM = "Read iNES Rom";
 static const char nesMenuItem2[] PROGMEM = "Read PRG/CHR";
 static const char nesMenuItem5[] PROGMEM = "Change Mapper";
-static const char* const menuOptionsNES[] PROGMEM = { nesMenuItem1, nesMenuItem2, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, nesMenuItem5, SharedFlashText::textFlashRepro, FSTRING_RESET };
+static const char* const menuOptionsNES[] PROGMEM = { SharedFlashText::textReadInesRom, nesMenuItem2, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, nesMenuItem5, SharedFlashText::textFlashRepro, FSTRING_RESET };
 
 // NES chips menu
 static const char nesChipsMenuItem1[] PROGMEM = "Combined PRG+CHR";
