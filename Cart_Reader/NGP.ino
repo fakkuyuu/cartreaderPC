@@ -131,7 +131,8 @@ bool getCartInfo_NGP() {
   snprintf(cartID, 5, "%02X%02X", readByte_NGP(0x21), readByte_NGP(0x20));
 
   // force rom size to 32 Mbits for few titles
-  if (strcmp(cartID, "0060") == 0 || strcmp(cartID, "0061") == 0 || strcmp(cartID, "0069") == 0)
+  if (cartID[0] == '0' && cartID[1] == '0' && cartID[2] == '6' &&
+      (cartID[3] == '0' || cartID[3] == '1' || cartID[3] == '9'))
     cartSize = 4194304;
 
   // get app version
