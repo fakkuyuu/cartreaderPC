@@ -1241,6 +1241,20 @@ void printInstructions() {
 }
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
+#ifdef PC_MENU
+static unsigned long readDirectMenuHex(uint8_t digits) {
+  char encoded[9]; // The two commands carry 2 and 8 hex characters.
+  for (uint8_t i = 0; i < digits; ++i) {
+    unsigned long deadline = millis() + 3000UL;
+    while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);
+    int value = PcConsole.read();
+    encoded[i] = value < 0 ? '0' : (char)value;
+  }
+  encoded[digits] = 0;
+  return strtoul(encoded, NULL, 16);
+}
+#endif
+
 int navigateMenu(int min, int max, void (*printSelection)(int)) {
   standaloneError();
   uint8_t b = 0;
@@ -1288,15 +1302,7 @@ int navigateMenu(int min, int max, void (*printSelection)(int)) {
 #ifdef PC_MENU
     if (pcDirectMenuCode && PcConsole.available() && PcConsole.peek() == pcDirectMenuCode) {
       PcConsole.read();
-      char encoded[3];
-      for (uint8_t digit = 0; digit < 2; digit++) {
-        unsigned long deadline = millis() + 3000UL;
-        while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);
-        int value = PcConsole.read();
-        encoded[digit] = value < 0 ? '0' : (char)value;
-      }
-      encoded[2] = 0;
-      int selected = (int)strtoul(encoded, NULL, 16);
+      int selected = (int)readDirectMenuHex(2);
       if (selected >= min && selected <= max) return selected;
       PcLink::menuReady();
     }
@@ -1391,16 +1397,7 @@ byte starting_letter(const char* databaseName) {
 #endif  // ENABLE_NES
       if (direct == '@') {
         PcConsole.read();
-        char encoded[9];
-        for (uint8_t i = 0; i < 8; i++) {
-          unsigned long deadline = millis() + 3000UL;
-          while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);
-          int value = PcConsole.read();
-          if (value < 0) value = '0';
-          encoded[i] = (char)value;
-        }
-        encoded[8] = 0;
-        pcDirectDatabaseOffset = strtoul(encoded, NULL, 16);
+        pcDirectDatabaseOffset = readDirectMenuHex(8);
         pcDirectDatabaseSelection = true;
         display_Clear();
         println_Msg(FS(SharedFlashText::textPleaseWait));
