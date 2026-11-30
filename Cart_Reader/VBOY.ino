@@ -88,12 +88,7 @@ void setup_VBOY() {
 static const char* const menuOptionsVBOY[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_SET_SIZE, FSTRING_RESET };
 
 // Manual Rom size selection Menu
-static const char VBRomSizeItem1[] PROGMEM = "64 KB";
-static const char VBRomSizeItem2[] PROGMEM = "512 KB";
-static const char VBRomSizeItem3[] PROGMEM = "1 MB";
-static const char VBRomSizeItem4[] PROGMEM = "2 MB";
-static const char VBRomSizeItem5[] PROGMEM = "4 MB";
-static const char* const VBRomSizeMenu[] PROGMEM = { VBRomSizeItem1, VBRomSizeItem2, VBRomSizeItem3, VBRomSizeItem4, VBRomSizeItem5 };
+static const char* const VBRomSizeMenu[] PROGMEM = { SharedFlashText::text64KB, SharedFlashText::text512KB, SharedFlashText::text1MB, SharedFlashText::text2MB, SharedFlashText::text4MB };
 
 void vboyMenu() {
   uint8_t mainMenu = chooseFlashMenuOption(F("VIRTUALBOY MENU"), menuOptionsVBOY, 5);

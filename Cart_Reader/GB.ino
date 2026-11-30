@@ -661,13 +661,9 @@ void showCartInfo_GB() {
 
     printBlankLine();
     printRomSizeLabel();
-    static const char size1MB[] PROGMEM = "1 MB";
-    static const char size2MB[] PROGMEM = "2 MB";
-    static const char size4MB[] PROGMEM = "4 MB";
-    static const char size8MB[] PROGMEM = "8 MB";
     static const char* const romSizeLabels[] PROGMEM = {
       SharedFlashText::text32KB, SharedFlashText::text64KB, SharedFlashText::text128KB,
-      SharedFlashText::text256KB, SharedFlashText::text512KB, size1MB, size2MB, size4MB, size8MB
+      SharedFlashText::text256KB, SharedFlashText::text512KB, SharedFlashText::text1MB, SharedFlashText::text2MB, SharedFlashText::text4MB, SharedFlashText::text8MB
     };
     if (romSize < sizeof(romSizeLabels) / sizeof(romSizeLabels[0]))
       print_Msg(FS((const char*)pgm_read_ptr(&romSizeLabels[romSize])));
