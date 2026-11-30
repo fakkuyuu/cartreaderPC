@@ -30982,6 +30982,287 @@
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "68346fb97056c4ab0d272fe2a653e93fcf557493",
+      "diff_sha256": "3e3eb968d0ca389075750d57106dd0eafcc10e200e221aa49a19e10781ffc656",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "checkMapperSize",
+        "mapsize"
+      ],
+      "function_contexts": [
+        "struct mapper_NES {",
+        "constexpr mapper_NES nesMapperRow(uint16_t id, uint8_t prgIndex, uint8_t chrInde",
+        "static const struct mapper_NES PROGMEM mapsize[] = {",
+        "void checkMapperSize() {"
+      ],
+      "target": "Cart_Reader/NES.ino: nes-unified-bounds",
+      "description": "Use a shared 40-byte dictionary instead of 71 bytes; RAM first, then CHR, then PRG to fit original index widths.",
+      "subject": "Round 107: r107-nes-unified-bounds",
+      "candidate_id": "r107-nes-unified-bounds",
+      "base_sha": "b99b2b920491e4f85e4169a000ad1077f2a6b2ec",
+      "head_sha": "04bb0fa15ca68e0035458b52e2aab4bdca0025ef",
+      "run_id": "46356557922",
+      "run_attempt": "1",
+      "round_id": "round107",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46356557922",
+      "independent_flash_delta": -32,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "926d733ea3242bdae7e06b16c810f30700064179",
+      "diff_sha256": "0ae3cc8d60859f5ea5c12bdb5efa858345e281d1def5beb3869056a22fa3d7da",
+      "files": [
+        "Cart_Reader/WS.ino"
+      ],
+      "functions": [
+        "getDeveloperName_WS"
+      ],
+      "function_contexts": [
+        "static void showCartInfo_WS() {"
+      ],
+      "target": "Cart_Reader/WS.ino: ws-five-bit-names",
+      "description": "Encode the 54 normal-range manufacturer slots in 16 bits; preserve special IDs, bounded writes, and hex fallback.",
+      "subject": "Round 107: r107-ws-five-bit-names",
+      "candidate_id": "r107-ws-five-bit-names",
+      "base_sha": "b99b2b920491e4f85e4169a000ad1077f2a6b2ec",
+      "head_sha": "308e8d26b93afac1f3e6048fb341ff6d82c7bbff",
+      "run_id": "46356557922",
+      "run_attempt": "1",
+      "round_id": "round107",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46356557922",
+      "independent_flash_delta": -40,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "98d8a445c9416662db0492e97bbf1a9631a5a223",
+      "diff_sha256": "7d1cc912c90dbd758289bdcaa0c96296427604f3f96ddbed72ffc41daa79482c",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "applyMdSizeFixes"
+      ],
+      "function_contexts": [
+        "static const struct {"
+      ],
+      "target": "Cart_Reader/MD.ino: md-single-scan-checksum-fixes",
+      "description": "One lookup loop and an indexed 14-word correction vector instead of the two-loop round106 experiment.",
+      "subject": "Round 107: r107-md-single-scan-checksum-fixes",
+      "candidate_id": "r107-md-single-scan-checksum-fixes",
+      "base_sha": "b99b2b920491e4f85e4169a000ad1077f2a6b2ec",
+      "head_sha": "5a92586dcc6b71f33f14f6f135f6cbcbca0697f8",
+      "run_id": "46356557922",
+      "run_attempt": "1",
+      "round_id": "round107",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46356557922",
+      "independent_flash_delta": -42,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "410013cc84bcc331e14d73d7f6835bcd62407c5f",
+      "diff_sha256": "0bc0ee96f0a2adffc8540a590804ee92cde8c29c9fca59f2e6730337b60b2253",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "showCartInfo_GB"
+      ],
+      "function_contexts": [
+        "void showCartInfo_GB() {"
+      ],
+      "target": "Cart_Reader/GB.ino: gb-mapper-range-three-byte",
+      "description": "Store each of 18 mapper ranges in three bytes with a 12-bit base and a four-bit span.",
+      "subject": "Round 107: r107-gb-mapper-range-three-byte",
+      "candidate_id": "r107-gb-mapper-range-three-byte",
+      "base_sha": "b99b2b920491e4f85e4169a000ad1077f2a6b2ec",
+      "head_sha": "41f443117f71e228fb8fb8af78511a419a594b64",
+      "run_id": "46356557922",
+      "run_attempt": "1",
+      "round_id": "round107",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46356557922",
+      "independent_flash_delta": 2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e28cf5bfd7c9b53144e4adfd2934330cba970de2",
+      "diff_sha256": "2021680a0331fba035cc6e80ba7ebd08a62d2ba0224778791abf4f66e398c74c",
+      "files": [
+        "Cart_Reader/MSX.ino"
+      ],
+      "functions": [
+        "romCapacityKiB_MSX",
+        "ramCapacityKiB_MSX"
+      ],
+      "function_contexts": [
+        "static const byte PROGMEM msxmapsize[][2] = {",
+        "static void pcMSXSizeReady(char code, const __FlashStringHelper* title,",
+        "void checkMapperSize_MSX() {",
+        "void setROMSize_MSX() {",
+        "setrom:",
+        "void setRAMSize_MSX() {",
+        "setram:",
+        "void checkStatus_MSX() {"
+      ],
+      "target": "Cart_Reader/MSX.ino: msx-capacity-values",
+      "description": "Eliminate the nine-word SRAM ROM-size array and keep the five RAM-size values in flash.",
+      "subject": "Round 107: r107-msx-capacity-values",
+      "candidate_id": "r107-msx-capacity-values",
+      "base_sha": "b99b2b920491e4f85e4169a000ad1077f2a6b2ec",
+      "head_sha": "8bf5e2a80d554bf3ea8c2c8a4516e9224a8e7cf8",
+      "run_id": "46356557922",
+      "run_attempt": "1",
+      "round_id": "round107",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46356557922",
+      "independent_flash_delta": -50,
+      "independent_ram_delta": -22,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "110a00e0acd603fc54a65567f2e8671428e9ec97",
+      "diff_sha256": "d02f43ad960a809f9788724edba16484afab9ca9e0f145c01aa5e3cd9595f108",
+      "files": [
+        "Cart_Reader/NGP.ino"
+      ],
+      "functions": [
+        "getCartInfo_NGP"
+      ],
+      "function_contexts": [
+        "bool getCartInfo_NGP() {"
+      ],
+      "target": "Cart_Reader/NGP.ino: ngp-flash-id-families",
+      "description": "Factor common Toshiba/Samsung device-ID decoding; compare all 65536 manufacturer/device combinations.",
+      "subject": "Round 107: r107-ngp-flash-id-families",
+      "candidate_id": "r107-ngp-flash-id-families",
+      "base_sha": "b99b2b920491e4f85e4169a000ad1077f2a6b2ec",
+      "head_sha": "e865100fd9276912ae0c96ac412da01dba7cf0b2",
+      "run_id": "46356557922",
+      "run_attempt": "1",
+      "round_id": "round107",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46356557922",
+      "independent_flash_delta": -24,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "4fba725c388c9f55c2f9ad47b114584413dbd01f",
+      "diff_sha256": "35db9a17b8b1ca8ab3b177daae02fa39eeb4e13d0812e9b224acd01056759ece",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/LJPRO.ino",
+        "Cart_Reader/PCE.ino",
+        "Cart_Reader/POKEMINI.ino",
+        "Cart_Reader/SMS.ino"
+      ],
+      "functions": [
+        "smsMenu",
+        "pceMenu",
+        "pokeMenu",
+        "ljproMenu"
+      ],
+      "function_contexts": [
+        "constexpr char string_right_to_select14[] PROGMEM = \"and right to Select\";",
+        "byte ljproflash2size;",
+        "static const char* const menuOptionsLJPRO[] PROGMEM = { FSTRING_READ_ROM, FSTRIN",
+        "static const char menuOptionspceCart_5[] PROGMEM = \"Set %dK ROM size\";",
+        "void pceMenu() {",
+        "static const char* const SMSAdapterMenu[] PROGMEM = { SMSAdapterItem1, SMSAdapte",
+        "void operationsMenu() {"
+      ],
+      "target": "Cart_Reader/SMS.ino, Cart_Reader/PCE.ino, Cart_Reader/POKEMINI.ino, Cart_Reader/LJPRO.ino, Cart_Reader/Cart_Reader.ino: read-rom-reset-menus",
+      "description": "Share identical two-option menu across four modules, preserving their individual build switches.",
+      "subject": "Round 107: r107-read-rom-reset-menus",
+      "candidate_id": "r107-read-rom-reset-menus",
+      "base_sha": "b99b2b920491e4f85e4169a000ad1077f2a6b2ec",
+      "head_sha": "fa94d5e01aa1c58610b13161b67773c9ca579959",
+      "run_id": "46356557922",
+      "run_attempt": "1",
+      "round_id": "round107",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46356557922",
+      "independent_flash_delta": -8,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "4f2abe7da14c62b8650719da21c1ec0ef2000d6c",
+      "diff_sha256": "77c0167d52006521e9efdf9b95e4e177c1527746d142d8aaede34671ff8057fd",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "getCartInfo_GB"
+      ],
+      "function_contexts": [
+        "void getCartInfo_GB() {"
+      ],
+      "target": "Cart_Reader/GB.ino: gb-multicart-offset-index",
+      "description": "Use adjacent offsets to obtain exact title lengths, preserving the single original scan and its MMM01/MBC1M transitions.",
+      "subject": "Round 107: r107-gb-multicart-offset-index",
+      "candidate_id": "r107-gb-multicart-offset-index",
+      "base_sha": "b99b2b920491e4f85e4169a000ad1077f2a6b2ec",
+      "head_sha": "b004508416e015e003b0df4fba1b51b2c4e89cb5",
+      "run_id": "46356557922",
+      "run_attempt": "1",
+      "round_id": "round107",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46356557922",
+      "independent_flash_delta": -18,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
