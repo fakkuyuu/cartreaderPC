@@ -615,46 +615,66 @@ void showCartInfo_GB() {
     showRomRevision();
 
     print_Msg(FS(FSTRING_MAPPER));
-    static const char mapperLabel0[] PROGMEM = "none";
-    static const char mapperLabel1[] PROGMEM = "MBC1";
-    static const char mapperLabel2[] PROGMEM = "MBC2";
-    static const char mapperLabel3[] PROGMEM = "MMM01";
-    static const char mapperLabel4[] PROGMEM = "MBC3";
-    static const char mapperLabel5[] PROGMEM = "MBC4";
-    static const char mapperLabel6[] PROGMEM = "MBC5";
-    static const char mapperLabel7[] PROGMEM = "MBC6";
-    static const char mapperLabel8[] PROGMEM = "MBC7";
-    static const char mapperLabel9[] PROGMEM = "Camera";
-    static const char mapperLabel10[] PROGMEM = "TAMA5";
-    static const char mapperLabel11[] PROGMEM = "HuC-3";
-    static const char mapperLabel12[] PROGMEM = "HuC-1";
-    static const char mapperLabel13[] PROGMEM = "MBC1M";
-    static const char mapperLabel14[] PROGMEM = "M161";
-    struct MapperRange { uint16_t first; uint8_t span; const char* label; };
+    struct MapperNames {
+      char mapperLabel0[sizeof("none")];
+      char mapperLabel1[sizeof("MBC1")];
+      char mapperLabel2[sizeof("MBC2")];
+      char mapperLabel3[sizeof("MMM01")];
+      char mapperLabel4[sizeof("MBC3")];
+      char mapperLabel5[sizeof("MBC4")];
+      char mapperLabel6[sizeof("MBC5")];
+      char mapperLabel7[sizeof("MBC6")];
+      char mapperLabel8[sizeof("MBC7")];
+      char mapperLabel9[sizeof("Camera")];
+      char mapperLabel10[sizeof("TAMA5")];
+      char mapperLabel11[sizeof("HuC-3")];
+      char mapperLabel12[sizeof("HuC-1")];
+      char mapperLabel13[sizeof("MBC1M")];
+      char mapperLabel14[sizeof("M161")];
+    };
+    static_assert(sizeof(MapperNames) <= 256, "Mapper names must fit byte offsets");
+    static const MapperNames names PROGMEM = {
+      "none",
+      "MBC1",
+      "MBC2",
+      "MMM01",
+      "MBC3",
+      "MBC4",
+      "MBC5",
+      "MBC6",
+      "MBC7",
+      "Camera",
+      "TAMA5",
+      "HuC-3",
+      "HuC-1",
+      "MBC1M",
+      "M161",
+    };
+    struct MapperRange { uint16_t first; uint8_t span; uint8_t nameOffset; };
     static const MapperRange mapperRanges[] PROGMEM = {
-      {0, 0, mapperLabel0},
-      {8, 1, mapperLabel0},
-      {1, 2, mapperLabel1},
-      {5, 1, mapperLabel2},
-      {11, 2, mapperLabel3},
-      {15, 4, mapperLabel4},
-      {21, 2, mapperLabel5},
-      {25, 4, mapperLabel6},
-      {309, 0, mapperLabel6},
-      {32, 0, mapperLabel7},
-      {34, 0, mapperLabel8},
-      {252, 0, mapperLabel9},
-      {253, 0, mapperLabel10},
-      {254, 0, mapperLabel11},
-      {255, 0, mapperLabel12},
-      {257, 0, mapperLabel13},
-      {259, 0, mapperLabel13},
-      {260, 0, mapperLabel14}
+      {0, 0, offsetof(MapperNames, mapperLabel0)},
+      {8, 1, offsetof(MapperNames, mapperLabel0)},
+      {1, 2, offsetof(MapperNames, mapperLabel1)},
+      {5, 1, offsetof(MapperNames, mapperLabel2)},
+      {11, 2, offsetof(MapperNames, mapperLabel3)},
+      {15, 4, offsetof(MapperNames, mapperLabel4)},
+      {21, 2, offsetof(MapperNames, mapperLabel5)},
+      {25, 4, offsetof(MapperNames, mapperLabel6)},
+      {309, 0, offsetof(MapperNames, mapperLabel6)},
+      {32, 0, offsetof(MapperNames, mapperLabel7)},
+      {34, 0, offsetof(MapperNames, mapperLabel8)},
+      {252, 0, offsetof(MapperNames, mapperLabel9)},
+      {253, 0, offsetof(MapperNames, mapperLabel10)},
+      {254, 0, offsetof(MapperNames, mapperLabel11)},
+      {255, 0, offsetof(MapperNames, mapperLabel12)},
+      {257, 0, offsetof(MapperNames, mapperLabel13)},
+      {259, 0, offsetof(MapperNames, mapperLabel13)},
+      {260, 0, offsetof(MapperNames, mapperLabel14)}
     };
     for (byte i = 0; i < sizeof(mapperRanges) / sizeof(mapperRanges[0]); ++i) {
       const uint16_t first = pgm_read_word(&mapperRanges[i].first);
       if (romType >= first && romType - first <= pgm_read_byte(&mapperRanges[i].span)) {
-        print_Msg(FS((const char*)pgm_read_ptr(&mapperRanges[i].label)));
+        print_Msg(FS(reinterpret_cast<const char*>(&names) + pgm_read_byte(&mapperRanges[i].nameOffset)));
         break;
       }
     }
