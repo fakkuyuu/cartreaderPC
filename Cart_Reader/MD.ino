@@ -760,61 +760,78 @@ static const struct {
   {2, 0x100000},
 };
 static const struct {
+  uint16_t checksum;
+  MdSizeGroup group;
+} mdSizeOnlyFixes[] PROGMEM = {
+  {0xCE25, size64To500000},  // Super Street Fighter 2 (J) 40Mbit
+  {0xE41D, size64To500000},  // Super Street Fighter 2 (E) 40Mbit
+  {0xE017, size64To500000},  // Super Street Fighter 2 (U) 40Mbit
+  {0x0000, size64ToEAF2F4},  // Demons of Asteborg v1.0 (W) 120Mbit
+  {0xBCBF, size64ToEA0000},  // Demons of Asteborg v1.1 (W) 120Mbit
+  {0x6E1E, size64ToEA0000},  // Demons of Asteborg v1.11 (W) 120Mbit
+  {0xBC5F, size48To400000},  // Batman Forever (World)
+  {0x3CDD, size48To400000},  // Donald in Maui Mallard (Brazil) (En)
+  {0x44AD, size48To400000},  // Donald in Maui Mallard (Europe) (Rev A)
+  {0x2D9A, size48To400000},  // Foreman for Real (World)
+  {0x5648, size48To400000},  // Justice League Task Force (World)
+  {0x0A29, size48To400000},  // Mega 6 Vol. 3 (Europe)
+  {0x7651, size48To400000},  // NFL Quarterback Club (World)
+  {0x74CA, size48To400000},  // WWF RAW (World)
+  {0xFFE2, size24To200000},  // Cannon Fodder (Europe)
+  {0xF418, size24To200000},  // Chaos Engine, The (Europe)
+  {0xF71D, size24To200000},  // Fatal Fury (Europe, Korea) (En)
+  {0xA884, size24To200000},  // Flashback (Europe) (En,Fr)
+  {0x7D68, size24To200000},  // Flashback - The Quest for Identity (USA) (En,Fr)
+  {0x030D, size24To200000},  // Shining Force (Europe)
+  {0xE975, size24To200000},  // Shining Force (USA)
+  {0x9D79, size12To100000},  // Wonder Boy in Monster World (USA, Europe)
+  {0x95C9, size8To100000},  // Zero Wing (Europe)
+  {0x9144, size8To100000},  // Zoop (Europe)
+  {0xB8D4, size8To100000},  // Zoop (USA)
+  {0x8BC6, size4To100000},  // Pac-Attack (USA)
+  {0xB344, size4To100000},  // Pac-Panic (Europe)
+};
+static const struct {
   uint16_t checksum, correctedChecksum;
   MdSizeGroup group;
-} mdSizeFixes[] PROGMEM = {
-  {0xCE25, 0xCE25, size64To500000},  // Super Street Fighter 2 (J) 40Mbit
-  {0xE41D, 0xE41D, size64To500000},  // Super Street Fighter 2 (E) 40Mbit
-  {0xE017, 0xE017, size64To500000},  // Super Street Fighter 2 (U) 40Mbit
-  {0x0000, 0x0000, size64ToEAF2F4},  // Demons of Asteborg v1.0 (W) 120Mbit
-  {0xBCBF, 0xBCBF, size64ToEA0000},  // Demons of Asteborg v1.1 (W) 120Mbit
-  {0x6E1E, 0x6E1E, size64ToEA0000},  // Demons of Asteborg v1.11 (W) 120Mbit
-  {0xBC5F, 0xBC5F, size48To400000},  // Batman Forever (World)
-  {0x3CDD, 0x3CDD, size48To400000},  // Donald in Maui Mallard (Brazil) (En)
-  {0x44AD, 0x44AD, size48To400000},  // Donald in Maui Mallard (Europe) (Rev A)
-  {0x2D9A, 0x2D9A, size48To400000},  // Foreman for Real (World)
-  {0x5648, 0x5648, size48To400000},  // Justice League Task Force (World)
-  {0x0A29, 0x0A29, size48To400000},  // Mega 6 Vol. 3 (Europe)
-  {0x7651, 0x7651, size48To400000},  // NFL Quarterback Club (World)
-  {0x74CA, 0x74CA, size48To400000},  // WWF RAW (World)
+} mdSizeAndChecksumFixes[] PROGMEM = {
   {0x2078, 0x9877, size32Keep},  // Dynamite Headdy (USA, Europe)
   {0xAE95, 0x56A0, size32Keep},  // Winter Olympic Games (USA)
-  {0xFFE2, 0xFFE2, size24To200000},  // Cannon Fodder (Europe)
-  {0xF418, 0xF418, size24To200000},  // Chaos Engine, The (Europe)
-  {0xF71D, 0xF71D, size24To200000},  // Fatal Fury (Europe, Korea) (En)
-  {0xA884, 0xA884, size24To200000},  // Flashback (Europe) (En,Fr)
-  {0x7D68, 0x7D68, size24To200000},  // Flashback - The Quest for Identity (USA) (En,Fr)
-  {0x030D, 0x030D, size24To200000},  // Shining Force (Europe)
-  {0xE975, 0xE975, size24To200000},  // Shining Force (USA)
   {0xCDF5, 0x603A, size16To400000},  // Life on Mars (Aftermarket)
   {0xF85F, 0x6965, size16To200000},  // Metal Dragon (Aftermarket)
   {0x4581, 0x0694, size16To400000},  // True Galactic Mission (Aftermarket)
-  {0x9D79, 0x9D79, size12To100000},  // Wonder Boy in Monster World (USA, Europe)
   {0x06C1, 0x8473, size8To200000},  // Madden NFL 98 (USA)
   {0x5B3A, 0x5613, size8To200000},  // NHL 98 (USA)
   {0xD07D, 0xF204, size8To100000},  // Zero Wing (Japan)
-  {0x95C9, 0x95C9, size8To100000},  // Zero Wing (Europe)
-  {0x9144, 0x9144, size8To100000},  // Zoop (Europe)
-  {0xB8D4, 0xB8D4, size8To100000},  // Zoop (USA)
   {0xC422, 0xC751, size8Keep},  // Jeopardy! (USA)
   {0x0C6A, 0xE1AA, size8Keep},  // Monopoly (USA)
   {0xA760, 0x97CD, size8Keep},  // Gain Ground (USA)
   {0x1404, 0x53B9, size8Keep},  // Wonder Boy III - Monster Lair (Japan, Europe) (En)
-  {0x8BC6, 0x8BC6, size4To100000},  // Pac-Attack (USA)
-  {0xB344, 0xB344, size4To100000},  // Pac-Panic (Europe)
   {0x7E50, 0xD074, size2To100000},  // Micro Machines 2 - Turbo Tournament (Europe)
   {0x168B, 0xCEE0, size2To100000},  // Micro Machines - Military (Europe)
 };
 
+static bool applyMdSizeGroup(uint8_t group) {
+  const auto& sizes = mdSizeGroups[group];
+  if (cartSize != ((uint32_t)pgm_read_byte(&sizes.original64KiB) << 16)) return false;
+  const uint32_t size = pgm_read_dword(&sizes.correctedSize);
+  if (size) cartSize = size;
+  return true;
+}
+
 void applyMdSizeFixes() {
-  for (const auto& fix : mdSizeFixes) {
-    if (chksum != pgm_read_word(&fix.checksum)) continue;
-    const auto& sizes = mdSizeGroups[pgm_read_byte(&fix.group)];
-    if (cartSize != ((uint32_t)pgm_read_byte(&sizes.original64KiB) << 16)) continue;
-    chksum = pgm_read_word(&fix.correctedChecksum);
-    const uint32_t size = pgm_read_dword(&sizes.correctedSize);
-    if (size) cartSize = size;
-    break;
+  for (const auto& fix : mdSizeOnlyFixes) {
+    if (chksum == pgm_read_word(&fix.checksum)) {
+      applyMdSizeGroup(pgm_read_byte(&fix.group));
+      return;
+    }
+  }
+  for (const auto& fix : mdSizeAndChecksumFixes) {
+    if (chksum == pgm_read_word(&fix.checksum)) {
+      if (applyMdSizeGroup(pgm_read_byte(&fix.group)))
+        chksum = pgm_read_word(&fix.correctedChecksum);
+      return;
+    }
   }
 }
 
