@@ -1,148 +1,34 @@
 {
-  "id": "round108",
-  "base": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
-  "expected_base_flash": 198166,
-  "expected_base_ram": 6037,
+  "id": "round108-conflicts",
+  "base": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+  "expected_base_flash": 197826,
+  "expected_base_ram": 6021,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r108-vb-serial-capacities",
-      "head": "95f52027a40a3c578f238eea9eeb5c50b307e67d",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/VBOY.ino: vb-serial-capacities",
-      "functions": [
-        "getCartInfo_VB"
-      ],
-      "description": "Encode the 25 cartridge serials, ROM capacity and optional SRAM assignment in one flash table."
-    },
-    {
-      "id": "r108-ngp-manual-capacity",
-      "head": "2451681678a0a2cbdd728f40f68cbc4ba6f1b6ac",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/NGP.ino: ngp-manual-capacity",
-      "functions": [
-        "changeSize_NGP"
-      ],
-      "description": "Derive the manual ROM capacity from the menu index, retaining the out-of-range behavior."
-    },
-    {
-      "id": "r108-vb-manual-capacity",
-      "head": "a42a16f9f31a01ea8e406a317efcf4eed5cd5b4d",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/VBOY.ino: vb-manual-capacity",
-      "functions": [
-        "setRomSize"
-      ],
-      "description": "Derive the manual ROM capacity from the menu index, retaining the out-of-range behavior."
-    },
-    {
-      "id": "r108-n64-fram-status-template",
-      "head": "423b676ef47d737ebcfd3b7b5b99e0451aef4520",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/N64.ino: n64-fram-status-template",
-      "functions": [
-        "waitForFram"
-      ],
-      "description": "Compare the same eight status bytes of each FlashRAM variant with one mutable expected pattern."
-    },
-    {
-      "id": "r108-n64-save-option-text",
-      "head": "e928956ed56bc826f21c478b294484ffb0953a0f",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/N64.ino: n64-save-option-text",
-      "functions": [
-        "saveOptionsN64"
-      ],
-      "description": "Point the existing menu or status table at byte-identical shared PROGMEM strings."
-    },
-    {
-      "id": "r108-gb-system-picker-text",
-      "head": "aedaea9f03003855db978a8b0e5e907b3a5b3ee0",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/GB.ino: gb-system-picker-text",
-      "functions": [
-        "menuOptionsGBx"
-      ],
-      "description": "Point the existing menu or status table at byte-identical shared PROGMEM strings."
-    },
-    {
-      "id": "r108-sms-kib-size-options",
-      "head": "391655091596eaca2c57d7b33046ceb51d93df3c",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SMS.ino: sms-kib-size-options",
-      "functions": [
-        "SMSRomSizeItem8"
-      ],
-      "description": "Point the existing menu or status table at byte-identical shared PROGMEM strings."
-    },
-    {
-      "id": "r108-core-status-text-pointers",
-      "head": "87b79bbd67c579d1238b6419ea61e32d967380e3",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: core-status-text-pointers",
-      "functions": [
-        "string_table"
-      ],
-      "description": "Point the existing menu or status table at byte-identical shared PROGMEM strings."
-    },
-    {
-      "id": "r108-n64-retry-close-text",
-      "head": "69277c0edabfe398a7d62f8179bb7b24d200faf7",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/N64.ino: n64-retry-close-text",
-      "functions": [
-        "readRom_N64"
-      ],
-      "description": "Share identical flash literals at their original call sites, with unchanged text and arguments."
-    },
-    {
-      "id": "r108-gba-output-path-format",
-      "head": "80a8c8dda400b0ebaf19c0ec0e2b2ee4e05053c0",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/GBA.ino: gba-output-path-format",
-      "functions": [
-        "createRomFile_GBA",
-        "compare_checksum_GBA"
-      ],
-      "description": "Share identical flash literals at their original call sites, with unchanged text and arguments."
-    },
-    {
-      "id": "r108-gb-accessory-save-name",
-      "head": "3d081fdd82c6927666fcc6c9dc6fe2c6688564d9",
+      "id": "r108-gb-accessory-save-name-fix",
+      "head": "53399448208aaa398bd03b383e9c5562e41cffab",
       "profile": "hw3-flash-off",
       "reviewed": true,
       "target": "Cart_Reader/GB.ino: gb-accessory-save-name",
       "functions": [
         "readMegaMem_GB"
       ],
-      "description": "Share identical flash literals at their original call sites, with unchanged text and arguments."
+      "description": "Share identical flash literals at their original call sites, with unchanged text and arguments.",
+      "retest": true,
+      "retest_reason": "Original candidate conflicted during cumulative integration. Reapplied only the string sharing on the accepted firmware while preserving the integrated menus.",
+      "resubmission": {
+        "original_run_id": "46359837493",
+        "original_candidate_id": "r108-gb-accessory-save-name",
+        "original_candidate_sha": "3d081fdd82c6927666fcc6c9dc6fe2c6688564d9",
+        "target_base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+        "candidate_sha": "53399448208aaa398bd03b383e9c5562e41cffab"
+      }
     },
     {
-      "id": "r108-pce-hucard-mode-text",
-      "head": "19ee21a624d235a48439c3ae1e38997afdee8a50",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PCE.ino: pce-hucard-mode-text",
-      "functions": [
-        "pceMenuItem1",
-        "standalone"
-      ],
-      "description": "Share identical menu labels between console menus and the corresponding standalone selections."
-    },
-    {
-      "id": "r108-snes-cartridge-title-text",
-      "head": "f1e06e825f86ee05818e2301fff78c25dd40e9ae",
+      "id": "r108-snes-cartridge-title-text-fix",
+      "head": "0b98ad7c066cd85e39e9340ab46d61eaa032ba0c",
       "profile": "hw3-flash-off",
       "reviewed": true,
       "target": "Cart_Reader/SNES.ino: snes-cartridge-title-text",
@@ -150,11 +36,20 @@
         "snsMenuItem1",
         "standalone"
       ],
-      "description": "Share identical menu labels between console menus and the corresponding standalone selections."
+      "description": "Share identical menu labels between console menus and the corresponding standalone selections.",
+      "retest": true,
+      "retest_reason": "Original candidate conflicted during cumulative integration. Reapplied only the string sharing on the accepted firmware while preserving the integrated menus.",
+      "resubmission": {
+        "original_run_id": "46359837493",
+        "original_candidate_id": "r108-snes-cartridge-title-text",
+        "original_candidate_sha": "f1e06e825f86ee05818e2301fff78c25dd40e9ae",
+        "target_base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+        "candidate_sha": "0b98ad7c066cd85e39e9340ab46d61eaa032ba0c"
+      }
     },
     {
-      "id": "r108-nes-ines-option-text",
-      "head": "7f28e380b2342eca3e897b475d453fa11802fd90",
+      "id": "r108-nes-ines-option-text-fix",
+      "head": "c06aa0bbe997014ce68f4f5a88da23a4de335d54",
       "profile": "hw3-flash-off",
       "reviewed": true,
       "target": "Cart_Reader/NES.ino: nes-ines-option-text",
@@ -162,29 +57,16 @@
         "nesMenuItem1",
         "standaloneRun"
       ],
-      "description": "Share identical menu labels between console menus and the corresponding standalone selections."
-    },
-    {
-      "id": "r108-md-single-pass-id-prefix",
-      "head": "fa1f5c40ed8220ea307650b71ac97c233b2c3747",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/MD.ino: md-single-pass-id-prefix",
-      "functions": [
-        "applyMdIdFixes"
-      ],
-      "description": "Compare each flash ID prefix in one pass, stopping at the first mismatch or the end of the prefix."
-    },
-    {
-      "id": "r108-gb-mapper-name-high-bit",
-      "head": "e5a2af2519644be99a57aa8c5134f92b5aa33ec4",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/GB.ino: gb-mapper-name-high-bit",
-      "functions": [
-        "showCartInfo_GB"
-      ],
-      "description": "Store mapper ID bit eight in the unused top bit of the name offset; preserve the separate range span."
+      "description": "Share identical menu labels between console menus and the corresponding standalone selections.",
+      "retest": true,
+      "retest_reason": "Original candidate conflicted during cumulative integration. Reapplied only the string sharing on the accepted firmware while preserving the integrated menus.",
+      "resubmission": {
+        "original_run_id": "46359837493",
+        "original_candidate_id": "r108-nes-ines-option-text",
+        "original_candidate_sha": "7f28e380b2342eca3e897b475d453fa11802fd90",
+        "target_base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+        "candidate_sha": "c06aa0bbe997014ce68f4f5a88da23a4de335d54"
+      }
     }
   ]
 }
