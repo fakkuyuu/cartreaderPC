@@ -416,11 +416,11 @@ static void getDeveloperName_WS(uint8_t id, char *buf, size_t length) {
 
 static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
   // generate fullname of rom file
-  snprintf(fileName, FILENAME_LENGTH, "%s.ws%c", romName, ((romType & 1) ? 'c' : '\0'));
+  snprintf_P(fileName, FILENAME_LENGTH, PSTR("%s.ws%c"), romName, ((romType & 1) ? 'c' : '\0'));
 
   // create a new folder for storing rom file
   EEPROM_readAnything(0, foldern);
-  snprintf(folder, sizeof(folder), "WS/ROM/%s/%d", romName, foldern);
+  snprintf_P(folder, sizeof(folder), PSTR("WS/ROM/%s/%d"), romName, foldern);
   sd.mkdir(folder, true);
   sd.chdir(folder);
 
