@@ -756,6 +756,7 @@ static void readBenchmarkWord(uint8_t* word) {
 
 void transmitTest(bool test2M, bool compareRetry) {
   if(!connected()) return;
+  static const char txFilePath[] PROGMEM = "/__diagnostics__/tx-test.crpctest";
   PcSdFs fs;
   strcpy_P((char*)sdBuffer,PSTR("/__diagnostics__"));
   if(!fs.mkdir((char*)sdBuffer)) {
@@ -763,7 +764,7 @@ void transmitTest(bool test2M, bool compareRetry) {
     return;
   }
   PcFsFile file;
-  strcpy_P((char*)sdBuffer,PSTR("/__diagnostics__/tx-test.crpctest"));
+  strcpy_P((char*)sdBuffer,txFilePath);
   if(!file.open((char*)sdBuffer,O_WRITE|O_CREAT|O_TRUNC)) {
     PcConsole.println(F("[TX test] open error"));
     return;
@@ -786,7 +787,7 @@ void transmitTest(bool test2M, bool compareRetry) {
   file.close();
   dumpBaud = configuredDumpBaud;
   if (compareRetry) {
-    strcpy_P((char*)sdBuffer,PSTR("/__diagnostics__/tx-test.crpctest"));
+    strcpy_P((char*)sdBuffer,txFilePath);
     if (!file.open((char*)sdBuffer,O_WRITE|O_CREAT|O_TRUNC)) return;
     uint32_t retryUs = 0;
     file.benchmarkRetry(beginBenchmarkBlock, readBenchmarkWord, retryUs);
