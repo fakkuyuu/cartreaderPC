@@ -1298,6 +1298,8 @@ static bool copyOnePhysicalFile(const char* name) {
 // One request, root-based component traversal. No heap path, recursion, or
 // open ancestor stack. SdFat's current directory is restored before returning.
 bool HybridSdFs::browserRequest(uint8_t chipSelect) {
+  static const char browserOpenFailed[] PROGMEM = "directory open failed";
+  static const char invalidBrowserComponent[] PROGMEM = "invalid component";
   struct Restore {
     uint8_t checkpoint;
     bool spi, changed;
@@ -1329,11 +1331,11 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
     PcLink::data[0]=index; PcLink::data[1]=index>>8;
     got=PcLink::call(27,2);
     if(got<3 || got>257 || PcLink::data[0] || PcLink::data[got-1]) {
-      return sdBrowserFailure(F("invalid component"));
+      return sdBrowserFailure(reinterpret_cast<const __FlashStringHelper*>(invalidBrowserComponent));
     }
     char* name=(char*)PcLink::data+1;
     if(!*name || strchr(name,'/') || !strcmp(name,".") || !strcmp(name,"..")) {
-      return sdBrowserFailure(F("invalid component"));
+      return sdBrowserFailure(reinterpret_cast<const __FlashStringHelper*>(invalidBrowserComponent));
     }
     if(action=='C' && index==count) {
       sdCopyReadSize=readSize; sdCopyProgressMs=1000;
@@ -1354,7 +1356,7 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
       return ok;
     }
     if(!physicalVolume->chdir(name)) {
-      return sdBrowserFailure(F("directory open failed"));
+      return sdBrowserFailure(reinterpret_cast<const __FlashStringHelper*>(browserOpenFailed));
     }
     PcLink::sampleRam(PcLink::RAM_LIST_OPEN);
   }
@@ -1362,7 +1364,7 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
   ::FsFile directory;
   physicalVolume->chvol();
   if(!(count ? directory.openCwd() : directory.openRoot(physicalVolume)) || !directory.isDir()) {
-    return sdBrowserFailure(F("directory open failed"));
+    return sdBrowserFailure(reinterpret_cast<const __FlashStringHelper*>(browserOpenFailed));
   }
   PcConsole.println(F("[SD Browser] list begin\t/"));
   ::FsFile entry;
