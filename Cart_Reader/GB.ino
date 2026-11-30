@@ -630,29 +630,30 @@ void showCartInfo_GB() {
     static const char mapperLabel12[] PROGMEM = "HuC-1";
     static const char mapperLabel13[] PROGMEM = "MBC1M";
     static const char mapperLabel14[] PROGMEM = "M161";
-    struct MapperRange { uint16_t first; uint16_t last; const char* label; };
+    struct MapperRange { uint16_t first; uint8_t span; const char* label; };
     static const MapperRange mapperRanges[] PROGMEM = {
       {0, 0, mapperLabel0},
-      {8, 9, mapperLabel0},
-      {1, 3, mapperLabel1},
-      {5, 6, mapperLabel2},
-      {11, 13, mapperLabel3},
-      {15, 19, mapperLabel4},
-      {21, 23, mapperLabel5},
-      {25, 29, mapperLabel6},
-      {309, 309, mapperLabel6},
-      {32, 32, mapperLabel7},
-      {34, 34, mapperLabel8},
-      {252, 252, mapperLabel9},
-      {253, 253, mapperLabel10},
-      {254, 254, mapperLabel11},
-      {255, 255, mapperLabel12},
-      {257, 257, mapperLabel13},
-      {259, 259, mapperLabel13},
-      {260, 260, mapperLabel14}
+      {8, 1, mapperLabel0},
+      {1, 2, mapperLabel1},
+      {5, 1, mapperLabel2},
+      {11, 2, mapperLabel3},
+      {15, 4, mapperLabel4},
+      {21, 2, mapperLabel5},
+      {25, 4, mapperLabel6},
+      {309, 0, mapperLabel6},
+      {32, 0, mapperLabel7},
+      {34, 0, mapperLabel8},
+      {252, 0, mapperLabel9},
+      {253, 0, mapperLabel10},
+      {254, 0, mapperLabel11},
+      {255, 0, mapperLabel12},
+      {257, 0, mapperLabel13},
+      {259, 0, mapperLabel13},
+      {260, 0, mapperLabel14}
     };
     for (byte i = 0; i < sizeof(mapperRanges) / sizeof(mapperRanges[0]); ++i) {
-      if (romType >= pgm_read_word(&mapperRanges[i].first) && romType <= pgm_read_word(&mapperRanges[i].last)) {
+      const uint16_t first = pgm_read_word(&mapperRanges[i].first);
+      if (romType >= first && romType - first <= pgm_read_byte(&mapperRanges[i].span)) {
         print_Msg(FS((const char*)pgm_read_ptr(&mapperRanges[i].label)));
         break;
       }
