@@ -846,6 +846,13 @@ void setDbSaveTitle(const char* input) {
 }
 #endif
 
+#ifdef PC_MENU
+static void reportControlMode(const __FlashStringHelper* mode) {
+  PcConsole.print(F("[Control] "));
+  PcConsole.println(mode);
+}
+#endif
+
 static void setOutputFileName(const char* title, const char* suffix) {
   snprintf_P(fileName, FILENAME_LENGTH, PSTR("%s.%s"), title, suffix);
 }
@@ -1124,7 +1131,7 @@ boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v
 #ifdef PC_MENU
     // This database browser is not a numbered question_box, so advertise its
     // four physical-control equivalents explicitly to the PC tool.
-    PcConsole.println(F("[Control] cartridge-select"));
+    reportControlMode(F("cartridge-select"));
     PcLink::menuReady();
 #endif
     uint8_t b = 0;
@@ -1193,7 +1200,7 @@ static char pcDirectMenuCode = 0;
 void pcPhysicalControlsReady() {
 #ifdef PC_MENU
   if (!pcCustomControlActive)
-    PcConsole.println(F("[Control] physical-buttons"));
+    reportControlMode(F("physical-buttons"));
   PcLink::menuReady();
 #endif
 }
@@ -1204,7 +1211,7 @@ void pcAlphabetReady(byte index, const char* databaseName) {
 #ifdef ENABLE_NES
   // Capability marker: older firmware must not receive the '!' escape.
   if (mode == CORE_NES)
-    PcConsole.println(F("[Control] nes-reset-supported"));
+    reportControlMode(F("nes-reset-supported"));
 #endif  // ENABLE_NES
   PcConsole.print(F("[Control] alphabet\t"));
   PcConsole.print(index);
@@ -2021,7 +2028,7 @@ void aboutScreen() {
   // Prints string out of the common strings array either with or without newline
   showPressButtonAndUpdate();
 #ifdef PC_MENU
-  PcConsole.println(F("[Control] about"));
+  reportControlMode(F("about"));
   PcLink::menuReady();
 #endif
 
