@@ -3067,7 +3067,7 @@ void println_Msg(const __FlashStringHelper* string) {
 #ifdef ENABLE_GLOBAL_LOG
   char myBuffer[15];
   strlcpy_P(myBuffer, (char*)string, 15);
-  if ((strncmp(myBuffer, "Press Button...", 14) != 0) && (strncmp(myBuffer, "Select file", 10) != 0)) {
+  if ((strncmp_P(myBuffer, SharedFlashText::textPressButton, 14) != 0) && (strncmp_P(myBuffer, FSTRING_SELECT_FILE, 10) != 0)) {
     if (shouldWriteDisplayLog()) myLog.println(string);
   }
 #endif
