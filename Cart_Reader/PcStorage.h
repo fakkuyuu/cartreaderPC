@@ -50,6 +50,7 @@ void resetAfterHostLoss();
 bool detachToPhysical();
 uint32_t benchmark();
 bool benchmarkOne(uint8_t index, uint32_t& baud);
+void printBenchmarkResult(bool passed, uint32_t baud);
 void transmitTest(bool test2M, bool compareRetry = false);
 // Used only around a full aligned ROM write. Checkpoint replies use bytes 0..5;
 // the next cartridge block occupies data[16..527] until finishPrefetch().
