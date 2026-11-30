@@ -166,17 +166,19 @@ uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, b
   return 0;
 }
 static bool standaloneReadMenu(const __FlashStringHelper* title) {
-  switch(standaloneRun) {
-    case 1:return standaloneIs(title,FS(SharedFlashText::textGBCartReader));
-    case 2:return standaloneIs(title,FS(SharedFlashText::textGBACartReader));
-    case 3:return standaloneIs(title,FS(SharedFlashText::textNESCARTREADER));
-    case 4:return standaloneIs(title,FS(SharedFlashText::textSNESCartReader));
-    case 5:return standaloneIs(title,FS(SharedFlashText::textN64CartReader));
-    case 6:return standaloneIs(title,FS(SharedFlashText::textMEGADRIVEReader));
-    case 7:case 8:return standaloneIs(title,FS(SharedFlashText::textPCEHuCARDMenu));
-    case 9:return standaloneIs(title,FS(SharedFlashText::textWSMenu));
-  }
-  return false;
+  static const char* const titles[] PROGMEM = {
+    SharedFlashText::textGBCartReader,
+    SharedFlashText::textGBACartReader,
+    SharedFlashText::textNESCARTREADER,
+    SharedFlashText::textSNESCartReader,
+    SharedFlashText::textN64CartReader,
+    SharedFlashText::textMEGADRIVEReader,
+    SharedFlashText::textPCEHuCARDMenu,
+    SharedFlashText::textPCEHuCARDMenu,
+    SharedFlashText::textWSMenu
+  };
+  if (standaloneRun<1 || standaloneRun>9) return false;
+  return standaloneIs(title,FS((const char*)pgm_read_word(&titles[standaloneRun-1])));
 }
 int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uint8_t count) {
   if(!standaloneStage) return -1;
