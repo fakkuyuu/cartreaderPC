@@ -1,0 +1,49 @@
+[
+  {
+    "expected_base_ram": 6021,
+    "id": "r108-gb-accessory-save-name",
+    "expected_base_flash": 197826,
+    "independent_flash_delta": -12,
+    "original_base": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+    "conflict_onto": "edee6902d3f35b57fa00472740d952bcbfbb9a8e",
+    "resubmission": null,
+    "independent_ram_delta": 0,
+    "rebase_onto_firmware": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+    "original_head": "3d081fdd82c6927666fcc6c9dc6fe2c6688564d9",
+    "paths": [
+      "Cart_Reader/GB.ino"
+    ]
+  },
+  {
+    "expected_base_ram": 6021,
+    "id": "r108-snes-cartridge-title-text",
+    "expected_base_flash": 197826,
+    "independent_flash_delta": -32,
+    "original_base": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+    "conflict_onto": "2563388fba010d5b8aab4a66d0659b3ddd5f40dd",
+    "resubmission": null,
+    "independent_ram_delta": 0,
+    "rebase_onto_firmware": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+    "original_head": "f1e06e825f86ee05818e2301fff78c25dd40e9ae",
+    "paths": [
+      "Cart_Reader/SharedFlashText.h",
+      "Cart_Reader/ZZ_StandaloneAuto.ino"
+    ]
+  },
+  {
+    "expected_base_ram": 6021,
+    "id": "r108-nes-ines-option-text",
+    "expected_base_flash": 197826,
+    "independent_flash_delta": -14,
+    "original_base": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+    "conflict_onto": "edee6902d3f35b57fa00472740d952bcbfbb9a8e",
+    "resubmission": null,
+    "independent_ram_delta": 0,
+    "rebase_onto_firmware": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+    "original_head": "7f28e380b2342eca3e897b475d453fa11802fd90",
+    "paths": [
+      "Cart_Reader/SharedFlashText.h",
+      "Cart_Reader/ZZ_StandaloneAuto.ino"
+    ]
+  }
+]

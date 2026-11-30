@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "description": "Canonical queue for unresolved automatic size-reduction work. New chats should process only items whose status is pending or needs_human.",
-  "updated_by_run_id": "46356557922",
+  "updated_by_run_id": "46359837493",
   "items": [
     {
       "key": "46129657989/gb-0x0000",
@@ -475,6 +475,65 @@
         "integration_record": "size-auto-results/round81-final-auto-46147841225-1.json"
       },
       "updated_by_run_id": "46147841225"
+    },
+    {
+      "original": {
+        "candidate_sha": "3d081fdd82c6927666fcc6c9dc6fe2c6688564d9",
+        "candidate_id": "r108-gb-accessory-save-name",
+        "run_id": "46359837493",
+        "conflict_files": [
+          "Cart_Reader/GB.ino"
+        ],
+        "rebase_onto_firmware": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+        "pending_record": "size-auto-results/round108-46359837493-1-pending.json",
+        "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+        "conflict_onto_sha": "edee6902d3f35b57fa00472740d952bcbfbb9a8e",
+        "integration_record": "size-auto-results/round108-46359837493-1.json"
+      },
+      "key": "46359837493/r108-gb-accessory-save-name",
+      "candidate_id": "r108-gb-accessory-save-name",
+      "created_by_run_id": "46359837493",
+      "status": "pending"
+    },
+    {
+      "original": {
+        "candidate_sha": "f1e06e825f86ee05818e2301fff78c25dd40e9ae",
+        "candidate_id": "r108-snes-cartridge-title-text",
+        "run_id": "46359837493",
+        "conflict_files": [
+          "Cart_Reader/SharedFlashText.h",
+          "Cart_Reader/ZZ_StandaloneAuto.ino"
+        ],
+        "rebase_onto_firmware": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+        "pending_record": "size-auto-results/round108-46359837493-1-pending.json",
+        "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+        "conflict_onto_sha": "2563388fba010d5b8aab4a66d0659b3ddd5f40dd",
+        "integration_record": "size-auto-results/round108-46359837493-1.json"
+      },
+      "key": "46359837493/r108-snes-cartridge-title-text",
+      "candidate_id": "r108-snes-cartridge-title-text",
+      "created_by_run_id": "46359837493",
+      "status": "pending"
+    },
+    {
+      "original": {
+        "candidate_sha": "7f28e380b2342eca3e897b475d453fa11802fd90",
+        "candidate_id": "r108-nes-ines-option-text",
+        "run_id": "46359837493",
+        "conflict_files": [
+          "Cart_Reader/SharedFlashText.h",
+          "Cart_Reader/ZZ_StandaloneAuto.ino"
+        ],
+        "rebase_onto_firmware": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+        "pending_record": "size-auto-results/round108-46359837493-1-pending.json",
+        "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+        "conflict_onto_sha": "edee6902d3f35b57fa00472740d952bcbfbb9a8e",
+        "integration_record": "size-auto-results/round108-46359837493-1.json"
+      },
+      "key": "46359837493/r108-nes-ines-option-text",
+      "candidate_id": "r108-nes-ines-option-text",
+      "created_by_run_id": "46359837493",
+      "status": "pending"
     }
   ],
   "last_round81_resolution": {
