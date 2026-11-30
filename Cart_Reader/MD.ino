@@ -970,27 +970,27 @@ void getCartInfo_MD() {
   applyMdSizeFixes();
 
   // Fatman (Japan)
-  if (!strncmp("GM T-44013 ", id, 11) && (chksum == 0xFFFF)) {
+  if (!strncmp_P(id, PSTR("GM T-44013 "), 11) && (chksum == 0xFFFF)) {
     chksum = 0xC560;
     cartSize = 0xA0000;
   }
 
   // Slaughter Sport (USA)
-  if (!strncmp("GMT5604600jJ", romName, 12) && (chksum == 0xFFFF)) {
+  if (!strncmp_P(romName, PSTR("GMT5604600jJ"), 12) && (chksum == 0xFFFF)) {
     strcpy(romName, "SLAUGHTERSPORT");
     chksum = 0x6BAE;
   }
 
   applyMdIdFixes(id);
   // Romeow & Julicat
-  if (!strncmp("ROMEOWJULICAT", romName, 13) && (chksum == 0x0000)) {
+  if (!strncmp_P(romName, PSTR("ROMEOWJULICAT"), 13) && (chksum == 0x0000)) {
     chksum = 0xB094;
     cartSize = 0x200000;
   }
 
   // Sonic & Knuckles checks
   SnKmode = 0;
-  if (!strcmp("GM MK-1563 -00", id) && (chksum == 0xDFB3)) {
+  if (!strcmp_P(id, PSTR("GM MK-1563 -00")) && (chksum == 0xDFB3)) {
     char labelLockon[17];
     labelLockon[16] = '\0';
 
