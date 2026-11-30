@@ -265,10 +265,15 @@ bool standaloneHold(uint8_t target, bool& presetChanged, bool allowAuto) {
   return true; // Ordinary right-click: caller selects without enabling Auto.
 }
 
+bool standaloneHeaderSelectable(const __FlashStringHelper* title) {
+  return standalonePreset && (
+      standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))
+      || standaloneIs(title,FS(SharedFlashText::textSelectGameBoy)) || standaloneIs(title,FS(SharedFlashText::textSelectDevice)));
+}
+
 void standaloneTitle(const __FlashStringHelper* title) {
 #if defined(ENABLE_LCD) || defined(ENABLE_OLED)
-  if(standalonePreset && (standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))
-      || standaloneIs(title,FS(SharedFlashText::textSelectGameBoy)) || standaloneIs(title,FS(SharedFlashText::textSelectDevice)))) {
+  if(standaloneHeaderSelectable(title)) {
     display.setCursor(6,8);
     display.print(FS(standaloneBootLabel)); display.println(standaloneDisplayName(standalonePreset));
   } else display.println(title);
@@ -278,11 +283,6 @@ void standaloneTitle(const __FlashStringHelper* title) {
 
 bool standaloneFileTracking() { return standaloneStage==2 || standaloneStage==3; }
 
-bool standaloneHeaderSelectable(const __FlashStringHelper* title) {
-  return standalonePreset && (
-      standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))
-      || standaloneIs(title,FS(SharedFlashText::textSelectGameBoy)) || standaloneIs(title,FS(SharedFlashText::textSelectDevice)));
-}
 void standaloneDisablePreset() {
   if(standalonePreset) standaloneSetPreset(standalonePreset);
 }
