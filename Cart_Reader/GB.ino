@@ -1111,20 +1111,18 @@ void getCartInfo_GB() {
   static const uint8_t titleOffsets[] PROGMEM = { 0, 15, 31, 44, 55, 62, 68, 74, 90, 106, 122 };
   static const uint8_t titleChecksums[] PROGMEM = { 0, 0xC6, 0x90, 0x32, 0x28, 0x86, 0x8A, 0xE4, 0xB9, 0xA7 };
   static_assert(sizeof(titleOffsets) == sizeof(titleChecksums) + 1, "Each title needs an end offset");
-  // MMM01 and MBC1M: preserve the original group order.
+  // Each checksum occurs once, so only its title can match.
   for (byte i = 0; i < sizeof(titleChecksums); ++i) {
     if (sdBuffer[0x14D] != pgm_read_byte(&titleChecksums[i])) continue;
     const byte start = pgm_read_byte(&titleOffsets[i]);
     const byte end = pgm_read_byte(&titleOffsets[i + 1]);
     if (strncmp_P(romName, titles + start, end - start) == 0) {
-      if (i < 4) {
+      if (i < 4)
         romType = 0x0B;
-        i = 3;
-      } else {
+      else
         romType += 0x100;
-        break;
-      }
     }
+    break;
   }
 
   // ROM revision
