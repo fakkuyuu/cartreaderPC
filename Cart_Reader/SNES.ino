@@ -1503,6 +1503,10 @@ static void prepareCx4Mapping_SNES() {
   }
 }
 
+static bool isSplitLoRomChecksum() {
+  return strcmp("CC86",checksumStr)==0 || strcmp("A77B",checksumStr)==0;
+}
+
 void readROM_SNES() {
   // Set control
   setBusInput_SNES();
@@ -1534,8 +1538,7 @@ void readROM_SNES() {
     }
 
     if (numBanks == 96 &&
-        ((strcmp("CC86", checksumStr) == 0) ||
-         (strcmp("A77B", checksumStr) == 0))) {
+        isSplitLoRomChecksum()) {
       loRomRetryLayout = 2;
     } else if (romSize > 24) {
       loRomRetryLayout = 1;
@@ -1569,7 +1572,7 @@ void readROM_SNES() {
   }
 
   //Dump Derby Stallion '96 (Japan) and Sound Novel Tsukuru (Japan) - Actual Size is 24Mb
-  if ((romType == LO) && (numBanks == 96) && ((strcmp("CC86", checksumStr) == 0) || (strcmp("A77B", checksumStr) == 0))) {
+  if ((romType == LO) && (numBanks == 96) && isSplitLoRomChecksum()) {
     // First 2 MiB: banks 0x00-0x3F; last 1 MiB: banks 0x80-0x9F.
     for (uint8_t bank = 0; bank < 96; bank++) {
       uint8_t currBank = bank < 64 ? bank : bank + 64;
