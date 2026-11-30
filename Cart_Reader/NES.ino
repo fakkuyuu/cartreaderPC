@@ -377,11 +377,12 @@ const char _file_name_with_number_fmt[] PROGMEM = "%s.%02d.%s";
 uint8_t mapcount = (sizeof(mapsize) / sizeof(mapsize[0]));
 uint16_t mapselect;
 
-const uint16_t PRG[] PROGMEM = { 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768 };
+static const uint16_t nesRomSizes[] PROGMEM = { 0, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768 };
+static const uint16_t* const PRG = nesRomSizes + 2;
 uint8_t prglo = 0;   // Lowest Entry
 uint8_t prghi = 11;  // Highest Entry
 
-const uint16_t CHR[] PROGMEM = { 0, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096 };
+static const uint16_t* const CHR = nesRomSizes;
 uint8_t chrlo = 0;   // Lowest Entry
 uint8_t chrhi = 10;  // Highest Entry
 
