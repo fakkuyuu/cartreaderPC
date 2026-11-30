@@ -283,7 +283,6 @@ template<class T> int EEPROM_readAnything(int ee, T& value) {
 #define press_to_select_STR 16
 
 // This array holds the most often used strings
-constexpr char string_press_button0[] PROGMEM = "Press Button...";
 constexpr char string_sd_error1[] PROGMEM = "SD Error";
 constexpr char string_did_not_verify3[] PROGMEM = "did not verify";
 constexpr char string_bytes4[] PROGMEM = " bytes ";
@@ -292,8 +291,6 @@ constexpr char string_create_file6[] PROGMEM = "Can't create file";
 constexpr char string_open_file7[] PROGMEM = "Can't open file";
 constexpr char string_file_too_big8[] PROGMEM = "File too big";
 constexpr char string_done9[] PROGMEM = "Done";
-constexpr char string_saving_to10[] PROGMEM = "Saving to ";
-constexpr char string_verifying11[] PROGMEM = "Verifying...";
 constexpr char string_flashing_file12[] PROGMEM = "Flashing file ";
 constexpr char string_press_to_change13[] PROGMEM = "Press left to Change";
 constexpr char string_right_to_select14[] PROGMEM = "and right to Select";
@@ -309,10 +306,10 @@ static const char* const saveSizeOperationsMenu[] PROGMEM = { FSTRING_READ_ROM, 
 #endif
 
 static constexpr const char* const string_table[] PROGMEM = {
-  string_press_button0, string_sd_error1, FSTRING_RESET,
+  SharedFlashText::textPressButton, string_sd_error1, FSTRING_RESET,
   string_did_not_verify3, string_bytes4, string_error5, string_create_file6,
-  string_open_file7, string_file_too_big8, string_done9, string_saving_to10,
-  string_verifying11, string_flashing_file12, string_press_to_change13,
+  string_open_file7, string_file_too_big8, string_done9, SharedFlashText::textSavingTo,
+  SharedFlashText::textVerifying, string_flashing_file12, string_press_to_change13,
   string_right_to_select14, string_rotate_to_change15, string_press_to_select16
 };
 
