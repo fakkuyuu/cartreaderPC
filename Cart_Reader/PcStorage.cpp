@@ -683,6 +683,14 @@ no_host:
 void start() {
   if(!tryStart(1500)) stop();
 }
+static bool benchmarkDumpRounds(uint32_t baud) {
+  const uint16_t rounds = baud > 500000UL ? 128 : 16;
+  for (uint16_t round = 0; round < rounds; ++round) {
+    if (!dumpPathTest(round)) return false;
+  }
+  return true;
+}
+
 uint32_t benchmark() {
   // Exact or low-error divisors for the Mega2560's 16 MHz UART.
   const uint32_t rates[] = {285714UL,333333UL,400000UL,500000UL,666667UL,1000000UL,2000000UL};
@@ -699,12 +707,7 @@ uint32_t benchmark() {
     Serial.end();
     Serial.begin(candidate);
     delay(100);
-    bool passed = true;
-    uint16_t rounds = candidate > 500000UL ? 128 : 16;
-    for (uint16_t round = 0; round < rounds; round++) {
-      if (!dumpPathTest(round)) { passed=false; break; }
-    }
-    if (passed) {
+    if (benchmarkDumpRounds(candidate)) {
       activeBaud = candidate;
       PcConsole.print(F("[Benchmark] passed baud="));
       PcConsole.println(candidate);
@@ -736,12 +739,9 @@ bool benchmarkOne(uint8_t index, uint32_t& candidate) {
   Serial.flush(); delay(200); Serial.end(); Serial.begin(candidate); delay(100);
   // Stress rates above 500 kbaud for 64 KiB. The former 8 KiB probe could
   // occasionally accept 2 Mbaud even though a real ROM failed immediately.
-  uint16_t rounds = candidate > 500000UL ? 128 : 16;
-  for (uint16_t round = 0; round < rounds; round++) {
-    if (!dumpPathTest(round)) {
-      Serial.flush(); Serial.end(); Serial.begin(previous); activeBaud=previous;
-      return false;
-    }
+  if (!benchmarkDumpRounds(candidate)) {
+    Serial.flush(); Serial.end(); Serial.begin(previous); activeBaud=previous;
+    return false;
   }
   activeBaud = candidate;
   return true;
