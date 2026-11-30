@@ -364,24 +364,44 @@ static void showCartInfo_WS() {
   updateDisplayAndWait();
 }
 
+static constexpr uint16_t packDeveloper_WS(char a, char b, char c);
+static constexpr uint16_t packDeveloper_WS(char a, char b, char c) {
+  return uint16_t(a - 'A' + 1) | (uint16_t(b - 'A' + 1) << 5) | (uint16_t(c - 'A' + 1) << 10);
+}
+
 static void getDeveloperName_WS(uint8_t id, char *buf, size_t length) {
   if (buf == NULL)
     return;
 
-  static const char names[] PROGMEM =
-    "BAN" "TAT" "TMY" "KEX" "DTE" "AAE" "MDE" "NHB"
-    "\0\0\0" "CCJ" "SUM" "SUN" "PAW" "BPR" "\0\0\0" "JLC"
-    "MGA" "KNM" "\0\0\0" "\0\0\0" "\0\0\0" "KBS" "BTM" "KGT"
-    "SRV" "CFT" "MGH" "\0\0\0" "BEC" "NAP" "BVL" "ATN"
-    "KDX" "HAL" "YKE" "OMM" "LAY" "KDK" "SHL" "SQR"
-    "\0\0\0" "SCC" "TMC" "\0\0\0" "NMC" "SES" "HTR" "\0\0\0"
-    "VGD" "\0\0\0" "WIZ" "\0\0\0" "\0\0\0" "CPC";
+  static const uint16_t names[] PROGMEM = {
+    packDeveloper_WS('B', 'A', 'N'), packDeveloper_WS('T', 'A', 'T'), packDeveloper_WS('T', 'M', 'Y'),
+    packDeveloper_WS('K', 'E', 'X'), packDeveloper_WS('D', 'T', 'E'), packDeveloper_WS('A', 'A', 'E'),
+    packDeveloper_WS('M', 'D', 'E'), packDeveloper_WS('N', 'H', 'B'), 0,
+    packDeveloper_WS('C', 'C', 'J'), packDeveloper_WS('S', 'U', 'M'), packDeveloper_WS('S', 'U', 'N'),
+    packDeveloper_WS('P', 'A', 'W'), packDeveloper_WS('B', 'P', 'R'), 0,
+    packDeveloper_WS('J', 'L', 'C'), packDeveloper_WS('M', 'G', 'A'), packDeveloper_WS('K', 'N', 'M'),
+    0, 0, 0,
+    packDeveloper_WS('K', 'B', 'S'), packDeveloper_WS('B', 'T', 'M'), packDeveloper_WS('K', 'G', 'T'),
+    packDeveloper_WS('S', 'R', 'V'), packDeveloper_WS('C', 'F', 'T'), packDeveloper_WS('M', 'G', 'H'),
+    0, packDeveloper_WS('B', 'E', 'C'), packDeveloper_WS('N', 'A', 'P'),
+    packDeveloper_WS('B', 'V', 'L'), packDeveloper_WS('A', 'T', 'N'), packDeveloper_WS('K', 'D', 'X'),
+    packDeveloper_WS('H', 'A', 'L'), packDeveloper_WS('Y', 'K', 'E'), packDeveloper_WS('O', 'M', 'M'),
+    packDeveloper_WS('L', 'A', 'Y'), packDeveloper_WS('K', 'D', 'K'), packDeveloper_WS('S', 'H', 'L'),
+    packDeveloper_WS('S', 'Q', 'R'), 0, packDeveloper_WS('S', 'C', 'C'),
+    packDeveloper_WS('T', 'M', 'C'), 0, packDeveloper_WS('N', 'M', 'C'),
+    packDeveloper_WS('S', 'E', 'S'), packDeveloper_WS('H', 'T', 'R'), 0,
+    packDeveloper_WS('V', 'G', 'D'), 0, packDeveloper_WS('W', 'I', 'Z'),
+    0, 0, packDeveloper_WS('C', 'P', 'C'),
+  };
   if (id >= 1 && id <= 0x36) {
-    const char* name = names + (id - 1) * 3;
-    if (pgm_read_byte(name)) {
-      if (length > 0) {
+    uint16_t name = pgm_read_word(&names[id - 1]);
+    if (name) {
+      if (length) {
         size_t count = length > 3 ? 3 : length - 1;
-        memcpy_P(buf, name, count);
+        for (size_t i = 0; i < count; ++i) {
+          buf[i] = 'A' - 1 + (name & 31);
+          name >>= 5;
+        }
         buf[count] = '\0';
       }
       return;
