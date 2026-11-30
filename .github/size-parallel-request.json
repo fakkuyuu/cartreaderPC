@@ -1,201 +1,192 @@
 {
-  "id": "round110",
-  "base": "67ffea291bec8c0eae3ba027d1322feb882296a3",
-  "expected_base_flash": 197652,
-  "expected_base_ram": 6021,
+  "id": "round111",
+  "base": "afa41960ea90244e144e40f619d6da5cfc85248d",
+  "expected_base_flash": 197280,
+  "expected_base_ram": 5937,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r110-sd-browser-failure-prefix",
-      "head": "e65a5abbcf4ffb7dd89b52b672a2972c5f180a25",
+      "id": "r111-md-sonic-one-three-id-flash",
+      "head": "7b92c3a81014a5f675f118ceb22bce1c0b7de711",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: sd-browser-failure-prefix",
+      "target": "Cart_Reader/MD.ino: md-sonic-one-three-id-flash",
       "functions": [
-        "copyOnePhysicalFile",
+        "getCartInfo_MD"
+      ],
+      "description": "Read both Sonic 1 prefixes and the exact Sonic 3 ID from program memory; preserve prefix lengths and the lock-on probe."
+    },
+    {
+      "id": "r111-md-exception-id-text",
+      "head": "fd115c02d32e48b91a7ea8b549050e0071fd0810",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MD.ino: md-exception-id-text",
+      "functions": [
+        "getCartInfo_MD"
+      ],
+      "description": "Keep four special-case product and title keys in flash, with original lengths and checksum guards."
+    },
+    {
+      "id": "r111-md-svp-region-prefixes",
+      "head": "9a5356bd54170539cad53e9aa4f152bd27c1784f",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MD.ino: md-svp-region-prefixes",
+      "functions": [
+        "getCartInfo_MD"
+      ],
+      "description": "Move the exact two 11-byte SVP recognition keys to flash without changing cartridge reads."
+    },
+    {
+      "id": "r111-pc-led-status-frames",
+      "head": "b6799656521e278ce443fb7f90f946c90b3eaafe",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PcStorage.cpp: pc-led-status-frames",
+      "functions": [
+        "activityNotify",
+        "activityBlinking",
+        "pressButtonReady"
+      ],
+      "description": "Use the two complete constant LED status messages in flash, retaining op 13, frame lengths and final newline."
+    },
+    {
+      "id": "r111-browser-error-message-pool",
+      "head": "1216585b1db056f2cac08c26d202c432b81b018f",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PcStorage.cpp: browser-error-message-pool",
+      "functions": [
         "HybridSdFs::browserRequest"
       ],
-      "description": "Share the failure message prefix and false return, keeping all failure branches and exact serial bytes."
+      "description": "Use one flash copy of each of the two repeated browser failure reasons; keep error reporting calls intact."
     },
     {
-      "id": "r110-profile-payload-caption",
-      "head": "86a38e94a0424680b96ac323249d3d22111f4e59",
+      "id": "r111-pc-menu-storage-mode-prefix",
+      "head": "49c3bb9c711761b3a1e6da1e1867f1aa3f6105ee",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: profile-payload-caption",
+      "target": "Cart_Reader/Cart_Reader.ino: pc-menu-storage-mode-prefix",
       "functions": [
-        "gbaRetryTransfer"
+        "handlePcMenuInputR82"
       ],
-      "description": "Factor the common suffix of five post-transfer profiling lines after the timed region."
+      "description": "Share the three storage-mode status prefixes. PcSerial still flushes on the same newline and 64-byte boundaries."
     },
     {
-      "id": "r110-benchmark-baud-flash-table",
-      "head": "ddd745e8b562c2cdabbafbdb00ffcbd3ebba004a",
+      "id": "r111-cross-module-benchmark-verdict",
+      "head": "d86af2d95489ba4888dda5030d1a467832a2d4b2",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: benchmark-baud-flash-table",
-      "functions": [
-        "benchmark",
-        "benchmarkOne"
-      ],
-      "description": "Use one seven-element flash baud table for the sweep and indexed test."
-    },
-    {
-      "id": "r110-physical-sd-rooted-path",
-      "head": "fccf139669d1393dab9e3973ab3594f864ab418b",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: physical-sd-rooted-path",
-      "functions": [
-        "HybridSdFs::chdir",
-        "HybridSdFs::mkdir",
-        "HybridSdFs::exists",
-        "HybridSdFs::remove"
-      ],
-      "description": "Share the same length check and slash-prefixed copy. Preserve chdir root handling and remote dispatch."
-    },
-    {
-      "id": "r110-tx-test-file-path",
-      "head": "85164cd00ece72fda1df3263401d899f47bf0f89",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: tx-test-file-path",
-      "functions": [
-        "transmitTest"
-      ],
-      "description": "Share the flash path used to create and reopen the diagnostic file."
-    },
-    {
-      "id": "r110-tx-test-line-prefix",
-      "head": "ea34ae9b75f0e9e1962629301f58f3b383d97f79",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: tx-test-line-prefix",
-      "functions": [
-        "transmitTest"
-      ],
-      "description": "Emit the shared prefix once in code for five diagnostic lines. Keep measured transfer interval unchanged."
-    },
-    {
-      "id": "r110-md-eeprom-setting-runs",
-      "head": "f4779839fb7ebcd7c59f589578d073568d8a7525",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/MD.ino: md-eeprom-setting-runs",
-      "functions": [
-        "getCartInfo_MD"
-      ],
-      "description": "Keep all 38 checksum keys in order and store EEPROM settings at run boundaries; all mappings verified."
-    },
-    {
-      "id": "r110-md-sonic-two-revisions",
-      "head": "a5693c116378476f676ea717c74c7a939f478751",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/MD.ino: md-sonic-two-revisions",
-      "functions": [
-        "getCartInfo_MD"
-      ],
-      "description": "Match one 13-byte ROM header prefix and its three revision characters. The 14-byte lock-on ID is explicitly terminated."
-    },
-    {
-      "id": "r110-menu-label-suffixes",
-      "head": "739a3120de5cb16ec2d43ee44d16ed435028d166",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SharedFlashText.h: menu-label-suffixes",
-      "functions": [
-        "textRamSizeLabel",
-        "textType"
-      ],
-      "description": "Address existing null-terminated flash string suffixes: 'RAM Size: ', 'Type: '."
-    },
-    {
-      "id": "r110-status-label-suffixes",
-      "head": "f9091631e1d49ddda1d8641a89863802292e5faf",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SharedFlashText.h: status-label-suffixes",
-      "functions": [
-        "textERROR",
-        "textError",
-        "textUnknown",
-        "textFailed"
-      ],
-      "description": "Address existing null-terminated flash string suffixes: 'ERROR', 'Error', 'Unknown', 'failed'."
-    },
-    {
-      "id": "r110-capacity-label-suffixes",
-      "head": "3185a0d061e52c7fc01d2370dac5024ddce2ad29",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SharedFlashText.h: capacity-label-suffixes",
-      "functions": [
-        "text4KEEPROM",
-        "textFLASH",
-        "text2MB"
-      ],
-      "description": "Address existing null-terminated flash string suffixes: '4K EEPROM', 'FLASH', '2 MB'."
-    },
-    {
-      "id": "r110-unit-label-suffixes",
-      "head": "b84e92f620522b783961e813e00e298b5cd1d6f2",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SharedFlashText.h: unit-label-suffixes",
-      "functions": [
-        "textBytes",
-        "unitKBWithSpace",
-        "unitMBWithSpace",
-        "ellipsis"
-      ],
-      "description": "Address existing null-terminated flash string suffixes: ' bytes', ' KB', ' MB', '...'."
-    },
-    {
-      "id": "r110-gb-mbc-write-mode-captions",
-      "head": "b533201f7cd7d778f2bd767375504f5ed61ab6c5",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/GB.ino: gb-mbc-write-mode-captions",
-      "functions": [
-        "writeFlash_GB"
-      ],
-      "description": "Compose the six MBC1/3/5 audio and WR banners before flash writes; keep exact text and a single newline."
-    },
-    {
-      "id": "r110-gba-ereader-region-id",
-      "head": "d4c3a4341cf081caf3904b8644f6cfab5ae9856f",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/GBA.ino: gba-ereader-region-id",
-      "functions": [
-        "gbaMenu"
-      ],
-      "description": "Match the common PSA prefix, valid region and terminator for the two e-Reader flash bank exceptions."
-    },
-    {
-      "id": "r110-baud-probe-round-loop",
-      "head": "54b47c1b0b1a742950f02d480a3f8058dd85c67f",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: baud-probe-round-loop",
+      "target": "Cart_Reader/PcStorage.cpp: cross-module-benchmark-verdict",
       "functions": [
         "benchmark",
-        "benchmarkOne"
+        "handlePcMenuInputR82"
       ],
-      "description": "Share the 16/128 probe rounds, retaining early exit, restore order, wait times and callers distinct fallback handling."
+      "description": "Consolidate complete baud verdict messages across the menu and sweep, preserving the waits and reporting order."
     },
     {
-      "id": "r110-n64-fram-type-captions",
-      "head": "cf2ee7969796bc88899bfacc4070fae99e130467",
+      "id": "r111-sd-fallback-rate-selection",
+      "head": "5c35ac40019413ce1dc71a41af26d75a9010a1d6",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/N64.ino: n64-fram-type-captions",
+      "target": "Cart_Reader/PcStorage.cpp: sd-fallback-rate-selection",
       "functions": [
-        "getFramType"
+        "HybridSdFs::beginPhysical"
       ],
-      "description": "Share the Type prefix across four FlashRAM type messages; preserve all identification logic."
+      "description": "Select the two fallback clock values from the attempt number; preserve default/4 MHz/1 MHz order and delays."
+    },
+    {
+      "id": "r111-ws-header-id-hex",
+      "head": "bacdbf86757448130e99c19c5b8aa9ef8d090c8b",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/WS.ino: ws-header-id-hex",
+      "functions": [
+        "getCartInfo_WS"
+      ],
+      "description": "Use the existing uppercase fixed-width hex writer for cart ID and header checksum; retain terminators."
+    },
+    {
+      "id": "r111-ws-checksum-pair-hex",
+      "head": "7a4e9aa082368186154d89b5d513d43c034fa74c",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/WS.ino: ws-checksum-pair-hex",
+      "functions": [
+        "compareChecksum_WS"
+      ],
+      "description": "Format the original two four-digit fields in the existing 11-byte report buffer. No change to checksum computation."
+    },
+    {
+      "id": "r111-snes-header-checksum-gates",
+      "head": "331f8541f4b43c3d2b245523a86d7a6958f4bb29",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/SNES.ino: snes-header-checksum-gates",
+      "functions": [
+        "checkcart_SNES"
+      ],
+      "description": "Reuse the numeric checksum for the invalid-ROM-type override and pre-database filter; preserve the formatted global string."
+    },
+    {
+      "id": "r111-snes-db-query-formats",
+      "head": "ec6e8d681621564970d53226016d5b11b022acc1",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/SNES.ino: snes-db-query-formats",
+      "functions": [
+        "snesSaveTitleIsUnique",
+        "checkAltConf"
+      ],
+      "description": "Keep database query patterns in flash, keeping buffer sizes, IDs and separators unchanged."
+    },
+    {
+      "id": "r111-core-output-directory-patterns",
+      "head": "971d79dfb1e49372e1354ace03b486a9168e5210",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: core-output-directory-patterns",
+      "functions": [
+        "createDbSaveFolder",
+        "createFolder"
+      ],
+      "description": "Move the three numbered output-directory formats to flash; preserve folder numbering and path length behavior."
+    },
+    {
+      "id": "r111-core-bounded-filename",
+      "head": "79249cd064bd60c98d18f5e1050aad69e06d4083",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: core-bounded-filename",
+      "functions": [
+        "createFolder",
+        "createDbSaveFolder"
+      ],
+      "description": "Reuse the bounded title.extension formatter and one flash format in both file creation paths."
+    },
+    {
+      "id": "r111-core-numbered-log-pattern",
+      "head": "99d26819488f4f86d863dc93f35937669bb98e22",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: core-numbered-log-pattern",
+      "functions": [
+        "setup"
+      ],
+      "description": "Format the numbered log basename from one flash pattern instead of three separate strings."
+    },
+    {
+      "id": "r111-gba-padding-message-template",
+      "head": "120c434adb28578fc1a3f3491802300b54cdbd0f",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/GBA.ino: gba-padding-message-template",
+      "functions": [
+        "showRomPadding_GBA"
+      ],
+      "description": "Keep the padding status template in flash and copy to the same-sized writable display buffer; preserve RAM-text wrapping."
     }
   ]
 }
