@@ -90,22 +90,22 @@ static const char* const msxMapperLabels[] PROGMEM = {
   SharedFlashText::textHUDSONSOFTBEEPACK
 };
 
-static const byte PROGMEM msxmapsize[] = {
-  0, 1, 4, 0, 0,   // No Mapper
-  1, 4, 7, 0, 2,   // ASCII8                                 [sram r/w] 2K (Dires), 8K (Xanadu/Wizardry)
-  2, 4, 8, 0, 2,   // ASCII16                                [sram r/w] 2K (Daisenryaku/Hydlide 2), 8K (A-Train)
-  3, 4, 4, 0, 0,   // Cross Blaim (db-Soft) 64K
-  4, 5, 5, 2, 2,   // Game Master 2 128K                     [sram r/w] 8K
-  5, 8, 8, 3, 3,   // Halnote (HAL) 1024K                    [sram r/w] 16K
-  6, 4, 4, 0, 0,   // Harry Fox (Micro Cabin) 64K
-  7, 6, 8, 2, 4,   // Koei                                   [sram r/w] 8K (Nobunaga no Yabou - Zenkoku Ban), 32K (Sangokushi II)
-  8, 4, 8, 0, 0,   // Konami without SCC "Konami4"
-  9, 5, 8, 0, 0,   // Konami with SCC "Konami5"
-  10, 4, 4, 0, 0,  // MSX-DOS2 64K
-  11, 0, 4, 2, 2,  // PAC 0K/FM-PAC 64K                     [sram r/w] 8K
-  12, 7, 7, 0, 0,  // R-Type 384K
-  13, 5, 5, 0, 0,  // Super Lode Runner (Irem) 128K
-  14, 2, 3, 0, 0,  // Hudson Soft Bee Pack
+static const byte PROGMEM msxmapsize[][2] = {
+  {0x41, 0x00},   // No Mapper
+  {0x74, 0x20},   // ASCII8                                 [sram r/w] 2K (Dires), 8K (Xanadu/Wizardry)
+  {0x84, 0x20},   // ASCII16                                [sram r/w] 2K (Daisenryaku/Hydlide 2), 8K (A-Train)
+  {0x44, 0x00},   // Cross Blaim (db-Soft) 64K
+  {0x55, 0x22},   // Game Master 2 128K                     [sram r/w] 8K
+  {0x88, 0x33},   // Halnote (HAL) 1024K                    [sram r/w] 16K
+  {0x44, 0x00},   // Harry Fox (Micro Cabin) 64K
+  {0x86, 0x42},   // Koei                                   [sram r/w] 8K (Nobunaga no Yabou - Zenkoku Ban), 32K (Sangokushi II)
+  {0x84, 0x00},   // Konami without SCC "Konami4"
+  {0x85, 0x00},   // Konami with SCC "Konami5"
+  {0x44, 0x00},  // MSX-DOS2 64K
+  {0x40, 0x22},  // PAC 0K/FM-PAC 64K                     [sram r/w] 8K
+  {0x77, 0x00},  // R-Type 384K
+  {0x55, 0x00},  // Super Lode Runner (Irem) 128K
+  {0x32, 0x00},  // Hudson Soft Bee Pack
 };
 
 // MSX1 = 8,16,32,128,256
@@ -118,10 +118,9 @@ byte MSXRAM[] = { 0, 2, 8, 16, 32 };
 byte msxramlo = 0;  // Lowest Entry
 byte msxramhi = 4;  // Highest Entry
 
-byte msxmapcount = 15;  // (sizeof(mapsize)/sizeof(mapsize[0])) / 5;
+constexpr byte msxmapcount = sizeof(msxmapsize) / sizeof(msxmapsize[0]);
 boolean msxmapfound = false;
 byte msxmapselect;
-int msxindex;
 
 byte msxmapper;
 byte msxsize;
@@ -171,7 +170,7 @@ static void finishPcOptionsP32_MSX() {
 static void pcMSXMapperReady() {
   PcConsole.print(F("[Control] msx-options\tX\tMSX Mapper"));
   for (byte i = 0; i < msxmapcount; i++) {
-    byte mapper = pgm_read_byte(msxmapsize + i * 5);
+    byte mapper = i;
     printOptionPrefixP31_MSX(i);
     PcConsole.print(mapper);
     PcConsole.print(F("  "));
@@ -863,8 +862,7 @@ void writeRAM_MSX() {
 void printMapperSelection_MSX(int index) {
   display_Clear();
   print_Msg(FS(FSTRING_MAPPER));
-  msxindex = index * 5;
-  msxmapselect = pgm_read_byte(msxmapsize + msxindex);
+  msxmapselect = index;
   println_Msg(msxmapselect);
   printMapper(msxmapselect);
 }
@@ -879,7 +877,7 @@ void setMapper_MSX() {
   pcMSXMapperReady();
 #endif
   int selectedIndex = navigateMenu(0, msxmapcount - 1, &printMapperSelection_MSX);
-  newmsxmapper = pgm_read_byte(msxmapsize + selectedIndex * 5);
+  newmsxmapper = selectedIndex;
 #ifdef PC_MENU
   pcDirectMenuCode = 0;
   pcCustomControlActive = false;
@@ -902,8 +900,7 @@ setmapper:
   PcConsole.println(newmap);
   newmsxmapper = newmap.toInt();
   for (int i = 0; i < msxmapcount; i++) {
-    msxindex = i * 5;
-    msxmapselect = pgm_read_byte(msxmapsize + msxindex);
+    msxmapselect = i;
     if (newmsxmapper == msxmapselect)
       msxmapfound = true;
   }
@@ -921,17 +918,13 @@ setmapper:
 }
 
 void checkMapperSize_MSX() {
-  const uint8_t *entry = msxmapsize;
-  for (int i = 0; i < msxmapcount; i++, entry += 5) {
-    msxindex = i * 5;
-    if (pgm_read_byte(entry) == msxmapper) {
-      msxlo = pgm_read_byte(entry + 1);
-      msxhi = pgm_read_byte(entry + 2);
-      msxramlo = pgm_read_byte(entry + 3);
-      msxramhi = pgm_read_byte(entry + 4);
-      break;
-    }
-  }
+  if (msxmapper >= msxmapcount) return;
+  const byte rom = pgm_read_byte(&msxmapsize[msxmapper][0]);
+  const byte ram = pgm_read_byte(&msxmapsize[msxmapper][1]);
+  msxlo = rom & 15;
+  msxhi = rom >> 4;
+  msxramlo = ram & 15;
+  msxramhi = ram >> 4;
 }
 
 //******************************************
