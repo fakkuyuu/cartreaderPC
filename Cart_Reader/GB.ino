@@ -1927,6 +1927,12 @@ static void showFlashBankCount_GB(const __FlashStringHelper* suffix) {
   display_Update();
 }
 
+static void printMbcWriteMode(byte mbc, bool audio) {
+  print_Msg(F("Writing flash MBC"));
+  print_Msg((unsigned long)mbc);
+  println_Msg(audio ? F(" (Audio)") : F(" (WR)"));
+}
+
 void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
   // Launch filebrowser
   browseRootFileAndClear();
@@ -2037,10 +2043,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
     }
 
     if (MBC == 1) {
-      if (audioWE)
-        println_Msg(F("Writing flash MBC1 (Audio)"));
-      else
-        println_Msg(F("Writing flash MBC1 (WR)"));
+      printMbcWriteMode(1, audioWE);
       display_Update();
 
       // Write flash
@@ -2099,10 +2102,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
     }
 
     else if (MBC == 3) {
-      if (audioWE)
-        println_Msg(F("Writing flash MBC3 (Audio)"));
-      else
-        println_Msg(F("Writing flash MBC3 (WR)"));
+      printMbcWriteMode(3, audioWE);
       display_Update();
 
       // Write flash
@@ -2155,10 +2155,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
     }
 
     else if (MBC == 5) {
-      if (audioWE)
-        println_Msg(F("Writing flash MBC5 (Audio)"));
-      else
-        println_Msg(F("Writing flash MBC5 (WR)"));
+      printMbcWriteMode(5, audioWE);
       display_Update();
 
       // Write flash
