@@ -54,11 +54,9 @@ uint8_t tennokoe_bank_index = 0;
   Menu
 *****************************************/
 // PCE start menu
-static const char pceMenuItem1[] PROGMEM = "HuCARD(swapped)";
-static const char pceMenuItem2[] PROGMEM = "HuCARD(not swapped)";
 static const char pceMenuItem3[] PROGMEM = "Turbochip";
 static const char pceMenuItem4[] PROGMEM = "Flash Repro HuCARD";
-static const char *const menuOptionspce[] PROGMEM = { pceMenuItem1, pceMenuItem2, pceMenuItem3, pceMenuItem4, FSTRING_RESET };
+static const char *const menuOptionspce[] PROGMEM = { SharedFlashText::textHuCardSwapped, SharedFlashText::textHuCardUnswapped, pceMenuItem3, pceMenuItem4, FSTRING_RESET };
 
 // PCE card menu items
 static const char menuOptionspceCart_1[] PROGMEM = "Read RAM Bank %d";
