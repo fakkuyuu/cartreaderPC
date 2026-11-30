@@ -686,21 +686,26 @@ void printBenchmarkResult(bool passed, uint32_t baud) {
   PcConsole.println(baud);
 }
 
+static bool startBenchmarkRate(uint32_t candidate) {
+  PcConsole.print(F("[Benchmark] testing baud="));
+  PcConsole.println(candidate);
+  put32(data, candidate);
+  call(17, 4); // Host acknowledges at the old baud before either side switches.
+  if (data[0]) return false;
+  Serial.flush();
+  delay(200);
+  Serial.end();
+  Serial.begin(candidate);
+  delay(100);
+  return true;
+}
+
 uint32_t benchmark() {
   // Exact or low-error divisors for the Mega2560's 16 MHz UART.
   for (uint8_t r = 0; r < 7; r++) {
     uint32_t candidate = pgm_read_dword(&benchmarkRates[r]);
     uint32_t previous = activeBaud;
-    PcConsole.print(F("[Benchmark] testing baud="));
-    PcConsole.println(candidate);
-    put32(data, candidate);
-    call(17, 4); // response is sent at the old speed
-    if (data[0]) break;
-    Serial.flush();
-    delay(200);
-    Serial.end();
-    Serial.begin(candidate);
-    delay(100);
+    if (!startBenchmarkRate(candidate)) break;
     bool passed = true;
     uint16_t rounds = candidate > 500000UL ? 128 : 16;
     for (uint16_t round = 0; round < rounds; round++) {
@@ -727,12 +732,7 @@ bool benchmarkOne(uint8_t index, uint32_t& candidate) {
   if (index >= 7) return false;
   candidate = pgm_read_dword(&benchmarkRates[index]);
   uint32_t previous = activeBaud;
-  PcConsole.print(F("[Benchmark] testing baud="));
-  PcConsole.println(candidate);
-  put32(data, candidate);
-  call(17, 4);
-  if (data[0]) return false;
-  Serial.flush(); delay(200); Serial.end(); Serial.begin(candidate); delay(100);
+  if (!startBenchmarkRate(candidate)) return false;
   // Stress rates above 500 kbaud for 64 KiB. The former 8 KiB probe could
   // occasionally accept 2 Mbaud even though a real ROM failed immediately.
   uint16_t rounds = candidate > 500000UL ? 128 : 16;
