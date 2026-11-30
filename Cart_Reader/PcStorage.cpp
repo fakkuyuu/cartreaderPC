@@ -317,6 +317,12 @@ static bool receiveTimed(uint8_t& value, unsigned long deadline) {
   value = Serial.read();
   return true;
 }
+static bool readControlChecksum(unsigned long deadline, uint16_t expected) {
+  uint8_t low,high;
+  return receiveTimed(low,deadline) && receiveTimed(high,deadline)
+      && expected==(uint16_t)(low|((uint16_t)high<<8));
+}
+
 static bool pollInput(uint16_t& replyLength) {
   periodicRam(RAM_IDLE);
   static uint8_t consecutiveFailures=0;
@@ -336,10 +342,7 @@ static bool pollInput(uint16_t& replyLength) {
   replyLength=r[4]|((uint16_t)r[5]<<8);
   if(r[0]!=1 || r[1]!=(op|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8) || replyLength<1 || replyLength>65) goto failed;
   for(uint16_t i=0;i<replyLength;i++) { if(!receiveTimed(data[i],deadline)) goto failed; c=crc(c,data[i]); }
-  { uint8_t lo,hi;
-    if(!receiveTimed(lo,deadline) || !receiveTimed(hi,deadline)) goto failed;
-    if(c!=(uint16_t)(lo|((uint16_t)hi<<8))) goto failed;
-  }
+  if (!readControlChecksum(deadline,c)) goto failed;
   consecutiveFailures=0;
   return true;
 failed:
@@ -373,9 +376,7 @@ static bool echoTest(uint16_t length, uint8_t pattern) {
     c=crc(c,b);
     if((i==0 && b!=0) || (i>0 && b!=(uint8_t)((i-1)^pattern^0xA5))) return false;
   }
-  uint8_t lo,hi;
-  if(!receiveTimed(lo,deadline) || !receiveTimed(hi,deadline)) return false;
-  return c==(uint16_t)(lo|((uint16_t)hi<<8));
+  return readControlChecksum(deadline,c);
 }
 // Exercise the actual ROM-dump direction: a full 512-byte frame travels from
 // the Mega to the PC and only the small status reply travels back.  The older
@@ -626,8 +627,7 @@ bool tryStart(uint16_t timeoutMs) {
       if(i<sizeof(hello)) hello[i]=b;
       c=crc(c,b);
     }
-    uint8_t lo,hi;
-    if(!receiveTimed(lo,deadline) || !receiveTimed(hi,deadline) || c!=(uint16_t)(lo|((uint16_t)hi<<8)) || hello[0]) goto no_host;
+    if (!readControlChecksum(deadline,c) || hello[0]) goto no_host;
     // A cold standalone boot needs only the small handshake header.
     if(!data) data=(uint8_t*)malloc(dataCapacity);
     if(!data) goto no_host;
