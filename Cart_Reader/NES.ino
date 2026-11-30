@@ -23,15 +23,19 @@
 //4122 NESmaker Flash Cart Functions
 
 struct mapper_NES {
-  uint16_t mapper;
+  uint16_t mapperAndRam;
   uint8_t prglo : 4;
   uint8_t prghi : 4;
   uint8_t chrlo : 4;
   uint8_t chrhi : 4;
-  uint8_t ramlo : 4;
-  uint8_t ramhi : 4;
+
+  mapper_NES() = default;
+  constexpr mapper_NES(uint16_t id, uint8_t p0, uint8_t p1, uint8_t c0, uint8_t c1,
+                       uint8_t r0, uint8_t r1)
+    : mapperAndRam(id | (uint16_t(r0) << 10) | (uint16_t(r1) << 12)),
+      prglo(p0), prghi(p1), chrlo(c0), chrhi(c1) {}
 };
-static_assert(sizeof(mapper_NES) == 5, "NES mapper entry must fit in five bytes");
+static_assert(sizeof(mapper_NES) == 4, "NES mapper entry must fit in four bytes");
 
 /******************************************
   Supported Mappers
@@ -1407,7 +1411,7 @@ void CreateRAMFileInSD() {
 #if defined(ENABLE_LCD)
 void printMapperSelection_NES(int index) {
   display_Clear();
-  mapselect = pgm_read_word(mapsize + index);
+  mapselect = (pgm_read_word(mapsize + index) & 0x03FFu);
   print_Msg(FS(FSTRING_MAPPER));
   println_Msg(mapselect);
 }
@@ -1450,7 +1454,7 @@ chooseMapper:
     PcConsole.print(newmapper);
     for (uint8_t i = 0; i < mapcount; i++) {
       PcConsole.print('\t');
-      PcConsole.print(pgm_read_word(mapsize + i));
+      PcConsole.print((pgm_read_word(mapsize + i) & 0x03FFu));
     }
     finishPcMenuP30_NES();
   }
@@ -1570,7 +1574,7 @@ chooseMapper:
   // Check if valid
   bool validMapper = false;
   for (uint8_t currMaplist = 0; currMaplist < mapcount; currMaplist++) {
-    if (pgm_read_word(mapsize + currMaplist) == newmapper) {
+    if ((pgm_read_word(mapsize + currMaplist) & 0x03FFu) == newmapper) {
       validMapper = true;
       break;
     }
@@ -1607,7 +1611,7 @@ setmapper:
   bool mapfound = false;
   PcConsole.println(FS(SharedFlashText::textSUPPORTEDMAPPERS));
   for (int i = 0; i < mapcount; i++) {
-    mapselect = pgm_read_word(mapsize + i);
+    mapselect = (pgm_read_word(mapsize + i) & 0x03FFu);
     PcConsole.print("[");
     PcConsole.print(mapselect);
     PcConsole.print("]");
@@ -1625,7 +1629,7 @@ setmapper:
   PcConsole.println(newmap);
   newmapper = newmap.toInt();
   for (uint8_t i = 0; i < mapcount; i++) {
-    mapselect = pgm_read_word(mapsize + i);
+    mapselect = (pgm_read_word(mapsize + i) & 0x03FFu);
     if (newmapper == mapselect)
       mapfound = true;
   }
@@ -1650,13 +1654,13 @@ void checkMapperSize() {
   mapper_NES v;
   for (uint8_t i = 0; i < mapcount; i++) {
     memcpy_P(&v, mapsize + i, sizeof(v));
-    if (mapper == v.mapper) {
+    if (mapper == (v.mapperAndRam & 0x03FFu)) {
       prglo = v.prglo;
       prghi = v.prghi;
       chrlo = v.chrlo;
       chrhi = v.chrhi;
-      ramlo = v.ramlo;
-      ramhi = v.ramhi;
+      ramlo = (v.mapperAndRam >> 10) & 3;
+      ramhi = v.mapperAndRam >> 12;
       break;
     }
   }
