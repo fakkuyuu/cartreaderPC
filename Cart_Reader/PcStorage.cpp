@@ -1282,17 +1282,22 @@ static bool copyOnePhysicalFile(const char* name) {
   PcFsFile destination;
   if(!destination.open(browserToken,O_WRITE|O_CREAT|O_TRUNC)) { source.close(); return false; }
   PcConsole.print(F("[SD Copy] ")); PcConsole.println(browserToken);
+  const auto discardPartial = [&]() {
+    destination.close();
+    source.close();
+    pc.remove(browserToken);
+  };
   uint32_t done=0, total=source.fileSize();
   while(source.available()) {
     if(PcLink::takeCancelRequest()) {
-      destination.close(); source.close();
-      pc.remove(browserToken);
+      discardPartial();
       return sdBrowserFailure(F("copy cancelled"));
     }
     int count=source.read(sdBuffer,sdCopyReadSize);
     PcLink::sampleRam(PcLink::RAM_SD_READ);
     if(count<=0 || destination.write(sdBuffer,count)!=(size_t)count) {
-      destination.close(); source.close(); pc.remove(browserToken); return false;
+      discardPartial();
+      return false;
     }
     done+=count;
     PcLink::sampleRam(PcLink::RAM_PC_WRITE);
