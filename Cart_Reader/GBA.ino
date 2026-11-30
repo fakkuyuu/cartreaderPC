@@ -46,14 +46,13 @@ void gbaMenu() {
     case 0:
       // Read rom
       if (cartSize == 0) {
-        static const byte romOptionsGBASize[] PROGMEM = { 1, 2, 4, 8, 16, 32 };
         // create submenu with title and 4 options to choose from
         unsigned char GBARomMenu;
         // Copy menuOptions out of progmem
         GBARomMenu = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), romOptionsGBA, 6);
 
         // wait for user choice to come back from the question box menu
-        cartSize = pgm_read_byte(&romOptionsGBASize[GBARomMenu]);
+        cartSize = 1u << GBARomMenu;
       }
       if (cartSize < 128)  // Don't multiply cartSize on second dump
         cartSize *= 0x100000;
