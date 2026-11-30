@@ -1191,12 +1191,11 @@ bool HybridSdFs::beginPhysical(uint8_t chipSelect) {
   if(local.begin(chipSelect)) {
     physicalReady=true; physicalVolume=&local; local.chvol(); return true;
   }
-  const uint32_t fallback[] = {SD_SCK_MHZ(4), SD_SCK_MHZ(1)};
   for(uint8_t i=0; i<2; i++) {
     local.end();
     digitalWrite(chipSelect, HIGH);
     delay(50);
-    if(local.begin(chipSelect, fallback[i])) {
+    if(local.begin(chipSelect, i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1))) {
       physicalReady=true; physicalVolume=&local; local.chvol(); return true;
     }
   }
