@@ -411,7 +411,9 @@ static void getDeveloperName_WS(uint8_t id, char *buf, size_t length) {
     strlcpy_P(buf, id == 0x7A ? PSTR("7AC") : PSTR("WWGP"), length);
     return;
   }
-  snprintf(buf, length, "%02X", id);
+  char hex[3];
+  formatFixedHex(hex, id, 2);
+  strlcpy(buf, hex, length);
 }
 
 static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
