@@ -202,7 +202,7 @@ int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin
       if(!strcmp_P(answers[i],SharedFlashText::textGameCartridge)) return i;
     }
     if(standaloneRun==4 && standaloneIs(title,FS(FSTRING_SELECT_CART_TYPE))
-        && !strcmp_P(answers[i],PSTR("SNES/SFC cartridge"))) return i;
+        && !strcmp_P(answers[i],SharedFlashText::textSnesCartridgeTitle)) return i;
   }
   if(standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader)) && currPage<numPages) {
     lastPage=currPage;currPage++;return -2;
