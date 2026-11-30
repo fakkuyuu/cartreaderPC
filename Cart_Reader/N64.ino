@@ -3,6 +3,9 @@
 //******************************************
 #ifdef ENABLE_N64
 
+
+static const char n64CloseRequest[] PROGMEM = "[Reader] N64 2M close request";
+static const char n64CloseReply[] PROGMEM = "[Reader] N64 2M close response received";
 /******************************************
   Defines
  *****************************************/
@@ -2745,9 +2748,9 @@ void readRom_N64() {
       myFile.romRetry2M(totalBytes, beginN64RetryBlock, readN64RetryWord,
                         PcLink::RETRY_PROFILE_N64, nullptr, true, n64RetryProgress)) {
     // The retry transport returns only after the N64-specific 2 Mbps handoff is acknowledged.
-    PcConsole.println(F("[Reader] N64 2M close request"));
+    PcConsole.println(FS(n64CloseRequest));
     closeCurrentFile();
-    PcConsole.println(F("[Reader] N64 2M close response received"));
+    PcConsole.println(FS(n64CloseReply));
     return;
   }
 
@@ -2856,10 +2859,10 @@ uint32_t readRom_N64() {
       myFile.romRetry2M(totalBytes, beginN64RetryBlock, readN64RetryWord,
                         PcLink::RETRY_PROFILE_N64, nullptr, true, n64RetryProgress)) {
     // The retry transport returns only after the N64-specific 2 Mbps handoff is acknowledged.
-    PcConsole.println(F("[Reader] N64 2M close request"));
+    PcConsole.println(FS(n64CloseRequest));
     closeCurrentFile();
     PcLink::profileEnd();
-    PcConsole.println(F("[Reader] N64 2M close response received"));
+    PcConsole.println(FS(n64CloseReply));
     return oldcrc32;
   }
 
