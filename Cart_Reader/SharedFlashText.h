@@ -210,6 +210,7 @@ static const char textSIMMIsEmpty[] PROGMEM = "SIMM is empty";
 static const char textSIMMVerifiedOK[] PROGMEM = "SIMM verified OK";
 static const char textSIZENOTSUPPORTED[] PROGMEM = "SIZE NOT SUPPORTED";
 static const char textSNESCartReader[] PROGMEM = "SNES Cart Reader";
+static const char textReadInesRom[] PROGMEM = "Read iNES Rom";
 static const char textSRAM[] PROGMEM = "SRAM";
 static const char textSRAMVerifiedOK[] PROGMEM = "SRAM verified OK";
 static const char textSRAMWritingFinished[] PROGMEM = "SRAM writing finished";
