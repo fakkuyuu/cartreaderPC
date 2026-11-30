@@ -888,7 +888,11 @@ static void eraseWitchFlashSector_WS(uint32_t sector_addr) {
 
 static boolean compareChecksum_WS(uint16_t checksum) {
   char result[11];
-  snprintf(result, 11, "%04X(%04X)", wsGameChecksum, checksum);
+  formatFixedHex(result, wsGameChecksum, 4);
+  result[4] = '(';
+  formatFixedHex(result + 5, checksum, 4);
+  result[9] = ')';
+  result[10] = '\0';
   print_Msg(FS(SharedFlashText::textResult));
   print_Msg(result);
 
