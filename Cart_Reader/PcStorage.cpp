@@ -317,6 +317,15 @@ static bool receiveTimed(uint8_t& value, unsigned long deadline) {
   value = Serial.read();
   return true;
 }
+static bool readControlHeader(uint8_t* header, unsigned long deadline, uint16_t& checksum) {
+  checksum=0xffff;
+  for (uint8_t i=0; i<6; ++i) {
+    if (!receiveTimed(header[i],deadline)) return false;
+    checksum=crc(checksum,header[i]);
+  }
+  return true;
+}
+
 static bool pollInput(uint16_t& replyLength) {
   periodicRam(RAM_IDLE);
   static uint8_t consecutiveFailures=0;
@@ -331,8 +340,8 @@ static bool pollInput(uint16_t& replyLength) {
   uint8_t b;
   const char* magic="CRPC";
   for(uint8_t i=0;i<4;i++) if(!receiveTimed(b,deadline) || b!=(uint8_t)magic[i]) goto failed;
-  c=0xffff; uint8_t r[6];
-  for(uint8_t i=0;i<6;i++) { if(!receiveTimed(r[i],deadline)) goto failed; c=crc(c,r[i]); }
+  uint8_t r[6];
+  if (!readControlHeader(r,deadline,c)) goto failed;
   replyLength=r[4]|((uint16_t)r[5]<<8);
   if(r[0]!=1 || r[1]!=(op|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8) || replyLength<1 || replyLength>65) goto failed;
   for(uint16_t i=0;i<replyLength;i++) { if(!receiveTimed(data[i],deadline)) goto failed; c=crc(c,data[i]); }
@@ -364,8 +373,8 @@ static bool echoTest(uint16_t length, uint8_t pattern) {
   uint8_t b;
   const char* magic="CRPC";
   for(uint8_t i=0;i<4;i++) if(!receiveTimed(b,deadline) || b!=(uint8_t)magic[i]) return false;
-  c=0xffff; uint8_t r[6];
-  for(uint8_t i=0;i<6;i++) { if(!receiveTimed(r[i],deadline)) return false; c=crc(c,r[i]); }
+  uint8_t r[6];
+  if (!readControlHeader(r,deadline,c)) return false;
   uint16_t n=r[4]|((uint16_t)r[5]<<8);
   if(r[0]!=1 || r[1]!=(18|0x80) || r[2]!=h[2] || r[3]!=h[3] || n!=length+1) return false;
   for(uint16_t i=0;i<n;i++) {
@@ -616,8 +625,8 @@ bool tryStart(uint16_t timeoutMs) {
     if(!receiveTimed(b,deadline) || b!=(uint8_t)magic[i]) goto no_host;
     if(i==0) deadline=millis()+timeoutMs;
   }
-  c=0xffff; uint8_t r[6];
-  for(uint8_t i=0;i<6;i++) { if(!receiveTimed(r[i],deadline)) goto no_host; c=crc(c,r[i]); }
+  uint8_t r[6];
+  if (!readControlHeader(r,deadline,c)) goto no_host;
   { uint16_t helloLength=r[4]|((uint16_t)r[5]<<8);
     if(r[0]!=1 || r[1]!=(op|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8) || helloLength<1 || helloLength>dataCapacity) goto no_host;
     uint8_t hello[17];
