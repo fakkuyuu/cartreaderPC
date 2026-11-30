@@ -368,58 +368,27 @@ static void getDeveloperName_WS(uint8_t id, char *buf, size_t length) {
   if (buf == NULL)
     return;
 
-  struct DeveloperCode { uint8_t id; char name[5]; };
-  static const DeveloperCode codes[] PROGMEM = {
-    {0x01, "BAN"},
-    {0x02, "TAT"},
-    {0x03, "TMY"},
-    {0x04, "KEX"},
-    {0x05, "DTE"},
-    {0x06, "AAE"},
-    {0x07, "MDE"},
-    {0x08, "NHB"},
-    {0x0a, "CCJ"},
-    {0x0b, "SUM"},
-    {0x0c, "SUN"},
-    {0x0d, "PAW"},
-    {0x0e, "BPR"},
-    {0x10, "JLC"},
-    {0x11, "MGA"},
-    {0x12, "KNM"},
-    {0x16, "KBS"},
-    {0x17, "BTM"},
-    {0x18, "KGT"},
-    {0x19, "SRV"},
-    {0x1a, "CFT"},
-    {0x1b, "MGH"},
-    {0x1d, "BEC"},
-    {0x1e, "NAP"},
-    {0x1f, "BVL"},
-    {0x20, "ATN"},
-    {0x21, "KDX"},
-    {0x22, "HAL"},
-    {0x23, "YKE"},
-    {0x24, "OMM"},
-    {0x25, "LAY"},
-    {0x26, "KDK"},
-    {0x27, "SHL"},
-    {0x28, "SQR"},
-    {0x2a, "SCC"},
-    {0x2b, "TMC"},
-    {0x2d, "NMC"},
-    {0x2e, "SES"},
-    {0x2f, "HTR"},
-    {0x31, "VGD"},
-    {0x33, "WIZ"},
-    {0x36, "CPC"},
-    {0x7a, "7AC"},
-    {0xff, "WWGP"}
-  };
-  for (byte i = 0; i < sizeof(codes) / sizeof(codes[0]); ++i) {
-    if (id == pgm_read_byte(&codes[i].id)) {
-      strlcpy_P(buf, codes[i].name, length);
+  static const char names[] PROGMEM =
+    "BAN" "TAT" "TMY" "KEX" "DTE" "AAE" "MDE" "NHB"
+    "\0\0\0" "CCJ" "SUM" "SUN" "PAW" "BPR" "\0\0\0" "JLC"
+    "MGA" "KNM" "\0\0\0" "\0\0\0" "\0\0\0" "KBS" "BTM" "KGT"
+    "SRV" "CFT" "MGH" "\0\0\0" "BEC" "NAP" "BVL" "ATN"
+    "KDX" "HAL" "YKE" "OMM" "LAY" "KDK" "SHL" "SQR"
+    "\0\0\0" "SCC" "TMC" "\0\0\0" "NMC" "SES" "HTR" "\0\0\0"
+    "VGD" "\0\0\0" "WIZ" "\0\0\0" "\0\0\0" "CPC";
+  if (id >= 1 && id <= 0x36) {
+    const char* name = names + (id - 1) * 3;
+    if (pgm_read_byte(name)) {
+      if (length > 0) {
+        size_t count = length > 3 ? 3 : length - 1;
+        memcpy_P(buf, name, count);
+        buf[count] = '\0';
+      }
       return;
     }
+  } else if (id == 0x7A || id == 0xFF) {
+    strlcpy_P(buf, id == 0x7A ? PSTR("7AC") : PSTR("WWGP"), length);
+    return;
   }
   snprintf(buf, length, "%02X", id);
 }
