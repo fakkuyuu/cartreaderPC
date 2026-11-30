@@ -30087,6 +30087,332 @@
       "accepted_commit": "7b57238ac46e2d90a99bb8230e4fa7d76fcd8b3a",
       "conflict_paths": [],
       "integration_base_sha": "90d9a639c7b03ba62a8502a8c672bf6449491f0c"
+    },
+    {
+      "patch_id": "66c9b48f23ddf68d9d4f574b8bf7d42c0484c088",
+      "diff_sha256": "a089fdf856d266a8373fcd61f59f1efe68a7ab56f742436e4cef6fab5f7c69bb",
+      "files": [
+        "Cart_Reader/ZZ_StandaloneAuto.ino"
+      ],
+      "functions": [
+        "standaloneName"
+      ],
+      "function_contexts": [
+        "static const __FlashStringHelper* standaloneName(uint8_t target) {"
+      ],
+      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: standalone-mode-names",
+      "description": "Reuse the main menu PROGMEM labels in standaloneName() instead of five duplicate F() literals (NES/Famicom, Super Nintendo/SFC, Nintendo 64 (3V), Mega Drive/Genesis, WonderSwan (3V)). Function: standaloneName(uint8_t). Condition: always built (ZZ_StandaloneAuto.ino is unguarded; modeItem2-5,8 are defined earlier in Cart_Reader.ino).",
+      "subject": "Round 104: r104-standalone-mode-names",
+      "candidate_id": "r104-standalone-mode-names",
+      "base_sha": "0b022b521ad9b2a6556906ad5c8b8ecb0e6fd048",
+      "head_sha": "047dacbbe2c1e08757008d4092965c3e49e7bc32",
+      "run_id": "46331571358",
+      "run_attempt": "1",
+      "round_id": "round104",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46331571358",
+      "independent_flash_delta": -82,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "f61a3ad013afbdd1d06df761f1f06765a92602d5",
+      "diff_sha256": "5dd25cf64ed70b15b8f293279e980d3bdf552b0adf67c13c6a423f5264c7bb97",
+      "files": [
+        "Cart_Reader/GBA.ino",
+        "Cart_Reader/N64.ino",
+        "Cart_Reader/NGP.ino",
+        "Cart_Reader/SMS.ino",
+        "Cart_Reader/SharedFlashText.h",
+        "Cart_Reader/VBOY.ino"
+      ],
+      "functions": [
+        "gbaMenu",
+        "n64CartMenu",
+        "ngpMenu",
+        "smsMenu",
+        "setRomSize"
+      ],
+      "function_contexts": [
+        "void gbaMenu() {",
+        "void n64CartMenu() {",
+        "void changeSize_NGP() {",
+        "void manual_selectRomSize() {",
+        "static const char textSelectN64Device[] PROGMEM = \"Select N64 device\";",
+        "unsigned long verifySRAM_VB() {"
+      ],
+      "target": "Cart_Reader/GBA.ino, Cart_Reader/N64.ino, Cart_Reader/NGP.ino, Cart_Reader/SMS.ino, Cart_Reader/SharedFlashText.h, Cart_Reader/VBOY.ino: select-rom-size-shared",
+      "description": "Share the identical 'Select ROM size' menu title (6 call sites) through SharedFlashText::textSelectRomSizeShort. Functions: gbaMenu (GBA.ino), n64CartMenu path (N64.ino), ngp read menu (NGP.ino), SMS ROM size menu x2 (SMS.ino), VBOY ROM size menu (VBOY.ino). Condition: ENABLE_GBX, ENABLE_N64, ENABLE_NGP, ENABLE_SMS, ENABLE_VBOY (all active in hw3-flash-off).",
+      "subject": "Round 104: r104-select-rom-size-shared",
+      "candidate_id": "r104-select-rom-size-shared",
+      "base_sha": "0b022b521ad9b2a6556906ad5c8b8ecb0e6fd048",
+      "head_sha": "5a501b3fcbe8ea22b39f510c48893be39b40ceb6",
+      "run_id": "46331571358",
+      "run_attempt": "1",
+      "round_id": "round104",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46331571358",
+      "independent_flash_delta": -80,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "fdace457707c6773966d33e7c59f13b75d675675",
+      "diff_sha256": "db15553407f359482a16b2db67eec8e524bd26d504b459e9a4285b87bd7c1f49",
+      "files": [
+        "Cart_Reader/GB.ino",
+        "Cart_Reader/GBA.ino",
+        "Cart_Reader/MD.ino",
+        "Cart_Reader/N64.ino",
+        "Cart_Reader/NES.ino",
+        "Cart_Reader/SharedFlashText.h",
+        "Cart_Reader/ZZ_StandaloneAuto.ino"
+      ],
+      "functions": [
+        "gbxMenu",
+        "gbaMenu",
+        "mdMenu",
+        "n64Menu",
+        "nesMenu",
+        "standaloneSelect"
+      ],
+      "function_contexts": [
+        "boolean audioWE = 0;",
+        "void pulse_clock(int n) {",
+        "unsigned long flashSize;",
+        "static const char N64ContMenuItem3[] PROGMEM = \"Write ControllerPak\";",
+        "static bool nesSaveTitleMatchesCrc;",
+        "static const char textNotDumpedDueToA[] PROGMEM = \"not dumped due to a\";",
+        "int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin"
+      ],
+      "target": "Cart_Reader/GB.ino, Cart_Reader/GBA.ino, Cart_Reader/MD.ino, Cart_Reader/N64.ino, Cart_Reader/NES.ino, Cart_Reader/SharedFlashText.h, Cart_Reader/ZZ_StandaloneAuto.ino: menu-labels-shared",
+      "description": "Share identical menu labels through SharedFlashText instead of per-module PROGMEM copies: 'Flash Repro' (GB, MD, N64, NES), 'Game Cartridge' (MD, N64, and PSTR in ZZ_StandaloneAuto.ino), 'Force Savetype' (GBA, N64), 'Force ROM size' (MD, N64). Condition: the menu tables are built when ENABLE_GBX, ENABLE_MD, ENABLE_N64, ENABLE_NES are active (all on in hw3-flash-off).",
+      "subject": "Round 104: r104-menu-labels-shared",
+      "candidate_id": "r104-menu-labels-shared",
+      "base_sha": "0b022b521ad9b2a6556906ad5c8b8ecb0e6fd048",
+      "head_sha": "421854261b85a4ead67553fe152617410dacc1b8",
+      "run_id": "46331571358",
+      "run_attempt": "1",
+      "round_id": "round104",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46331571358",
+      "independent_flash_delta": -96,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "32889ac93e34ba2d4a037d5a3e0847d29dae677f",
+      "diff_sha256": "82a5b20b12b8db31b36791bb9736fe0157858e5125f00ded224eb136300a7b9d",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/GB.ino",
+        "Cart_Reader/PCE.ino",
+        "Cart_Reader/SharedFlashText.h",
+        "Cart_Reader/ZZ_StandaloneAuto.ino"
+      ],
+      "functions": [
+        "pageMenu",
+        "gbxMenu",
+        "pceMenu",
+        "standaloneIs"
+      ],
+      "function_contexts": [
+        "static_assert((sizeof(systemMenuActionsR51) / sizeof(systemMenuActionsR51[0])) =",
+        "void gbxMenu() {",
+        "static void refreshMenuP17_PCE() {",
+        "static const char textSelectRAMSize[] PROGMEM = \"Select RAM Size:  \";",
+        "bool standaloneWait() {",
+        "uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, b",
+        "int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin",
+        "bool standaloneHold(uint8_t target, bool& presetChanged, bool allowAuto) {",
+        "bool standaloneFileTracking() { return standaloneStage==2 || standaloneStage==3;"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/GB.ino, Cart_Reader/PCE.ino, Cart_Reader/SharedFlashText.h, Cart_Reader/ZZ_StandaloneAuto.ino: standalone-titles-shared",
+      "description": "Share the menu titles 'OPEN SOURCE CART READER', 'Select Game Boy' and 'Select device', currently duplicated between Cart_Reader.ino/GB.ino/PCE.ino and ZZ_StandaloneAuto.ino, via SharedFlashText. Functions: setup menu in Cart_Reader.ino (pageMenu call), gbxMenu path in GB.ino, PCE device menu in PCE.ino, standalone title checks in ZZ_StandaloneAuto.ino. Condition: ZZ_StandaloneAuto.ino is unguarded; ENABLE_GBX and ENABLE_PCE active in hw3-flash-off.",
+      "subject": "Round 104: r104-standalone-titles-shared",
+      "candidate_id": "r104-standalone-titles-shared",
+      "base_sha": "0b022b521ad9b2a6556906ad5c8b8ecb0e6fd048",
+      "head_sha": "a207944ec2a8df22e410d9c32ab58d9123f5ff2e",
+      "run_id": "46331571358",
+      "run_attempt": "1",
+      "round_id": "round104",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46331571358",
+      "independent_flash_delta": -54,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c244513fbe767d125c3cc815fe73b98d5cb69584",
+      "diff_sha256": "d11ef0e818a2197ccdc3f2c38d6e2650a5b8cc1a6c6e7334a9558c858d6d5388",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "getCartInfo_MD"
+      ],
+      "function_contexts": [
+        "void getCartInfo_MD() {"
+      ],
+      "target": "Cart_Reader/MD.ino: md-eeprom-reset-merge",
+      "description": "Merge the two identical 'NOT SERIAL EEPROM' reset blocks (eepType/eepSize/saveType = 0) in getCartInfo_MD() into one condition. The checksum cases (0x0000 versus 0x165E/0x168B) are mutually exclusive and readWord_MD() is still called only for the matching checksum, so behaviour and read order are unchanged. Condition: ENABLE_MD (active in hw3-flash-off).",
+      "subject": "Round 104: r104-md-eeprom-reset-merge",
+      "candidate_id": "r104-md-eeprom-reset-merge",
+      "base_sha": "0b022b521ad9b2a6556906ad5c8b8ecb0e6fd048",
+      "head_sha": "a0b1659e1a51d5ea83670ebf313e0e4ea799d4c9",
+      "run_id": "46331571358",
+      "run_attempt": "1",
+      "round_id": "round104",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46331571358",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "3587d6dad3245d05cae3d65e8bd1169d1b203dd7",
+      "diff_sha256": "c90d5d4d8b6a3a3b11bff9873e9dad9dccb3aa403a92cf0f84f2b72f651cdf83",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/MSX.ino",
+        "Cart_Reader/NES.ino",
+        "Cart_Reader/SharedFlashText.h"
+      ],
+      "functions": [
+        "print_Msg",
+        "printCartInfo"
+      ],
+      "function_contexts": [
+        "static void __attribute__((noinline)) finishDbSaveLog(uint32_t startedAt) {",
+        "setrom:",
+        "void checkStatus_MSX() {",
+        "static uint16_t __attribute__((noinline)) ramDisplaySizeR70_NES(int index) {",
+        "void checkStatus_NES() {",
+        "static void printNESSettings(void) {",
+        "static void writeNesSaveLog(uint32_t saveSize, uint32_t saveCrc) {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/MSX.ino, Cart_Reader/NES.ino, Cart_Reader/SharedFlashText.h: size-labels-shared",
+      "description": "Share four identical size/mapper labels via SharedFlashText instead of duplicate F() literals: 'Save size: ' (Cart_Reader.ino, NES.ino), 'RAM Size: ', 'MAPPER:   ' and 'RAM SIZE: ' (MSX.ino, NES.ino). Condition: ENABLE_NES and ENABLE_MSX (both active in hw3-flash-off).",
+      "subject": "Round 104: r104-size-labels-shared",
+      "candidate_id": "r104-size-labels-shared",
+      "base_sha": "0b022b521ad9b2a6556906ad5c8b8ecb0e6fd048",
+      "head_sha": "b835780c388a11c155d7d3de9e428d019a8d72c7",
+      "run_id": "46331571358",
+      "run_attempt": "1",
+      "round_id": "round104",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46331571358",
+      "independent_flash_delta": -44,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "1a3f404ba567c00f5ef9d38b7f2f0f021c1b34be",
+      "diff_sha256": "b10d5531a8640535f34f5b9c3fe64d141c1b7ea85c76c569cc2cde5bd721fbcb",
+      "files": [
+        "Cart_Reader/GB.ino",
+        "Cart_Reader/GBA.ino",
+        "Cart_Reader/N64.ino",
+        "Cart_Reader/SMS.ino",
+        "Cart_Reader/SharedFlashText.h",
+        "Cart_Reader/VBOY.ino"
+      ],
+      "functions": [
+        "chooseFlashMenuOption"
+      ],
+      "function_contexts": [
+        "void showCartInfo_GB() {",
+        "static const char* const Options369GBA[] PROGMEM = { Menu369Item1, Menu369Item2,",
+        "void setup_GBA() {",
+        "static const char N64CartMenuItem5[] PROGMEM = \"Force ROM size\";",
+        "static void setManualSize_N64(uint8_t choice) {",
+        "static const char* const SGOperationsMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRIN",
+        "static const char text256KB[] PROGMEM = \"256 KB\";",
+        "void setup_VBOY() {"
+      ],
+      "target": "Cart_Reader/GB.ino, Cart_Reader/GBA.ino, Cart_Reader/N64.ino, Cart_Reader/SMS.ino, Cart_Reader/SharedFlashText.h, Cart_Reader/VBOY.ino: size-strings-shared",
+      "description": "Replace per-module PROGMEM copies of identical size labels with SharedFlashText constants: '1 MB', '2 MB', '4 MB', '8 MB', '16 MB', '32 MB' (GBA, GB, N64, VBOY), '4K EEPROM', '64K EEPROM', '512K FLASH', '1M FLASH' (GBA save menu and save-label table, N64), '32 KB', '64 KB', '512 KB' (SMS, VBOY, reusing existing constants). Condition: menu tables are referenced when ENABLE_GBX, ENABLE_N64, ENABLE_SMS and ENABLE_VBOY are active (all on in hw3-flash-off). Each removed definition was asserted to equal the shared string.",
+      "subject": "Round 104: r104-size-strings-shared",
+      "candidate_id": "r104-size-strings-shared",
+      "base_sha": "0b022b521ad9b2a6556906ad5c8b8ecb0e6fd048",
+      "head_sha": "fc9cbfb65c025e2adaad1959144359f00078ca64",
+      "run_id": "46331571358",
+      "run_attempt": "1",
+      "round_id": "round104",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46331571358",
+      "independent_flash_delta": -140,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "d408db56b1801635b4c197d300ed956e2a52447a",
+      "diff_sha256": "e46973067482ee8345f4876d5bf43ef2732d4ee6edaada69bd4bd5b0e6e81803",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "questionBox_Serial",
+        "questionBox_Display"
+      ],
+      "function_contexts": [
+        "unsigned char question_box(const __FlashStringHelper* question, char answers[7][",
+        "unsigned char questionBox_Display(const __FlashStringHelper* question, char answ"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: pc-menu-list-print",
+      "description": "Move the identical PcConsole menu listing loop (question line plus numbered answers) out of questionBox_Serial() and questionBox_Display() (PC_MENU section) into one noinline helper printPcMenuItems(). Order and output text are unchanged. Condition: ENABLE_SERIAL and PC_MENU are both active in hw3-flash-off (HW3 profile).",
+      "subject": "Round 104: r104-pc-menu-list-print",
+      "candidate_id": "r104-pc-menu-list-print",
+      "base_sha": "0b022b521ad9b2a6556906ad5c8b8ecb0e6fd048",
+      "head_sha": "d3898d39aba91f4d012230fdc0329bff42877b78",
+      "run_id": "46331571358",
+      "run_attempt": "1",
+      "round_id": "round104",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46331571358",
+      "independent_flash_delta": 44,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
