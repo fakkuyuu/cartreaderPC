@@ -1349,7 +1349,9 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
       return sdBrowserFailure(reinterpret_cast<const __FlashStringHelper*>(invalidBrowserComponent));
     }
     char* name=(char*)PcLink::data+1;
-    if(!*name || strchr(name,'/') || !strcmp(name,".") || !strcmp(name,"..")) {
+    const bool dotComponent = name[0]=='.' &&
+        (name[1]==0 || (name[1]=='.' && name[2]==0));
+    if(!*name || dotComponent || strchr(name,'/')) {
       return sdBrowserFailure(reinterpret_cast<const __FlashStringHelper*>(invalidBrowserComponent));
     }
     if(action=='C' && index==count) {
