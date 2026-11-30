@@ -110,11 +110,16 @@ static const byte PROGMEM msxmapsize[][2] = {
 
 // MSX1 = 8,16,32,128,256
 // MSX2 = 32,64,128,256,512,1024
-int MSX[] = { 0, 8, 16, 32, 64, 128, 256, 512, 1024 };
+static int romCapacityKiB_MSX(byte index) {
+  return index ? int(4u << index) : 0;
+}
 byte msxlo = 0;  // Lowest Entry
 byte msxhi = 8;  // Highest Entry
 
-byte MSXRAM[] = { 0, 2, 8, 16, 32 };
+static byte ramCapacityKiB_MSX(byte index) {
+  static const byte sizes[] PROGMEM = { 0, 2, 8, 16, 32 };
+  return pgm_read_byte(&sizes[index]);
+}
 byte msxramlo = 0;  // Lowest Entry
 byte msxramhi = 4;  // Highest Entry
 
@@ -189,7 +194,7 @@ static void pcMSXSizeReady(char code, const __FlashStringHelper* title,
   for (byte i = low; i <= high; i++) {
     if (endpointsOnly && i != low && i != high) continue;
     printOptionPrefixP31_MSX(i);
-    PcConsole.print(ramValues ? MSXRAM[i] : MSX[i]);
+    PcConsole.print(ramValues ? ramCapacityKiB_MSX(i) : romCapacityKiB_MSX(i));
     PcConsole.print(FS(SharedFlashText::unitKBWithSpace));
   }
   finishPcOptionsP32_MSX();
@@ -935,7 +940,7 @@ void checkMapperSize_MSX() {
 void printRomSize_MSX(uint8_t index) {
   display_Clear();
   printRomSizeLabel();
-  println_Msg(MSX[index]);
+  println_Msg(romCapacityKiB_MSX(index));
 }
 #endif
 
@@ -1006,7 +1011,7 @@ void setROMSize_MSX() {
   if (msxmapper == 12)  // R-Type
     print_Msg(F("384"));
   else
-    print_Msg(MSX[newmsxsize]);
+    print_Msg(romCapacityKiB_MSX(newmsxsize));
   finishSizeDisplayP19_MSX();
 #else
   if (msxlo == msxhi)
@@ -1021,7 +1026,7 @@ setrom:
       if (msxmapper == 12)  // R-Type
         PcConsole.print(F("384"));
       else
-        PcConsole.print(MSX[i + msxlo]);
+        PcConsole.print(romCapacityKiB_MSX(i + msxlo));
       PcConsole.println(FS(SharedFlashText::unitK));
     }
     PcConsole.print(FS(SharedFlashText::textEnterROMSize));
@@ -1046,7 +1051,7 @@ setrom:
   if (msxmapper == 12)  // R-Type
     PcConsole.print(F("384"));
   else
-    PcConsole.print(MSX[newmsxsize]);
+    PcConsole.print(romCapacityKiB_MSX(newmsxsize));
   PcConsole.println(FS(SharedFlashText::unitK));
 #endif
   EEPROM_writeAnything(8, newmsxsize);
@@ -1061,7 +1066,7 @@ setrom:
 void printRamSize_MSX(uint8_t index) {
   display_Clear();
   print_Msg(FS(SharedFlashText::textRamSizeLabel));
-  println_Msg(MSXRAM[index]);
+  println_Msg(ramCapacityKiB_MSX(index));
 }
 #endif
 
@@ -1076,7 +1081,7 @@ void setRAMSize_MSX() {
     display.setCursor(0, 56);  // Display selection at bottom
   }
   print_Msg(FS(SharedFlashText::textRAMSIZE));
-  print_Msg(MSXRAM[newmsxramsize]);
+  print_Msg(ramCapacityKiB_MSX(newmsxramsize));
   finishSizeDisplayP19_MSX();
 #else
   if (msxramlo == msxramhi)
@@ -1088,7 +1093,7 @@ setram:
       PcConsole.print(FS(SharedFlashText::textSelectRAMSize));
       PcConsole.print(i);
       PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
-      PcConsole.print(MSXRAM[i + msxramlo]);
+      PcConsole.print(ramCapacityKiB_MSX(i + msxramlo));
       PcConsole.println(FS(SharedFlashText::unitK));
     }
     PcConsole.print(FS(SharedFlashText::textEnterRAMSize));
@@ -1110,7 +1115,7 @@ setram:
     }
   }
   PcConsole.print(FS(SharedFlashText::textRAMSize));
-  PcConsole.print(MSXRAM[newmsxramsize]);
+  PcConsole.print(ramCapacityKiB_MSX(newmsxramsize));
   PcConsole.println(FS(SharedFlashText::unitK));
 #endif
   EEPROM_writeAnything(10, newmsxramsize);
@@ -1149,10 +1154,10 @@ void checkStatus_MSX() {
   if (msxmapper == 12)  // R-Type
     print_Msg(F("384"));
   else
-    print_Msg(MSX[msxsize]);
+    print_Msg(romCapacityKiB_MSX(msxsize));
   println_Msg(FS(SharedFlashText::unitK));
   print_Msg(FS(SharedFlashText::textRamSizeCapsLabel));
-  print_Msg(MSXRAM[msxramsize]);
+  print_Msg(ramCapacityKiB_MSX(msxramsize));
   println_Msg(FS(SharedFlashText::unitK));
   updateDisplayAndWait();
 #else
@@ -1162,10 +1167,10 @@ void checkStatus_MSX() {
   if (msxmapper == 12)  // R-Type
     PcConsole.print(F("384"));
   else
-    PcConsole.print(MSX[msxsize]);
+    PcConsole.print(romCapacityKiB_MSX(msxsize));
   PcConsole.println(FS(SharedFlashText::unitK));
   PcConsole.print(F("CURRENT RAM SIZE: "));
-  PcConsole.print(MSXRAM[msxramsize]);
+  PcConsole.print(ramCapacityKiB_MSX(msxramsize));
   PcConsole.println(FS(SharedFlashText::unitK));
   PcConsole.println(FS(FSTRING_EMPTY));
 #endif
