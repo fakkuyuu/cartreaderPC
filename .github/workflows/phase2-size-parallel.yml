@@ -36,7 +36,7 @@ jobs:
           request = json.loads(Path('.github/size-parallel-request.json').read_text())
           assert re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}', request['id'])
           assert re.fullmatch(r'[0-9a-f]{40}', request['base'])
-          assert 1 <= len(request['candidates']) <= 8
+          assert 1 <= len(request['candidates']) <= 16
           assert len({x['id'] for x in request['candidates']}) == len(request['candidates'])
           assert len({x['head'] for x in request['candidates']}) == len(request['candidates'])
           auto = request.get('auto_integrate', False)
