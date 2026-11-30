@@ -331,6 +331,14 @@ static void sendEmptyControlRequest(uint8_t op, uint16_t seq) {
   Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8)); Serial.flush();
 }
 
+static bool readControlMagic(unsigned long deadline) {
+  const char* magic="CRPC";
+  uint8_t value;
+  for (uint8_t i=0; i<4; ++i)
+    if (!receiveTimed(value,deadline) || value!=(uint8_t)magic[i]) return false;
+  return true;
+}
+
 static bool pollInput(uint16_t& replyLength) {
   periodicRam(RAM_IDLE);
   static uint8_t consecutiveFailures=0;
@@ -339,9 +347,7 @@ static bool pollInput(uint16_t& replyLength) {
   sendEmptyControlRequest(op,seq);
   uint16_t c;
   unsigned long deadline=millis()+750UL;
-  uint8_t b;
-  const char* magic="CRPC";
-  for(uint8_t i=0;i<4;i++) if(!receiveTimed(b,deadline) || b!=(uint8_t)magic[i]) goto failed;
+  if (!readControlMagic(deadline)) goto failed;
   c=0xffff; uint8_t r[6];
   for(uint8_t i=0;i<6;i++) { if(!receiveTimed(r[i],deadline)) goto failed; c=crc(c,r[i]); }
   replyLength=r[4]|((uint16_t)r[5]<<8);
@@ -370,8 +376,7 @@ static bool echoTest(uint16_t length, uint8_t pattern) {
   Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8)); Serial.flush();
   unsigned long deadline=millis()+2500UL;
   uint8_t b;
-  const char* magic="CRPC";
-  for(uint8_t i=0;i<4;i++) if(!receiveTimed(b,deadline) || b!=(uint8_t)magic[i]) return false;
+  if (!readControlMagic(deadline)) return false;
   c=0xffff; uint8_t r[6];
   for(uint8_t i=0;i<6;i++) { if(!receiveTimed(r[i],deadline)) return false; c=crc(c,r[i]); }
   uint16_t n=r[4]|((uint16_t)r[5]<<8);
