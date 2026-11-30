@@ -966,6 +966,14 @@ void writeByteSRAM_GB(int myAddress, byte myData) {
   Game Boy functions
 *****************************************/
 // Read Cartridge Header
+static bool matchesGbMulticart(const char* record, const char* name, uint8_t checksum) {
+  for (uint8_t len; (len = pgm_read_byte(record)) != 0; record += len + 2) {
+    if (pgm_read_byte(record + 1) == checksum && strncmp_P(name, record + 2, len) == 0)
+      return true;
+  }
+  return false;
+}
+
 void getCartInfo_GB() {
   byte headerChecksum;
   for (byte attempt = 0; attempt < 2; ++attempt) {
@@ -1077,42 +1085,23 @@ void getCartInfo_GB() {
     romType = 0x104;
   }
 
-  static const char title0[] PROGMEM = "BOUKENJIMA2 SET";
-  static const char title1[] PROGMEM = "BUBBLEBOBBLE SET";
-  static const char title2[] PROGMEM = "GANBARUGA SET";
-  static const char title3[] PROGMEM = "RTYPE 2 SET";
-  static const char title4[] PROGMEM = "MOMOCOL";
-  static const char title5[] PROGMEM = "BOMCOL";
-  static const char title6[] PROGMEM = "GENCOL";
-  static const char title7[] PROGMEM = "SUPERCHINESE 123";
-  static const char title8[] PROGMEM = "MORTALKOMBATI&II";
-  static const char title9[] PROGMEM = "MORTALKOMBAT DUO";
-  struct MulticartSignature { const char* title; byte length; byte checksum; };
-  static const MulticartSignature signatures[] PROGMEM = {
-    {title0, 15, 0},
-    {title1, 16, 0xC6},
-    {title2, 13, 0x90},
-    {title3, 11, 0x32},
-    {title4, 7, 0x28},
-    {title5, 6, 0x86},
-    {title6, 6, 0x8A},
-    {title7, 16, 0xE4},
-    {title8, 16, 0xB9},
-    {title9, 16, 0xA7}
-  };
-  // MMM01 and MBC1M: preserve the original group order.
-  for (byte i = 0; i < sizeof(signatures) / sizeof(signatures[0]); ++i) {
-    if (strncmp_P(romName, (const char*)pgm_read_ptr(&signatures[i].title), pgm_read_byte(&signatures[i].length)) == 0 &&
-        sdBuffer[0x14D] == pgm_read_byte(&signatures[i].checksum)) {
-      if (i < 4) {
-        romType = 0x0B;
-        i = 3;
-      } else {
-        romType += 0x100;
-        break;
-      }
-    }
-  }
+  // Records contain comparison length, header checksum, then the exact title bytes.
+  static const char mmm01Signatures[] PROGMEM =
+    "\x0F\x00" "BOUKENJIMA2 SET"
+    "\x10\xC6" "BUBBLEBOBBLE SET"
+    "\x0D\x90" "GANBARUGA SET"
+    "\x0B\x32" "RTYPE 2 SET";
+  static const char mbc1mSignatures[] PROGMEM =
+    "\x07\x28" "MOMOCOL"
+    "\x06\x86" "BOMCOL"
+    "\x06\x8A" "GENCOL"
+    "\x10\xE4" "SUPERCHINESE 123"
+    "\x10\xB9" "MORTALKOMBATI&II"
+    "\x10\xA7" "MORTALKOMBAT DUO";
+  if (matchesGbMulticart(mmm01Signatures, romName, sdBuffer[0x14D]))
+    romType = 0x0B;
+  if (matchesGbMulticart(mbc1mSignatures, romName, sdBuffer[0x14D]))
+    romType += 0x100;
 
   // ROM revision
   romVersion = sdBuffer[0x14C];
