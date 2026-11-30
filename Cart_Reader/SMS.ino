@@ -336,8 +336,10 @@ void getCartInfo_SMS() {
   //    Note: Common for this value to be smaller than the actual value.
   //          Normally used for BIOS checksum calculations on export hardware (non JP).
   // Header size in 8 KiB units; zero denotes an unsupported code.
-  static const uint8_t romSizeUnits[] PROGMEM = { 32, 64, 64, 16, 0, 0, 0, 0, 0, 0, 1, 2, 4, 6, 8, 16 };
-  const byte units = cartNib < sizeof(romSizeUnits) ? pgm_read_byte(&romSizeUnits[cartNib]) : 0;
+  // Header codes A..F, then 0..3 are valid.
+  static const uint8_t romSizeUnits[] PROGMEM = { 1, 2, 4, 6, 8, 16, 32, 64, 64, 16 };
+  const byte index = (cartNib + 6) & 15;
+  const byte units = index < sizeof(romSizeUnits) ? pgm_read_byte(&romSizeUnits[index]) : 0;
   cartSize = (uint32_t)(units ? units : 6) * 8192UL;
   if (!units) rgbLed(blue_color);
 
