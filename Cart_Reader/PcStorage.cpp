@@ -684,11 +684,12 @@ no_host:
 void start() {
   if(!tryStart(1500)) stop();
 }
+static const uint32_t benchmarkRates[] PROGMEM = {285714UL, 333333UL, 400000UL, 500000UL, 666667UL, 1000000UL, 2000000UL};
+
 uint32_t benchmark() {
   // Exact or low-error divisors for the Mega2560's 16 MHz UART.
-  const uint32_t rates[] = {285714UL,333333UL,400000UL,500000UL,666667UL,1000000UL,2000000UL};
   for (uint8_t r = 0; r < 7; r++) {
-    uint32_t candidate = rates[r];
+    uint32_t candidate = pgm_read_dword(&benchmarkRates[r]);
     uint32_t previous = activeBaud;
     PcConsole.print(F("[Benchmark] testing baud="));
     PcConsole.println(candidate);
@@ -725,9 +726,8 @@ uint32_t benchmark() {
   return activeBaud;
 }
 bool benchmarkOne(uint8_t index, uint32_t& candidate) {
-  const uint32_t rates[] = {285714UL,333333UL,400000UL,500000UL,666667UL,1000000UL,2000000UL};
   if (index >= 7) return false;
-  candidate = rates[index];
+  candidate = pgm_read_dword(&benchmarkRates[index]);
   uint32_t previous = activeBaud;
   PcConsole.print(F("[Benchmark] testing baud="));
   PcConsole.println(candidate);
