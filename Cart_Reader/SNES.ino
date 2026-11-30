@@ -946,7 +946,7 @@ void getCartInfo_SNES() {
 
 static bool snesSaveTitleIsUnique(const char* headerCrc) {
   char key[16];
-  snprintf(key, sizeof(key), ",%s,%s,", checksumStr, headerCrc);
+  snprintf_P(key, sizeof(key), PSTR(",%s,%s,"), checksumStr, headerCrc);
   uint8_t line = 0;
   uint8_t column = 0;
   bool match = true;
@@ -985,7 +985,7 @@ void checkAltConf(char crcStr[9]) {
     const bool hostLookup = myFile.isPc() && PcLink::hasHostSnesLookup();
     if (myFile.isPc()) {
       char pcQuery[14];
-      snprintf(pcQuery, sizeof(pcQuery), "%s,%s", checksumStr, crcStr);
+      snprintf_P(pcQuery, sizeof(pcQuery), PSTR("%s,%s"), checksumStr, crcStr);
       myFile.findRecord(255, pcQuery, nullptr, &unique);
     }
     while (myFile.available()) {
