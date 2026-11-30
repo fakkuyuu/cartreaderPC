@@ -262,7 +262,7 @@ void scanChip_NGP() {
   myFile.println("");
 
   if (cartSize == 0)
-    myFile.println("Cart size unknown");
+    myFile.println(F("Cart size unknown"));
   else {
     // enter autoselect mode
     enterAutoselect_NGP();
@@ -271,13 +271,13 @@ void scanChip_NGP() {
 
     // For 32Mbits carts, skip the 2nd 16Mbits chip
     if (cartSize == 4194304) {
-      myFile.println("Warning: this cart is 32Mbits. Only the first 16Mbits chip will be scanned.");
+      myFile.println(F("Warning: this cart is 32Mbits. Only the first 16Mbits chip will be scanned."));
       myFile.println("");
       addrMax = 2097152;
     } else
       addrMax = cartSize;
 
-    myFile.println("Sector | Start address | Status");
+    myFile.println(F("Sector | Start address | Status"));
 
     // browse sectors
     for (uint32_t addr = 0; addr < addrMax; addr += 0x1000) {
@@ -288,9 +288,9 @@ void scanChip_NGP() {
 
         // check the protection status
         if (readByte_NGP(addr + 0x2) == 0)
-          myFile.println("unprotected");
+          myFile.println(F("unprotected"));
         else
-          myFile.println("protected");
+          myFile.println(F("protected"));
 
         sectorID += 1;
       }
