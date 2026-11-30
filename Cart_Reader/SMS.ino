@@ -466,7 +466,7 @@ void readROM_SMS() {
   createFolder(system, "ROM", romName, extension);
   printAndIncrementFolder(true);
 
-  print_Msg(F("ROM Size: "));
+  printRomSizeLabel();
   showSizeP21_SMS();
 
   // Open file on sd card
