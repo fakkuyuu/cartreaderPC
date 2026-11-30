@@ -251,9 +251,12 @@ void scanChip_NGP() {
   EEPROM_writeAnything(0, foldern);
 
   // write software info to report file
-  myFile.println("Name: " + String(romName));
-  myFile.println("App ID: " + String(cartID));
-  myFile.println("App version: " + String(ngpRomVersion));
+  myFile.print(F("Name: "));
+  myFile.println(romName);
+  myFile.print(F("App ID: "));
+  myFile.println(cartID);
+  myFile.print(F("App version: "));
+  myFile.println(ngpRomVersion);
   myFile.println("");
 
   // write chip info to report file
