@@ -846,10 +846,14 @@ void setDbSaveTitle(const char* input) {
 }
 #endif
 
+static void setOutputFileName(const char* title, const char* suffix) {
+  snprintf_P(fileName, FILENAME_LENGTH, PSTR("%s.%s"), title, suffix);
+}
+
 #if defined(ENABLE_GBX) || defined(ENABLE_SNES)
 void createDbSaveFolder(const char* system, const char* suffix) {
   const char* title = *dbSaveTitle ? dbSaveTitle : romName;
-  snprintf(fileName, FILENAME_LENGTH, "%s.%s", title, suffix);
+  setOutputFileName(title, suffix);
   changeToStorageRoot();
   EEPROM_readAnything(0, foldern);
   if (foldern < 0)
@@ -933,7 +937,7 @@ void showDbSaveFolder(const __FlashStringHelper* label) {
 #endif
 
 void createFolder(const char* system, const char* subfolder, const char* gameName, const char* fileSuffix) {
-  snprintf(fileName, FILENAME_LENGTH, "%s.%s", gameName, fileSuffix);
+  setOutputFileName(gameName, fileSuffix);
 
   // create a new folder for the rom file
   EEPROM_readAnything(0, foldern);
