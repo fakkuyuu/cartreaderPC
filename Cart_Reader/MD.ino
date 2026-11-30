@@ -2298,14 +2298,16 @@ void EepromWriteMode() {
 }
 
 void EepromReadData() {
-  if (eepType == 1 || eepType == 3) {
-    const byte bitShift = eepType == 1 ? 1 : 0;
+  if (eepType == 1 || eepType == 3 || eepType == 4) {
+    const byte bitShift = eepType == 4 ? 7 : (eepType == 1 ? 1 : 0);
+    const byte clockHigh = eepType == 4 ? 0xC0 : 0x03;
+    const byte clockLow = eepType == 4 ? 0x80 : 0x01;
     for (int i = 0; i < 8; i++) {
-      writeWord_MD(0x100000, 0x03);  // sda high, scl high
+      writeWord_MD(0x100000, clockHigh);
       dataIn_MD();
       eepbit[i] = (readWord_MD(0x100000) >> bitShift) & 0x1;
       dataOut_MD();
-      writeWord_MD(0x100000, 0x01);  // sda high, scl low
+      writeWord_MD(0x100000, clockLow);
     }
   } else if (eepType == 2) {  // Acclaim Type 2
     for (int i = 0; i < 8; i++) {
@@ -2316,14 +2318,6 @@ void EepromReadData() {
       dataOut_MD();
       writeWord_SDA(0x100000, 0x01);  // sda high
       writeWord_SCL(0x100000, 0x00);  // scl low
-    }
-  } else if (eepType == 4) {  // EA
-    for (int i = 0; i < 8; i++) {
-      writeWord_MD(0x100000, 0xC0);  // sda high, scl high
-      dataIn_MD();
-      eepbit[i] = ((readWord_MD(0x100000) >> 7) & 0x1);  // Read 0x100000 with Mask (bit 7)
-      dataOut_MD();
-      writeWord_MD(0x100000, 0x80);  // sda high, scl low
     }
   } else if (eepType == 5) {  // Codemasters
     for (int i = 0; i < 8; i++) {
