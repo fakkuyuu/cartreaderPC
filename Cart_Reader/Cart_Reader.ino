@@ -2730,7 +2730,7 @@ byte buildRomName(char* output, const byte* input, byte length) {
   byte output_len = 0;
   for (byte i = 0; i < length; i++) {
     input_char = input[i];
-    if (isprint(input_char) && input_char != '<' && input_char != '>' && input_char != ':' && input_char != '"' && input_char != '/' && input_char != '\\' && input_char != '|' && input_char != '?' && input_char != '*') {
+    if (isprint(input_char) && !strchr_P(PSTR("<>:\"/\\|?*"), input_char)) {
       output[output_len++] = input_char;
     } else {
       if (output_len == 0 || output[output_len - 1] != '_') {
