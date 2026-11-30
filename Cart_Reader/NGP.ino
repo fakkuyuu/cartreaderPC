@@ -106,30 +106,14 @@ bool getCartInfo_NGP() {
   *(tmp + 1) = manufacturerID;
 
 
-  switch (romSize) {
-    // 4 Mbits
-    case 0x98ab:  // Toshiba
-    case 0x204c:  // STMicroelectronics ?
-      cartSize = 524288;
-      break;
-
-    // 8 Mbits
-    case 0x982c:  // Toshiba
-    case 0xec2c:  // Samsung
-      cartSize = 1048576;
-      break;
-
-    // 16 Mbits
-    case 0x982f:  // Toshiba
-    case 0xec2f:  // Samsung
-    case 0x4c7:   // Fujitsu (FlashMasta USB)
-      cartSize = 2097152;
-      break;
-
-    // detection error (no cart inserted or hw problem)
-    case 0xffff:
-      return false;
-      break;
+  if (romSize == 0xFFFF) return false;
+  if (romSize == 0x98AB || romSize == 0x204C) {
+    cartSize = 524288;
+  } else if (romSize == 0x04C7) {  // Fujitsu FlashMasta
+    cartSize = 2097152;
+  } else if (manufacturerID == 0x98 || manufacturerID == 0xEC) {
+    if (deviceID == 0x2C) cartSize = 1048576;
+    if (deviceID == 0x2F) cartSize = 2097152;
   }
 
   // reset to read mode
