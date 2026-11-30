@@ -193,7 +193,7 @@ void gbaMenu() {
             switchBank_GBA(bank);
             setROM_GBA();
             // Card e-Reader+ does not allow access to last 128 bytes of a bank
-            const uint32_t bankSize = flashBankSizeP30_GBA(strcmp("PSAE", cartID) == 0 || strcmp("PSAJ", cartID) == 0);
+            const uint32_t bankSize = flashBankSizeP30_GBA(strncmp_P(cartID, PSTR("PSA"), 3) == 0 && (cartID[3] == 'E' || cartID[3] == 'J') && cartID[4] == 0);
             if (!blankcheckFLASH_GBA(bankSize))
               break;
             writeFLASH_GBA(!bank, bankSize, bank ? 65536 : 0, 0);
