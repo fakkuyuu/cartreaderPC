@@ -128,8 +128,7 @@ static void standaloneComplete() {
 }
 bool standaloneWait() {
   if(!standaloneStage) return false;
-  if(PcLink::connected()) { standaloneError(); return false; }
-  if(errorLvl) { standaloneError(); return false; }
+  if(PcLink::connected() || errorLvl) { standaloneError(); return false; }
   if(standaloneStage==1) return true;
   if(standaloneStage==2) {
     if((standaloneFlags&(SA_FILE|SA_VERIFIED))!=(SA_FILE|SA_VERIFIED)) {
@@ -137,10 +136,11 @@ bool standaloneWait() {
     }
     int8_t save=standaloneHasSave();
     if(save==1) { standaloneStage=4; return true; }
-    if(save==0) standaloneComplete(); else standaloneError();
+    if(save!=0) { standaloneError(); return false; }
   } else if(standaloneStage==3) {
-    if(standaloneFlags&SA_FILE) standaloneComplete(); else standaloneError();
-  }
+    if(!(standaloneFlags&SA_FILE)) { standaloneError(); return false; }
+  } else return false;
+  standaloneComplete();
   return false; // Keep the final result until the user acknowledges it.
 }
 static const char standaloneBootLabel[] PROGMEM = "BootDump: ";
