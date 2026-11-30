@@ -996,9 +996,9 @@ bool PcFsFile::findRecord(uint8_t field,const char* key1,const char* key2,bool* 
   if(a+b+4>PcLink::dataCapacity) PcLink::stop();
   const bool checkUnique=unique && PcLink::hasHostSnesLookup();
   PcLink::data[0]=handle; PcLink::data[1]=checkUnique ? 254 : field;
-  memcpy(PcLink::data+2,key1,a); PcLink::data[2+a]=0;
+  memcpy(PcLink::data+2,key1,a+1);
   uint16_t n=3+a;
-  if(key2) { memcpy(PcLink::data+n,key2,b); PcLink::data[n+b]=0; n+=b+1; }
+  if(key2) { memcpy(PcLink::data+n,key2,b+1); n+=b+1; }
   uint16_t got=PcLink::call(21,n);
   if(PcLink::data[0] || got!=(checkUnique ? 6 : 5)) PcLink::stop();
   if(checkUnique) *unique=PcLink::data[5]!=0;
