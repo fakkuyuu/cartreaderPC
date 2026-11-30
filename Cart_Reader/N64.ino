@@ -2018,9 +2018,13 @@ void printCartInfo_N64() {
   }*/
 
 // look-up cart id in file n64.txt on sd card
+static void readDatabaseFieldN64(char* dest, byte width) {
+  const int count = myFile.read(dest, width);
+  dest[count == -1 ? 0 : count] = 0;
+}
+
 void getCartInfo_N64() {
   char tempStr[9];
-  int read_bytes;
 
   // cart not in list
   cartSize = 0;
@@ -2046,16 +2050,14 @@ void getCartInfo_N64() {
       myFile.seekCur(9);
 
       // Read 8 bytes into String
-      read_bytes = myFile.read(tempStr, 8);
-      tempStr[read_bytes == -1 ? 0 : read_bytes] = 0;
+      readDatabaseFieldN64(tempStr, 8);
 
       // Check if string is a match
       if (strcmp(tempStr, checksumStr) == 0) {
         // Skip the , in the file
         myFile.seekCur(1);
 
-        read_bytes = myFile.read(tempStr, 2);
-        tempStr[read_bytes == -1 ? 0 : read_bytes] = 0;
+        readDatabaseFieldN64(tempStr, 2);
         cartSize = atoi(tempStr);
 
         // Skip the , in the file
