@@ -300,8 +300,9 @@ static uint8_t getCartInfo_WS() {
   wsGameHasRTC = (sdBuffer[13] & 0x01);
 
   getDeveloperName_WS(sdBuffer[6], vendorID, 5);
-  snprintf(cartID, 5, "%c%02X", (romType ? 'C' : '0'), sdBuffer[8]);
-  snprintf(checksumStr, 5, "%04X", wsGameChecksum);
+  cartID[0] = romType ? 'C' : '0';
+  formatFixedHex(cartID + 1, sdBuffer[8], 2);
+  formatFixedHex(checksumStr, wsGameChecksum, 4);
   snprintf(romName, 17, "%s%s", vendorID, cartID);
 
   static const uint8_t romSizeUnits[] PROGMEM = { 0, 2, 4, 8, 16, 0, 32, 0, 64, 128 };
