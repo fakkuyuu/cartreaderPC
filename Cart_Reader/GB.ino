@@ -648,7 +648,8 @@ void showCartInfo_GB() {
       "MBC1M",
       "M161",
     };
-    struct MapperRange { uint16_t first; uint8_t span; uint8_t nameOffset; };
+    static_assert(sizeof(MapperNames) <= 128, "Mapper label offsets must fit in seven bits");
+    struct MapperRange { uint8_t firstLow; uint8_t span; uint8_t nameAndHighBit; };
     static const MapperRange mapperRanges[] PROGMEM = {
       {0, 0, offsetof(MapperNames, mapperLabel0)},
       {8, 1, offsetof(MapperNames, mapperLabel0)},
@@ -658,21 +659,22 @@ void showCartInfo_GB() {
       {15, 4, offsetof(MapperNames, mapperLabel4)},
       {21, 2, offsetof(MapperNames, mapperLabel5)},
       {25, 4, offsetof(MapperNames, mapperLabel6)},
-      {309, 0, offsetof(MapperNames, mapperLabel6)},
+      {53, 0, 0x80 | offsetof(MapperNames, mapperLabel6)},
       {32, 0, offsetof(MapperNames, mapperLabel7)},
       {34, 0, offsetof(MapperNames, mapperLabel8)},
       {252, 0, offsetof(MapperNames, mapperLabel9)},
       {253, 0, offsetof(MapperNames, mapperLabel10)},
       {254, 0, offsetof(MapperNames, mapperLabel11)},
       {255, 0, offsetof(MapperNames, mapperLabel12)},
-      {257, 0, offsetof(MapperNames, mapperLabel13)},
-      {259, 0, offsetof(MapperNames, mapperLabel13)},
-      {260, 0, offsetof(MapperNames, mapperLabel14)}
+      {1, 0, 0x80 | offsetof(MapperNames, mapperLabel13)},
+      {3, 0, 0x80 | offsetof(MapperNames, mapperLabel13)},
+      {4, 0, 0x80 | offsetof(MapperNames, mapperLabel14)}
     };
     for (byte i = 0; i < sizeof(mapperRanges) / sizeof(mapperRanges[0]); ++i) {
-      const uint16_t first = pgm_read_word(&mapperRanges[i].first);
+      const byte nameAndHighBit = pgm_read_byte(&mapperRanges[i].nameAndHighBit);
+      const uint16_t first = pgm_read_byte(&mapperRanges[i].firstLow) | ((uint16_t)(nameAndHighBit & 0x80) << 1);
       if (romType >= first && romType - first <= pgm_read_byte(&mapperRanges[i].span)) {
-        print_Msg(FS(reinterpret_cast<const char*>(&names) + pgm_read_byte(&mapperRanges[i].nameOffset)));
+        print_Msg(FS(reinterpret_cast<const char*>(&names) + (nameAndHighBit & 0x7F)));
         break;
       }
     }
