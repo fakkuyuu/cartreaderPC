@@ -781,26 +781,27 @@ void read_rom_PCE(void) {
 
   pin_read_write_PCE();
 
+  const uint32_t romBytes = rom_size * 1024UL;
   //Initialize progress bar by setting processed size as 0
-  draw_progressbar(0, rom_size * 1024UL);
+  draw_progressbar(0, romBytes);
 
   uint32_t crc = 0xFFFFFFFFUL;  //Initialize CRC
   if (rom_size == 384) {
     //Read two sections. 0x000000--0x040000 and 0x080000--0x0A0000 for 384KB
-    read_bank_PCE_ROM(0, 0x40000, &processed_size, rom_size * 1024UL, &crc);
-    read_bank_PCE_ROM(0x80000, 0xA0000, &processed_size, rom_size * 1024UL, &crc);
+    read_bank_PCE_ROM(0, 0x40000, &processed_size, romBytes, &crc);
+    read_bank_PCE_ROM(0x80000, 0xA0000, &processed_size, romBytes, &crc);
   } else if (rom_size == 2560) {
     //Dump Street fighter II' Champion Edition
-    read_bank_PCE_ROM(0, 0x80000, &processed_size, rom_size * 1024UL, &crc);  //Read first bank
+    read_bank_PCE_ROM(0, 0x80000, &processed_size, romBytes, &crc);  //Read first bank
     for (uint16_t bank = 0x1FF0; bank <= 0x1FF3; bank++) {
       data_output_PCE();
       write_byte_PCE(bank, 0xFF);
       data_input_PCE();
-      read_bank_PCE_ROM(0x80000, 0x100000, &processed_size, rom_size * 1024UL, &crc);
+      read_bank_PCE_ROM(0x80000, 0x100000, &processed_size, romBytes, &crc);
     }
   } else {
     //Read start form 0x000000 and keep reading until end of ROM
-    read_bank_PCE_ROM(0, rom_size * 1024UL, &processed_size, rom_size * 1024UL, &crc);
+    read_bank_PCE_ROM(0, romBytes, &processed_size, romBytes, &crc);
   }
 
   pin_init_PCE();
