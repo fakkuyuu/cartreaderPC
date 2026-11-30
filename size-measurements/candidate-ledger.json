@@ -31969,6 +31969,115 @@
       "accepted_commit": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
       "conflict_paths": [],
       "integration_base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88"
+    },
+    {
+      "patch_id": "b78e2458d95eaa87b3dfe26529f25939696caee5",
+      "diff_sha256": "4aa495d959f8261c6c1823fb12de5f84f7fd5270568791297272309b8262922a",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "readMegaMem_GB"
+      ],
+      "function_contexts": [
+        "bool isToggle(byte byte1, byte byte2) {",
+        "void readMegaMem_GB() {"
+      ],
+      "target": "Cart_Reader/GB.ino: gb-accessory-save-name",
+      "description": "Share identical flash literals at their original call sites, with unchanged text and arguments.",
+      "subject": "r108-gb-accessory-save-name-fix: reapply shared flash text to integrated firmware",
+      "candidate_id": "r108-gb-accessory-save-name-fix",
+      "base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+      "head_sha": "53399448208aaa398bd03b383e9c5562e41cffab",
+      "run_id": "46377248002",
+      "run_attempt": "1",
+      "round_id": "round108-conflicts",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46377248002",
+      "independent_flash_delta": -12,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "6e64a09bd4294fb63c798f3f496e25ae812e8728",
+      "diff_sha256": "6cef3049a69381fd01a5ccc81c41b728dd476bb655714985ae9d44261315408e",
+      "files": [
+        "Cart_Reader/SNES.ino",
+        "Cart_Reader/ST.ino",
+        "Cart_Reader/SharedFlashText.h",
+        "Cart_Reader/ZZ_StandaloneAuto.ino"
+      ],
+      "functions": [
+        "snsMenuItem1",
+        "standalone"
+      ],
+      "function_contexts": [
+        "byte cx4Map = 0;",
+        "static const char* const menuOptionsST[] PROGMEM = { stMenuItem1, stMenuItem2, F",
+        "static const char textSIMMWriter4x8bit[] PROGMEM = \"SIMM Writer 4x8bit\";",
+        "int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin"
+      ],
+      "target": "Cart_Reader/SNES.ino: snes-cartridge-title-text",
+      "description": "Share identical menu labels between console menus and the corresponding standalone selections.",
+      "subject": "r108-snes-cartridge-title-text-fix: reapply shared flash text to integrated firmware",
+      "candidate_id": "r108-snes-cartridge-title-text-fix",
+      "base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+      "head_sha": "0b98ad7c066cd85e39e9340ab46d61eaa032ba0c",
+      "run_id": "46377248002",
+      "run_attempt": "1",
+      "round_id": "round108-conflicts",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46377248002",
+      "independent_flash_delta": -32,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "71922600c8b2c7baa3fd372bf80febf957611fdf",
+      "diff_sha256": "47e659bc2e33317855785711286df59e4ff4835d45777eb7dfc68b8c6e565bd6",
+      "files": [
+        "Cart_Reader/NES.ino",
+        "Cart_Reader/SharedFlashText.h",
+        "Cart_Reader/ZZ_StandaloneAuto.ino"
+      ],
+      "functions": [
+        "nesMenuItem1",
+        "standaloneRun"
+      ],
+      "function_contexts": [
+        "static bool nesSaveTitleMatchesCrc;",
+        "static const char textROMMap[] PROGMEM = \"ROM Map: \";",
+        "int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin"
+      ],
+      "target": "Cart_Reader/NES.ino: nes-ines-option-text",
+      "description": "Share identical menu labels between console menus and the corresponding standalone selections.",
+      "subject": "r108-nes-ines-option-text-fix: reapply shared flash text to integrated firmware",
+      "candidate_id": "r108-nes-ines-option-text-fix",
+      "base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+      "head_sha": "c06aa0bbe997014ce68f4f5a88da23a4de335d54",
+      "run_id": "46377248002",
+      "run_attempt": "1",
+      "round_id": "round108-conflicts",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46377248002",
+      "independent_flash_delta": -14,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
