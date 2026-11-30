@@ -1247,6 +1247,12 @@ bool HybridSdFs::selectPhysical(uint8_t chipSelect) {
   PcLink::setPcStorage(false); return true;
 }
 void HybridSdFs::selectPc() { if(PcLink::connected()) PcLink::setPcStorage(true); }
+static bool sdBrowserFailure(const __FlashStringHelper* message) {
+  PcConsole.print(F("[SD Browser] "));
+  PcConsole.println(message);
+  return false;
+}
+
 bool HybridSdFs::copyPhysicalToPc(uint8_t) {
   PcConsole.println(F("[SD Browser] use PC browser for directory traversal"));
   return false;
@@ -1271,7 +1277,7 @@ static bool copyOnePhysicalFile(const char* name) {
     if(PcLink::takeCancelRequest()) {
       destination.close(); source.close();
       pc.remove(browserToken);
-      PcConsole.println(F("[SD Browser] copy cancelled")); return false;
+      return sdBrowserFailure(F("copy cancelled"));
     }
     int count=source.read(sdBuffer,sdCopyReadSize);
     PcLink::sampleRam(PcLink::RAM_SD_READ);
@@ -1307,7 +1313,7 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
   PcLink::data[0]=PcLink::data[1]=0;
   uint16_t got=PcLink::call(27,2);
   if(got!=7 || PcLink::data[0]) {
-    PcConsole.println(F("[SD Browser] invalid request")); return false;
+    return sdBrowserFailure(F("invalid request"));
   }
   uint8_t action=PcLink::data[1];
   uint16_t count=PcLink::data[2]|((uint16_t)PcLink::data[3]<<8);
@@ -1316,17 +1322,17 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
   if((action!='L' && action!='C') || (action=='C' && !count) ||
       (readSize!=256 && readSize!=512)) return false;
   if(!beginPhysical(chipSelect) || !physicalVolume->chdir()) {
-    PcConsole.println(F("[SD Browser] SD init failed")); return false;
+    return sdBrowserFailure(F("SD init failed"));
   }
   for(uint16_t index=1;index<=count;index++) {
     PcLink::data[0]=index; PcLink::data[1]=index>>8;
     got=PcLink::call(27,2);
     if(got<3 || got>257 || PcLink::data[0] || PcLink::data[got-1]) {
-      PcConsole.println(F("[SD Browser] invalid component")); return false;
+      return sdBrowserFailure(F("invalid component"));
     }
     char* name=(char*)PcLink::data+1;
     if(!*name || strchr(name,'/') || !strcmp(name,".") || !strcmp(name,"..")) {
-      PcConsole.println(F("[SD Browser] invalid component")); return false;
+      return sdBrowserFailure(F("invalid component"));
     }
     if(action=='C' && index==count) {
       sdCopyReadSize=readSize; sdCopyProgressMs=1000;
@@ -1335,7 +1341,7 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
       restore.spi=physicalVolume->isDedicatedSpi();
       if(dedicated && !restore.spi) {
         if(!physicalVolume->setDedicatedSpi(true)) {
-          PcConsole.println(F("[SD Browser] dedicated SPI unavailable")); return false;
+          return sdBrowserFailure(F("dedicated SPI unavailable"));
         }
         restore.changed=true;
       }
@@ -1347,7 +1353,7 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
       return ok;
     }
     if(!physicalVolume->chdir(name)) {
-      PcConsole.println(F("[SD Browser] directory open failed")); return false;
+      return sdBrowserFailure(F("directory open failed"));
     }
     PcLink::sampleRam(PcLink::RAM_LIST_OPEN);
   }
@@ -1355,7 +1361,7 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
   ::FsFile directory;
   physicalVolume->chvol();
   if(!(count ? directory.openCwd() : directory.openRoot(physicalVolume)) || !directory.isDir()) {
-    PcConsole.println(F("[SD Browser] directory open failed")); return false;
+    return sdBrowserFailure(F("directory open failed"));
   }
   PcConsole.println(F("[SD Browser] list begin\t/"));
   ::FsFile entry;
@@ -1364,7 +1370,7 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
     // Listing owns sdBuffer. Console/protocol frames use their separate buffers.
     if(!entry.isHidden()) {
       if(!entry.getName((char*)sdBuffer,256)) {
-        PcConsole.println(F("[SD Browser] filename too long")); return false;
+        return sdBrowserFailure(F("filename too long"));
       }
       PcConsole.print(F("[SD Entry]\t")); PcConsole.print(entry.isDir()?'D':'F');
       PcConsole.print('\t'); PcConsole.print((char*)sdBuffer); PcConsole.print('\t');
