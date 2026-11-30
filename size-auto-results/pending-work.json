@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "description": "Canonical queue for unresolved automatic size-reduction work. New chats should process only items whose status is pending or needs_human.",
-  "updated_by_run_id": "46359837493",
+  "updated_by_run_id": "46377248002",
   "items": [
     {
       "key": "46129657989/gb-0x0000",
@@ -493,7 +493,31 @@
       "key": "46359837493/r108-gb-accessory-save-name",
       "candidate_id": "r108-gb-accessory-save-name",
       "created_by_run_id": "46359837493",
-      "status": "pending"
+      "status": "resolved",
+      "latest_resubmission": {
+        "decision": "adopted",
+        "accepted_commit": "d781a3db5d632b3978958091788c7559f1dffc5e",
+        "measurement_record": "size-measurements/round108-conflicts-46377248002-1.json",
+        "integration_record": "size-auto-results/round108-conflicts-46377248002-1.json",
+        "request_id": "round108-conflicts",
+        "run_id": "46377248002",
+        "candidate_sha": "53399448208aaa398bd03b383e9c5562e41cffab",
+        "target_base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83"
+      },
+      "result": {
+        "incremental_flash_delta": -12,
+        "accepted_commit": "d781a3db5d632b3978958091788c7559f1dffc5e",
+        "independent_flash_delta": -12,
+        "final_ram": 6021,
+        "incremental_ram_delta": 0,
+        "decision": "adopted",
+        "hardware_validation": "pending",
+        "final_flash": 197768,
+        "reason": "Neither resource increased and at least one decreased",
+        "independent_ram_delta": 0,
+        "final_firmware_commit": "d781a3db5d632b3978958091788c7559f1dffc5e"
+      },
+      "updated_by_run_id": "46377248002"
     },
     {
       "original": {
@@ -513,7 +537,31 @@
       "key": "46359837493/r108-snes-cartridge-title-text",
       "candidate_id": "r108-snes-cartridge-title-text",
       "created_by_run_id": "46359837493",
-      "status": "pending"
+      "status": "resolved",
+      "latest_resubmission": {
+        "decision": "adopted",
+        "accepted_commit": "1e302ed3e991430308f3ee55ef47e3ec06ed595b",
+        "measurement_record": "size-measurements/round108-conflicts-46377248002-1.json",
+        "integration_record": "size-auto-results/round108-conflicts-46377248002-1.json",
+        "request_id": "round108-conflicts",
+        "run_id": "46377248002",
+        "candidate_sha": "0b98ad7c066cd85e39e9340ab46d61eaa032ba0c",
+        "target_base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83"
+      },
+      "result": {
+        "incremental_flash_delta": -32,
+        "accepted_commit": "1e302ed3e991430308f3ee55ef47e3ec06ed595b",
+        "independent_flash_delta": -32,
+        "final_ram": 6021,
+        "incremental_ram_delta": 0,
+        "decision": "adopted",
+        "hardware_validation": "pending",
+        "final_flash": 197768,
+        "reason": "Neither resource increased and at least one decreased",
+        "independent_ram_delta": 0,
+        "final_firmware_commit": "d781a3db5d632b3978958091788c7559f1dffc5e"
+      },
+      "updated_by_run_id": "46377248002"
     },
     {
       "original": {
@@ -533,7 +581,31 @@
       "key": "46359837493/r108-nes-ines-option-text",
       "candidate_id": "r108-nes-ines-option-text",
       "created_by_run_id": "46359837493",
-      "status": "pending"
+      "status": "resolved",
+      "latest_resubmission": {
+        "decision": "adopted",
+        "accepted_commit": "41290f7392b70da44efae54863324806cf4c720c",
+        "measurement_record": "size-measurements/round108-conflicts-46377248002-1.json",
+        "integration_record": "size-auto-results/round108-conflicts-46377248002-1.json",
+        "request_id": "round108-conflicts",
+        "run_id": "46377248002",
+        "candidate_sha": "c06aa0bbe997014ce68f4f5a88da23a4de335d54",
+        "target_base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83"
+      },
+      "result": {
+        "incremental_flash_delta": -14,
+        "accepted_commit": "41290f7392b70da44efae54863324806cf4c720c",
+        "independent_flash_delta": -14,
+        "final_ram": 6021,
+        "incremental_ram_delta": 0,
+        "decision": "adopted",
+        "hardware_validation": "pending",
+        "final_flash": 197768,
+        "reason": "Neither resource increased and at least one decreased",
+        "independent_ram_delta": 0,
+        "final_firmware_commit": "d781a3db5d632b3978958091788c7559f1dffc5e"
+      },
+      "updated_by_run_id": "46377248002"
     }
   ],
   "last_round81_resolution": {
