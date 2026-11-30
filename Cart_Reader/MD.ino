@@ -219,15 +219,12 @@ void pulse_clock(int n) {
    Menu
  *****************************************/
 // MD menu items
-static const char MDMenuItem1[] PROGMEM = "Game Cartridge";
 static const char MDMenuItem2[] PROGMEM = "SegaCD RamCart";
-static const char MDMenuItem3[] PROGMEM = "Flash Repro";
 static const char MDMenuItem4[] PROGMEM = "Flash CFI";
-static const char* const menuOptionsMD[] PROGMEM = { MDMenuItem1, MDMenuItem2, MDMenuItem3, MDMenuItem4, FSTRING_RESET };
+static const char* const menuOptionsMD[] PROGMEM = { SharedFlashText::textGameCartridge, MDMenuItem2, SharedFlashText::textFlashRepro, MDMenuItem4, FSTRING_RESET };
 
 // Cart menu items
-static const char MDCartMenuItem4[] PROGMEM = "Force ROM size";
-static const char* const menuOptionsMDCart[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, MDCartMenuItem4, FSTRING_REFRESH_CART, FSTRING_RESET };
+static const char* const menuOptionsMDCart[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceRomSize, FSTRING_REFRESH_CART, FSTRING_RESET };
 
 // Sega CD Ram Backup Cartridge menu items
 static const char SCDMenuItem1[] PROGMEM = "Read Backup RAM";
