@@ -1,111 +1,98 @@
 {
-  "id": "round102",
-  "base": "52ce51453da2ac82de26e9b0cd6cba3ad30addd4",
+  "id": "round103",
+  "base": "90d9a639c7b03ba62a8502a8c672bf6449491f0c",
   "auto_integrate": true,
   "dry_run": false,
-  "expected_base_flash": 199720,
+  "expected_base_flash": 199664,
   "expected_base_ram": 6059,
   "candidates": [
     {
-      "id": "r102-n64-stick-result-tail",
-      "target": "Cart_Reader/N64.ino: controllerTest_Display",
+      "id": "r103-mbc1-bank-branch",
+      "target": "Cart_Reader/GB.ino: readROM_GB",
       "functions": [
-        "controllerTest_Display"
+        "readROM_GB"
       ],
-      "head": "cc3ec80bae8c91538bb38011fe0f0ec5c7b3f88f",
+      "head": "4548ec64d6f2b28f85378173cc89bb76369a9c32",
       "profile": "hw3-flash-off",
-      "description": "Combine two stick result cases after distinct coordinate assignments; preserve button toggle and drawing order.",
+      "description": "Consolidate MBC1 bank selection while retaining special 0x20/0x40/0x60 mode, register order and address ranges.",
       "reviewed": true
     },
     {
-      "id": "r102-ws-verify-result",
-      "target": "Cart_Reader/WS.ino: verifySRAM_WS / verifyEEPROM_WS",
+      "id": "r103-two-flash-bank-loop",
+      "target": "Cart_Reader/GBA.ino: gbaMenu",
       "functions": [
-        "verifySRAM_WS",
-        "verifyEEPROM_WS",
-        "showVerifyResultR102_WS"
+        "gbaMenu"
       ],
-      "head": "393da81b6c8d66353d829a9cb01fc05d18f34771",
+      "head": "011ea1ebfe03d6a5ff95679c124ace016a68cdb7",
       "profile": "hw3-flash-off",
-      "description": "Share identical SRAM and EEPROM verification result reporting.",
+      "description": "Use two-iteration flash save read loop, preserving bank switch, ROM setup, offsets, open and close flags.",
       "reviewed": true
     },
     {
-      "id": "r102-pce-crc-saved-path",
-      "target": "Cart_Reader/PCE.ino: crc_search",
+      "id": "r103-header-read-loop",
+      "target": "Cart_Reader/SMS.ino: getCartInfo_SMS",
       "functions": [
-        "crc_search",
-        "showSavedPathR102_PCE"
+        "getCartInfo_SMS",
+        "readHeaderR103_SMS"
       ],
-      "head": "c830cba0890648a57356a4689ad564b22c91526b",
+      "head": "3d37800639382e2424f6ae9018f2e881a2240ce4",
       "profile": "hw3-flash-off",
-      "description": "Share identical saved path printing in CRC search success, skip and failure branches.",
+      "description": "Share three sequential header reads and null termination, preserving byte counts and addresses.",
       "reviewed": true
     },
     {
-      "id": "r102-nes-reset-prompt",
-      "target": "Cart_Reader/NES.ino: nesMenu / nesChipMenu",
+      "id": "r103-flash-id-separator",
+      "target": "Cart_Reader/N64.ino: flashram identification",
       "functions": [
-        "nesMenu",
-        "nesChipMenu",
-        "resetAndPromptR102_NES"
+        "idFlashram"
       ],
-      "head": "1416437caea14000ae698203a556c02542e07cfb",
+      "head": "2c2d13bf354fa75196df8cdadaf43137f129b51d",
       "profile": "hw3-flash-off",
-      "description": "Share resetROM, blank line and wait sequence in two NES menu paths.",
+      "description": "Move single final newline outside eight-byte unknown flash ID loop; preserve separators.",
       "reviewed": true
     },
     {
-      "id": "r102-gb-accessory-verify-banks",
-      "target": "Cart_Reader/GB.ino: writeMegaMem_GB / writeGameshark_GB",
+      "id": "r103-header-checksum-table",
+      "target": "Cart_Reader/WS.ino: header correction",
       "functions": [
-        "writeMegaMem_GB",
-        "writeGameshark_GB",
-        "verifyAccessoryBanksR102_GB"
+        "getCartInfo_WS"
       ],
-      "head": "7bb792c45b99cdca51091382474f9bbb17108500",
+      "head": "46f616318880f007b4a8cad4afac723029cc6b75",
       "profile": "hw3-flash-off",
-      "description": "Share accessory verification prologue, bank loop and reporting; retain distinct bank registers and address ranges.",
+      "description": "Encode eight known checksum corrections in PROGMEM; leave other checksum handling unchanged.",
       "reviewed": true
     },
     {
-      "id": "r102-gba-save-flash-input",
-      "target": "Cart_Reader/GBA.ino: blankcheckFLASH_GBA / readFLASH_GBA",
+      "id": "r103-rom-size-byte-cache",
+      "target": "Cart_Reader/PCE.ino: read_rom_PCE",
       "functions": [
-        "blankcheckFLASH_GBA",
-        "readFLASH_GBA",
-        "setupFlashInputR102_GBA"
+        "read_rom_PCE"
       ],
-      "head": "24880c918f16d3c4aa69c05676940a38aa22757f",
+      "head": "b65c6ed7ff6114cde7a4b6ce028ca25fb4e97ce6",
       "profile": "hw3-flash-off",
-      "description": "Share identical save flash input pin configuration before operations, preserving register write order.",
+      "description": "Calculate selected ROM byte size once for all read segments and progress.",
       "reviewed": true
     },
     {
-      "id": "r102-core-alphabet-highlight",
-      "target": "Cart_Reader/Cart_Reader.ino: starting_letter / starting_letter__subDraw",
+      "id": "r103-prg-hex-padding",
+      "target": "Cart_Reader/NES.ino: printPRG",
       "functions": [
-        "starting_letter",
-        "starting_letter__subDraw",
-        "drawAlphabetHighlightR102"
+        "printPRG"
       ],
-      "head": "0188859cdae17bd397ee77186b78c92fbed5461c",
+      "head": "235c0efb73f5806ba1d8d6bd408217a42032b2d0",
       "profile": "hw3-flash-off",
-      "description": "Share alphabet selection highlight, display update and PC event without changing the initial clear behavior.",
+      "description": "Check the second character of the one- or two-digit hexadecimal string instead of looping over strlen.",
       "reviewed": true
     },
     {
-      "id": "r102-n64-mpk-close",
-      "target": "Cart_Reader/N64.ino: readMPK / verifyCRC",
+      "id": "r103-eeprom-read-type-merge",
+      "target": "Cart_Reader/MD.ino: EepromReadData",
       "functions": [
-        "readMPK",
-        "verifyCRC",
-        "finishMpkBlockR102_N64",
-        "closeMpkFilesR102_N64"
+        "EepromReadData"
       ],
-      "head": "b5485ef3d70e9312d7253f6d3981584c3995e7b7",
+      "head": "bfdff73e7c7e93e28e7cd00c9fd269392c4af655",
       "profile": "hw3-flash-off",
-      "description": "Share identical controller pak progress update and file-close sequence.",
+      "description": "Share EEPROM type 1/3/4 read loop, preserving distinct clock values and bit shifts, leaving other types unchanged.",
       "reviewed": true
     }
   ]
