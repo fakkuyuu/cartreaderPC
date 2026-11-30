@@ -31319,6 +31319,536 @@
       "accepted_commit": "8e557982818ba4229f48240222632391050133c7",
       "conflict_paths": [],
       "integration_base_sha": "b99b2b920491e4f85e4169a000ad1077f2a6b2ec"
+    },
+    {
+      "patch_id": "8dab4b8142d7276f4290d0ed1e84eefe92571877",
+      "diff_sha256": "a7f21011f5bdcb5c82dac9adb1e72a74b0a8828bddf2d741c9f6450aa1628420",
+      "files": [
+        "Cart_Reader/VBOY.ino"
+      ],
+      "functions": [
+        "getCartInfo_VB"
+      ],
+      "function_contexts": [
+        "void getCartInfo_VB() {"
+      ],
+      "target": "Cart_Reader/VBOY.ino: vb-serial-capacities",
+      "description": "Encode the 25 cartridge serials, ROM capacity and optional SRAM assignment in one flash table.",
+      "subject": "Round 108: r108-vb-serial-capacities",
+      "candidate_id": "r108-vb-serial-capacities",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "95f52027a40a3c578f238eea9eeb5c50b307e67d",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -124,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "d25e766fbc3a648d78cfedd363eb4f8629f936e2",
+      "diff_sha256": "d1224efde5cd9c1b11b95c8c474b70cfb1f374a7986eb668cb298e583ef4efdb",
+      "files": [
+        "Cart_Reader/NGP.ino"
+      ],
+      "functions": [
+        "changeSize_NGP"
+      ],
+      "function_contexts": [
+        "void changeSize_NGP() {"
+      ],
+      "target": "Cart_Reader/NGP.ino: ngp-manual-capacity",
+      "description": "Derive the manual ROM capacity from the menu index, retaining the out-of-range behavior.",
+      "subject": "Round 108: r108-ngp-manual-capacity",
+      "candidate_id": "r108-ngp-manual-capacity",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "2451681678a0a2cbdd728f40f68cbc4ba6f1b6ac",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "af5c964a436c1e4d2b8799d9ce3c83ab5ea14936",
+      "diff_sha256": "3945a7f03c8950185a7fda8d037b88b723fd2395a083dab5ecf7eeab2a709709",
+      "files": [
+        "Cart_Reader/VBOY.ino"
+      ],
+      "functions": [
+        "setRomSize"
+      ],
+      "function_contexts": [
+        "unsigned long verifySRAM_VB() {"
+      ],
+      "target": "Cart_Reader/VBOY.ino: vb-manual-capacity",
+      "description": "Derive the manual ROM capacity from the menu index, retaining the out-of-range behavior.",
+      "subject": "Round 108: r108-vb-manual-capacity",
+      "candidate_id": "r108-vb-manual-capacity",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "a42a16f9f31a01ea8e406a317efcf4eed5cd5b4d",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": 16,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "743a20b8aabeba6b0ac19b93b67fbc1bf4247faa",
+      "diff_sha256": "bc6fad12430b09504cbec0fc04da177fb408bb84c56fe4d0d615c1fd174cabab",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "waitForFram"
+      ],
+      "function_contexts": [
+        "unsigned long blankcheck_N64(byte flashramType) {",
+        "byte waitForFram(byte flashramType) {"
+      ],
+      "target": "Cart_Reader/N64.ino: n64-fram-status-template",
+      "description": "Compare the same eight status bytes of each FlashRAM variant with one mutable expected pattern.",
+      "subject": "Round 108: r108-n64-fram-status-template",
+      "candidate_id": "r108-n64-fram-status-template",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "423b676ef47d737ebcfd3b7b5b99e0451aef4520",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -54,
+      "independent_ram_delta": -16,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b9f44125f7d1e3acdc0d5c14051e840e9e3fc0e7",
+      "diff_sha256": "cd98b54d1764e91538e14851886a998d02699f3bfacb996ad71eb7ef2041457c",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "saveOptionsN64"
+      ],
+      "function_contexts": [
+        "static void setManualSize_N64(uint8_t choice) {"
+      ],
+      "target": "Cart_Reader/N64.ino: n64-save-option-text",
+      "description": "Point the existing menu or status table at byte-identical shared PROGMEM strings.",
+      "subject": "Round 108: r108-n64-save-option-text",
+      "candidate_id": "r108-n64-save-option-text",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "e928956ed56bc826f21c478b294484ffb0953a0f",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -26,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "cfe8f75c9d0b2ca632ebadab3d1f533ac456acca",
+      "diff_sha256": "68de10715ee37fcc142cd2d8bba699671b66df4186dbd6ef159c0d5a1b651dc1",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "menuOptionsGBx"
+      ],
+      "function_contexts": [
+        "boolean audioWE = 0;"
+      ],
+      "target": "Cart_Reader/GB.ino: gb-system-picker-text",
+      "description": "Point the existing menu or status table at byte-identical shared PROGMEM strings.",
+      "subject": "Round 108: r108-gb-system-picker-text",
+      "candidate_id": "r108-gb-system-picker-text",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "aedaea9f03003855db978a8b0e5e907b3a5b3ee0",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -32,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "78c58fb70009dd57fed855f34c2ee9ac1d68dd2f",
+      "diff_sha256": "c0c8636b450ca2f682adc5544208ded2b33c96f40aa683e0f3944b0f71d6204d",
+      "files": [
+        "Cart_Reader/SMS.ino"
+      ],
+      "functions": [
+        "SMSRomSizeItem8"
+      ],
+      "function_contexts": [
+        "static const char SMSRomSizeItem2[] PROGMEM = \"16 KB\";"
+      ],
+      "target": "Cart_Reader/SMS.ino: sms-kib-size-options",
+      "description": "Point the existing menu or status table at byte-identical shared PROGMEM strings.",
+      "subject": "Round 108: r108-sms-kib-size-options",
+      "candidate_id": "r108-sms-kib-size-options",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "391655091596eaca2c57d7b33046ceb51d93df3c",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -14,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "fa564ef75a094b442d699dba08ef775c09e7afcb",
+      "diff_sha256": "c8cdc98cb2e9848da21667d6a08c537b185aabb75dcd48a3edb94d97d8cc64de",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "string_table"
+      ],
+      "function_contexts": [
+        "template<class T> int EEPROM_readAnything(int ee, T& value) {",
+        "constexpr char string_create_file6[] PROGMEM = \"Can't create file\";",
+        "static const char* const saveSizeOperationsMenu[] PROGMEM = { FSTRING_READ_ROM,"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: core-status-text-pointers",
+      "description": "Point the existing menu or status table at byte-identical shared PROGMEM strings.",
+      "subject": "Round 108: r108-core-status-text-pointers",
+      "candidate_id": "r108-core-status-text-pointers",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "87b79bbd67c579d1238b6419ea61e32d967380e3",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -10,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "13a0e1f504212e7b01e22ad9951fdd25e2fcc74d",
+      "diff_sha256": "75ed9859883b6a1f8fab60efa440061b6157c2decb0b9b43f9ee3cd6a22291fb",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "readRom_N64"
+      ],
+      "function_contexts": [
+        "void readRom_N64() {",
+        "uint32_t readRom_N64() {"
+      ],
+      "target": "Cart_Reader/N64.ino: n64-retry-close-text",
+      "description": "Share identical flash literals at their original call sites, with unchanged text and arguments.",
+      "subject": "Round 108: r108-n64-retry-close-text",
+      "candidate_id": "r108-n64-retry-close-text",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "69277c0edabfe398a7d62f8179bb7b24d200faf7",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "173c62fd6b47ae8161d70bae73612eaec3a8af97",
+      "diff_sha256": "d23f69bc38256219b4078e71ffe84b16af50f0e1c60818c087e087b48142b4d2",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "createRomFile_GBA",
+        "compare_checksum_GBA"
+      ],
+      "function_contexts": [
+        "static void createRomFile_GBA() {",
+        "boolean compare_checksum_GBA() {"
+      ],
+      "target": "Cart_Reader/GBA.ino: gba-output-path-format",
+      "description": "Share identical flash literals at their original call sites, with unchanged text and arguments.",
+      "subject": "Round 108: r108-gba-output-path-format",
+      "candidate_id": "r108-gba-output-path-format",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "80a8c8dda400b0ebaf19c0ec0e2b2ee4e05053c0",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -14,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c59b42e91374c9345312fe80e947150f1e26c443",
+      "diff_sha256": "d2d239feeae097cba486f02d00cb2e555de80118d9254c2608779767d549a65f",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "readMegaMem_GB"
+      ],
+      "function_contexts": [
+        "boolean audioWE = 0;",
+        "void readMegaMem_GB() {"
+      ],
+      "target": "Cart_Reader/GB.ino: gb-accessory-save-name",
+      "description": "Share identical flash literals at their original call sites, with unchanged text and arguments.",
+      "subject": "Round 108: r108-gb-accessory-save-name",
+      "candidate_id": "r108-gb-accessory-save-name",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "3d081fdd82c6927666fcc6c9dc6fe2c6688564d9",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -12,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c53ea56cc2587c154e1fa4ae55417b6b7992b1b3",
+      "diff_sha256": "06d7322ea3d2fecefd6f78b9effcfeb39b5e0fd6d7931967aa563c4949a3f0aa",
+      "files": [
+        "Cart_Reader/PCE.ino",
+        "Cart_Reader/SharedFlashText.h",
+        "Cart_Reader/ZZ_StandaloneAuto.ino"
+      ],
+      "functions": [
+        "pceMenuItem1",
+        "standalone"
+      ],
+      "function_contexts": [
+        "uint8_t tennokoe_bank_index = 0;"
+      ],
+      "target": "Cart_Reader/PCE.ino: pce-hucard-mode-text",
+      "description": "Share identical menu labels between console menus and the corresponding standalone selections.",
+      "subject": "Round 108: r108-pce-hucard-mode-text",
+      "candidate_id": "r108-pce-hucard-mode-text",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "19ee21a624d235a48439c3ae1e38997afdee8a50",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -36,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "6e5f9d994daf724582bb4c589b764d11bd413198",
+      "diff_sha256": "fa7ce93b145cc05c8af25cf0dc49c6dcc2c19194dbdffcc7119db2a0c7e98894",
+      "files": [
+        "Cart_Reader/SNES.ino",
+        "Cart_Reader/ST.ino",
+        "Cart_Reader/SharedFlashText.h",
+        "Cart_Reader/ZZ_StandaloneAuto.ino"
+      ],
+      "functions": [
+        "snsMenuItem1",
+        "standalone"
+      ],
+      "function_contexts": [
+        "byte cx4Map = 0;",
+        "static const char* const menuOptionsST[] PROGMEM = { stMenuItem1, stMenuItem2, F"
+      ],
+      "target": "Cart_Reader/SNES.ino: snes-cartridge-title-text",
+      "description": "Share identical menu labels between console menus and the corresponding standalone selections.",
+      "subject": "Round 108: r108-snes-cartridge-title-text",
+      "candidate_id": "r108-snes-cartridge-title-text",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "f1e06e825f86ee05818e2301fff78c25dd40e9ae",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -32,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "32076ecda9eee8a8615bbeb8efbc9e3aed26c46e",
+      "diff_sha256": "3e03a3992926de82efac025d10a5d323c8d5e9f9a8f2d24e6b79d110cf5f8025",
+      "files": [
+        "Cart_Reader/NES.ino",
+        "Cart_Reader/SharedFlashText.h",
+        "Cart_Reader/ZZ_StandaloneAuto.ino"
+      ],
+      "functions": [
+        "nesMenuItem1",
+        "standaloneRun"
+      ],
+      "function_contexts": [
+        "static bool nesSaveTitleMatchesCrc;"
+      ],
+      "target": "Cart_Reader/NES.ino: nes-ines-option-text",
+      "description": "Share identical menu labels between console menus and the corresponding standalone selections.",
+      "subject": "Round 108: r108-nes-ines-option-text",
+      "candidate_id": "r108-nes-ines-option-text",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "7f28e380b2342eca3e897b475d453fa11802fd90",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -14,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "d03ba459797fdc894d4b5615ca9d9ca0f3e99ebf",
+      "diff_sha256": "f157a49bb1d8048163e20638ceb4271ed603aa842844a80efb19c713ebcd4a8d",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "applyMdIdFixes"
+      ],
+      "function_contexts": [
+        "static const struct {"
+      ],
+      "target": "Cart_Reader/MD.ino: md-single-pass-id-prefix",
+      "description": "Compare each flash ID prefix in one pass, stopping at the first mismatch or the end of the prefix.",
+      "subject": "Round 108: r108-md-single-pass-id-prefix",
+      "candidate_id": "r108-md-single-pass-id-prefix",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "fa1f5c40ed8220ea307650b71ac97c233b2c3747",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -22,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "d53776bad7dcb0e50762f0a2a2a4384d2fcacebc",
+      "diff_sha256": "8b5c57218d012bc408f1c1345722530c89c20913b7a1d041e18eb2b622ee846a",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "showCartInfo_GB"
+      ],
+      "function_contexts": [
+        "void showCartInfo_GB() {"
+      ],
+      "target": "Cart_Reader/GB.ino: gb-mapper-name-high-bit",
+      "description": "Store mapper ID bit eight in the unused top bit of the name offset; preserve the separate range span.",
+      "subject": "Round 108: r108-gb-mapper-name-high-bit",
+      "candidate_id": "r108-gb-mapper-name-high-bit",
+      "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+      "head_sha": "e5a2af2519644be99a57aa8c5134f92b5aa33ec4",
+      "run_id": "46359837493",
+      "run_attempt": "1",
+      "round_id": "round108",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46359837493",
+      "independent_flash_delta": -4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
