@@ -1045,25 +1045,18 @@ static void unprotectEEPROM_WS() {
 // generate data for port 0xc6 to 0xc7
 // number of CLK pulses needed for each instruction is 1 + (16 or 32) + 3
 static void generateEepromInstruction_WS(uint8_t *instruction, uint8_t opcode, uint16_t addr) {
-  uint8_t addr_bits = (sramSize > 1 ? 10 : 6);
-  uint16_t *ptr = (uint16_t *)instruction;
-  *ptr = 0x0001;  // initial with a start bit
-
+  const bool large = sramSize > 1;
+  uint16_t bits;
   if (opcode == 0) {
-    // 2bits opcode = 0x00
-    *ptr <<= 2;
-    // 2bits ext cmd (from addr)
-    *ptr <<= 2;
-    *ptr |= (addr & 0x0003);
-    *ptr <<= (addr_bits - 2);
+    const uint8_t command = 16 | (addr & 3);
+    bits = large ? (uint16_t)command << 8 : (uint16_t)command << 4;
   } else {
-    // 2bits opcode
-    *ptr <<= 2;
-    *ptr |= (opcode & 0x03);
-    // address bits
-    *ptr <<= addr_bits;
-    *ptr |= (addr & ((1 << addr_bits) - 1));
+    const uint16_t prefix = 4 | (opcode & 3);
+    bits = large ? (prefix << 10) | (addr & 0x3ff)
+                 : (prefix << 6) | (addr & 0x3f);
   }
+  instruction[0] = (uint8_t)bits;
+  instruction[1] = (uint8_t)(bits >> 8);
 }
 
 // 2003 MMC need to be unlock,
