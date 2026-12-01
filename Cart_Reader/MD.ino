@@ -1013,7 +1013,7 @@ void getCartInfo_MD() {
 
   // Sonic & Knuckles checks
   SnKmode = 0;
-  if (!strcmp("GM MK-1563 -00", id) && (chksum == 0xDFB3)) {
+  if (chksum == 0xDFB3 && mdIdHasPrefix(id, PSTR("GM MK-1563 -00"))) {
     char labelLockon[17];
     labelLockon[16] = '\0';
 
@@ -1035,7 +1035,7 @@ void getCartInfo_MD() {
 
       if (mdIdHasPrefix(idLockon, PSTR("GM 00001009-0")) || mdIdHasPrefix(idLockon, PSTR("GM 00004049-0"))) { // Sonic1: the original 13-byte prefixes
         SnKmode = 2;
-      } else if (!strncmp_P(idLockon, PSTR("GM 00001051-0"), 13) && idLockon[13] >= '0' && idLockon[13] <= '2') { // Sonic2 ID:GM 00001051-00 or GM 00001051-01 or GM 00001051-02
+      } else if (mdIdHasPrefix(idLockon, PSTR("GM 00001051-0")) && idLockon[13] >= '0' && idLockon[13] <= '2') { // Sonic2 ID:GM 00001051-00 or GM 00001051-01 or GM 00001051-02
         SnKmode = 3;
         // Prepare Sonic2 Banks
         writeSSF2Map(0x509878, 1);  // 0xA130F1
