@@ -1,187 +1,190 @@
 {
-  "id": "round114",
-  "base": "05a2726cfa06448af35289b98bf7afb37e70f97a",
-  "expected_base_flash": 196452,
-  "expected_base_ram": 5777,
+  "id": "round115",
+  "base": "aea04e1e6713236062c0d9a605b9317136be40c9",
+  "expected_base_flash": 196072,
+  "expected_base_ram": 5577,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r114-ngp-report-text-fields",
-      "head": "2588d6fca7fcb7189feea30035ff3840e8071ec2",
+      "id": "r115-ngp-chip-id-fields",
+      "head": "c912a5152e64d1e39acb402ea6d5b30673bb7bd1",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NGP.ino: ngp-report-text-fields",
+      "target": "Cart_Reader/NGP.ino: ngp-chip-id-fields",
       "functions": [
         "scanChip_NGP"
       ],
-      "description": "Write the three report identity labels directly from flash and append the original text fields without temporary Strings."
+      "description": "Emit chip IDs with the same base-16 unsigned conversion as Arduino String and flash labels; remove two temporary concatenations."
     },
     {
-      "id": "r114-ngp-report-static-lines",
-      "head": "1fdb3d66634564f3d45ebf3aec8f7e6f783602d9",
+      "id": "r115-ngp-sector-report-row",
+      "head": "bb7653d5623d1ab7f7a8e5f1f93f22d6442c0bbb",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NGP.ino: ngp-report-static-lines",
+      "target": "Cart_Reader/NGP.ino: ngp-sector-report-row",
       "functions": [
         "scanChip_NGP"
       ],
-      "description": "Keep chip report captions and sector-status lines in flash, preserving all report bytes and line endings."
+      "description": "Stream the sector number, base-16 address and separators without String concatenation; preserve the existing report spelling and newline."
     },
     {
-      "id": "r114-ngp-license-signature",
-      "head": "6bffcfa8decd17af6e0a1dc03c41d6ca20f278d5",
+      "id": "r115-gba-eeprom-sample-period",
+      "head": "10f461d2109a360dcb02e8d335083dbf36a2cdac",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NGP.ino: ngp-license-signature",
+      "target": "Cart_Reader/GBA.ino: gba-eeprom-sample-period",
       "functions": [
-        "getCartInfo_NGP"
+        "getCartInfo_GBA"
       ],
-      "description": "Compare the identical 19-byte suffix once, retaining both complete 28-byte cartridge signatures."
+      "description": "Compare the same 504 pairs in the already captured SRAM sample with memcmp, preserving the EEPROM type and all bus transactions."
     },
     {
-      "id": "r114-nes-save-fallback-formats",
-      "head": "d26e570c5b1c6a9bd1589dd0565efc6d00085ae0",
+      "id": "r115-n64-fram-response-fields",
+      "head": "2a44b87ca600907cfd95a87183453ebe212fd102",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NES.ino: nes-save-fallback-formats",
+      "target": "Cart_Reader/N64.ino: n64-fram-response-fields",
+      "functions": [
+        "waitForFram"
+      ],
+      "description": "Compare the constant status prefix in flash and the three remaining bytes in place, preserving every variant and the eight-byte read."
+    },
+    {
+      "id": "r115-core-rom-log-start",
+      "head": "a94274e5ba3e88b644a25a05116b7ea040ce7acd",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: core-rom-log-start",
+      "functions": [
+        "createFolder",
+        "createRomFile_GBA"
+      ],
+      "description": "Share the existing physical ROM-start log checks and timestamp write between the common directory code and GBA."
+    },
+    {
+      "id": "r115-save-summary-crc-render",
+      "head": "3340329238e5c393df51bf1c7a98ccbf70700656",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: save-summary-crc-render",
+      "functions": [
+        "finishDbSaveLog"
+      ],
+      "description": "Use the existing uppercase eight-digit converter for the save CRC; all reads, CRC calculations and log output stay identical."
+    },
+    {
+      "id": "r115-msx-sram-path-constants",
+      "head": "5e73410ff5c32c1b427bb27f162e8d4cd639121d",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MSX.ino: msx-sram-path-constants",
+      "functions": [
+        "readRAM_MSX"
+      ],
+      "description": "Move the RAM directory format and SRAM extension into program memory while preserving the original path construction."
+    },
+    {
+      "id": "r115-nes-save-crc-fallback-render",
+      "head": "ace4a7174aadd0a3f0cbd396b30bd46891752411",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/NES.ino: nes-save-crc-fallback-render",
       "functions": [
         "CreateRAMFileInSD"
       ],
-      "description": "Move both fallback title formats to program memory with unchanged width, flags and truncation."
+      "description": "Build the CRC fallback title in its existing 40-byte buffer with a fixed four-byte prefix and eight hex digits."
     },
     {
-      "id": "r114-nes-save-file-formats",
-      "head": "8577a0d2601b7593dc39b54cae7593f003234218",
+      "id": "r115-auto-device-answer",
+      "head": "4f13dd19d0412abd6fe27dddcbc18691b05b7303",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NES.ino: nes-save-file-formats",
+      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-device-answer",
       "functions": [
-        "CreateRAMFileInSD"
+        "standaloneMenu"
       ],
-      "description": "Build the save file and numbered directory using flash format strings, keeping limits and retries."
+      "description": "Choose the optional MD, N64 or SNES device answer once per menu, preserving per-row selection priority and pagination."
     },
     {
-      "id": "r114-sms-header-signatures",
-      "head": "f749c33cb7c529570d0961e00ecbdd0bc86117fe",
+      "id": "r115-ws-paired-signature",
+      "head": "954afd2f4c512928f9374dc28979eecf8820b5e6",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/SMS.ino: sms-header-signatures",
+      "target": "Cart_Reader/WS.ino: ws-paired-signature",
       "functions": [
-        "getCartInfo_SMS"
+        "getCartInfo_WS"
       ],
-      "description": "Move three header signatures to flash; use the same Sega signature to compare and to restore the name."
+      "description": "Share the two-word signature checks at the BIOS and service-menu addresses. Keep short-circuit behavior and read order."
     },
     {
-      "id": "r114-ws-eeprom-opcode-width",
-      "head": "dbbd4b3dcd62b6b1aeac63b59259e1cb82eb2639",
+      "id": "r115-pc-wire-path-length",
+      "head": "7c4f382adbe36f73819e225fae0c9e72f21d6701",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/WS.ino: ws-eeprom-opcode-width",
+      "target": "Cart_Reader/PcStorage.cpp: pc-wire-path-length",
       "functions": [
-        "generateEepromInstruction_WS"
+        "path",
+        "open",
+        "rename"
       ],
-      "description": "Encode the same little-endian EEPROM command using the two fixed address widths; leave clock and GPIO routines intact."
+      "description": "Share the 260-byte wire path length check across open, rename and path operations, leaving all error and send order intact."
     },
     {
-      "id": "r114-auto-title-predicate",
-      "head": "33a8ce59a65f03e5ef1d9a9caa85160bf22913b0",
+      "id": "r115-snes-split-lorom-flash-ids",
+      "head": "9f100ab9c9be980e2a651994343f5a3ba5400ca2",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-title-predicate",
+      "target": "Cart_Reader/SNES.ino: snes-split-lorom-flash-ids",
       "functions": [
-        "standaloneHeaderSelectable",
-        "standaloneTitle"
+        "isSplitLoRomChecksum"
       ],
-      "description": "Use the existing preset-and-title eligibility predicate for the standalone title overlay."
+      "description": "Use a leading-character dispatch and flash suffix comparison for both exact 96-bank layout identifiers."
     },
     {
-      "id": "r114-pce-bankram-path-formats",
-      "head": "7c79c55312d18971aa9632d38f0125bb38caf725",
+      "id": "r115-core-log-open-mode",
+      "head": "d4d0f57754cd10fdd287ef20babfb44791f3c7f8",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/PCE.ino: pce-bankram-path-formats",
+      "target": "Cart_Reader/Cart_Reader.ino: core-log-open-mode",
       "functions": [
-        "read_tennokoe_bank_PCE"
+        "setup",
+        "handlePcMenuInputR82"
       ],
-      "description": "Keep the numbered Tennokoe save name and RAM directory format strings in program memory."
+      "description": "Use a single path with a suffix entry point and common flags for absolute and current-directory log opens."
     },
     {
-      "id": "r114-gb-m161-title-entry",
-      "head": "edcd786f53a88334a8a37f588f59ced2712d82e1",
+      "id": "r115-sv-write-pack-signature",
+      "head": "2a3e1dc56699c014db002d7bbeeb540aead270e0",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/GB.ino: gb-m161-title-entry",
+      "target": "Cart_Reader/SV.ino: sv-write-pack-signature",
       "functions": [
-        "getCartInfo_GB"
+        "writeROM_SV"
       ],
-      "description": "Match the M161 title and its unique checksum in the existing exception table, preserving its special mapper assignment."
+      "description": "Keep the BS-X checksum format and expected ID in flash. Preserve the read expressions, uppercase checksum text and error handling."
     },
     {
-      "id": "r114-snes-fallback-code-cursor",
-      "head": "7d465a227f0efd75190af9aab7c25b5d21785f94",
+      "id": "r115-n64-header-crc-field",
+      "head": "7a041a903b3966135ec9c9c4980f094682b5d4bc",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: snes-fallback-code-cursor",
+      "target": "Cart_Reader/N64.ino: n64-header-crc-field",
       "functions": [
-        "checkcart_SNES"
+        "readN64HeaderAndIdentity"
       ],
-      "description": "Build fallback SHVC names with one output cursor and the original ASCII ranges, keeping the UNKNOWN fallback."
+      "description": "Format four bytes of the buffered big-endian CRC1 in order; the final eight hexadecimal characters and terminator match."
     },
     {
-      "id": "r114-n64-multicart-title",
-      "head": "f4ae0fc0c2ec503854e10ec21d15816ea6582813",
+      "id": "r115-tx-repeat-file-open",
+      "head": "d53e895f1500dbb2e3b70d55e361efa91dc22c15",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/N64.ino: n64-multicart-title",
+      "target": "Cart_Reader/PcStorage.cpp: tx-repeat-file-open",
       "functions": [
-        "idCart"
+        "transmitTest"
       ],
-      "description": "Match the 18-in-1 identification string directly from program memory, preserving exact termination."
-    },
-    {
-      "id": "r114-browser-discard-partial",
-      "head": "55a0402808781ce7412a9b36790c2c31d5632fac",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: browser-discard-partial",
-      "functions": [
-        "copyOnePhysicalFile"
-      ],
-      "description": "Share cancellation and write-error cleanup while retaining the close order, removal and diagnostics."
-    },
-    {
-      "id": "r114-browser-dot-components",
-      "head": "3c69a50dc7b048049ab6acebe11af56d786c8958",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: browser-dot-components",
-      "functions": [
-        "browserRequest"
-      ],
-      "description": "Recognize the two rejected dot components with bounded short-circuit byte tests; retain slash and empty-name rejection."
-    },
-    {
-      "id": "r114-title-invalid-char-set",
-      "head": "168e3f0a32b18f7f6a09be49dc918b3fb8383f60",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: title-invalid-char-set",
-      "functions": [
-        "buildRomName"
-      ],
-      "description": "Use one flash string for the nine forbidden printable filename characters, retaining the original isprint and underscore behavior."
-    },
-    {
-      "id": "r114-log-prompt-prefix-strings",
-      "head": "21d20a9d05b6d4e8e9e182b36fefdffd77234b01",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: log-prompt-prefix-strings",
-      "functions": [
-        "println_Msg"
-      ],
-      "description": "Compare the original 14- and 10-byte log suppression prefixes against the existing flash prompt constants."
+      "description": "Share the path copy and file open on the first and comparison runs, preserving each caller-specific failure action."
     }
   ]
 }
