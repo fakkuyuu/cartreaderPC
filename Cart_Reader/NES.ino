@@ -1381,7 +1381,7 @@ void CreateRAMFileInSD() {
     title = fallback;
   }
 
-  snprintf(fileName, FILENAME_LENGTH, "%s.sav", title);
+  setOutputFileName(title, "sav");
   changeToStorageRoot();
   EEPROM_readAnything(0, foldern);
   for (uint8_t attempt = 0; attempt < 100; ++attempt) {
