@@ -429,7 +429,8 @@ void manual_selectRomSize() {
   if (choice < count)
     cartSize = sg ? (uint32_t)(choice + 1) * 8192UL : 32768UL << choice;
 
-  strcpy(romName, "UNKNOWN"); // Use default UNKNOWN rom name upon manual selection
+  setUnknownPrefixR49(romName);
+  romName[7] = 0; // Use default UNKNOWN rom name upon manual selection
   manRomSizeSelected = true; // This ensures manually selected value is used upon read from the menu
 
   // Display info
