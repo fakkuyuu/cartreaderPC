@@ -1077,6 +1077,11 @@ void checkAltConf(char crcStr[9]) {
 }
 
 // Read header
+static word normalHeaderBankCount() __attribute__((noinline));
+static word normalHeaderBankCount() {
+  return (long(romSize) * 1024 * 1024 / 8) / (32768 + (long(romType) * 32768));
+}
+
 boolean checkcart_SNES() {
   dbSaveTitle[0] = '\0';
   // set control to read
@@ -1164,7 +1169,7 @@ boolean checkcart_SNES() {
     if ((romType == EX) || (romType == SA)) {
       numBanks = long(romSize) * 2;
     } else {
-      numBanks = (long(romSize) * 1024 * 1024 / 8) / (32768 + (long(romType) * 32768));
+      numBanks = normalHeaderBankCount();
     }
   }
 
