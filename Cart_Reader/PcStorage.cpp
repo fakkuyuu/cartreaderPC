@@ -915,10 +915,10 @@ void PcFsFile::checkpointFrame(uint32_t expectedEnd) {
   }
 }
 bool PcFsFile::romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes, bool experimental) {
-  if (!writable || !handle || pos || !length || length % 512) return false;
-  if (!PcLink::gbaRetryTransfer(handle, length, beginBlock, readWord, experimental ? 13 : snes ? 11 : 0)) return false;
-  pos = size = length;
-  return true;
+  return romRetry2M(length, beginBlock, readWord,
+                   experimental ? PcLink::RETRY_PROFILE_SNES_EXPERIMENTAL :
+                   snes ? PcLink::RETRY_PROFILE_SNES : PcLink::RETRY_PROFILE_GBA,
+                   nullptr);
 }
 
 bool PcFsFile::romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*),
