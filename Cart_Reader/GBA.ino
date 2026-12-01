@@ -609,7 +609,6 @@ display_Update();
 resetStorageDirectory();
 if (myFile.open("gba.txt", O_READ)) {
   char gamename[100];
-  bool entrySelected = false;
   if (myFile.isPc()) myFile.findRecord(1, cartID);
 
 #ifdef ENABLE_GLOBAL_LOG
@@ -695,18 +694,11 @@ if (myFile.open("gba.txt", O_READ)) {
 
           // Selection made
           else if (b == 3) {
-            // Mark the selection and unwind both database loops before
-            // closing the file.  Closing here only exited the innermost
-            // button loop; the PC-backed FsFile could then be queried
-            // again with an invalid handle and leave the display blank.
             if (strcmp(tempStr, cartID) == 0)
               setDbSaveTitle(gamename);
-            entrySelected = true;
-            break;
+            goto closeDatabase;
           }
         }
-        if (entrySelected)
-          break;
       }
     }
     // If no match advance and try again
@@ -716,10 +708,8 @@ if (myFile.open("gba.txt", O_READ)) {
       // skip third empty line
       skip_line(&myFile);
     }
-    if (entrySelected)
-      break;
   }
-  // Close the file:
+closeDatabase:
   closeCurrentFile();
 
 #ifdef ENABLE_GLOBAL_LOG
