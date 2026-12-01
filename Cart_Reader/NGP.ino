@@ -259,7 +259,7 @@ void scanChip_NGP() {
   myFile.println(cartID);
   myFile.print(FS(ngpAppVersionLabel));
   myFile.println(ngpRomVersion);
-  myFile.println("");
+  myFile.println();
 
   // write chip info to report file
   char hexId[3];
@@ -267,7 +267,7 @@ void scanChip_NGP() {
   myFile.println(utoa(manufacturerID, hexId, 16));
   myFile.print(F("Chip device ID : 0x"));
   myFile.println(utoa(deviceID, hexId, 16));
-  myFile.println("");
+  myFile.println();
 
   if (cartSize == 0)
     myFile.println("Cart size unknown");
@@ -279,8 +279,8 @@ void scanChip_NGP() {
 
     // For 32Mbits carts, skip the 2nd 16Mbits chip
     if (cartSize == 4194304) {
-      myFile.println("Warning: this cart is 32Mbits. Only the first 16Mbits chip will be scanned.");
-      myFile.println("");
+      myFile.println(F("Warning: this cart is 32Mbits. Only the first 16Mbits chip will be scanned."));
+      myFile.println();
       addrMax = 2097152;
     } else
       addrMax = cartSize;
