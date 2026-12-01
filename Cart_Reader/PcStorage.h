@@ -71,6 +71,7 @@ class PcFsFile : public Stream {
   bool dirty = false, writable = false;
   void claimCache();
   void checkpointFrame(uint32_t expectedEnd);
+  void finishCheckpoint(uint32_t expectedEnd);
   bool metadata(uint16_t n);
  public:
   PcFsFile() = default;
