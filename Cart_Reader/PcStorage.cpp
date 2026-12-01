@@ -15,15 +15,12 @@ extern "C" {
 extern void pcVerificationResult(uint8_t code);
 extern HybridSdFs sd;
 extern uint8_t sdBuffer[512];
-static uint16_t sdCopyReadSize = 256;
-static uint16_t sdCopyProgressMs = 0;
-static uint32_t sdCopyLastProgress = 0;
-static bool sdCopyProgressDue(uint32_t done, uint32_t total) {
+static bool sdCopyProgressDue(uint32_t done, uint32_t total, uint32_t& lastProgress) {
   if(done==total) return true;
   if(done & 4095UL) return false;
   uint32_t now=millis();
-  if(sdCopyProgressMs && (uint32_t)(now-sdCopyLastProgress)<sdCopyProgressMs) return false;
-  sdCopyLastProgress=now;
+  if((uint32_t)(now-lastProgress)<1000UL) return false;
+  lastProgress=now;
   return true;
 }
 
@@ -1274,7 +1271,7 @@ bool HybridSdFs::copyPhysicalToPc(uint8_t) {
 bool HybridSdFs::listPhysicalPath(uint8_t,const char*) { return false; }
 bool HybridSdFs::copyPhysicalPathToPc(uint8_t,const char*) { return false; }
 static const char browserToken[]="/__crpc_browser_file__";
-static bool copyOnePhysicalFile(const char* name) {
+static bool copyOnePhysicalFile(const char* name, uint16_t readSize, uint32_t lastProgress) {
   PcLink::reportRam(PcLink::RAM_COPY_OPEN);
   ::FsFile source;
   if(!physicalVolume || !source.open(physicalVolume,name,O_READ) || source.isDir()) return false;
@@ -1293,14 +1290,14 @@ static bool copyOnePhysicalFile(const char* name) {
       pc.remove(browserToken);
       return sdBrowserFailure(F("copy cancelled"));
     }
-    int count=source.read(sdBuffer,sdCopyReadSize);
+    int count=source.read(sdBuffer,readSize);
     PcLink::sampleRam(PcLink::RAM_SD_READ);
     if(count<=0 || destination.write(sdBuffer,count)!=(size_t)count) {
       destination.close(); source.close(); pc.remove(browserToken); return false;
     }
     done+=count;
     PcLink::sampleRam(PcLink::RAM_PC_WRITE);
-    if(sdCopyProgressDue(done,total)) {
+    if(sdCopyProgressDue(done,total,lastProgress)) {
       PcConsole.print(F("[SD Progress]\t")); PcConsole.print(done);
       PcConsole.print('\t'); PcConsole.println(total);
     }
@@ -1329,7 +1326,6 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
         if(changed) physicalVolume->setDedicatedSpi(spi);
       }
       PcLink::checkpointBlocks=checkpoint;
-      sdCopyReadSize=256; sdCopyProgressMs=0;
     }
   } restore;
   PcLink::data[0]=PcLink::data[1]=0;
@@ -1359,8 +1355,7 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
       return sdBrowserFailure(reinterpret_cast<const __FlashStringHelper*>(invalidBrowserComponent));
     }
     if(action=='C' && index==count) {
-      sdCopyReadSize=readSize; sdCopyProgressMs=1000;
-      sdCopyLastProgress=millis();
+      const uint32_t lastProgress=millis();
       PcLink::checkpointBlocks=16384UL/PcLink::transferBlockSize;
       restore.spi=physicalVolume->isDedicatedSpi();
       if(dedicated && !restore.spi) {
@@ -1371,7 +1366,7 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
       }
       memcpy(sdBuffer,name,got-1);
       printBrowserCopyStatus(F("begin\t"));
-      bool ok=copyOnePhysicalFile((char*)sdBuffer);
+      bool ok=copyOnePhysicalFile((char*)sdBuffer,readSize,lastProgress);
       printBrowserCopyStatus(ok ? F("complete\t") : F("failed\t"));
       return ok;
     }
