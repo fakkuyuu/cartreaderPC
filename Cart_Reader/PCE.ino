@@ -330,7 +330,7 @@ static bool matchesRomSignature_PCE(uint32_t address, const char* signature, byt
 }
 
 uint32_t detect_rom_size_PCE(void) {
-  uint32_t rom_size;
+  byte units16KiB;
   enum { MIRROR_16 = 1, MIRROR_32 = 2, MIRROR_128 = 4, MIRROR_256 = 8,
          MIRROR_512 = 16, MIRROR_768 = 32 };
   static const byte offsetUnits[] PROGMEM = { 1, 2, 8, 16, 32 };  // 16 KiB units
@@ -357,50 +357,49 @@ uint32_t detect_rom_size_PCE(void) {
 
   //ROM size detection by result
   if (matches & MIRROR_16) {
-    rom_size = 16;
+    units16KiB = 1;
   } else if (matches & MIRROR_32) {
-    rom_size = 32;
+    units16KiB = 2;
   } else if (matches & MIRROR_128) {
-    rom_size = 128;
+    units16KiB = 8;
   } else if (matches & MIRROR_256) {
     if (matches & MIRROR_512) {
-      rom_size = 256;
+      units16KiB = 16;
     } else {
-      //rom_size = 1024;
       //Another confirmation for 384KB because 384KB hucard has data in 0x0--0x40000 and 0x80000--0xA0000(0x40000 is mirror of 0x00000)
-      rom_size = 384;
+      units16KiB = 24;
     }
   } else if (matches & MIRROR_512) {
-    rom_size = 512;
+    units16KiB = 32;
   } else if (matches & MIRROR_768) {
-    rom_size = 768;
+    units16KiB = 48;
   } else {
-    rom_size = 1024;
+    units16KiB = 64;
   }
 
   //If rom size is more than or equal to 512KB, detect special cards
-  if (rom_size >= 512) {
+  if (units16KiB >= 32) {
     //Street Fighter II' - Champion Edition (Japan)
     if (matchesRomSignature_PCE(0x7FFF9, PSTR("NEC HE"), 6)) {
-      rom_size = 2560;
+      units16KiB = 160;
     }
     //Populous (Japan)
     if (matchesRomSignature_PCE(0x1F26, PSTR("POPULOUS"), 8)) {
-      rom_size = 512;
+      units16KiB = 32;
     }
     //Dinoforce (Japan)
     if (matchesRomSignature_PCE(0x15A, PSTR("DINO-FORCE"), 10)) {
-      rom_size = 512;
+      units16KiB = 32;
     }
   }
-  if (rom_size == 384) {
+  if (units16KiB == 24) {
     //"CD-ROM² Super System Card (v3.0)(Japan)" or "Arcade Card Pro CD-ROM²"
     if (matchesRomSignature_PCE(0x29D1, PSTR("VER. 3.00"), 9)) {
-      rom_size = 256;
+      units16KiB = 16;
     }
   }
 
-  return rom_size;
+  return uint32_t(units16KiB) << 4;  // KiB
 }
 
 /* Must be address_start and address_end should be 512 byte aligned */
