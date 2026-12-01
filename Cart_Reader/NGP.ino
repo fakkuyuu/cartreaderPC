@@ -287,7 +287,12 @@ void scanChip_NGP() {
 
       if ((addr % 0x10000 == 0) || (addr == addrMax - 0x8000) || (addr == addrMax - 0x6000) || (addr == addrMax - 0x4000)) {
 
-        myFile.print("#" + String(sectorID) + " | 0x" + String(addr, HEX) + " | ");
+        char hexAddress[9];
+        myFile.print('#');
+        myFile.print(sectorID, DEC);
+        myFile.print(F(" | 0x"));
+        myFile.print(ultoa(addr, hexAddress, 16));
+        myFile.print(F(" | "));
 
         // check the protection status
         if (readByte_NGP(addr + 0x2) == 0)
