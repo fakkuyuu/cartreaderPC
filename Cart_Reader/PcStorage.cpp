@@ -1279,30 +1279,32 @@ bool HybridSdFs::copyPhysicalToPc(uint8_t) {
 }
 bool HybridSdFs::listPhysicalPath(uint8_t,const char*) { return false; }
 bool HybridSdFs::copyPhysicalPathToPc(uint8_t,const char*) { return false; }
-static const char browserToken[]="/__crpc_browser_file__";
+static const char browserToken[] PROGMEM="/__crpc_browser_file__";
 static bool copyOnePhysicalFile(const char* name) {
   PcLink::reportRam(PcLink::RAM_COPY_OPEN);
   ::FsFile source;
   if(!physicalVolume || !source.open(physicalVolume,name,O_READ) || source.isDir()) return false;
+  char token[sizeof(browserToken)];
+  memcpy_P(token, browserToken, sizeof(token));
   PcSdFs pc;
-  if(pc.exists(browserToken)) {
-    PcConsole.print(F("[SD Copy] skipped existing ")); PcConsole.println(browserToken);
+  if(pc.exists(token)) {
+    PcConsole.print(F("[SD Copy] skipped existing ")); PcConsole.println(token);
     source.close(); return true;
   }
   PcFsFile destination;
-  if(!destination.open(browserToken,O_WRITE|O_CREAT|O_TRUNC)) { source.close(); return false; }
-  PcConsole.print(F("[SD Copy] ")); PcConsole.println(browserToken);
+  if(!destination.open(token,O_WRITE|O_CREAT|O_TRUNC)) { source.close(); return false; }
+  PcConsole.print(F("[SD Copy] ")); PcConsole.println(token);
   uint32_t done=0, total=source.fileSize();
   while(source.available()) {
     if(PcLink::takeCancelRequest()) {
       destination.close(); source.close();
-      pc.remove(browserToken);
+      pc.remove(token);
       return sdBrowserFailure(F("copy cancelled"));
     }
     int count=source.read(sdBuffer,sdCopyReadSize);
     PcLink::sampleRam(PcLink::RAM_SD_READ);
     if(count<=0 || destination.write(sdBuffer,count)!=(size_t)count) {
-      destination.close(); source.close(); pc.remove(browserToken); return false;
+      destination.close(); source.close(); pc.remove(token); return false;
     }
     done+=count;
     PcLink::sampleRam(PcLink::RAM_PC_WRITE);
@@ -1319,7 +1321,7 @@ static bool copyOnePhysicalFile(const char* name) {
 static void printBrowserCopyStatus(const __FlashStringHelper* status) {
   PcConsole.print(F("[SD Browser] copy "));
   PcConsole.print(status);
-  PcConsole.println(browserToken);
+  PcConsole.println(reinterpret_cast<const __FlashStringHelper*>(browserToken));
 }
 
 bool HybridSdFs::browserRequest(uint8_t chipSelect) {
