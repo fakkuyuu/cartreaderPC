@@ -597,6 +597,12 @@ byte checksumHeader_GBA(const byte* header) {
   return result - 0x19;
 }
 
+static void readGbaDbSerial(char* dest) __attribute__((noinline));
+static void readGbaDbSerial(char* dest) {
+  myFile.seekCur(9);
+  for (byte i = 0; i < 4; ++i) dest[i] = char(myFile.read());
+}
+
 // Read info out of rom header
 static void findGbaSaveInfoR83_GBA(char* cartID, char* saveTypeStr) __attribute__((noinline));
 static void findGbaSaveInfoR83_GBA(char* cartID, char* saveTypeStr) {
@@ -622,13 +628,7 @@ if (myFile.open("gba.txt", O_READ)) {
     // Skip first line with name
     skip_line(&myFile);
 
-    // Skip over the CRC checksum
-    myFile.seekCur(9);
-
-    // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
-    for (byte i = 0; i < 4; i++) {
-      tempStr[i] = char(myFile.read());
-    }
+    readGbaDbSerial(tempStr);
 
     // Check if string is a match
     if (strcmp(tempStr, cartID) == 0) {
@@ -642,13 +642,7 @@ if (myFile.open("gba.txt", O_READ)) {
         // Read game name
         get_line(gamename, &myFile, 96);
 
-        // Skip over the CRC checksum
-        myFile.seekCur(9);
-
-        // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
-        for (byte i = 0; i < 4; i++) {
-          tempStr[i] = char(myFile.read());
-        }
+        readGbaDbSerial(tempStr);
 
         // Skip the , in the file
         myFile.seekCur(1);
