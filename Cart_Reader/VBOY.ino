@@ -328,21 +328,18 @@ void getCartInfo_VB() {
       0x4644,  // FD = Hyper Fighting
       0x575A,  // WZ = Virtual WarZone
     };
-    // End index (exclusive) and capacity flags for each run of serials.
-    static const struct { byte end, flags; } groups[] PROGMEM = {
-      {1, 0x01},
-      {6, 0x08},
-      {14, 0x10},
-      {19, 0x90},
-      {22, 0x20},
-      {23, 0xA0},
-      {25, 0xC0},
+    // Parallel to serials, in 64 KiB units with bit 7 marking SRAM.
+    static const byte capacities[] PROGMEM = {
+      0x01,
+      0x08, 0x08, 0x08, 0x08, 0x08,
+      0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10,
+      0x90, 0x90, 0x90, 0x90, 0x90,
+      0x20, 0x20, 0x20, 0xA0, 0xC0, 0xC0
     };
-    for (byte i = 0; i < sizeof(serials) / sizeof(serials[0]); ++i) {
+    static_assert(sizeof(capacities) == sizeof(serials) / sizeof(serials[0]), "VB serial capacities");
+    for (byte i = 0; i < sizeof(capacities); ++i) {
       if (vbSerial != pgm_read_word(&serials[i])) continue;
-      byte group = 0;
-      while (i >= pgm_read_byte(&groups[group].end)) ++group;
-      const byte flags = pgm_read_byte(&groups[group].flags);
+      const byte flags = pgm_read_byte(&capacities[i]);
       cartSize = (uint32_t)(flags & 0x7F) << 16;
       if (flags & 0x80) sramSize = 0x2000;
       break;
