@@ -26,18 +26,16 @@ static bool standaloneIs(const __FlashStringHelper* value, const __FlashStringHe
   while (true) { char x=pgm_read_byte(a++), y=pgm_read_byte(b++); if(x!=y) return false; if(!x) return true; }
 }
 static const __FlashStringHelper* standaloneName(uint8_t target) {
-  switch(target) {
-    case 1: return FS(SharedFlashText::textGameBoyColor);
-    case 2: return FS(SharedFlashText::textGBAdvance3V);
-    case 3: return FS(modeItem2);
-    case 4: return FS(modeItem3);
-    case 5: return FS(modeItem4);
-    case 6: return FS(modeItem5);
-    case 7: return F("PCE swapped");
-    case 8: return F("PCE not swapped");
-    case 9: return FS(modeItem8);
-    default: return F("OFF");
-  }
+  static const char pceSwapped[] PROGMEM = "PCE swapped";
+  static const char pceNotSwapped[] PROGMEM = "PCE not swapped";
+  static const char* const names[] PROGMEM = {
+    SharedFlashText::textGameBoyColor,
+    SharedFlashText::textGBAdvance3V,
+    modeItem2, modeItem3, modeItem4, modeItem5,
+    pceSwapped, pceNotSwapped, modeItem8
+  };
+  if(target<1 || target>9) return F("OFF");
+  return FS((const char*)pgm_read_word(&names[target-1]));
 }
 static void standaloneRelease() {
   while(standaloneRightDown()) { delay(5); }
