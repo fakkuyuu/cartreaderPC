@@ -770,58 +770,81 @@ static const struct {
 static const uint16_t mdReplacementChecksums[] PROGMEM = {
   0x9877, 0x56A0, 0x603A, 0x6965, 0x0694, 0x8473, 0x5613, 0xF204, 0xC751, 0xE1AA, 0x97CD, 0x53B9, 0xD074, 0xCEE0
 };
-static const struct {
-  uint16_t checksum;
-  MdSizeGroup group;
-} mdSizeFixes[] PROGMEM = {
-  {0x2078, size32Keep},  // Dynamite Headdy (USA, Europe)
-  {0xAE95, size32Keep},  // Winter Olympic Games (USA)
-  {0xCDF5, size16To400000},  // Life on Mars (Aftermarket)
-  {0xF85F, size16To200000},  // Metal Dragon (Aftermarket)
-  {0x4581, size16To400000},  // True Galactic Mission (Aftermarket)
-  {0x06C1, size8To200000},  // Madden NFL 98 (USA)
-  {0x5B3A, size8To200000},  // NHL 98 (USA)
-  {0xD07D, size8To100000},  // Zero Wing (Japan)
-  {0xC422, size8Keep},  // Jeopardy! (USA)
-  {0x0C6A, size8Keep},  // Monopoly (USA)
-  {0xA760, size8Keep},  // Gain Ground (USA)
-  {0x1404, size8Keep},  // Wonder Boy III - Monster Lair (Japan, Europe) (En)
-  {0x7E50, size2To100000},  // Micro Machines 2 - Turbo Tournament (Europe)
-  {0x168B, size2To100000},  // Micro Machines - Military (Europe)
-  {0xCE25, size64To500000},  // Super Street Fighter 2 (J) 40Mbit
-  {0xE41D, size64To500000},  // Super Street Fighter 2 (E) 40Mbit
-  {0xE017, size64To500000},  // Super Street Fighter 2 (U) 40Mbit
-  {0x0000, size64ToEAF2F4},  // Demons of Asteborg v1.0 (W) 120Mbit
-  {0xBCBF, size64ToEA0000},  // Demons of Asteborg v1.1 (W) 120Mbit
-  {0x6E1E, size64ToEA0000},  // Demons of Asteborg v1.11 (W) 120Mbit
-  {0xBC5F, size48To400000},  // Batman Forever (World)
-  {0x3CDD, size48To400000},  // Donald in Maui Mallard (Brazil) (En)
-  {0x44AD, size48To400000},  // Donald in Maui Mallard (Europe) (Rev A)
-  {0x2D9A, size48To400000},  // Foreman for Real (World)
-  {0x5648, size48To400000},  // Justice League Task Force (World)
-  {0x0A29, size48To400000},  // Mega 6 Vol. 3 (Europe)
-  {0x7651, size48To400000},  // NFL Quarterback Club (World)
-  {0x74CA, size48To400000},  // WWF RAW (World)
-  {0xFFE2, size24To200000},  // Cannon Fodder (Europe)
-  {0xF418, size24To200000},  // Chaos Engine, The (Europe)
-  {0xF71D, size24To200000},  // Fatal Fury (Europe, Korea) (En)
-  {0xA884, size24To200000},  // Flashback (Europe) (En,Fr)
-  {0x7D68, size24To200000},  // Flashback - The Quest for Identity (USA) (En,Fr)
-  {0x030D, size24To200000},  // Shining Force (Europe)
-  {0xE975, size24To200000},  // Shining Force (USA)
-  {0x9D79, size12To100000},  // Wonder Boy in Monster World (USA, Europe)
-  {0x95C9, size8To100000},  // Zero Wing (Europe)
-  {0x9144, size8To100000},  // Zoop (Europe)
-  {0xB8D4, size8To100000},  // Zoop (USA)
-  {0x8BC6, size4To100000},  // Pac-Attack (USA)
-  {0xB344, size4To100000},  // Pac-Panic (Europe)
+static const uint16_t mdFixChecksums[] PROGMEM = {
+  0x2078,  // Dynamite Headdy (USA, Europe)
+  0xAE95,  // Winter Olympic Games (USA)
+  0xCDF5,  // Life on Mars (Aftermarket)
+  0xF85F,  // Metal Dragon (Aftermarket)
+  0x4581,  // True Galactic Mission (Aftermarket)
+  0x06C1,  // Madden NFL 98 (USA)
+  0x5B3A,  // NHL 98 (USA)
+  0xD07D,  // Zero Wing (Japan)
+  0xC422,  // Jeopardy! (USA)
+  0x0C6A,  // Monopoly (USA)
+  0xA760,  // Gain Ground (USA)
+  0x1404,  // Wonder Boy III - Monster Lair (Japan, Europe) (En)
+  0x7E50,  // Micro Machines 2 - Turbo Tournament (Europe)
+  0x168B,  // Micro Machines - Military (Europe)
+  0xCE25,  // Super Street Fighter 2 (J) 40Mbit
+  0xE41D,  // Super Street Fighter 2 (E) 40Mbit
+  0xE017,  // Super Street Fighter 2 (U) 40Mbit
+  0x0000,  // Demons of Asteborg v1.0 (W) 120Mbit
+  0xBCBF,  // Demons of Asteborg v1.1 (W) 120Mbit
+  0x6E1E,  // Demons of Asteborg v1.11 (W) 120Mbit
+  0xBC5F,  // Batman Forever (World)
+  0x3CDD,  // Donald in Maui Mallard (Brazil) (En)
+  0x44AD,  // Donald in Maui Mallard (Europe) (Rev A)
+  0x2D9A,  // Foreman for Real (World)
+  0x5648,  // Justice League Task Force (World)
+  0x0A29,  // Mega 6 Vol. 3 (Europe)
+  0x7651,  // NFL Quarterback Club (World)
+  0x74CA,  // WWF RAW (World)
+  0xFFE2,  // Cannon Fodder (Europe)
+  0xF418,  // Chaos Engine, The (Europe)
+  0xF71D,  // Fatal Fury (Europe, Korea) (En)
+  0xA884,  // Flashback (Europe) (En,Fr)
+  0x7D68,  // Flashback - The Quest for Identity (USA) (En,Fr)
+  0x030D,  // Shining Force (Europe)
+  0xE975,  // Shining Force (USA)
+  0x9D79,  // Wonder Boy in Monster World (USA, Europe)
+  0x95C9,  // Zero Wing (Europe)
+  0x9144,  // Zoop (Europe)
+  0xB8D4,  // Zoop (USA)
+  0x8BC6,  // Pac-Attack (USA)
+  0xB344,  // Pac-Panic (Europe)
 };
+// Low nibble for the even key, high nibble for the odd key.
+static_assert(size2To100000 < 16, "Group indices must fit in a nibble");
+static const byte mdFixGroupPairs[] PROGMEM = {
+  size32Keep | (size32Keep << 4),
+  size16To400000 | (size16To200000 << 4),
+  size16To400000 | (size8To200000 << 4),
+  size8To200000 | (size8To100000 << 4),
+  size8Keep | (size8Keep << 4),
+  size8Keep | (size8Keep << 4),
+  size2To100000 | (size2To100000 << 4),
+  size64To500000 | (size64To500000 << 4),
+  size64To500000 | (size64ToEAF2F4 << 4),
+  size64ToEA0000 | (size64ToEA0000 << 4),
+  size48To400000 | (size48To400000 << 4),
+  size48To400000 | (size48To400000 << 4),
+  size48To400000 | (size48To400000 << 4),
+  size48To400000 | (size48To400000 << 4),
+  size24To200000 | (size24To200000 << 4),
+  size24To200000 | (size24To200000 << 4),
+  size24To200000 | (size24To200000 << 4),
+  size24To200000 | (size12To100000 << 4),
+  size8To100000 | (size8To100000 << 4),
+  size8To100000 | (size4To100000 << 4),
+  size4To100000 | (size32Keep << 4),
+};
+static_assert(sizeof(mdFixGroupPairs) == (sizeof(mdFixChecksums)/sizeof(mdFixChecksums[0]) + 1)/2, "Each key needs a group");
 
 void applyMdSizeFixes() {
-  for (uint8_t i = 0; i < sizeof(mdSizeFixes) / sizeof(mdSizeFixes[0]); ++i) {
-    const auto& fix = mdSizeFixes[i];
-    if (chksum != pgm_read_word(&fix.checksum)) continue;
-    const auto& sizes = mdSizeGroups[pgm_read_byte(&fix.group)];
+  for (uint8_t i = 0; i < sizeof(mdFixChecksums) / sizeof(mdFixChecksums[0]); ++i) {
+    if (chksum != pgm_read_word(&mdFixChecksums[i])) continue;
+    const byte pair = pgm_read_byte(&mdFixGroupPairs[i / 2]);
+    const auto& sizes = mdSizeGroups[(i & 1) ? pair >> 4 : pair & 15];
     if (cartSize != ((uint32_t)pgm_read_byte(&sizes.original64KiB) << 16)) continue;
     if (i < sizeof(mdReplacementChecksums) / sizeof(mdReplacementChecksums[0]))
       chksum = pgm_read_word(&mdReplacementChecksums[i]);
