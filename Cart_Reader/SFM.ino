@@ -735,6 +735,8 @@ void getCartInfo_SFM() {
   wait();
 }
 
+static uint32_t headerSramSize(byte exponent);
+
 // Read header information
 boolean checkcart_SFM() {
   // set control to read
@@ -808,14 +810,7 @@ boolean checkcart_SFM() {
   byte sramSizeExp = readBank_SFM(0, 0xFFD8);
 
   // Calculate sramSize
-  if (sramSizeExp != 0) {
-    sramSizeExp = sramSizeExp + 3;
-    sramSize = 1;
-    while (sramSizeExp--)
-      sramSize *= 2;
-  } else {
-    sramSize = 0;
-  }
+  sramSize = headerSramSize(sramSizeExp);
 
   // ROM Version
   romVersion = readBank_SFM(0, 65499);

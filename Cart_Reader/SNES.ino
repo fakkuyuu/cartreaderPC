@@ -512,6 +512,13 @@ void confMenuManual() {
   }
 }
 
+static uint32_t headerSramSize(byte exponent) __attribute__((noinline));
+static uint32_t headerSramSize(byte exponent) {
+  const byte shift = byte(exponent + 3);
+  if (!exponent || shift >= 32) return 0;
+  return 1UL << shift;
+}
+
 void stopSnesClocks_resetCic_resetCart() {
   DDRG |= (1 << 1);    // Set cicrstPin(PG1) to Output
   PORTG |= (1 << 1);   // pull high = reset CIC
@@ -1213,14 +1220,7 @@ boolean checkcart_SNES() {
 
   // Calculate sramSize
   // Fail states usually have sramSizeExp at 255 (no cart inserted, SA-1 failure, etc)
-  if (sramSizeExp != 0 && sramSizeExp != 255) {
-    sramSizeExp = sramSizeExp + 3;
-    sramSize = 1;
-    while (sramSizeExp--)
-      sramSize *= 2;
-  } else {
-    sramSize = 0;
-  }
+  sramSize = sramSizeExp == 255 ? 0 : headerSramSize(sramSizeExp);
 
   // Check Cart Country
   //int cartCountry = snesHeader[0xFFD9 - headerStart];
