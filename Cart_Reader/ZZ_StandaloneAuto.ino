@@ -62,9 +62,13 @@ void standaloneBootCapture() {
   if(EEPROM.read(SA_EEPROM)==0xA7 && EEPROM.read(SA_EEPROM+3)==1
       && target<=9 && EEPROM.read(SA_EEPROM+2)==uint8_t(target^0x5A)) standalonePreset=target;
 }
+static void beginStandaloneRun(byte target) __attribute__((noinline));
+static void beginStandaloneRun(byte target) {
+  standaloneRun=target; standaloneStage=1; standaloneFlags=0;
+}
 void standaloneBootReady() {
   if(!standaloneSkip && standalonePreset && !PcLink::connected()) {
-    standaloneRun=standalonePreset; standaloneStage=1; standaloneFlags=0;
+    beginStandaloneRun(standalonePreset);
   }
 }
 static void standaloneSetPreset(uint8_t target) {
@@ -254,7 +258,7 @@ bool standaloneHold(uint8_t target, bool& presetChanged, bool allowAuto) {
   if(elapsed>=3000) { standaloneSetPreset(target);presetChanged=true;return false; }
   if(elapsed>=1000 && !allowAuto) return false;
   if(elapsed>=1000) {
-    standaloneRun=target;standaloneStage=1;standaloneFlags=0;standaloneNesCandidate=false;
+    beginStandaloneRun(target);standaloneNesCandidate=false;
     errorLvl=0;return true;
   }
   return true; // Ordinary right-click: caller selects without enabling Auto.
