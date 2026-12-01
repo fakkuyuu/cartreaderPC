@@ -2464,6 +2464,13 @@ int32_t initializeClockOffset() {
 /******************************************
    Setup
  *****************************************/
+#ifdef ENABLE_GLOBAL_LOG
+static bool openSystemLog(bool fromRoot) {
+  static const char path[] = "/OSCR_LOG.txt";
+  return myLog.open(path + (fromRoot ? 0 : 1), O_RDWR | O_CREAT | O_APPEND);
+}
+#endif
+
 void setup() {
   // Set Button Pin PG2 to Input
   DDRG &= ~(1 << 2);
@@ -2612,7 +2619,7 @@ void setup() {
   // Physical SD keeps upstream logging.  In PC mode the host builds the
   // companion TXT; opening a second streamed PC file corrupts ROM transfer.
   if (!PcLink::usingPcStorage()) {
-    if (!myLog.open("OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
+    if (!openSystemLog(false)) {
       fatalSdError();
     }
 
@@ -2624,7 +2631,7 @@ void setup() {
       EEPROM_writeAnything(0, foldern);
       myLog.rename(folder);
       myLog.close();
-      if (!myLog.open("OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
+      if (!openSystemLog(false)) {
         fatalSdError();
       }
     }
@@ -3749,7 +3756,7 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
         if (sd.selectPhysical(SS)) {
 #ifdef ENABLE_GLOBAL_LOG
           if (loggingEnabled && !myLog) {
-            if (myLog.open("/OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
+            if (openSystemLog(true)) {
               myLog.print(F("OSCR ")); myLog.println(FS(FSTRING_VERSION));
               myLog.flush();
             } else {
