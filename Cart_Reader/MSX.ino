@@ -669,8 +669,7 @@ void readRAM_MSX() {
     println_Msg(FS(SharedFlashText::textRAMSIZE0K));
     display_Update();
   } else {
-    strcpy(fileName, romName);
-    strcat(fileName, ".srm");
+    setOutputFileName(romName, "srm");
 
     if (msxsize == 0) {
       // create a new folder for storing ram file
