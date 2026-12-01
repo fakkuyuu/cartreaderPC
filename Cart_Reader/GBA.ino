@@ -955,8 +955,7 @@ static void createRomFile_GBA() {
     print_FatalError(F("GBA ROM path too long"));
   }
 #ifdef ENABLE_GLOBAL_LOG
-  if (loggingEnabled && !PcLink::usingPcStorage() && myLog)
-    PcLink::writeDumpTimestamp(myLog, FS(SharedFlashText::textDumpStarted), PcLink::hostTime());
+  logRomDumpStart();
 #endif
   // mkdir can fail when an SD directory already exists; allow that case.
   if (!sd.mkdir(folder, true) && !sd.exists(folder)) {

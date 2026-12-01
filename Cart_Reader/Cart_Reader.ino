@@ -943,6 +943,13 @@ void showDbSaveFolder(const __FlashStringHelper* label) {
 }
 #endif
 
+#ifdef ENABLE_GLOBAL_LOG
+static void logRomDumpStart() {
+  if (loggingEnabled && !PcLink::usingPcStorage() && myLog)
+    PcLink::writeDumpTimestamp(myLog, FS(SharedFlashText::textDumpStarted), PcLink::hostTime());
+}
+#endif
+
 void createFolder(const char* system, const char* subfolder, const char* gameName, const char* fileSuffix) {
   setOutputFileName(gameName, fileSuffix);
 
@@ -954,8 +961,8 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
     sprintf_P(folder, PSTR("%s/%s/%s/%d"), system, subfolder, gameName, foldern);
   }
 #ifdef ENABLE_GLOBAL_LOG
-  if (subfolder && !strcmp(subfolder, "ROM") && loggingEnabled && !PcLink::usingPcStorage() && myLog)
-    PcLink::writeDumpTimestamp(myLog, FS(SharedFlashText::textDumpStarted), PcLink::hostTime());
+  if (subfolder && !strcmp(subfolder, "ROM"))
+    logRomDumpStart();
 #endif
   sd.mkdir(folder, true);
   sd.chdir(folder);
