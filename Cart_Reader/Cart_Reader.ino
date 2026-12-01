@@ -2864,8 +2864,7 @@ void save_log() {
 
   // Copy log from there to dump dir
   sd.chdir(folder);
-  strcpy(fileName, romName);
-  strcat(fileName, ".txt");
+  setOutputFileName(romName, "txt");
   if (!openNamedOutputFile()) {
     fatalSdError();
   }
