@@ -422,21 +422,13 @@ void getCartInfo_SMS() {
 
 void manual_selectRomSize() {
   // Set rom size manually
-  unsigned char SMSRomSize;
+  const bool sg = system_sg1000;
+  const byte count = sg ? 4 : 6;
+  const byte choice = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort),
+                                           sg ? SG1RomSizeMenu : SMSRomSizeMenu, count);
+  if (choice < count)
+    cartSize = sg ? (uint32_t)(choice + 1) * 8192UL : 32768UL << choice;
 
-  if (system_sg1000) {
-    // Rom sizes for SG-1000
-    SMSRomSize = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), SG1RomSizeMenu, 4);
-    if (SMSRomSize < 4)
-      cartSize = (uint32_t)(SMSRomSize + 1) * 8192UL;
-
-  } else {
-    // Rom sizes for SMS and GG
-    SMSRomSize = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), SMSRomSizeMenu, 6);
-    if (SMSRomSize < 6)
-      cartSize = 32768UL << SMSRomSize;
-
-  }
   strcpy(romName, "UNKNOWN"); // Use default UNKNOWN rom name upon manual selection
   manRomSizeSelected = true; // This ensures manually selected value is used upon read from the menu
 
