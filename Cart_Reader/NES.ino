@@ -1430,6 +1430,19 @@ static void finishPcMenuP30_NES() {
 }
 #endif
 
+static byte lookupMapper_NES(uint16_t id) __attribute__((noinline));
+static byte lookupMapper_NES(uint16_t id) {
+  byte first = 0, end = mapcount;
+  while (first < end) {
+    const byte mid = first + (end - first) / 2;
+    const uint16_t number = pgm_read_word(&mapsize[mid].idAndPrg) & 0x03ffu;
+    if (number == id) return mid;
+    if (number < id) first = mid + 1;
+    else end = mid;
+  }
+  return mapcount;
+}
+
 void setMapper() {
   uint16_t newmapper;
 #ifdef ENABLE_GLOBAL_LOG
@@ -1538,15 +1551,7 @@ chooseMapper:
     newmapper = digits[0] * 100 + digits[1] * 10 + digits[2];
 
   // Check if valid
-  bool validMapper = false;
-  for (uint8_t currMaplist = 0; currMaplist < mapcount; currMaplist++) {
-    if ((pgm_read_word(mapsize + currMaplist) & 0x03FFu) == newmapper) {
-      validMapper = true;
-      break;
-    }
-  }
-
-  if (!validMapper) {
+  if (lookupMapper_NES(newmapper) == mapcount) {
     errorLvl = 1;
     display.println(F("Mapper not supported"));
     display.updateDisplay();
@@ -1617,22 +1622,19 @@ setmapper:
 }
 
 void checkMapperSize() {
-  for (uint8_t i = 0; i < mapcount; ++i) {
-    const uint16_t key = pgm_read_word(&mapsize[i].idAndPrg);
-    if (mapper == (key & 0x03FFu)) {
-      const uint8_t indexes = pgm_read_byte(&mapsize[i].chrAndRam);
-      const uint8_t prgBounds = pgm_read_byte(mapperBoundsNES + (key >> 10));
-      const uint8_t chrBounds = pgm_read_byte(mapperBoundsNES + (indexes & 31));
-      const uint8_t ramBounds = pgm_read_byte(mapperBoundsNES + (indexes >> 5));
-      prglo = prgBounds & 15;
-      prghi = prgBounds >> 4;
-      chrlo = chrBounds & 15;
-      chrhi = chrBounds >> 4;
-      ramlo = ramBounds & 15;
-      ramhi = ramBounds >> 4;
-      break;
-    }
-  }
+  const byte i = lookupMapper_NES(mapper);
+  if (i == mapcount) return;
+  const uint16_t key = pgm_read_word(&mapsize[i].idAndPrg);
+  const uint8_t indexes = pgm_read_byte(&mapsize[i].chrAndRam);
+  const uint8_t prgBounds = pgm_read_byte(mapperBoundsNES + (key >> 10));
+  const uint8_t chrBounds = pgm_read_byte(mapperBoundsNES + (indexes & 31));
+  const uint8_t ramBounds = pgm_read_byte(mapperBoundsNES + (indexes >> 5));
+  prglo = prgBounds & 15;
+  prghi = prgBounds >> 4;
+  chrlo = chrBounds & 15;
+  chrhi = chrBounds >> 4;
+  ramlo = ramBounds & 15;
+  ramhi = ramBounds >> 4;
 }
 
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
