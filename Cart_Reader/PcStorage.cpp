@@ -1080,7 +1080,7 @@ int PcSerial::read() {
 int PcSerial::peek() { return available() ? input[at] : -1; }
 
 static ::SdFs* physicalVolume = nullptr;
-static char physicalCwd[64] = "/";
+static char physicalCwd[64];  // Empty at startup denotes the volume root.
 
 static bool physicalPath(char* out, size_t capacity, const char* path) {
   if(!path || !*path || !strcmp(path,"/")) {
@@ -1089,10 +1089,11 @@ static bool physicalPath(char* out, size_t capacity, const char* path) {
   if(path[0]=='/') {
     if(strlen(path)+1>capacity) return false; strcpy(out,path); return true;
   }
-  size_t cwdLength=strlen(physicalCwd), pathLength=strlen(path);
-  bool root=cwdLength==1 && physicalCwd[0]=='/';
+  const char* cwd = physicalCwd[0] ? physicalCwd : "/";
+  size_t cwdLength=strlen(cwd), pathLength=strlen(path);
+  bool root=cwdLength==1 && cwd[0]=='/';
   if(cwdLength + pathLength + (root?1:2) > capacity) return false;
-  memcpy(out,physicalCwd,cwdLength);
+  memcpy(out,cwd,cwdLength);
   if(!root) out[cwdLength++]='/';
   memcpy(out+cwdLength,path,pathLength+1);
   return true;
