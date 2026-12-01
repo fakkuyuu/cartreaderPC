@@ -853,6 +853,11 @@ static void reportControlMode(const __FlashStringHelper* mode) {
 }
 #endif
 
+static void copyDumpOutputPath(char* output, size_t capacity) {
+  if (output && capacity)
+    snprintf_P(output, capacity, PSTR("%s/%s"), folder, fileName);
+}
+
 static void setOutputFileName(const char* title, const char* suffix) {
   snprintf_P(fileName, FILENAME_LENGTH, PSTR("%s.%s"), title, suffix);
 }

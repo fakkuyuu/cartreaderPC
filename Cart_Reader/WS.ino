@@ -429,8 +429,7 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
   sd.chdir(folder);
 
   // filling output file path to buffer
-  if (outPathBuf != NULL && bufferSize > 0)
-    snprintf(outPathBuf, bufferSize, "%s/%s", folder, fileName);
+  copyDumpOutputPath(outPathBuf, bufferSize);
 
   printAndIncrementFolder(true);
 
