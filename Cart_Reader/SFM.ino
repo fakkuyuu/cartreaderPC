@@ -13,9 +13,6 @@
 /******************************************
    Variables
  *****************************************/
-// SF Memory status
-byte sfmReady = 0;
-
 // Arrays that hold game info
 // int gameSize[8];
 // int saveSize[8];
@@ -1624,7 +1621,7 @@ byte send_SFM(byte command) {
   controlIn_SFM();
 
   // Read status
-  sfmReady = readBank_SFM(0, 0x2400);
+  const byte status = readBank_SFM(0, 0x2400);
 
   // Switch to write
   dataOut();
@@ -1634,7 +1631,7 @@ byte send_SFM(byte command) {
   writeBank_SFM(0, 0x2401, 0x84);
 
   // NP_CMD_06h, send this only if above read has returned 7Dh, not if it's already returning 2Ah
-  if (sfmReady == 0x7D) {
+  if (status == 0x7D) {
     writeBank_SFM(0, 0x2400, 0x06);
     writeBank_SFM(0, 0x2400, 0x39);
   }
@@ -1647,8 +1644,7 @@ byte send_SFM(byte command) {
   controlIn_SFM();
 
   // Read status
-  sfmReady = readBank_SFM(0, 0x2400);
-  return sfmReady;
+  return readBank_SFM(0, 0x2400);
 }
 
 // This function will erase and program the NP cart from a 4MB file off the SD card
