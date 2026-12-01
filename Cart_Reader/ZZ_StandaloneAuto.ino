@@ -148,8 +148,18 @@ bool standaloneWait() {
 }
 static const char standaloneBootLabel[] PROGMEM = "BootDump: ";
 
+enum { standaloneOtherMenu, standaloneRootMenu, standaloneGameBoyMenu, standaloneDeviceMenu };
+
+static uint8_t standaloneMenuKind(const __FlashStringHelper* title) {
+  if (standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))) return standaloneRootMenu;
+  if (standaloneIs(title,FS(SharedFlashText::textSelectGameBoy))) return standaloneGameBoyMenu;
+  if (standaloneIs(title,FS(SharedFlashText::textSelectDevice))) return standaloneDeviceMenu;
+  return standaloneOtherMenu;
+}
+
 uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, bool resolving) {
-  if(standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))) {
+  const uint8_t kind = standaloneMenuKind(title);
+  if(kind == standaloneRootMenu) {
     if(!strcmp_P(answer,modeItem1)) return resolving && standalonePreset<=2 ? standalonePreset : 0;
     for (uint8_t target=3; target<=6; ++target) {
       if (!strcmp_P(answer,reinterpret_cast<const char*>(standaloneName(target)))) return target;
@@ -157,11 +167,11 @@ uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, b
     if(!strcmp_P(answer,modeItem7)) return resolving && (standalonePreset==7 || standalonePreset==8) ? standalonePreset : 0;
     if(!strcmp_P(answer,modeItem8)) return 9;
   }
-  if(standaloneIs(title,FS(SharedFlashText::textSelectGameBoy))) {
+  if(kind == standaloneGameBoyMenu) {
     if(!strcmp_P(answer,SharedFlashText::textGameBoyColor)) return 1;
     if(!strcmp_P(answer,SharedFlashText::textGBAdvance3V)) return 2;
   }
-  if(standaloneIs(title,FS(SharedFlashText::textSelectDevice))) {
+  if(kind == standaloneDeviceMenu) {
     if(!strcmp_P(answer,SharedFlashText::textHuCardSwapped)) return 7;
     if(!strcmp_P(answer,SharedFlashText::textHuCardUnswapped)) return 8;
   }
@@ -266,9 +276,7 @@ bool standaloneHold(uint8_t target, bool& presetChanged, bool allowAuto) {
 }
 
 bool standaloneHeaderSelectable(const __FlashStringHelper* title) {
-  return standalonePreset && (
-      standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))
-      || standaloneIs(title,FS(SharedFlashText::textSelectGameBoy)) || standaloneIs(title,FS(SharedFlashText::textSelectDevice)));
+  return standalonePreset && standaloneMenuKind(title) != standaloneOtherMenu;
 }
 
 void standaloneTitle(const __FlashStringHelper* title) {
