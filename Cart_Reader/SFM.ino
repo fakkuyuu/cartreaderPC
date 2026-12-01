@@ -472,10 +472,11 @@ void getGames(char gameCode[8][20], boolean* hasMenu, byte* numGames) {
       // Read game code
       byte myByte = 0;
       byte myLength = 0;
-      for (int j = 0; j < 9; j++) {
-        myByte = readBank_SFM(0xC6, i * 0x2000 + 0x07 + j);
+      word address = (word)i * 0x2000U + 0x07;
+      for (byte j = 0; j < 9; ++j) {
+        myByte = readBank_SFM(0xC6, address++);
         // Remove funny characters
-        if (((myByte >= ',' && myByte <= '9') || (myByte >= 'A' && myByte <= 'z')) && myLength < 9) {
+        if ((myByte >= ',' && myByte <= '9') || (myByte >= 'A' && myByte <= 'z')) {
           gameCode[i][myLength] = myByte;
           myLength++;
         }
@@ -501,10 +502,8 @@ void getGames(char gameCode[8][20], boolean* hasMenu, byte* numGames) {
     gameCode[0][2] = 'M';
     gameCode[0][3] = 'E';
     gameCode[0][4] = '-';
-    gameCode[0][5] = readBank_SFM(0xC0, base + 0xB2);
-    gameCode[0][6] = readBank_SFM(0xC0, base + 0xB3);
-    gameCode[0][7] = readBank_SFM(0xC0, base + 0xB4);
-    gameCode[0][8] = readBank_SFM(0xC0, base + 0xB5);
+    for (byte j = 0; j < 4; ++j)
+      gameCode[0][5 + j] = readBank_SFM(0xC0, base + 0xB2 + j);
     gameCode[0][9] = '\0';
     // gameSize[0] = 1 << (readBank_SFM(0xC0, base + 0xD7) - 7);
   }
