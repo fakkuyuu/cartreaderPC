@@ -1,167 +1,13 @@
 {
-  "id": "round117",
-  "base": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
-  "expected_base_flash": 194478,
-  "expected_base_ram": 5379,
-  "auto_integrate": true,
-  "dry_run": false,
+  "id": "round117-ram-retest",
+  "base": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
+  "expected_base_flash": 193982,
+  "expected_base_ram": 5327,
+  "auto_integrate": false,
   "candidates": [
     {
-      "id": "r117-pc-frame-header",
-      "head": "8f4f1af8c9c40668baa3447197f66d86fbbcafc9",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: pc-frame-header",
-      "functions": [
-        "writeFrameHeader",
-        "PcLink::call",
-        "notifyPayload",
-        "PcLink::streamWritePair",
-        "sendEmptyControlRequest",
-        "echoTest"
-      ],
-      "description": "Serialize the six-byte CRPC request header once for RPC, notifications, stream frames, empty control requests and echo tests; preserve wire bytes, sequence and CRC/flush behavior. Five send paths duplicate the fixed magic/header write and CRC setup. One out-of-line writer can remove duplicated header loops and caller header arrays; returned CRC continues into the unchanged payload loops. This is a Flash-reduction hypothesis, not a measured delta. Difference from prior candidates: The accepted round113 change only shared empty request frames. This implementation shares only sending the header across five existing paths; unlike the rejected round113 receive-header helper it has no deadlines, output references, receive-loop or error-path changes."
-    },
-    {
-      "id": "r117-pc-rooted-260-path",
-      "head": "12d223579bb5ce32d8ead5c6c809114435d2383a",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: pc-rooted-260-path",
-      "functions": [
-        "makeRootedSdPath260",
-        "HybridSdFs::mkdir",
-        "HybridSdFs::exists",
-        "HybridSdFs::remove"
-      ],
-      "description": "Share the fixed-capacity slash-prefix formatter for physical SD mkdir/exists/remove, preserving empty paths, already absolute paths, capacity rejection and remote routing. The three callers all use exactly 260 bytes; a two-argument out-of-line helper removes variable-capacity argument setup and duplicated strlen/copy work in source. Size benefit remains to be measured. Difference from prior candidates: Read the original rejected r110 diff. Its helper accepted a variable capacity and also served the 64-byte chdir path. This candidate specializes the helper to the three 260-byte callers, keeps chdir untouched, and forces only the shared helper out of line, avoiding the extra capacity parameter and mixed-size call sites."
-    },
-    {
-      "id": "r117-pc-retry-overload",
-      "head": "bea038c37078c40d2bef98cfcbe8ef383e2f2d65",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: pc-retry-overload",
-      "functions": [
-        "PcFsFile::romRetry2M"
-      ],
-      "description": "Map the existing SNES/experimental booleans to their exact RetryProfile values and use the common 2M overload for eligibility checks, transfer and final file position updates. The existing two overloads duplicate five eligibility checks and the successful pos/size update. Forwarding exposes this common code to the linker without a new public interface or transport protocol."
-    },
-    {
-      "id": "r117-auto-name-table",
-      "head": "a958ad92f0f2181fba0a9e506a68ad8aab6240be",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
-      "functions": [
-        "standaloneName"
-      ],
-      "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed."
-    },
-    {
-      "id": "r117-pc-wire-word-unroll",
-      "head": "97d12f11ee0e6a3dfcffbdbedb7ed23d25040de6",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: pc-wire-word-unroll",
-      "functions": [
-        "PcLink::put32",
-        "PcLink::get32"
-      ],
-      "description": "Encode/decode the same four little-endian bytes with fixed shifts and stores, targeting loop control and temporary-register bookkeeping in PC wire word helpers. Round116 auto-final measures put32 at 22 B and get32 at 50 B. The existing fixed eight-bit shifts already compile to register moves; explicit byte operations may remove loop control and get32's r14-r17 save/restore bookkeeping. File offsets, baud values, timestamps and 2M block headers retain the same bytes. Actual Flash/RAM deltas remain unmeasured."
-    },
-    {
-      "id": "r117-gba-output-name-helper",
-      "head": "9ef2feb0ee334d6a69d686e7557ab304e8d6320d",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/GBA.ino: gba-output-name-helper",
-      "functions": [
-        "createRomFile_GBA"
-      ],
-      "description": "Reuse the existing bounded title.extension formatter for GBA ROM output, preserving filename truncation, directory validation and log/open order. Reuse already-linked code to remove private variadic argument preparation and a RAM format string. Difference from prior candidates: Extend the retained common formatter to the previously untouched ROM creation caller; round116 changed checksum and log names."
-    },
-    {
-      "id": "r117-nes-save-name-helper",
-      "head": "ec215cb525c606c14588585609a58f8b7d942018",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/NES.ino: nes-save-name-helper",
-      "functions": [
-        "CreateRAMFileInSD"
-      ],
-      "description": "Reuse the existing bounded filename formatter for NES save titles, preserving fallback selection, numbered directories, 100 attempts and every failure path. The helper now retained after round116 removes the per-caller variadic setup as well as the private format. Difference from prior candidates: The rejected patch moved two formats into PROGMEM but kept separate variadic calls; this changes only the filename to the existing common helper and leaves the directory formatter untouched."
-    },
-    {
-      "id": "r117-n64-fram-full-patterns",
-      "head": "49d45c3c027ce65a783352ea33877fb7c5b57f73",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/N64.ino: n64-fram-full-patterns",
-      "functions": [
-        "waitForFram"
-      ],
-      "description": "Select one of three complete flash-resident eight-byte FlashRAM status patterns and compare once; preserve status commands, delay, reads, GPIO order and unknown-type result. memcmp_P is already linked in the active NGP core; 16 additional constant bytes trade against stack initialization/mutation code and 8 initialized SRAM bytes. Difference from prior candidates: One complete memcmp_P replaces the failed five-byte prefix plus three scalar comparisons, while eliminating mutable pattern initialization."
-    },
-    {
-      "id": "r117-nes-hex-casefold",
-      "head": "bcc5406b209111c6bfc8c66241ff4778118830fa",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: nes-hex-casefold",
-      "functions": [
-        "nesHexDigit",
-        "decodeNesHeader"
-      ],
-      "description": "Fold the ASCII case bit before one hexadecimal letter-range check, preserving digits and the invalid-byte result used by NES header decoding. Replace separate uppercase/lowercase bounds with one unsigned six-value range."
-    },
-    {
-      "id": "r117-browser-empty-fixed-copy",
-      "head": "02a4100703aa77d8d3419c5db89a89a7476f70a4",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
-      "functions": [
-        "fileBrowser"
-      ],
-      "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P."
-    },
-    {
-      "id": "r117-gba-padding-one-format",
-      "head": "b293dd51350e85c3525f1e7c30cb78af6764752f",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/GBA.ino: gba-padding-one-format",
-      "functions": [
-        "showRomPadding_GBA"
-      ],
-      "description": "Generate the complete padding message using one flash format into the same 26-byte RAM buffer; preserve uppercase two-digit values, wrapping and println_Msg timing. Remove template initialization and the 32-bit hex-call setup while retaining a complete RAM string for identical display wrapping; formatting cost still requires measurement. Difference from prior candidates: Replace the old memcpy_P plus formatFixedHex plus parenthesis repair with one already-linked sprintf_P call."
-    },
-    {
-      "id": "r117-sfm-menu-signature-flash",
-      "head": "bb21030adb39268eb23cfab3372f909c2107e363",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SFM.ino: sfm-menu-signature-flash",
-      "functions": [
-        "getGames"
-      ],
-      "description": "Read the fixed 12-byte SFM menu signature directly from program memory, retaining all twelve bus reads and the original mismatch accumulation. Avoid the automatic-array initialization and RAM-resident constant; the existing comparison loop changes only its constant-byte load."
-    },
-    {
-      "id": "r117-ws-fixed-cart-name-copy",
-      "head": "4a39e6e5512c65c3deef9253ab179dc8738b8fa1",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/WS.ino: ws-fixed-cart-name-copy",
-      "functions": [
-        "getCartInfo_WS"
-      ],
-      "description": "Copy the bounded WonderSwan vendor code once and append the already fixed three-character cartridge ID plus terminator with a four-byte copy. Remove vararg formatting and generic destination rescanning/truncation logic; maximum complete name is seven bytes plus NUL, below the unchanged 17-byte bound. Difference from prior candidates: The rejected round113 implementation called generic strlcpy and strlcat with length 17. This implementation uses one short source cursor and a compile-time four-byte copy, using the decoder bounds established in round116."
-    },
-    {
-      "id": "r117-md-sonic-existing-prefix",
-      "head": "2bd61d88c5585a072199e21d8ffc4af550e81497",
+      "id": "r117-md-sonic-existing-prefix-retest",
+      "head": "dd4ecd997323b54d1c60be617bda27a5b7269dff",
       "profile": "hw3-flash-off",
       "reviewed": true,
       "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
@@ -169,30 +15,35 @@
         "getCartInfo_MD",
         "mdIdHasPrefix"
       ],
-      "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated."
+      "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
+      "retest": true,
+      "retest_reason": "Remeasure r117-md-sonic-existing-prefix (2bd61d88c5585a072199e21d8ffc4af550e81497, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
     },
     {
-      "id": "r117-msx-save-name-formatter",
-      "head": "65e15df88bca19dad5077efabc1ed210357a2756",
+      "id": "r117-auto-name-table-retest",
+      "head": "0dfbf9524051c368863b1b385263f703a75d749f",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MSX.ino: msx-save-name-formatter",
+      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
       "functions": [
-        "readRAM_MSX",
-        "setOutputFileName"
+        "standaloneName"
       ],
-      "description": "Use the established title.extension formatter for MSX SRAM filenames while leaving directory creation, failure handling, mapper operations and file closing in place. Replace two string operations with one existing formatter; romName contains at most 21 characters plus NUL and FILENAME_LENGTH is 100, so bounded formatting cannot truncate any originally representable name. Difference from prior candidates: Round115 only moved the extension and directory format to flash while retaining strcpy+strcat. This candidate shares the existing formatter and does not change the directory-format path."
+      "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
+      "retest": true,
+      "retest_reason": "Remeasure r117-auto-name-table (a958ad92f0f2181fba0a9e506a68ad8aab6240be, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
     },
     {
-      "id": "r117-ngp-license-selected-prefix",
-      "head": "6d2085f8f97b0d3c2f1c1f1c6fa72473a680cc0b",
+      "id": "r117-browser-empty-fixed-copy-retest",
+      "head": "c99126a3ae997b7c246c8226023a593d90485b9b",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NGP.ino: ngp-license-selected-prefix",
+      "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
       "functions": [
-        "getCartInfo_NGP"
+        "fileBrowser"
       ],
-      "description": "Select one of the two NGP license prefixes from its first byte and compare the common suffix once; preserve both complete 28-byte accepted signatures. The two leading characters are disjoint; choosing a prefix does not broaden acceptance and saves a duplicate comparison site versus the failed factoring approach, while replacing 58 literal bytes with 40. Difference from prior candidates: Round114 factored the suffix but retained three memcmp_P call sites. This candidate chooses the only possible prefix before comparison and has two call sites, matching the original call-site count while sharing the suffix."
+      "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
+      "retest": true,
+      "retest_reason": "Remeasure r117-browser-empty-fixed-copy (02a4100703aa77d8d3419c5db89a89a7476f70a4, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
     }
   ]
 }
