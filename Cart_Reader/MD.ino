@@ -970,20 +970,20 @@ void getCartInfo_MD() {
   applyMdSizeFixes();
 
   // Fatman (Japan)
-  if (!strncmp("GM T-44013 ", id, 11) && (chksum == 0xFFFF)) {
+  if (mdIdHasPrefix(id, PSTR("GM T-44013 ")) && (chksum == 0xFFFF)) {
     chksum = 0xC560;
     cartSize = 0xA0000;
   }
 
   // Slaughter Sport (USA)
-  if (!strncmp("GMT5604600jJ", romName, 12) && (chksum == 0xFFFF)) {
-    strcpy(romName, "SLAUGHTERSPORT");
+  if (mdIdHasPrefix(romName, PSTR("GMT5604600jJ")) && (chksum == 0xFFFF)) {
+    strcpy_P(romName, PSTR("SLAUGHTERSPORT"));
     chksum = 0x6BAE;
   }
 
   applyMdIdFixes(id);
   // Romeow & Julicat
-  if (!strncmp("ROMEOWJULICAT", romName, 13) && (chksum == 0x0000)) {
+  if (mdIdHasPrefix(romName, PSTR("ROMEOWJULICAT")) && (chksum == 0x0000)) {
     chksum = 0xB094;
     cartSize = 0x200000;
   }
