@@ -826,6 +826,8 @@ int int_pow(int base, int exp) {  // Power for int
 }
 #endif
 
+static const char forbiddenFileNameChars[] PROGMEM = "\\/:*?\"<>|";
+
 #if defined(ENABLE_NES) || defined(ENABLE_GBX) || defined(ENABLE_SNES)
 void setDbSaveTitle(const char* input) {
   size_t length = strlen(input);
@@ -838,7 +840,7 @@ void setDbSaveTitle(const char* input) {
   }
   for (size_t i = 0; i < length; ++i) {
     char c = input[i];
-    dbSaveTitle[i] = (static_cast<uint8_t>(c) < 32 || strchr("\\/:*?\"<>|", c)) ? '_' : c;
+    dbSaveTitle[i] = (static_cast<uint8_t>(c) < 32 || strchr_P(forbiddenFileNameChars, c)) ? '_' : c;
   }
   while (length && (dbSaveTitle[length - 1] == ' ' || dbSaveTitle[length - 1] == '.'))
     --length;
@@ -2737,7 +2739,7 @@ byte buildRomName(char* output, const byte* input, byte length) {
   byte output_len = 0;
   for (byte i = 0; i < length; i++) {
     input_char = input[i];
-    if (isprint(input_char) && input_char != '<' && input_char != '>' && input_char != ':' && input_char != '"' && input_char != '/' && input_char != '\\' && input_char != '|' && input_char != '?' && input_char != '*') {
+    if (isprint(input_char) && !strchr_P(forbiddenFileNameChars, input_char)) {
       output[output_len++] = input_char;
     } else {
       if (output_len == 0 || output[output_len - 1] != '_') {
