@@ -4413,10 +4413,7 @@ void writeRAM() {
 
     resetStorageAndAppendPath();
 
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textWritingFile));
-    println_Msg(filePath);
-    showFileNameAndUpdate();
+    showSelectedWriteFile();
 
     //open file on sd card
     if (openSelectedFileForRead()) {
@@ -4796,10 +4793,7 @@ void writeFLASH() {
     resetStorageAndAppendPath();
 
     rgbLed(red_color);
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textWritingFile));
-    println_Msg(filePath);
-    showFileNameAndUpdate();
+    showSelectedWriteFile();
 
     uint8_t bytecheck;
     uint16_t banks;
