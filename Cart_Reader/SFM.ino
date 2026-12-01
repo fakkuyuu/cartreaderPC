@@ -432,9 +432,9 @@ void getGames(char gameCode[8][20], boolean* hasMenu, byte* numGames) {
 
   // Check if menu is present
   *hasMenu = true;
-  byte menuString[] = { 0x4D, 0x45, 0x4E, 0x55, 0x20, 0x50, 0x52, 0x4F, 0x47, 0x52, 0x41, 0x4D };
+  static const byte menuString[] PROGMEM = { 0x4D, 0x45, 0x4E, 0x55, 0x20, 0x50, 0x52, 0x4F, 0x47, 0x52, 0x41, 0x4D };
   for (int i = 0; i < 12; i++) {
-    if (menuString[i] != readBank_SFM(0xC0, 0x7FC0 + i)) {
+    if (pgm_read_byte(&menuString[i]) != readBank_SFM(0xC0, 0x7FC0 + i)) {
       *hasMenu = false;
     }
   }
