@@ -1373,7 +1373,8 @@ void CreateRAMFileInSD() {
     if (!validSaveCrcR70_NES(crc))
       crc = alternate;
     if (validSaveCrcR70_NES(crc)) {
-      snprintf_P(fallback, sizeof(fallback), PSTR("CRC_%08lX"), crc);
+      memcpy_P(fallback, PSTR("CRC_"), 4);
+      formatFixedHex(fallback + 4, crc, 8);
     } else {
       snprintf_P(fallback, sizeof(fallback), PSTR("Mapper%03u_PRG%uK_CHR%uK_RAM%uK"), mapper, prg, chr, static_cast<unsigned>(ram));
     }
