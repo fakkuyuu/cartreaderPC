@@ -195,6 +195,12 @@ int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin
   }
   if(standaloneStage!=1) { standaloneError();return -1; }
   const bool rootMenu=standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader));
+  const char* deviceAnswer = nullptr;
+  if ((standaloneRun==6 && standaloneIs(title,FS(SharedFlashText::textSelectMDDevice))) ||
+      (standaloneRun==5 && standaloneIs(title,FS(SharedFlashText::textSelectN64Device))))
+    deviceAnswer = SharedFlashText::textGameCartridge;
+  else if (standaloneRun==4 && standaloneIs(title,FS(FSTRING_SELECT_CART_TYPE)))
+    deviceAnswer = SharedFlashText::textSnesCartridgeTitle;
   for(uint8_t i=0;i<count;i++) {
     uint8_t target=standaloneTarget(title,answers[i],false);
     if(rootMenu) {
@@ -202,12 +208,7 @@ int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin
          || ((standaloneRun==7 || standaloneRun==8) && !strcmp_P(answers[i],modeItem7))
          || target==standaloneRun) return i;
     } else if(target==standaloneRun) return i;
-    if((standaloneRun==6 && standaloneIs(title,FS(SharedFlashText::textSelectMDDevice)))
-        || (standaloneRun==5 && standaloneIs(title,FS(SharedFlashText::textSelectN64Device)))) {
-      if(!strcmp_P(answers[i],SharedFlashText::textGameCartridge)) return i;
-    }
-    if(standaloneRun==4 && standaloneIs(title,FS(FSTRING_SELECT_CART_TYPE))
-        && !strcmp_P(answers[i],SharedFlashText::textSnesCartridgeTitle)) return i;
+    if (deviceAnswer && !strcmp_P(answers[i],deviceAnswer)) return i;
   }
   if(rootMenu && currPage<numPages) {
     lastPage=currPage;currPage++;return -2;
