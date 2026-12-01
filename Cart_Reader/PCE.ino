@@ -331,97 +331,48 @@ static bool matchesRomSignature_PCE(uint32_t address, const char* signature, byt
 
 uint32_t detect_rom_size_PCE(void) {
   uint32_t rom_size;
-  uint8_t read_byte;
-  uint8_t current_byte;
-  uint8_t detect_16, detect_32, detect_128, detect_256, detect_512, detect_768;
-
-  //Initialize variables
-  detect_16 = 0;
-  detect_32 = 0;
-  detect_128 = 0;
-  detect_256 = 0;
-  detect_512 = 0;
-  detect_768 = 0;
+  enum { MIRROR_16 = 1, MIRROR_32 = 2, MIRROR_128 = 4, MIRROR_256 = 8,
+         MIRROR_512 = 16, MIRROR_768 = 32 };
+  static const byte offsetUnits[] PROGMEM = { 1, 2, 8, 16, 32 };  // 16 KiB units
+  byte matches = MIRROR_16 | MIRROR_32 | MIRROR_128 | MIRROR_256 | MIRROR_512 | MIRROR_768;
 
   //Set pins to read PC Engine cart
   pin_read_write_PCE();
 
   //Confirm where mirror address start from (16KB, 32KB, 128KB, 256KB, 512KB, 768KB, or 1024KB)
-  for (current_byte = 0; current_byte < DETECTION_SIZE; current_byte++) {
-    if ((current_byte != detect_16) && (current_byte != detect_32) && (current_byte != detect_128) && (current_byte != detect_256) && (current_byte != detect_512) && (current_byte != detect_768)) {
-      //If none matched, it is 1024KB
-      break;
-    }
-
-    //read byte for 16KB, 32KB, 128KB, 256KB, 512KB detection
-    read_byte = read_byte_PCE(current_byte);
-
-    //16KB detection
-    if (current_byte == detect_16) {
-      if (read_byte_PCE(current_byte + 16UL * 1024UL) == read_byte) {
-        detect_16++;
+  for (byte offset = 0; offset < DETECTION_SIZE && matches; ++offset) {
+    const byte first = read_byte_PCE(offset);
+    byte bit = MIRROR_16;
+    for (byte index = 0; index < sizeof(offsetUnits); ++index, bit <<= 1) {
+      if (matches & bit) {
+        const uint32_t address = (uint32_t)pgm_read_byte(&offsetUnits[index]) << 14;
+        if (read_byte_PCE(address + offset) != first) matches &= ~bit;
       }
     }
-
-    //32KB detection
-    if (current_byte == detect_32) {
-      if (read_byte_PCE(current_byte + 32UL * 1024UL) == read_byte) {
-        detect_32++;
-      }
-    }
-
-    //128KB detection
-    if (current_byte == detect_128) {
-      if (read_byte_PCE(current_byte + 128UL * 1024UL) == read_byte) {
-        detect_128++;
-      }
-    }
-
-    //256KB detection
-    if (current_byte == detect_256) {
-      if (read_byte_PCE(current_byte + 256UL * 1024UL) == read_byte) {
-        detect_256++;
-      }
-    }
-
-    //512KB detection
-    if (current_byte == detect_512) {
-      if (read_byte_PCE(current_byte + 512UL * 1024UL) == read_byte) {
-        detect_512++;
-      }
-    }
-
-    //768KB detection
-    read_byte = read_byte_PCE(current_byte + 512UL * 1024UL);
-    if (current_byte == detect_768) {
-      if (read_byte_PCE(current_byte + 768UL * 1024UL) == read_byte) {
-        detect_768++;
-      }
-    }
+    // The 768 KiB test always samples its own 512 KiB reference.
+    const byte reference = read_byte_PCE(512UL * 1024 + offset);
+    if ((matches & MIRROR_768) && read_byte_PCE(768UL * 1024 + offset) != reference)
+      matches &= ~MIRROR_768;
   }
 
-  //debug
-  //sprintf(fileName, "%d %d %d %d %d %d", detect_16, detect_32, detect_128, detect_256, detect_512, detect_768); //using filename global variable as string. Initialzed in below anyways.
-  //println_Msg(fileName);
-
   //ROM size detection by result
-  if (detect_16 == DETECTION_SIZE) {
+  if (matches & MIRROR_16) {
     rom_size = 16;
-  } else if (detect_32 == DETECTION_SIZE) {
+  } else if (matches & MIRROR_32) {
     rom_size = 32;
-  } else if (detect_128 == DETECTION_SIZE) {
+  } else if (matches & MIRROR_128) {
     rom_size = 128;
-  } else if (detect_256 == DETECTION_SIZE) {
-    if (detect_512 == DETECTION_SIZE) {
+  } else if (matches & MIRROR_256) {
+    if (matches & MIRROR_512) {
       rom_size = 256;
     } else {
       //rom_size = 1024;
       //Another confirmation for 384KB because 384KB hucard has data in 0x0--0x40000 and 0x80000--0xA0000(0x40000 is mirror of 0x00000)
       rom_size = 384;
     }
-  } else if (detect_512 == DETECTION_SIZE) {
+  } else if (matches & MIRROR_512) {
     rom_size = 512;
-  } else if (detect_768 == DETECTION_SIZE) {
+  } else if (matches & MIRROR_768) {
     rom_size = 768;
   } else {
     rom_size = 1024;
