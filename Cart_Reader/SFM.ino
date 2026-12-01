@@ -738,6 +738,16 @@ void getCartInfo_SFM() {
   wait();
 }
 
+static byte copyHeaderText_SFM(word address, byte length, char* dest, byte limit) {
+  byte used = 0;
+  while (length--) {
+    const byte value = readBank_SFM(0, address++);
+    if (((value >= '0' && value <= '9') || (value >= 'A' && value <= 'z')) && used < limit)
+      dest[used++] = value;
+  }
+  return used;
+}
+
 // Read header information
 boolean checkcart_SFM() {
   // set control to read
@@ -777,15 +787,7 @@ boolean checkcart_SFM() {
   }
 
   // Get name
-  byte myByte = 0;
-  byte myLength = 0;
-  for (unsigned int i = 65472; i < 65492; i++) {
-    myByte = readBank_SFM(0, i);
-    if (((char(myByte) >= 48 && char(myByte) <= 57) || (char(myByte) >= 65 && char(myByte) <= 122)) && myLength < 15) {
-      romName[myLength] = char(myByte);
-      myLength++;
-    }
-  }
+  byte myLength = copyHeaderText_SFM(0xFFC0, 20, romName, 15);
   // If name consists out of all japanese characters use game code
   if (myLength == 0) {
     // Get rom code
@@ -794,13 +796,7 @@ boolean checkcart_SFM() {
     romName[2] = 'V';
     romName[3] = 'C';
     romName[4] = '-';
-    for (unsigned int i = 0; i < 4; i++) {
-      myByte = readBank_SFM(0, 0xFFB2 + i);
-      if (((char(myByte) >= 48 && char(myByte) <= 57) || (char(myByte) >= 65 && char(myByte) <= 122)) && myLength < 4) {
-        romName[myLength + 5] = char(myByte);
-        myLength++;
-      }
-    }
+    myLength = copyHeaderText_SFM(0xFFB2, 4, romName + 5, 4);
     if (myLength == 0) {
       // Rom code unknown
       setUnknownPrefixR49(romName);
