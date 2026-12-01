@@ -106,29 +106,13 @@ void readSlot(bool cartSlot) {
   changeToStorageRoot();
   display_Clear();
 
-  if (!cartSlot) {           // Slot A was selected
-    if (getHeader(32)) {     // Look for a cart in slot A
-      if (getHeader(48))     // Look for mirrored data in slot A
-        readRom_ST(32, 48);  // Dump 512KB cart
-      else
-        readRom_ST(32, 64);  // Dump 1MB cart
-    }
-    else {
-      println_Msg(F("No cart detected in Slot A"));
-      updateDisplayAndWait();
-    }
-  }
-  else {                      // Slot B was selected
-    if (getHeader(64)) {      // Look for a cart in slot B
-      if (getHeader(80))      // Look for mirrored data in slot B
-        readRom_ST(64, 80);   // Dump 512KB cart
-      else
-        readRom_ST(64, 96);   // Dump 1MB cart
-    }
-    else {
-      println_Msg(F("No cart detected in Slot B"));
-      updateDisplayAndWait();
-    }
+  const byte first = cartSlot ? 64 : 32;
+  if (getHeader(first)) {
+    const byte banks = getHeader(first + 16) ? 16 : 32;
+    readRom_ST(first, first + banks);
+  } else {
+    println_Msg(cartSlot ? F("No cart detected in Slot B") : F("No cart detected in Slot A"));
+    updateDisplayAndWait();
   }
 }
 
