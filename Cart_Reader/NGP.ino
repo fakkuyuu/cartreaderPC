@@ -272,7 +272,7 @@ void scanChip_NGP() {
   myFile.println();
 
   if (cartSize == 0)
-    myFile.println("Cart size unknown");
+    myFile.println(F("Cart size unknown"));
   else {
     // enter autoselect mode
     enterAutoselect_NGP();
@@ -287,7 +287,7 @@ void scanChip_NGP() {
     } else
       addrMax = cartSize;
 
-    myFile.println("Sector | Start address | Status");
+    myFile.println(F("Sector | Start address | Status"));
 
     // browse sectors
     for (uint32_t addr = 0; addr < addrMax; addr += 0x1000) {
