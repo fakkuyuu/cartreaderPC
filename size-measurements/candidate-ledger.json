@@ -37365,6 +37365,537 @@
       "accepted_commit": "648cf614b7705b59c09bacfdf50da1d381dfc550",
       "conflict_paths": [],
       "integration_base_sha": "057a389a551bbb35b9aadee474c9a21e57741e26"
+    },
+    {
+      "patch_id": "7fb1a6fcb5c99c1e39c3a97b92aa70e40eee6887",
+      "diff_sha256": "b8b35d434ad9884aa7918ac7126bddfd100f0214188d2cbc0c60fadeb65578c7",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "writeFrameHeader",
+        "PcLink::call",
+        "notifyPayload",
+        "PcLink::streamWritePair",
+        "sendEmptyControlRequest",
+        "echoTest"
+      ],
+      "function_contexts": [
+        "static inline __attribute__((always_inline)) uint16_t crc(uint16_t c, uint8_t b)",
+        "uint16_t call(uint8_t op, uint16_t n) {",
+        "static void notifyPayload(uint8_t op, const uint8_t* payload, uint16_t n) {",
+        "void streamWritePair(uint8_t handle, uint32_t offset,",
+        "static bool readControlChecksum(unsigned long deadline, uint16_t expected) {",
+        "failed:",
+        "static bool echoTest(uint16_t length, uint8_t pattern) {"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp: pc-frame-header",
+      "description": "Serialize the six-byte CRPC request header once for RPC, notifications, stream frames, empty control requests and echo tests; preserve wire bytes, sequence and CRC/flush behavior. Five send paths duplicate the fixed magic/header write and CRC setup. One out-of-line writer can remove duplicated header loops and caller header arrays; returned CRC continues into the unchanged payload loops. This is a Flash-reduction hypothesis, not a measured delta. Difference from prior candidates: The accepted round113 change only shared empty request frames. This implementation shares only sending the header across five existing paths; unlike the rejected round113 receive-header helper it has no deadlines, output references, receive-loop or error-path changes.",
+      "subject": "Round 117: Share CRPC header serialization across five send paths",
+      "candidate_id": "r117-pc-frame-header",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "8f4f1af8c9c40668baa3447197f66d86fbbcafc9",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": -234,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "bc02013059a7417c0d21ee45006406aa8b723147",
+      "diff_sha256": "565628062f9dea8d44e2a535bbac4f2ae17052f404adff164c8f0ec083eb2aff",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "makeRootedSdPath260",
+        "HybridSdFs::mkdir",
+        "HybridSdFs::exists",
+        "HybridSdFs::remove"
+      ],
+      "function_contexts": [
+        "bool HybridSdFs::chdir(const char* path) {"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp: pc-rooted-260-path",
+      "description": "Share the fixed-capacity slash-prefix formatter for physical SD mkdir/exists/remove, preserving empty paths, already absolute paths, capacity rejection and remote routing. The three callers all use exactly 260 bytes; a two-argument out-of-line helper removes variable-capacity argument setup and duplicated strlen/copy work in source. Size benefit remains to be measured. Difference from prior candidates: Read the original rejected r110 diff. Its helper accepted a variable capacity and also served the 64-byte chdir path. This candidate specializes the helper to the three 260-byte callers, keeps chdir untouched, and forces only the shared helper out of line, avoiding the extra capacity parameter and mixed-size call sites.",
+      "subject": "Round 117: Specialize the shared physical-SD path builder for 260-byte buffers",
+      "candidate_id": "r117-pc-rooted-260-path",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "12d223579bb5ce32d8ead5c6c809114435d2383a",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": 16,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b3d4851eb5750597c1a2ef9996bfc1853156911f",
+      "diff_sha256": "74e0c7231e3226acb24c1d9587f3df53553867c1aec321d58cd328d4bb796e4a",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "PcFsFile::romRetry2M"
+      ],
+      "function_contexts": [
+        "void PcFsFile::checkpointFrame(uint32_t expectedEnd) {"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp: pc-retry-overload",
+      "description": "Map the existing SNES/experimental booleans to their exact RetryProfile values and use the common 2M overload for eligibility checks, transfer and final file position updates. The existing two overloads duplicate five eligibility checks and the successful pos/size update. Forwarding exposes this common code to the linker without a new public interface or transport protocol.",
+      "subject": "Round 117: Forward legacy 2M retry options through the existing profile overload",
+      "candidate_id": "r117-pc-retry-overload",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "bea038c37078c40d2bef98cfcbe8ef383e2f2d65",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": 2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "071b07e582febee89c2e59982b6d5ff4eac80766",
+      "diff_sha256": "081fc14a76a0a6592d5abbc58745a6df7f67c9709d9a094c12969a34a0c8c261",
+      "files": [
+        "Cart_Reader/ZZ_StandaloneAuto.ino"
+      ],
+      "functions": [
+        "standaloneName"
+      ],
+      "function_contexts": [
+        "static bool standaloneIs(const __FlashStringHelper* value, const __FlashStringHe"
+      ],
+      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
+      "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
+      "subject": "Round 117: Index standalone target names from program memory",
+      "candidate_id": "r117-auto-name-table",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "a958ad92f0f2181fba0a9e506a68ad8aab6240be",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": 8,
+      "independent_ram_delta": -18,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c56b3e2b9e7054993f8709f9ee498a582ab372c1",
+      "diff_sha256": "1526d48c197132d3a78c1adb98a50bf960f71914732e5629987e623cd85ac251",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "PcLink::put32",
+        "PcLink::get32"
+      ],
+      "function_contexts": [
+        "static uint8_t receive(uint32_t timeoutMs) {"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp: pc-wire-word-unroll",
+      "description": "Encode/decode the same four little-endian bytes with fixed shifts and stores, targeting loop control and temporary-register bookkeeping in PC wire word helpers. Round116 auto-final measures put32 at 22 B and get32 at 50 B. The existing fixed eight-bit shifts already compile to register moves; explicit byte operations may remove loop control and get32's r14-r17 save/restore bookkeeping. File offsets, baud values, timestamps and 2M block headers retain the same bytes. Actual Flash/RAM deltas remain unmeasured.",
+      "subject": "Round 117: Use fixed byte operations for 32-bit PC wire values",
+      "candidate_id": "r117-pc-wire-word-unroll",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "97d12f11ee0e6a3dfcffbdbedb7ed23d25040de6",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": -78,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b16cbf62678d56dd3815b8e3f8d0e74e762d5fc1",
+      "diff_sha256": "6ee232a5585d5f4a2a9da151041700c214a6400d47c5c96863e8b77e5e325f11",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "createRomFile_GBA"
+      ],
+      "function_contexts": [
+        "static void beginRetryBlock_GBA(uint32_t byteAddress) {"
+      ],
+      "target": "Cart_Reader/GBA.ino: gba-output-name-helper",
+      "description": "Reuse the existing bounded title.extension formatter for GBA ROM output, preserving filename truncation, directory validation and log/open order. Reuse already-linked code to remove private variadic argument preparation and a RAM format string. Difference from prior candidates: Extend the retained common formatter to the previously untouched ROM creation caller; round116 changed checksum and log names.",
+      "subject": "Round 117: r117-gba-output-name-helper",
+      "candidate_id": "r117-gba-output-name-helper",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "9ef2feb0ee334d6a69d686e7557ab304e8d6320d",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": -24,
+      "independent_ram_delta": -2,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "0b779161e555ed56bdf5f1f6f86667453c2b47c3",
+      "diff_sha256": "b2e0c4a4a4ebc58413cd8ddc8d1fb3e15b271361706adac3ca4154d4e16153b3",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "CreateRAMFileInSD"
+      ],
+      "function_contexts": [
+        "void CreateRAMFileInSD() {"
+      ],
+      "target": "Cart_Reader/NES.ino: nes-save-name-helper",
+      "description": "Reuse the existing bounded filename formatter for NES save titles, preserving fallback selection, numbered directories, 100 attempts and every failure path. The helper now retained after round116 removes the per-caller variadic setup as well as the private format. Difference from prior candidates: The rejected patch moved two formats into PROGMEM but kept separate variadic calls; this changes only the filename to the existing common helper and leaves the directory formatter untouched.",
+      "subject": "Round 117: r117-nes-save-name-helper",
+      "candidate_id": "r117-nes-save-name-helper",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "ec215cb525c606c14588585609a58f8b7d942018",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": -28,
+      "independent_ram_delta": -2,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "bc145866faa909cc774c0f6346c321e3134bd3f0",
+      "diff_sha256": "fad5fdcfa39c4a53699f76658690a0089f2cd57d468cca805f77bea7afc99637",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "waitForFram"
+      ],
+      "function_contexts": [
+        "unsigned long blankcheck_N64(byte flashramType) {",
+        "byte waitForFram(byte flashramType) {"
+      ],
+      "target": "Cart_Reader/N64.ino: n64-fram-full-patterns",
+      "description": "Select one of three complete flash-resident eight-byte FlashRAM status patterns and compare once; preserve status commands, delay, reads, GPIO order and unknown-type result. memcmp_P is already linked in the active NGP core; 16 additional constant bytes trade against stack initialization/mutation code and 8 initialized SRAM bytes. Difference from prior candidates: One complete memcmp_P replaces the failed five-byte prefix plus three scalar comparisons, while eliminating mutable pattern initialization.",
+      "subject": "Round 117: r117-n64-fram-full-patterns",
+      "candidate_id": "r117-n64-fram-full-patterns",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "49d45c3c027ce65a783352ea33877fb7c5b57f73",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": -24,
+      "independent_ram_delta": -8,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "842034f47a04fe6d843f7126244f739b18bcb7c0",
+      "diff_sha256": "4e5cbca77db81ef4fa6f2c47af26ae57cfb8018a00fd93ded4a0c83b7ab81d2b",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "nesHexDigit",
+        "decodeNesHeader"
+      ],
+      "function_contexts": [
+        "void rewind_line(FsFile& readfile, byte count = 1) {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: nes-hex-casefold",
+      "description": "Fold the ASCII case bit before one hexadecimal letter-range check, preserving digits and the invalid-byte result used by NES header decoding. Replace separate uppercase/lowercase bounds with one unsigned six-value range.",
+      "subject": "Round 117: r117-nes-hex-casefold",
+      "candidate_id": "r117-nes-hex-casefold",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "bcc5406b209111c6bfc8c66241ff4778118830fa",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": -46,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "727f5f6d56d926ea0ca3dee15a7bddf8f6a80e27",
+      "diff_sha256": "f970afd306db3a5fe593470f8f978e9dc1e83a67cc3b734c125ac2e8b010326d",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "fileBrowser"
+      ],
+      "function_contexts": [
+        "page:"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
+      "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
+      "subject": "Round 117: r117-browser-empty-fixed-copy",
+      "candidate_id": "r117-browser-empty-fixed-copy",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "02a4100703aa77d8d3419c5db89a89a7476f70a4",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": 2,
+      "independent_ram_delta": -12,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "113c0b028d2554273ce1d149c8f00c3874ae2545",
+      "diff_sha256": "3102dfa3656048f573f0f433dbe62a3bdf09a2986c40225b2a07663bab50d152",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "showRomPadding_GBA"
+      ],
+      "function_contexts": [
+        "static void createRomFile_GBA() {"
+      ],
+      "target": "Cart_Reader/GBA.ino: gba-padding-one-format",
+      "description": "Generate the complete padding message using one flash format into the same 26-byte RAM buffer; preserve uppercase two-digit values, wrapping and println_Msg timing. Remove template initialization and the 32-bit hex-call setup while retaining a complete RAM string for identical display wrapping; formatting cost still requires measurement. Difference from prior candidates: Replace the old memcpy_P plus formatFixedHex plus parenthesis repair with one already-linked sprintf_P call.",
+      "subject": "Round 117: r117-gba-padding-one-format",
+      "candidate_id": "r117-gba-padding-one-format",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "b293dd51350e85c3525f1e7c30cb78af6764752f",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": -2,
+      "independent_ram_delta": -26,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "07a8e8aa0c3687c8780b27ab39205afe4d1446d7",
+      "diff_sha256": "421cd63341f49c05041bd65973bf13ec846cb9267b7e5c095c9800a81ca6b96d",
+      "files": [
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "getGames"
+      ],
+      "function_contexts": [
+        "void getGames(char gameCode[8][20], boolean* hasMenu, byte* numGames) {"
+      ],
+      "target": "Cart_Reader/SFM.ino: sfm-menu-signature-flash",
+      "description": "Read the fixed 12-byte SFM menu signature directly from program memory, retaining all twelve bus reads and the original mismatch accumulation. Avoid the automatic-array initialization and RAM-resident constant; the existing comparison loop changes only its constant-byte load.",
+      "subject": "Round 117: sfm-menu-signature-flash",
+      "candidate_id": "r117-sfm-menu-signature-flash",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "bb21030adb39268eb23cfab3372f909c2107e363",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": -18,
+      "independent_ram_delta": -8,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "353e67824a79b91013fda525a13918f1976277de",
+      "diff_sha256": "e8369576d124e03016fdef26e1824588d4ae367e80ef0c7d503c693255bb4ea2",
+      "files": [
+        "Cart_Reader/WS.ino"
+      ],
+      "functions": [
+        "getCartInfo_WS"
+      ],
+      "function_contexts": [
+        "static uint8_t getCartInfo_WS() {"
+      ],
+      "target": "Cart_Reader/WS.ino: ws-fixed-cart-name-copy",
+      "description": "Copy the bounded WonderSwan vendor code once and append the already fixed three-character cartridge ID plus terminator with a four-byte copy. Remove vararg formatting and generic destination rescanning/truncation logic; maximum complete name is seven bytes plus NUL, below the unchanged 17-byte bound. Difference from prior candidates: The rejected round113 implementation called generic strlcpy and strlcat with length 17. This implementation uses one short source cursor and a compile-time four-byte copy, using the decoder bounds established in round116.",
+      "subject": "Round 117: ws-fixed-cart-name-copy",
+      "candidate_id": "r117-ws-fixed-cart-name-copy",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "4a39e6e5512c65c3deef9253ab179dc8738b8fa1",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": -22,
+      "independent_ram_delta": -4,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e41dc5c16ed609e8ee1f5baa1f6ec44df50eff88",
+      "diff_sha256": "b827efabb7c20d804ba98d1510d3ce8df71681c72d7a62b7c447772cb74b0d2f",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "getCartInfo_MD",
+        "mdIdHasPrefix"
+      ],
+      "function_contexts": [
+        "void getCartInfo_MD() {"
+      ],
+      "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
+      "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
+      "subject": "Round 117: md-sonic-existing-prefix",
+      "candidate_id": "r117-md-sonic-existing-prefix",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "2bd61d88c5585a072199e21d8ffc4af550e81497",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": 18,
+      "independent_ram_delta": -42,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "93e4cc7639bd60fa91bc08327f2e8da273098f7f",
+      "diff_sha256": "af60228b5d9d77cf3f4a8cddbe4390cac7fe332c3c64f63089e572c5d2af96e9",
+      "files": [
+        "Cart_Reader/MSX.ino"
+      ],
+      "functions": [
+        "readRAM_MSX",
+        "setOutputFileName"
+      ],
+      "function_contexts": [
+        "void readRAM_MSX() {"
+      ],
+      "target": "Cart_Reader/MSX.ino: msx-save-name-formatter",
+      "description": "Use the established title.extension formatter for MSX SRAM filenames while leaving directory creation, failure handling, mapper operations and file closing in place. Replace two string operations with one existing formatter; romName contains at most 21 characters plus NUL and FILENAME_LENGTH is 100, so bounded formatting cannot truncate any originally representable name. Difference from prior candidates: Round115 only moved the extension and directory format to flash while retaining strcpy+strcat. This candidate shares the existing formatter and does not change the directory-format path.",
+      "subject": "Round 117: msx-save-name-formatter",
+      "candidate_id": "r117-msx-save-name-formatter",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "65e15df88bca19dad5077efabc1ed210357a2756",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": -12,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "58c351cf547cc960002515e4f43801f6cc6bf0c9",
+      "diff_sha256": "b26bdf2544e2292cf2bb0ea377a0e3f04c47a59b869b9fbfb75047c1fc85ce66",
+      "files": [
+        "Cart_Reader/NGP.ino"
+      ],
+      "functions": [
+        "getCartInfo_NGP"
+      ],
+      "function_contexts": [
+        "bool getCartInfo_NGP() {"
+      ],
+      "target": "Cart_Reader/NGP.ino: ngp-license-selected-prefix",
+      "description": "Select one of the two NGP license prefixes from its first byte and compare the common suffix once; preserve both complete 28-byte accepted signatures. The two leading characters are disjoint; choosing a prefix does not broaden acceptance and saves a duplicate comparison site versus the failed factoring approach, while replacing 58 literal bytes with 40. Difference from prior candidates: Round114 factored the suffix but retained three memcmp_P call sites. This candidate chooses the only possible prefix before comparison and has two call sites, matching the original call-site count while sharing the suffix.",
+      "subject": "Round 117: ngp-license-selected-prefix",
+      "candidate_id": "r117-ngp-license-selected-prefix",
+      "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+      "head_sha": "6d2085f8f97b0d3c2f1c1f1c6fa72473a680cc0b",
+      "run_id": "46569563446",
+      "run_attempt": "1",
+      "round_id": "round117",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46569563446",
+      "independent_flash_delta": -4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
