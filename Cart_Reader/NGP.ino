@@ -260,8 +260,11 @@ void scanChip_NGP() {
   myFile.println("");
 
   // write chip info to report file
-  myFile.println("Chip manufacturer ID : 0x" + String(manufacturerID, HEX));
-  myFile.println("Chip device ID : 0x" + String(deviceID, HEX));
+  char hexId[3];
+  myFile.print(F("Chip manufacturer ID : 0x"));
+  myFile.println(utoa(manufacturerID, hexId, 16));
+  myFile.print(F("Chip device ID : 0x"));
+  myFile.println(utoa(deviceID, hexId, 16));
   myFile.println("");
 
   if (cartSize == 0)
