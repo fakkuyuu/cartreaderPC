@@ -684,16 +684,14 @@ byte readBank_SFM(byte myBank, word myAddress) {
 /******************************************
   SNES ROM Functions
 ******************************************/
+static void showCorruptSnesHeader();
 void getCartInfo_SFM() {
   // Print start page
   if (checkcart_SFM() == 0) {
     // Checksum either corrupt or 0000
     errorLvl = 1;
     rgbLed(red_color);
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textERROR));
-    println_Msg(FS(SharedFlashText::textRomHeaderCorrupt));
-    println_Msg(FS(SharedFlashText::textOrMissing));
+    showCorruptSnesHeader();
     updateDisplayAndWait();
     // Wait() clears errors but in this case we still have an error
     errorLvl = 1;
