@@ -736,6 +736,7 @@ void getCartInfo_SFM() {
 }
 
 // Read header information
+static word normalHeaderBankCount();
 boolean checkcart_SFM() {
   // set control to read
   dataIn();
@@ -766,7 +767,7 @@ boolean checkcart_SFM() {
   while (romSizeExp--)
     romSize *= 2;
 
-  numBanks = (long(romSize) * 1024 * 1024 / 8) / (32768 + (long(romType) * 32768));
+  numBanks = normalHeaderBankCount();
 
   //Check SD card for alt config, pass CRC32 of snesHeader but filter out 0000 and FFFF checksums
   if (!(strcmp(checksumStr, "0000") == 0) && !(strcmp(checksumStr, "FFFF") == 0)) {
