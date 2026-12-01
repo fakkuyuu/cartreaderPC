@@ -301,10 +301,9 @@ void scanChip_NGP() {
         myFile.print(F(" | "));
 
         // check the protection status
-        if (readByte_NGP(addr + 0x2) == 0)
-          myFile.println("unprotected");
-        else
-          myFile.println("protected");
+        static const char unprotectedLabel[] PROGMEM = "unprotected";
+        const char* status = readByte_NGP(addr + 0x2) == 0 ? unprotectedLabel : unprotectedLabel + 2;
+        myFile.println(FS(status));
 
         sectorID += 1;
       }
