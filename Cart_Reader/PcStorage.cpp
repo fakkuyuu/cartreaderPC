@@ -810,8 +810,13 @@ void transmitTest(bool test2M, bool compareRetry) {
   PcConsole.print(F("[TX test] transfer_us=")); PcConsole.println(transferUs);
   printTxTestLine(F("complete"));
 }
+static size_t checkedPathLength(const char* path) {
+  size_t length = strlen(path);
+  if (length > 260) stop();
+  return length;
+}
 static bool path(uint8_t op, const char* p) {
-  size_t n=strlen(p); if(n>260) stop();
+  size_t n=checkedPathLength(p);
   memcpy(data,p,n); call(op,n); return data[0]==0;
 }
 }
@@ -864,7 +869,7 @@ bool PcFsFile::metadata(uint16_t n) {
   return handle!=0;
 }
 bool PcFsFile::open(const char* path,uint8_t flags) {
-  close(); size_t n=strlen(path); if(n>260) PcLink::stop();
+  close(); size_t n=PcLink::checkedPathLength(path);
   // Translate native SdFat flags to the compact PC wire protocol flags.
   // The two layouts differ, so redefining SdFat's O_* macros breaks SD I/O.
   uint8_t wireFlags;
@@ -1031,7 +1036,7 @@ size_t PcFsFile::getName(char* dst,size_t n) {
   size_t take=min(n-1,(size_t)(got-1)); memcpy(dst,PcLink::data+1,take); dst[take]=0; return take;
 }
 bool PcFsFile::rename(const char* name) {
-  flush(); size_t n=strlen(name); if(n>260) PcLink::stop();
+  flush(); size_t n=PcLink::checkedPathLength(name);
   PcLink::data[0]=handle; memcpy(PcLink::data+1,name,n);
   PcLink::call(16,n+1); return PcLink::data[0]==0;
 }
