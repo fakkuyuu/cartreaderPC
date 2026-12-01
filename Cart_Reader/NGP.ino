@@ -3,6 +3,8 @@
 //******************************************
 #ifdef ENABLE_NGP
 
+static const char ngpAppIdLabel[] PROGMEM = "App ID: ";
+static const char ngpAppVersionLabel[] PROGMEM = "App version: ";
 static const char ngpMenuItem2[] PROGMEM = "Read chip info";
 static const char* const menuOptionsNGP[] PROGMEM = { FSTRING_READ_ROM, ngpMenuItem2, FSTRING_SET_SIZE, FSTRING_RESET };
 
@@ -161,10 +163,10 @@ void printCartInfo_NGP() {
   print_Msg(FS(FSTRING_NAME));
   println_Msg(romName);
 
-  print_Msg(F("App ID: "));
+  print_Msg(FS(ngpAppIdLabel));
   println_Msg(cartID);
 
-  print_Msg(F("App version: "));
+  print_Msg(FS(ngpAppVersionLabel));
   println_Msg(ngpRomVersion);
 
   print_Msg(F("System: "));
@@ -253,9 +255,9 @@ void scanChip_NGP() {
   // write software info to report file
   myFile.print(F("Name: "));
   myFile.println(romName);
-  myFile.print(F("App ID: "));
+  myFile.print(FS(ngpAppIdLabel));
   myFile.println(cartID);
-  myFile.print(F("App version: "));
+  myFile.print(FS(ngpAppVersionLabel));
   myFile.println(ngpRomVersion);
   myFile.println("");
 
