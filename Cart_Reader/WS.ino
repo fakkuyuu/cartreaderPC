@@ -303,7 +303,7 @@ static uint8_t getCartInfo_WS() {
   wsGameOrientation = (sdBuffer[12] & 0x01);
   wsGameHasRTC = (sdBuffer[13] & 0x01);
 
-  getDeveloperName_WS(sdBuffer[6], vendorID, 5);
+  getDeveloperName_WS(sdBuffer[6]);
   cartID[0] = romType ? 'C' : '0';
   formatFixedHex(cartID + 1, sdBuffer[8], 2);
   formatFixedHex(checksumStr, wsGameChecksum, 4);
@@ -374,9 +374,7 @@ static constexpr uint16_t packDeveloper_WS(char a, char b, char c) {
   return uint16_t(a - 'A' + 1) | (uint16_t(b - 'A' + 1) << 5) | (uint16_t(c - 'A' + 1) << 10);
 }
 
-static void getDeveloperName_WS(uint8_t id, char *buf, size_t length) {
-  if (buf == NULL)
-    return;
+static void getDeveloperName_WS(uint8_t id) {
 
   static const uint16_t names[] PROGMEM = {
     packDeveloper_WS('B', 'A', 'N'), packDeveloper_WS('T', 'A', 'T'), packDeveloper_WS('T', 'M', 'Y'),
@@ -401,21 +399,18 @@ static void getDeveloperName_WS(uint8_t id, char *buf, size_t length) {
   if (id >= 1 && id <= 0x36) {
     uint16_t name = pgm_read_word(&names[id - 1]);
     if (name) {
-      if (length) {
-        size_t count = length > 3 ? 3 : length - 1;
-        for (size_t i = 0; i < count; ++i) {
-          buf[i] = 'A' - 1 + (name & 31);
-          name >>= 5;
-        }
-        buf[count] = '\0';
+      for (uint8_t i = 0; i < 3; ++i) {
+        vendorID[i] = 'A' - 1 + (name & 31);
+        name >>= 5;
       }
+      vendorID[3] = '\0';
       return;
     }
   } else if (id == 0x7A || id == 0xFF) {
-    strlcpy_P(buf, id == 0x7A ? PSTR("7AC") : PSTR("WWGP"), length);
+    strcpy_P(vendorID, id == 0x7A ? PSTR("7AC") : PSTR("WWGP"));
     return;
   }
-  snprintf(buf, length, "%02X", id);
+  formatFixedHex(vendorID, id, 2);
 }
 
 static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
