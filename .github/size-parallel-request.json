@@ -1,190 +1,195 @@
 {
-  "id": "round115",
-  "base": "aea04e1e6713236062c0d9a605b9317136be40c9",
-  "expected_base_flash": 196072,
-  "expected_base_ram": 5577,
+  "id": "round116",
+  "base": "057a389a551bbb35b9aadee474c9a21e57741e26",
+  "expected_base_flash": 194900,
+  "expected_base_ram": 5509,
   "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r115-ngp-chip-id-fields",
-      "head": "c912a5152e64d1e39acb402ea6d5b30673bb7bd1",
+      "id": "r116-db-title-extension-bytes",
+      "head": "70fad275ea23bb00902952630d690f7eb852c37e",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NGP.ino: ngp-chip-id-fields",
+      "target": "Cart_Reader/Cart_Reader.ino: db-title-extension-bytes",
+      "functions": [
+        "setDbSaveTitle"
+      ],
+      "description": "Recognize the same four ASCII case-insensitive extensions with one shared suffix pointer and no extension strings."
+    },
+    {
+      "id": "r116-pc-root-db-extension",
+      "head": "4fc85b7685bcaba876e179391d6bb80dd2f5d8cd",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PcStorage.cpp: pc-root-db-extension",
+      "functions": [
+        "HybridFsFile::open"
+      ],
+      "description": "Check the four ASCII extension bytes directly for root database routing. Keep read flags, slash filtering and remote routing unchanged."
+    },
+    {
+      "id": "r116-sd-cwd-zero-initializer",
+      "head": "784a33690a1b9fd02b227aa539d0c5b58f920704",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PcStorage.cpp: sd-cwd-zero-initializer",
+      "functions": [
+        "physicalPath",
+        "HybridSdFs::chdir"
+      ],
+      "description": "Represent the initial physical working directory with zero-initialized storage; resolve it to the same root before composing a relative path."
+    },
+    {
+      "id": "r116-md-lockon-sonic-digit",
+      "head": "01d922783868215dbefa4e9644b7aaaf132cbf78",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MD.ino: md-lockon-sonic-digit",
+      "functions": [
+        "getCartInfo_MD"
+      ],
+      "description": "Use the known end of the SnK_ prefix and one Sonic suffix for mode 2 through 4; retain the lock-on header read and the mode 5 name."
+    },
+    {
+      "id": "r116-mpk-report-number-suffix",
+      "head": "4c7398d5464933d82d0a7a7ba3d3e869b297b9b0",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/N64.ino: mpk-report-number-suffix",
+      "functions": [
+        "readMPK"
+      ],
+      "description": "Format each existing signed folder number and suffix together, keeping the EEPROM update between the two name operations."
+    },
+    {
+      "id": "r116-title-forbidden-character-set",
+      "head": "49b6c1d29bdc177d6fe6016699c83bc73b68e532",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: title-forbidden-character-set",
+      "functions": [
+        "setDbSaveTitle",
+        "buildRomName"
+      ],
+      "description": "Share one flash-resident character set across database save names and ROM header sanitization; retain distinct control-byte and underscore rules."
+    },
+    {
+      "id": "r116-ws-ngp-output-path",
+      "head": "c21f82c43ba0818df9f76be9a41741de0de75f5b",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: ws-ngp-output-path",
+      "functions": [
+        "readROM_WS",
+        "readROM_NGP"
+      ],
+      "description": "Share the optional bounded dump path formatter across WS and NGP. The actual names, truncation, and directory operations stay identical."
+    },
+    {
+      "id": "r116-checksum-log-name-formatter",
+      "head": "1833863eaf7bd89a8b483d6d7d0fca7f6c535a87",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino: checksum-log-name-formatter",
+      "functions": [
+        "compare_checksums_GB",
+        "compare_checksum_GBA",
+        "save_log"
+      ],
+      "description": "Reuse the existing title.extension formatter for GB/GBA checksum file names and the global log copy. All ROM names fit in the destination."
+    },
+    {
+      "id": "r116-ngp-sector-distance",
+      "head": "ae70a2b59bb5e748ba097388a2a8655bbed62c23",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/NGP.ino: ngp-sector-distance",
       "functions": [
         "scanChip_NGP"
       ],
-      "description": "Emit chip IDs with the same base-16 unsigned conversion as Arduino String and flash labels; remove two temporary concatenations."
+      "description": "Recognize the three boot-sector offsets through one unsigned distance and a shared bit test. Sector visits, status reads and order are unchanged."
     },
     {
-      "id": "r115-ngp-sector-report-row",
-      "head": "bb7653d5623d1ab7f7a8e5f1f93f22d6442c0bbb",
+      "id": "r116-ngp-status-suffix",
+      "head": "c3a066fb55f88a75d1c2ed6e9603aa718bda38c2",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NGP.ino: ngp-sector-report-row",
+      "target": "Cart_Reader/NGP.ino: ngp-status-suffix",
       "functions": [
         "scanChip_NGP"
       ],
-      "description": "Stream the sector number, base-16 address and separators without String concatenation; preserve the existing report spelling and newline."
+      "description": "Use one flash word for both protection statuses and select its suffix after exactly one existing status read."
     },
     {
-      "id": "r115-gba-eeprom-sample-period",
-      "head": "10f461d2109a360dcb02e8d335083dbf36a2cdac",
+      "id": "r116-ngp-scan-warning-newlines",
+      "head": "cbbb7b7e5a331e1474f9cda0a6d8bdc1b64fb08b",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/GBA.ino: gba-eeprom-sample-period",
+      "target": "Cart_Reader/NGP.ino: ngp-scan-warning-newlines",
       "functions": [
-        "getCartInfo_GBA"
+        "scanChip_NGP"
       ],
-      "description": "Compare the same 504 pairs in the already captured SRAM sample with memcmp, preserving the EEPROM type and all bus transactions."
+      "description": "Keep only the long 32-Mbit warning in flash and emit the three existing empty lines directly; retain the report text and line endings."
     },
     {
-      "id": "r115-n64-fram-response-fields",
-      "head": "2a44b87ca600907cfd95a87183453ebe212fd102",
+      "id": "r116-pc-finish-checkpoint",
+      "head": "60faee150399d7de6d0a419cc1acac14012ef937",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/N64.ino: n64-fram-response-fields",
+      "target": "Cart_Reader/PcStorage.cpp: pc-finish-checkpoint",
       "functions": [
-        "waitForFram"
+        "PcFsFile::checkpointFrame",
+        "PcFsFile::close"
       ],
-      "description": "Compare the constant status prefix in flash and the three remaining bytes in place, preserving every variant and the eight-byte read."
+      "description": "Share completion of the periodic and final stream checkpoint; preserve expected end offsets, error/cancel handling, flush and baud order."
     },
     {
-      "id": "r115-core-rom-log-start",
-      "head": "a94274e5ba3e88b644a25a05116b7ea040ce7acd",
+      "id": "r116-standalone-header-menu-kind",
+      "head": "96cad8b9868c54332546202c82b7bedb4ee34053",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: core-rom-log-start",
+      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: standalone-header-menu-kind",
       "functions": [
-        "createFolder",
-        "createRomFile_GBA"
+        "standaloneTarget",
+        "standaloneHeaderSelectable"
       ],
-      "description": "Share the existing physical ROM-start log checks and timestamp write between the common directory code and GBA."
+      "description": "Classify the three distinct entry-menu titles once with the existing PROGMEM equality routine, shared by preset display and target selection."
     },
     {
-      "id": "r115-save-summary-crc-render",
-      "head": "3340329238e5c393df51bf1c7a98ccbf70700656",
+      "id": "r116-ws-fixed-vendor-destination",
+      "head": "1add142315d564125e83cfe6b40b7669398afbc0",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: save-summary-crc-render",
+      "target": "Cart_Reader/WS.ino: ws-fixed-vendor-destination",
       "functions": [
-        "finishDbSaveLog"
-      ],
-      "description": "Use the existing uppercase eight-digit converter for the save CRC; all reads, CRC calculations and log output stay identical."
-    },
-    {
-      "id": "r115-msx-sram-path-constants",
-      "head": "5e73410ff5c32c1b427bb27f162e8d4cd639121d",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/MSX.ino: msx-sram-path-constants",
-      "functions": [
-        "readRAM_MSX"
-      ],
-      "description": "Move the RAM directory format and SRAM extension into program memory while preserving the original path construction."
-    },
-    {
-      "id": "r115-nes-save-crc-fallback-render",
-      "head": "ace4a7174aadd0a3f0cbd396b30bd46891752411",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/NES.ino: nes-save-crc-fallback-render",
-      "functions": [
-        "CreateRAMFileInSD"
-      ],
-      "description": "Build the CRC fallback title in its existing 40-byte buffer with a fixed four-byte prefix and eight hex digits."
-    },
-    {
-      "id": "r115-auto-device-answer",
-      "head": "4f13dd19d0412abd6fe27dddcbc18691b05b7303",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-device-answer",
-      "functions": [
-        "standaloneMenu"
-      ],
-      "description": "Choose the optional MD, N64 or SNES device answer once per menu, preserving per-row selection priority and pagination."
-    },
-    {
-      "id": "r115-ws-paired-signature",
-      "head": "954afd2f4c512928f9374dc28979eecf8820b5e6",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/WS.ino: ws-paired-signature",
-      "functions": [
+        "getDeveloperName_WS",
         "getCartInfo_WS"
       ],
-      "description": "Share the two-word signature checks at the BIOS and service-menu addresses. Keep short-circuit behavior and read order."
+      "description": "Specialize the private developer decoder for its sole five-byte destination. Preserve all packed names, special codes and uppercase numeric fallback."
     },
     {
-      "id": "r115-pc-wire-path-length",
-      "head": "7c4f382adbe36f73819e225fae0c9e72f21d6701",
+      "id": "r116-ngp-app-report-labels",
+      "head": "e06889e8262b51b4abf873f7048dcfba3745c0e7",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: pc-wire-path-length",
+      "target": "Cart_Reader/NGP.ino: ngp-app-report-labels",
       "functions": [
-        "path",
-        "open",
-        "rename"
+        "printCartInfo_NGP",
+        "scanChip_NGP"
       ],
-      "description": "Share the 260-byte wire path length check across open, rename and path operations, leaving all error and send order intact."
+      "description": "Use identical flash objects for the on-screen and report copies of App ID and App version; preserve output channel, punctuation and spacing."
     },
     {
-      "id": "r115-snes-split-lorom-flash-ids",
-      "head": "9f100ab9c9be980e2a651994343f5a3ba5400ca2",
+      "id": "r116-gb-checksum-directory",
+      "head": "443d6bb3a6dc65861bcf18357aada16dc0f1bf51",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: snes-split-lorom-flash-ids",
+      "target": "Cart_Reader/GB.ino: gb-checksum-directory",
       "functions": [
-        "isSplitLoRomChecksum"
+        "compare_checksums_GB"
       ],
-      "description": "Use a leading-character dispatch and flash suffix comparison for both exact 96-bank layout identifiers."
-    },
-    {
-      "id": "r115-core-log-open-mode",
-      "head": "d4d0f57754cd10fdd287ef20babfb44791f3c7f8",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: core-log-open-mode",
-      "functions": [
-        "setup",
-        "handlePcMenuInputR82"
-      ],
-      "description": "Use a single path with a suffix entry point and common flags for absolute and current-directory log opens."
-    },
-    {
-      "id": "r115-sv-write-pack-signature",
-      "head": "2a3e1dc56699c014db002d7bbeeb540aead270e0",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SV.ino: sv-write-pack-signature",
-      "functions": [
-        "writeROM_SV"
-      ],
-      "description": "Keep the BS-X checksum format and expected ID in flash. Preserve the read expressions, uppercase checksum text and error handling."
-    },
-    {
-      "id": "r115-n64-header-crc-field",
-      "head": "7a041a903b3966135ec9c9c4980f094682b5d4bc",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/N64.ino: n64-header-crc-field",
-      "functions": [
-        "readN64HeaderAndIdentity"
-      ],
-      "description": "Format four bytes of the buffered big-endian CRC1 in order; the final eight hexadecimal characters and terminator match."
-    },
-    {
-      "id": "r115-tx-repeat-file-open",
-      "head": "d53e895f1500dbb2e3b70d55e361efa91dc22c15",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp: tx-repeat-file-open",
-      "functions": [
-        "transmitTest"
-      ],
-      "description": "Share the path copy and file open on the first and comparison runs, preserving each caller-specific failure action."
+      "description": "Enter the just-formatted GB/ROM directory directly. Its fixed leading GB/ROM/ prefix precludes the generic root sentinel."
     }
   ]
 }
