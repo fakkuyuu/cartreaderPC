@@ -1293,8 +1293,7 @@ unsigned int calc_checksum_GB(char* fileName) {
 
 // Compare checksum
 void compare_checksums_GB() {
-  strcpy(fileName, romName);
-  strcat(fileName, ".GB");
+  setOutputFileName(romName, "GB");
 
   // last used rom folder
   EEPROM_readAnything(0, foldern);
