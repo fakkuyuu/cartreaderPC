@@ -25,19 +25,23 @@ static bool standaloneIs(const __FlashStringHelper* value, const __FlashStringHe
   const char* b = reinterpret_cast<const char*>(expected);
   while (true) { char x=pgm_read_byte(a++), y=pgm_read_byte(b++); if(x!=y) return false; if(!x) return true; }
 }
-static const __FlashStringHelper* standaloneName(uint8_t target) {
-  switch(target) {
-    case 1: return FS(SharedFlashText::textGameBoyColor);
-    case 2: return FS(SharedFlashText::textGBAdvance3V);
-    case 3: return FS(modeItem2);
-    case 4: return FS(modeItem3);
-    case 5: return FS(modeItem4);
-    case 6: return FS(modeItem5);
-    case 7: return F("PCE swapped");
-    case 8: return F("PCE not swapped");
-    case 9: return FS(modeItem8);
-    default: return F("OFF");
-  }
+static const __FlashStringHelper* standaloneLabel(uint8_t target, bool compact) {
+  static const char off[] PROGMEM = "OFF";
+  static const char swapped[] PROGMEM = "PCE swapped";
+  static const char unswapped[] PROGMEM = "PCE not swapped";
+  static const char snes[] PROGMEM = "SNES/SFC";
+  static const char n64[] PROGMEM = "N64 (3V)";
+  static const char md[] PROGMEM = "MD/Genesis";
+  static const char ws[] PROGMEM = "WS (3V)";
+  static const char* const labels[] PROGMEM = {
+    off, SharedFlashText::textGameBoyColor, SharedFlashText::textGBAdvance3V,
+    modeItem2, modeItem3, modeItem4, modeItem5, swapped, unswapped, modeItem8,
+    snes, n64, md, ws
+  };
+  byte index = target <= 9 ? target : 0;
+  if (compact && index >= 4 && index <= 6) index += 6;
+  else if (compact && index == 9) index = 13;
+  return FS((const char*)pgm_read_word(&labels[index]));
 }
 static void standaloneRelease() {
   while(standaloneRightDown()) { delay(5); }
@@ -152,7 +156,7 @@ uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, b
   if(standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))) {
     if(!strcmp_P(answer,modeItem1)) return resolving && standalonePreset<=2 ? standalonePreset : 0;
     for (uint8_t target=3; target<=6; ++target) {
-      if (!strcmp_P(answer,reinterpret_cast<const char*>(standaloneName(target)))) return target;
+      if (!strcmp_P(answer,reinterpret_cast<const char*>(standaloneLabel(target, false)))) return target;
     }
     if(!strcmp_P(answer,modeItem7)) return resolving && (standalonePreset==7 || standalonePreset==8) ? standalonePreset : 0;
     if(!strcmp_P(answer,modeItem8)) return 9;
@@ -224,15 +228,6 @@ bool standaloneInputBlocked() {
   return true; // Discard the release edge as well.
 }
 void standaloneSuppressNextBoot() { standaloneResetMarker=SA_RESET_MARKER; }
-static const __FlashStringHelper* standaloneDisplayName(uint8_t target) {
-  switch(target) {
-    case 4: return F("SNES/SFC");
-    case 5: return F("N64 (3V)");
-    case 6: return F("MD/Genesis");
-    case 9: return F("WS (3V)");
-    default: return standaloneName(target);
-  }
-}
 bool standaloneHold(uint8_t target, bool& presetChanged, bool allowAuto) {
   presetChanged=false;
   if(!target || !standaloneRightDown()) return false;
@@ -245,10 +240,10 @@ bool standaloneHold(uint8_t target, bool& presetChanged, bool allowAuto) {
       display.setDrawColor(0);display.drawBox(0,0,128,9);display.setDrawColor(1);
       display.setCursor(0,8);
       if(state==1 && allowAuto) {
-        display.print(F("Auto: ")); display.print(standaloneDisplayName(target));
+        display.print(F("Auto: ")); display.print(standaloneLabel(target, true));
       } else if(state==1 || state==2) {
         display.print(FS(standaloneBootLabel));
-        display.print(target==standalonePreset ? F("OFF") : standaloneDisplayName(target));
+        display.print(target==standalonePreset ? F("OFF") : standaloneLabel(target, true));
       }
       display.updateDisplay();
     }
@@ -275,7 +270,7 @@ void standaloneTitle(const __FlashStringHelper* title) {
 #if defined(ENABLE_LCD) || defined(ENABLE_OLED)
   if(standaloneHeaderSelectable(title)) {
     display.setCursor(6,8);
-    display.print(FS(standaloneBootLabel)); display.println(standaloneDisplayName(standalonePreset));
+    display.print(FS(standaloneBootLabel)); display.println(standaloneLabel(standalonePreset, true));
   } else display.println(title);
 #endif
 }
