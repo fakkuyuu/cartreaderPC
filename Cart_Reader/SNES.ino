@@ -1498,7 +1498,8 @@ static void prepareCx4Mapping_SNES() {
 }
 
 static bool isSplitLoRomChecksum() {
-  return strcmp("CC86",checksumStr)==0 || strcmp("A77B",checksumStr)==0;
+  if (checksumStr[0]=='C') return strcmp_P(checksumStr+1,PSTR("C86"))==0;
+  return strcmp_P(checksumStr,PSTR("A77B"))==0;
 }
 
 void readROM_SNES() {
