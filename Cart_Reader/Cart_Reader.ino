@@ -829,8 +829,16 @@ int int_pow(int base, int exp) {  // Power for int
 #if defined(ENABLE_NES) || defined(ENABLE_GBX) || defined(ENABLE_SNES)
 void setDbSaveTitle(const char* input) {
   size_t length = strlen(input);
-  if (length >= 4 && (!strcasecmp(input + length - 4, ".nes") || !strcasecmp(input + length - 4, ".gba") || !strcasecmp(input + length - 4, ".sfc") || !strcasecmp(input + length - 4, ".smc")))
-    length -= 4;
+  if (length >= 4 && input[length - 4] == '.') {
+    const char* suffix = input + length - 3;
+    const uint8_t first = suffix[0] | 0x20;
+    const uint8_t middle = suffix[1] | 0x20;
+    const uint8_t last = suffix[2] | 0x20;
+    if ((first == 'n' && middle == 'e' && last == 's') ||
+        (first == 'g' && middle == 'b' && last == 'a') ||
+        (first == 's' && (middle == 'f' || middle == 'm') && last == 'c'))
+      length -= 4;
+  }
   if (length >= sizeof(dbSaveTitle)) {
     length = sizeof(dbSaveTitle) - 1;
     while ((static_cast<uint8_t>(input[length]) & 0xC0) == 0x80)
