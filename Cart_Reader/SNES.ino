@@ -767,6 +767,14 @@ static void showChecksumP17_SNES() {
   showChecksumAndUpdate();
 }
 
+static void showCorruptSnesHeader() __attribute__((noinline));
+static void showCorruptSnesHeader() {
+  display_Clear();
+  println_Msg(FS(SharedFlashText::textERROR));
+  println_Msg(FS(SharedFlashText::textRomHeaderCorrupt));
+  println_Msg(FS(SharedFlashText::textOrMissing));
+}
+
 void getCartInfo_SNES() {
   boolean manualConfig = 0;
 
@@ -795,10 +803,7 @@ void getCartInfo_SNES() {
     errorLvl = 1;
     rgbLed(red_color);
 
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textERROR));
-    println_Msg(FS(SharedFlashText::textRomHeaderCorrupt));
-    println_Msg(FS(SharedFlashText::textOrMissing));
+    showCorruptSnesHeader();
     printBlankLine();
     printBlankLine();
     println_Msg(FS(SharedFlashText::textPressButtonFor));
