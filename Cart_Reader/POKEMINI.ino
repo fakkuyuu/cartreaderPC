@@ -226,16 +226,13 @@ void readROM_POKE() {
   createFolderAndOpenFile("POKE", "ROM", romName, "min");
 
   // read rom
-  uint32_t progress = 0;
+  uint32_t address = 0;
   startProgressBar(0x80000);
-  for (uint32_t addr = 0; addr < 0x80000; addr += 512) {  // 512K
-    for (int w = 0; w < 512; w++) {
-      uint8_t temp = readData_POKE(addr + w);
-      sdBuffer[w] = temp;
-    }
+  while (address < 0x80000) {
+    for (word i = 0; i < sizeof(sdBuffer); ++i)
+      sdBuffer[i] = readData_POKE(address++);
     writeSdBufferBlock();
-    progress += 512;
-    draw_progressbar(progress, 0x80000);
+    draw_progressbar(address, 0x80000);
   }
   closeCurrentFile();
 
