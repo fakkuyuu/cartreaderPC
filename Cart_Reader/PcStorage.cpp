@@ -149,6 +149,14 @@ static inline __attribute__((always_inline)) uint16_t crc(uint16_t c, uint8_t b)
   uint8_t index=(uint8_t)(c >> 8)^b;
   return (uint16_t)(c << 8)^pgm_read_word(crcByte+index);
 }
+// One copy of the CRPC header writer; payload loops remain unchanged.
+static uint16_t __attribute__((noinline)) writeFrameHeader(uint8_t op, uint16_t seq, uint16_t n) {
+  uint8_t h[]={1,op,(uint8_t)seq,(uint8_t)(seq>>8),(uint8_t)n,(uint8_t)(n>>8)};
+  uint16_t c=0xffff;
+  Serial.write((const uint8_t*)"CRPC",4);
+  for(uint8_t b:h) { Serial.write(b); c=crc(c,b); }
+  return c;
+}
 // A failed transport cannot be ignored by upstream dump loops: stop permanently.
 void stop() {
   pinMode(LED_BUILTIN, OUTPUT);
@@ -198,10 +206,7 @@ uint16_t call(uint8_t op, uint16_t n) {
   // PC file close includes flush/fsync, hashing and database verification.
   // Allow that synchronous host-side finalization more time than ordinary RPCs.
   const uint32_t responseTimeoutMs = op == 3 ? 30000UL : 10000UL;
-  uint8_t h[]={1,op,(uint8_t)seq,(uint8_t)(seq>>8),(uint8_t)n,(uint8_t)(n>>8)};
-  uint16_t c=0xffff;
-  Serial.write((const uint8_t*)"CRPC",4);
-  for(uint8_t b:h) { Serial.write(b); c=crc(c,b); }
+  uint16_t c=writeFrameHeader(op,seq,n);
   for(uint16_t i=0;i<n;i++) { Serial.write(data[i]); c=crc(c,data[i]); }
   Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8));
   const char* magic="CRPC";
@@ -209,7 +214,7 @@ uint16_t call(uint8_t op, uint16_t n) {
   c=0xffff;
   uint8_t r[6];
   for(uint8_t i=0;i<6;i++) { r[i]=receive(responseTimeoutMs); c=crc(c,r[i]); }
-  if(r[0]!=1 || r[1]!=(op|0x80) || r[2]!=h[2] || r[3]!=h[3]) stop();
+  if(r[0]!=1 || r[1]!=(op|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8)) stop();
   n=r[4]|((uint16_t)r[5]<<8);
   if(n<1 || n>dataCapacity) stop();
   for(uint16_t i=0;i<n;i++) {data[i]=receive(responseTimeoutMs); c=crc(c,data[i]);}
@@ -221,10 +226,7 @@ static void notifyPayload(uint8_t op, const uint8_t* payload, uint16_t n) {
   if(!started) return;
   if(n>dataCapacity) return;
   uint16_t seq=++sequence;
-  uint8_t h[]={1,op,(uint8_t)seq,(uint8_t)(seq>>8),(uint8_t)n,(uint8_t)(n>>8)};
-  uint16_t c=0xffff;
-  Serial.write((const uint8_t*)"CRPC",4);
-  for(uint8_t b:h) { Serial.write(b); c=crc(c,b); }
+  uint16_t c=writeFrameHeader(op,seq,n);
   for(uint16_t i=0;i<n;i++) { Serial.write(payload[i]); c=crc(c,payload[i]); }
   Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8));
   // Stream frames contain no reply. HardwareSerial has already copied every
@@ -261,11 +263,7 @@ void streamWritePair(uint8_t handle, uint32_t offset,
   uint16_t count=firstCount+secondCount;
   uint16_t payloadLength=count+5;
   uint16_t seq=++sequence;
-  uint8_t h[]={1,22,(uint8_t)seq,(uint8_t)(seq>>8),
-               (uint8_t)payloadLength,(uint8_t)(payloadLength>>8)};
-  uint16_t c=0xffff;
-  Serial.write((const uint8_t*)"CRPC",4);
-  for(uint8_t b:h) { Serial.write(b); c=crc(c,b); }
+  uint16_t c=writeFrameHeader(22,seq,payloadLength);
   Serial.write(handle); c=crc(c,handle);
   for(uint8_t i=0;i<4;i++) { uint8_t b=(uint8_t)(offset>>(i*8)); Serial.write(b); c=crc(c,b); }
   if(prefetchReader) {
@@ -324,10 +322,7 @@ static bool readControlChecksum(unsigned long deadline, uint16_t expected) {
 }
 
 static void sendEmptyControlRequest(uint8_t op, uint16_t seq) {
-  uint8_t h[]={1,op,(uint8_t)seq,(uint8_t)(seq>>8),0,0};
-  uint16_t c=0xffff;
-  Serial.write((const uint8_t*)"CRPC",4);
-  for(uint8_t b:h) { Serial.write(b); c=crc(c,b); }
+  uint16_t c=writeFrameHeader(op,seq,0);
   Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8)); Serial.flush();
 }
 
@@ -368,10 +363,7 @@ failed:
 }
 static bool echoTest(uint16_t length, uint8_t pattern) {
   uint16_t seq=++sequence;
-  uint8_t h[]={1,18,(uint8_t)seq,(uint8_t)(seq>>8),(uint8_t)length,(uint8_t)(length>>8)};
-  uint16_t c=0xffff;
-  Serial.write((const uint8_t*)"CRPC",4);
-  for(uint8_t b:h) { Serial.write(b); c=crc(c,b); }
+  uint16_t c=writeFrameHeader(18,seq,length);
   for(uint16_t i=0;i<length;i++) { data[i]=(uint8_t)(i^pattern^0xA5); Serial.write(data[i]); c=crc(c,data[i]); }
   Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8)); Serial.flush();
   unsigned long deadline=millis()+2500UL;
@@ -380,7 +372,7 @@ static bool echoTest(uint16_t length, uint8_t pattern) {
   c=0xffff; uint8_t r[6];
   for(uint8_t i=0;i<6;i++) { if(!receiveTimed(r[i],deadline)) return false; c=crc(c,r[i]); }
   uint16_t n=r[4]|((uint16_t)r[5]<<8);
-  if(r[0]!=1 || r[1]!=(18|0x80) || r[2]!=h[2] || r[3]!=h[3] || n!=length+1) return false;
+  if(r[0]!=1 || r[1]!=(18|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8) || n!=length+1) return false;
   for(uint16_t i=0;i<n;i++) {
     if(!receiveTimed(b,deadline)) return false;
     c=crc(c,b);
