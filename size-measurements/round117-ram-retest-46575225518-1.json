@@ -1,0 +1,3437 @@
+{
+  "schema": 3,
+  "mode": "parallel-independent",
+  "run_id": "46575225518",
+  "run_attempt": "1",
+  "workflow_commit": "69b2970545c1a67919d1ea85e3a8c76404d15170",
+  "request": {
+    "id": "round117-ram-retest",
+    "base": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
+    "expected_base_flash": 193982,
+    "expected_base_ram": 5327,
+    "auto_integrate": false,
+    "candidates": [
+      {
+        "id": "r117-md-sonic-existing-prefix-retest",
+        "head": "dd4ecd997323b54d1c60be617bda27a5b7269dff",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
+        "functions": [
+          "getCartInfo_MD",
+          "mdIdHasPrefix"
+        ],
+        "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
+        "retest": true,
+        "retest_reason": "Remeasure r117-md-sonic-existing-prefix (2bd61d88c5585a072199e21d8ffc4af550e81497, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+      },
+      {
+        "id": "r117-auto-name-table-retest",
+        "head": "0dfbf9524051c368863b1b385263f703a75d749f",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
+        "functions": [
+          "standaloneName"
+        ],
+        "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
+        "retest": true,
+        "retest_reason": "Remeasure r117-auto-name-table (a958ad92f0f2181fba0a9e506a68ad8aab6240be, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+      },
+      {
+        "id": "r117-browser-empty-fixed-copy-retest",
+        "head": "c99126a3ae997b7c246c8226023a593d90485b9b",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
+        "functions": [
+          "fileBrowser"
+        ],
+        "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
+        "retest": true,
+        "retest_reason": "Remeasure r117-browser-empty-fixed-copy (02a4100703aa77d8d3419c5db89a89a7476f70a4, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+      }
+    ]
+  },
+  "ledger_precheck": {
+    "schema": 1,
+    "applicable": true,
+    "base_sha": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
+    "request_id": "round117-ram-retest",
+    "ledger_entries_seen": 1012,
+    "candidate_count": 3,
+    "eligible_count": 3,
+    "candidates": [
+      {
+        "id": "r117-md-sonic-existing-prefix-retest",
+        "head": "dd4ecd997323b54d1c60be617bda27a5b7269dff",
+        "candidate": {
+          "id": "r117-md-sonic-existing-prefix-retest",
+          "head": "dd4ecd997323b54d1c60be617bda27a5b7269dff",
+          "profile": "hw3-flash-off",
+          "reviewed": true,
+          "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
+          "functions": [
+            "getCartInfo_MD",
+            "mdIdHasPrefix"
+          ],
+          "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
+          "retest": true,
+          "retest_reason": "Remeasure r117-md-sonic-existing-prefix (2bd61d88c5585a072199e21d8ffc4af550e81497, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration.",
+          "skip": false,
+          "precheck_status": "retest_approved",
+          "ledger_identity": {
+            "patch_id": "e41dc5c16ed609e8ee1f5baa1f6ec44df50eff88",
+            "diff_sha256": "b827efabb7c20d804ba98d1510d3ce8df71681c72d7a62b7c447772cb74b0d2f",
+            "files": [
+              "Cart_Reader/MD.ino"
+            ],
+            "functions": [
+              "getCartInfo_MD",
+              "mdIdHasPrefix"
+            ],
+            "function_contexts": [
+              "void getCartInfo_MD() {"
+            ],
+            "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
+            "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
+            "subject": "Round 117 RAM tradeoff retest: r117-md-sonic-existing-prefix"
+          },
+          "retest_of": [
+            "2bd61d88c5585a072199e21d8ffc4af550e81497"
+          ]
+        },
+        "identity": {
+          "patch_id": "e41dc5c16ed609e8ee1f5baa1f6ec44df50eff88",
+          "diff_sha256": "b827efabb7c20d804ba98d1510d3ce8df71681c72d7a62b7c447772cb74b0d2f",
+          "files": [
+            "Cart_Reader/MD.ino"
+          ],
+          "functions": [
+            "getCartInfo_MD",
+            "mdIdHasPrefix"
+          ],
+          "function_contexts": [
+            "void getCartInfo_MD() {"
+          ],
+          "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
+          "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
+          "subject": "Round 117 RAM tradeoff retest: r117-md-sonic-existing-prefix"
+        },
+        "status": "retest_approved",
+        "reason": "Remeasure r117-md-sonic-existing-prefix (2bd61d88c5585a072199e21d8ffc4af550e81497, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration.",
+        "retest_of": [
+          "2bd61d88c5585a072199e21d8ffc4af550e81497"
+        ],
+        "matches": [
+          {
+            "candidate_id": "r117-md-sonic-existing-prefix",
+            "round_id": "round117",
+            "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+            "head_sha": "2bd61d88c5585a072199e21d8ffc4af550e81497"
+          }
+        ],
+        "related_candidates": [
+          {
+            "candidate_id": "r85-md-lockon-outline",
+            "round_id": "round85-auto",
+            "head_sha": "a0d2e8312525bcb5a5574facc57a0ef45be7d93c",
+            "functions": [
+              "getCartInfo_MD",
+              "detectLockonR85_MD"
+            ]
+          },
+          {
+            "candidate_id": "r85-md-save-detection-outline",
+            "round_id": "round85-auto",
+            "head_sha": "1d1d8400cf8d4710321b4d5aacccaf5914482a1b",
+            "functions": [
+              "getCartInfo_MD",
+              "detectSerialSaveR85_MD"
+            ]
+          },
+          {
+            "candidate_id": "r104-md-eeprom-reset-merge",
+            "round_id": "round104",
+            "head_sha": "a0b1659e1a51d5ea83670ebf313e0e4ea799d4c9",
+            "functions": [
+              "getCartInfo_MD"
+            ]
+          },
+          {
+            "candidate_id": "r106-md-sram-attributes",
+            "round_id": "round106",
+            "head_sha": "170f7859309bb366fd8d503e8b963698b90eeb5d",
+            "functions": [
+              "getCartInfo_MD"
+            ]
+          },
+          {
+            "candidate_id": "r109-md-sram-checksum-groups",
+            "round_id": "round109",
+            "head_sha": "a2d0fd951ce6147058ea0a1b8728043c844201fd",
+            "functions": [
+              "getCartInfo_MD"
+            ]
+          },
+          {
+            "candidate_id": "r110-md-eeprom-setting-runs",
+            "round_id": "round110",
+            "head_sha": "f4779839fb7ebcd7c59f589578d073568d8a7525",
+            "functions": [
+              "getCartInfo_MD"
+            ]
+          },
+          {
+            "candidate_id": "r110-md-sonic-two-revisions",
+            "round_id": "round110",
+            "head_sha": "a5693c116378476f676ea717c74c7a939f478751",
+            "functions": [
+              "getCartInfo_MD"
+            ]
+          },
+          {
+            "candidate_id": "r111-md-sonic-one-three-id-flash",
+            "round_id": "round111",
+            "head_sha": "7b92c3a81014a5f675f118ceb22bce1c0b7de711",
+            "functions": [
+              "getCartInfo_MD"
+            ]
+          },
+          {
+            "candidate_id": "r111-md-exception-id-text",
+            "round_id": "round111",
+            "head_sha": "fd115c02d32e48b91a7ea8b549050e0071fd0810",
+            "functions": [
+              "getCartInfo_MD"
+            ]
+          },
+          {
+            "candidate_id": "r111-md-svp-region-prefixes",
+            "round_id": "round111",
+            "head_sha": "9a5356bd54170539cad53e9aa4f152bd27c1784f",
+            "functions": [
+              "getCartInfo_MD"
+            ]
+          }
+        ],
+        "skip": false
+      },
+      {
+        "id": "r117-auto-name-table-retest",
+        "head": "0dfbf9524051c368863b1b385263f703a75d749f",
+        "candidate": {
+          "id": "r117-auto-name-table-retest",
+          "head": "0dfbf9524051c368863b1b385263f703a75d749f",
+          "profile": "hw3-flash-off",
+          "reviewed": true,
+          "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
+          "functions": [
+            "standaloneName"
+          ],
+          "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
+          "retest": true,
+          "retest_reason": "Remeasure r117-auto-name-table (a958ad92f0f2181fba0a9e506a68ad8aab6240be, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration.",
+          "skip": false,
+          "precheck_status": "retest_approved",
+          "ledger_identity": {
+            "patch_id": "071b07e582febee89c2e59982b6d5ff4eac80766",
+            "diff_sha256": "081fc14a76a0a6592d5abbc58745a6df7f67c9709d9a094c12969a34a0c8c261",
+            "files": [
+              "Cart_Reader/ZZ_StandaloneAuto.ino"
+            ],
+            "functions": [
+              "standaloneName"
+            ],
+            "function_contexts": [
+              "static bool standaloneIs(const __FlashStringHelper* value, const __FlashStringHe"
+            ],
+            "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
+            "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
+            "subject": "Round 117 RAM tradeoff retest: r117-auto-name-table"
+          },
+          "retest_of": [
+            "a958ad92f0f2181fba0a9e506a68ad8aab6240be"
+          ]
+        },
+        "identity": {
+          "patch_id": "071b07e582febee89c2e59982b6d5ff4eac80766",
+          "diff_sha256": "081fc14a76a0a6592d5abbc58745a6df7f67c9709d9a094c12969a34a0c8c261",
+          "files": [
+            "Cart_Reader/ZZ_StandaloneAuto.ino"
+          ],
+          "functions": [
+            "standaloneName"
+          ],
+          "function_contexts": [
+            "static bool standaloneIs(const __FlashStringHelper* value, const __FlashStringHe"
+          ],
+          "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
+          "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
+          "subject": "Round 117 RAM tradeoff retest: r117-auto-name-table"
+        },
+        "status": "retest_approved",
+        "reason": "Remeasure r117-auto-name-table (a958ad92f0f2181fba0a9e506a68ad8aab6240be, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration.",
+        "retest_of": [
+          "a958ad92f0f2181fba0a9e506a68ad8aab6240be"
+        ],
+        "matches": [
+          {
+            "candidate_id": "r117-auto-name-table",
+            "round_id": "round117",
+            "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+            "head_sha": "a958ad92f0f2181fba0a9e506a68ad8aab6240be"
+          }
+        ],
+        "related_candidates": [
+          {
+            "candidate_id": "r104-standalone-mode-names",
+            "round_id": "round104",
+            "head_sha": "047dacbbe2c1e08757008d4092965c3e49e7bc32",
+            "functions": [
+              "standaloneName"
+            ]
+          },
+          {
+            "candidate_id": "r113-auto-root-targets",
+            "round_id": "round113",
+            "head_sha": "5a0ea84560437978003a4a0452174c2f6e825eb1",
+            "functions": [
+              "standaloneTarget",
+              "standaloneName"
+            ]
+          }
+        ],
+        "skip": false
+      },
+      {
+        "id": "r117-browser-empty-fixed-copy-retest",
+        "head": "c99126a3ae997b7c246c8226023a593d90485b9b",
+        "candidate": {
+          "id": "r117-browser-empty-fixed-copy-retest",
+          "head": "c99126a3ae997b7c246c8226023a593d90485b9b",
+          "profile": "hw3-flash-off",
+          "reviewed": true,
+          "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
+          "functions": [
+            "fileBrowser"
+          ],
+          "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
+          "retest": true,
+          "retest_reason": "Remeasure r117-browser-empty-fixed-copy (02a4100703aa77d8d3419c5db89a89a7476f70a4, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration.",
+          "skip": false,
+          "precheck_status": "retest_approved",
+          "ledger_identity": {
+            "patch_id": "727f5f6d56d926ea0ca3dee15a7bddf8f6a80e27",
+            "diff_sha256": "4749371cf1d958b57c26b1e3a00723206ffb03f8925d86475925ff3c136648d1",
+            "files": [
+              "Cart_Reader/Cart_Reader.ino"
+            ],
+            "functions": [
+              "fileBrowser"
+            ],
+            "function_contexts": [
+              "page:"
+            ],
+            "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
+            "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
+            "subject": "Round 117 RAM tradeoff retest: r117-browser-empty-fixed-copy"
+          },
+          "retest_of": [
+            "02a4100703aa77d8d3419c5db89a89a7476f70a4"
+          ]
+        },
+        "identity": {
+          "patch_id": "727f5f6d56d926ea0ca3dee15a7bddf8f6a80e27",
+          "diff_sha256": "4749371cf1d958b57c26b1e3a00723206ffb03f8925d86475925ff3c136648d1",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino"
+          ],
+          "functions": [
+            "fileBrowser"
+          ],
+          "function_contexts": [
+            "page:"
+          ],
+          "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
+          "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
+          "subject": "Round 117 RAM tradeoff retest: r117-browser-empty-fixed-copy"
+        },
+        "status": "retest_approved",
+        "reason": "Remeasure r117-browser-empty-fixed-copy (02a4100703aa77d8d3419c5db89a89a7476f70a4, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration.",
+        "retest_of": [
+          "02a4100703aa77d8d3419c5db89a89a7476f70a4"
+        ],
+        "matches": [
+          {
+            "candidate_id": "r117-browser-empty-fixed-copy",
+            "round_id": "round117",
+            "base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568",
+            "head_sha": "02a4100703aa77d8d3419c5db89a89a7476f70a4"
+          }
+        ],
+        "related_candidates": [
+          {
+            "candidate_id": "r87-filebrowser-division",
+            "round_id": "round87-auto",
+            "head_sha": "ff196f20fc16b28c7ed5e2a060e90d135951244f",
+            "functions": [
+              "fileBrowser"
+            ]
+          },
+          {
+            "candidate_id": "r112-browser-bounded-row-labels",
+            "round_id": "round112",
+            "head_sha": "f77d09bca8c80d7f556d85fad88b22265a56967a",
+            "functions": [
+              "fileBrowser"
+            ]
+          }
+        ],
+        "skip": false
+      }
+    ],
+    "eligible": [
+      {
+        "id": "r117-md-sonic-existing-prefix-retest",
+        "head": "dd4ecd997323b54d1c60be617bda27a5b7269dff",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
+        "functions": [
+          "getCartInfo_MD",
+          "mdIdHasPrefix"
+        ],
+        "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
+        "retest": true,
+        "retest_reason": "Remeasure r117-md-sonic-existing-prefix (2bd61d88c5585a072199e21d8ffc4af550e81497, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration.",
+        "skip": false,
+        "precheck_status": "retest_approved",
+        "ledger_identity": {
+          "patch_id": "e41dc5c16ed609e8ee1f5baa1f6ec44df50eff88",
+          "diff_sha256": "b827efabb7c20d804ba98d1510d3ce8df71681c72d7a62b7c447772cb74b0d2f",
+          "files": [
+            "Cart_Reader/MD.ino"
+          ],
+          "functions": [
+            "getCartInfo_MD",
+            "mdIdHasPrefix"
+          ],
+          "function_contexts": [
+            "void getCartInfo_MD() {"
+          ],
+          "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
+          "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
+          "subject": "Round 117 RAM tradeoff retest: r117-md-sonic-existing-prefix"
+        },
+        "retest_of": [
+          "2bd61d88c5585a072199e21d8ffc4af550e81497"
+        ]
+      },
+      {
+        "id": "r117-auto-name-table-retest",
+        "head": "0dfbf9524051c368863b1b385263f703a75d749f",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
+        "functions": [
+          "standaloneName"
+        ],
+        "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
+        "retest": true,
+        "retest_reason": "Remeasure r117-auto-name-table (a958ad92f0f2181fba0a9e506a68ad8aab6240be, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration.",
+        "skip": false,
+        "precheck_status": "retest_approved",
+        "ledger_identity": {
+          "patch_id": "071b07e582febee89c2e59982b6d5ff4eac80766",
+          "diff_sha256": "081fc14a76a0a6592d5abbc58745a6df7f67c9709d9a094c12969a34a0c8c261",
+          "files": [
+            "Cart_Reader/ZZ_StandaloneAuto.ino"
+          ],
+          "functions": [
+            "standaloneName"
+          ],
+          "function_contexts": [
+            "static bool standaloneIs(const __FlashStringHelper* value, const __FlashStringHe"
+          ],
+          "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
+          "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
+          "subject": "Round 117 RAM tradeoff retest: r117-auto-name-table"
+        },
+        "retest_of": [
+          "a958ad92f0f2181fba0a9e506a68ad8aab6240be"
+        ]
+      },
+      {
+        "id": "r117-browser-empty-fixed-copy-retest",
+        "head": "c99126a3ae997b7c246c8226023a593d90485b9b",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
+        "functions": [
+          "fileBrowser"
+        ],
+        "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
+        "retest": true,
+        "retest_reason": "Remeasure r117-browser-empty-fixed-copy (02a4100703aa77d8d3419c5db89a89a7476f70a4, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration.",
+        "skip": false,
+        "precheck_status": "retest_approved",
+        "ledger_identity": {
+          "patch_id": "727f5f6d56d926ea0ca3dee15a7bddf8f6a80e27",
+          "diff_sha256": "4749371cf1d958b57c26b1e3a00723206ffb03f8925d86475925ff3c136648d1",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino"
+          ],
+          "functions": [
+            "fileBrowser"
+          ],
+          "function_contexts": [
+            "page:"
+          ],
+          "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
+          "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
+          "subject": "Round 117 RAM tradeoff retest: r117-browser-empty-fixed-copy"
+        },
+        "retest_of": [
+          "02a4100703aa77d8d3419c5db89a89a7476f70a4"
+        ]
+      }
+    ]
+  },
+  "status": "ok",
+  "candidates": [
+    {
+      "schema": 1,
+      "run_id": "46575225518",
+      "run_attempt": "1",
+      "workflow_commit": "69b2970545c1a67919d1ea85e3a8c76404d15170",
+      "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "status": "ok",
+      "request": {
+        "id": "r117-md-sonic-existing-prefix-retest",
+        "head": "dd4ecd997323b54d1c60be617bda27a5b7269dff",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
+        "functions": [
+          "getCartInfo_MD",
+          "mdIdHasPrefix"
+        ],
+        "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
+        "retest": true,
+        "retest_reason": "Remeasure r117-md-sonic-existing-prefix (2bd61d88c5585a072199e21d8ffc4af550e81497, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration.",
+        "skip": false,
+        "precheck_status": "retest_approved",
+        "ledger_identity": {
+          "patch_id": "e41dc5c16ed609e8ee1f5baa1f6ec44df50eff88",
+          "diff_sha256": "b827efabb7c20d804ba98d1510d3ce8df71681c72d7a62b7c447772cb74b0d2f",
+          "files": [
+            "Cart_Reader/MD.ino"
+          ],
+          "functions": [
+            "getCartInfo_MD",
+            "mdIdHasPrefix"
+          ],
+          "function_contexts": [
+            "void getCartInfo_MD() {"
+          ],
+          "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
+          "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
+          "subject": "Round 117 RAM tradeoff retest: r117-md-sonic-existing-prefix"
+        },
+        "retest_of": [
+          "2bd61d88c5585a072199e21d8ffc4af550e81497"
+        ],
+        "base": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
+        "expected_base_flash": 193982,
+        "expected_base_ram": 5327,
+        "expected_head_flash": null,
+        "endpoints_only": false
+      },
+      "baseline_matches_local": true,
+      "head_matches_local": null,
+      "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+      "results": [
+        {
+          "commit": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
+          "subject": "Finalize automatic size integration round117-46569563446-1 (Flash -496 B, RAM -52 B)",
+          "status": "ok",
+          "flash": 193982,
+          "ram": 5327,
+          "delta_previous": null,
+          "delta_base": 0,
+          "classification": "baseline",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2079,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 3910
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 3646
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3096
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2852
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2844
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2748
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 2702
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2674
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2124
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2092
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1842
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1766
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1594
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1566
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1554
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1520
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1514
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1340
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1022
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 972
+              },
+              {
+                "name": "_ZN9ExFatFile4readEPvj",
+                "kind": "t",
+                "bytes": 964
+              },
+              {
+                "name": "_ZN6Si535115multisynth_calcEyyP12Si5351RegSet.constprop.0",
+                "kind": "t",
+                "bytes": 956
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2758",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.698",
+                "kind": "d",
+                "bytes": 10
+              },
+              {
+                "name": "checksumStr",
+                "kind": "b",
+                "bytes": 9
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
+          }
+        },
+        {
+          "commit": "dd4ecd997323b54d1c60be617bda27a5b7269dff",
+          "subject": "Round 117 RAM tradeoff retest: r117-md-sonic-existing-prefix",
+          "status": "ok",
+          "flash": 194002,
+          "ram": 5283,
+          "delta_previous": 20,
+          "delta_base": 20,
+          "classification": "increased",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2083,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 3910
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 3646
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3096
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2852
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2828
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2748
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 2702
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2674
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2124
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2092
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1842
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1766
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1594
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1566
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1554
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1520
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1514
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1340
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1022
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 972
+              },
+              {
+                "name": "_ZN9ExFatFile4readEPvj",
+                "kind": "t",
+                "bytes": 964
+              },
+              {
+                "name": "_ZN6Si535115multisynth_calcEyyP12Si5351RegSet.constprop.0",
+                "kind": "t",
+                "bytes": 956
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2764",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.698",
+                "kind": "d",
+                "bytes": 10
+              },
+              {
+                "name": "checksumStr",
+                "kind": "b",
+                "bytes": 9
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
+            "changed_symbols": 13,
+            "largest_increases": [
+              {
+                "name": "_ZL13mdIdHasPrefixPKcS0_",
+                "kind": "t",
+                "before": 0,
+                "after": 32,
+                "delta": 32
+              },
+              {
+                "name": "_ZZ14getCartInfo_MDvE3__c__11_",
+                "kind": "t",
+                "before": 0,
+                "after": 19,
+                "delta": 19
+              },
+              {
+                "name": "CSWTCH.2764",
+                "kind": "d",
+                "before": 0,
+                "after": 18,
+                "delta": 18
+              },
+              {
+                "name": "_ZZ14getCartInfo_MDvE3__c_4",
+                "kind": "t",
+                "before": 2,
+                "after": 12,
+                "delta": 10
+              },
+              {
+                "name": "_ZZ14getCartInfo_MDvE3__c_5",
+                "kind": "t",
+                "before": 7,
+                "after": 15,
+                "delta": 8
+              },
+              {
+                "name": "_ZZ14getCartInfo_MDvE3__c_0",
+                "kind": "t",
+                "before": 7,
+                "after": 14,
+                "delta": 7
+              },
+              {
+                "name": "_ZZ14getCartInfo_MDvE3__c_3",
+                "kind": "t",
+                "before": 2,
+                "after": 7,
+                "delta": 5
+              },
+              {
+                "name": "_ZZ14getCartInfo_MDvE3__c_1",
+                "kind": "t",
+                "before": 12,
+                "after": 14,
+                "delta": 2
+              },
+              {
+                "name": "_ZZ14getCartInfo_MDvE3__c_9",
+                "kind": "t",
+                "before": 0,
+                "after": 2,
+                "delta": 2
+              },
+              {
+                "name": "_ZZ14getCartInfo_MDvE3__c__10_",
+                "kind": "t",
+                "before": 0,
+                "after": 2,
+                "delta": 2
+              }
+            ],
+            "largest_decreases": [
+              {
+                "name": "CSWTCH.2758",
+                "kind": "d",
+                "before": 18,
+                "after": 0,
+                "delta": -18
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "before": 2844,
+                "after": 2828,
+                "delta": -16
+              },
+              {
+                "name": "_ZZ14getCartInfo_MDvE3__c_8",
+                "kind": "t",
+                "before": 19,
+                "after": 7,
+                "delta": -12
+              }
+            ]
+          }
+        }
+      ],
+      "fatal_error": null,
+      "failure_stage": null,
+      "candidate": {
+        "id": "r117-md-sonic-existing-prefix-retest",
+        "head": "dd4ecd997323b54d1c60be617bda27a5b7269dff",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
+        "functions": [
+          "getCartInfo_MD",
+          "mdIdHasPrefix"
+        ],
+        "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
+        "retest": true,
+        "retest_reason": "Remeasure r117-md-sonic-existing-prefix (2bd61d88c5585a072199e21d8ffc4af550e81497, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+      }
+    },
+    {
+      "schema": 1,
+      "run_id": "46575225518",
+      "run_attempt": "1",
+      "workflow_commit": "69b2970545c1a67919d1ea85e3a8c76404d15170",
+      "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "status": "ok",
+      "request": {
+        "id": "r117-auto-name-table-retest",
+        "head": "0dfbf9524051c368863b1b385263f703a75d749f",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
+        "functions": [
+          "standaloneName"
+        ],
+        "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
+        "retest": true,
+        "retest_reason": "Remeasure r117-auto-name-table (a958ad92f0f2181fba0a9e506a68ad8aab6240be, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration.",
+        "skip": false,
+        "precheck_status": "retest_approved",
+        "ledger_identity": {
+          "patch_id": "071b07e582febee89c2e59982b6d5ff4eac80766",
+          "diff_sha256": "081fc14a76a0a6592d5abbc58745a6df7f67c9709d9a094c12969a34a0c8c261",
+          "files": [
+            "Cart_Reader/ZZ_StandaloneAuto.ino"
+          ],
+          "functions": [
+            "standaloneName"
+          ],
+          "function_contexts": [
+            "static bool standaloneIs(const __FlashStringHelper* value, const __FlashStringHe"
+          ],
+          "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
+          "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
+          "subject": "Round 117 RAM tradeoff retest: r117-auto-name-table"
+        },
+        "retest_of": [
+          "a958ad92f0f2181fba0a9e506a68ad8aab6240be"
+        ],
+        "base": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
+        "expected_base_flash": 193982,
+        "expected_base_ram": 5327,
+        "expected_head_flash": null,
+        "endpoints_only": false
+      },
+      "baseline_matches_local": true,
+      "head_matches_local": null,
+      "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+      "results": [
+        {
+          "commit": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
+          "subject": "Finalize automatic size integration round117-46569563446-1 (Flash -496 B, RAM -52 B)",
+          "status": "ok",
+          "flash": 193982,
+          "ram": 5327,
+          "delta_previous": null,
+          "delta_base": 0,
+          "classification": "baseline",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2079,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 3910
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 3646
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3096
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2852
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2844
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2748
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 2702
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2674
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2124
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2092
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1842
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1766
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1594
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1566
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1554
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1520
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1514
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1340
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1022
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 972
+              },
+              {
+                "name": "_ZN9ExFatFile4readEPvj",
+                "kind": "t",
+                "bytes": 964
+              },
+              {
+                "name": "_ZN6Si535115multisynth_calcEyyP12Si5351RegSet.constprop.0",
+                "kind": "t",
+                "bytes": 956
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2758",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.698",
+                "kind": "d",
+                "bytes": 10
+              },
+              {
+                "name": "checksumStr",
+                "kind": "b",
+                "bytes": 9
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
+          }
+        },
+        {
+          "commit": "0dfbf9524051c368863b1b385263f703a75d749f",
+          "subject": "Round 117 RAM tradeoff retest: r117-auto-name-table",
+          "status": "ok",
+          "flash": 193994,
+          "ram": 5309,
+          "delta_previous": 12,
+          "delta_base": 12,
+          "classification": "increased",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2079,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 3910
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 3646
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3096
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2852
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2844
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2748
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 2702
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2674
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2124
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2092
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1842
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1766
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1594
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1566
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1554
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1520
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1514
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1340
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1022
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 972
+              },
+              {
+                "name": "_ZN9ExFatFile4readEPvj",
+                "kind": "t",
+                "bytes": 964
+              },
+              {
+                "name": "_ZN6Si535115multisynth_calcEyyP12Si5351RegSet.constprop.0",
+                "kind": "t",
+                "bytes": 956
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.698",
+                "kind": "d",
+                "bytes": 10
+              },
+              {
+                "name": "checksumStr",
+                "kind": "b",
+                "bytes": 9
+              },
+              {
+                "name": "CSWTCH.124",
+                "kind": "d",
+                "bytes": 8
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
+            "changed_symbols": 9,
+            "largest_increases": [
+              {
+                "name": "_ZZL14standaloneNamehE5names",
+                "kind": "t",
+                "before": 0,
+                "after": 18,
+                "delta": 18
+              },
+              {
+                "name": "_ZZL14standaloneNamehE13pceNotSwapped",
+                "kind": "t",
+                "before": 0,
+                "after": 16,
+                "delta": 16
+              },
+              {
+                "name": "_ZZL14standaloneNamehE10pceSwapped",
+                "kind": "t",
+                "before": 0,
+                "after": 12,
+                "delta": 12
+              },
+              {
+                "name": "_Z16standaloneTargetPK19__FlashStringHelperPKcb",
+                "kind": "t",
+                "before": 262,
+                "after": 266,
+                "delta": 4
+              },
+              {
+                "name": "_ZL21standaloneDisplayNameh",
+                "kind": "t",
+                "before": 72,
+                "after": 76,
+                "delta": 4
+              }
+            ],
+            "largest_decreases": [
+              {
+                "name": "CSWTCH.2758",
+                "kind": "d",
+                "before": 18,
+                "after": 0,
+                "delta": -18
+              },
+              {
+                "name": "_ZZL14standaloneNamehE3__c_0",
+                "kind": "t",
+                "before": 16,
+                "after": 0,
+                "delta": -16
+              },
+              {
+                "name": "_ZZL14standaloneNamehE3__c",
+                "kind": "t",
+                "before": 12,
+                "after": 4,
+                "delta": -8
+              },
+              {
+                "name": "_ZZL14standaloneNamehE3__c_1",
+                "kind": "t",
+                "before": 4,
+                "after": 0,
+                "delta": -4
+              }
+            ]
+          }
+        }
+      ],
+      "fatal_error": null,
+      "failure_stage": null,
+      "candidate": {
+        "id": "r117-auto-name-table-retest",
+        "head": "0dfbf9524051c368863b1b385263f703a75d749f",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
+        "functions": [
+          "standaloneName"
+        ],
+        "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
+        "retest": true,
+        "retest_reason": "Remeasure r117-auto-name-table (a958ad92f0f2181fba0a9e506a68ad8aab6240be, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+      }
+    },
+    {
+      "schema": 1,
+      "run_id": "46575225518",
+      "run_attempt": "1",
+      "workflow_commit": "69b2970545c1a67919d1ea85e3a8c76404d15170",
+      "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
+      "status": "ok",
+      "request": {
+        "id": "r117-browser-empty-fixed-copy-retest",
+        "head": "c99126a3ae997b7c246c8226023a593d90485b9b",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
+        "functions": [
+          "fileBrowser"
+        ],
+        "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
+        "retest": true,
+        "retest_reason": "Remeasure r117-browser-empty-fixed-copy (02a4100703aa77d8d3419c5db89a89a7476f70a4, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration.",
+        "skip": false,
+        "precheck_status": "retest_approved",
+        "ledger_identity": {
+          "patch_id": "727f5f6d56d926ea0ca3dee15a7bddf8f6a80e27",
+          "diff_sha256": "4749371cf1d958b57c26b1e3a00723206ffb03f8925d86475925ff3c136648d1",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino"
+          ],
+          "functions": [
+            "fileBrowser"
+          ],
+          "function_contexts": [
+            "page:"
+          ],
+          "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
+          "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
+          "subject": "Round 117 RAM tradeoff retest: r117-browser-empty-fixed-copy"
+        },
+        "retest_of": [
+          "02a4100703aa77d8d3419c5db89a89a7476f70a4"
+        ],
+        "base": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
+        "expected_base_flash": 193982,
+        "expected_base_ram": 5327,
+        "expected_head_flash": null,
+        "endpoints_only": false
+      },
+      "baseline_matches_local": true,
+      "head_matches_local": null,
+      "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+      "results": [
+        {
+          "commit": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
+          "subject": "Finalize automatic size integration round117-46569563446-1 (Flash -496 B, RAM -52 B)",
+          "status": "ok",
+          "flash": 193982,
+          "ram": 5327,
+          "delta_previous": null,
+          "delta_base": 0,
+          "classification": "baseline",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2079,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 3910
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 3646
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3096
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2852
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2844
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2748
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 2702
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2674
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2124
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2092
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1842
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1766
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1594
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1566
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1554
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1520
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1514
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1340
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1022
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 972
+              },
+              {
+                "name": "_ZN9ExFatFile4readEPvj",
+                "kind": "t",
+                "bytes": 964
+              },
+              {
+                "name": "_ZN6Si535115multisynth_calcEyyP12Si5351RegSet.constprop.0",
+                "kind": "t",
+                "bytes": 956
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2758",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.698",
+                "kind": "d",
+                "bytes": 10
+              },
+              {
+                "name": "checksumStr",
+                "kind": "b",
+                "bytes": 9
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
+          }
+        },
+        {
+          "commit": "c99126a3ae997b7c246c8226023a593d90485b9b",
+          "subject": "Round 117 RAM tradeoff retest: r117-browser-empty-fixed-copy",
+          "status": "ok",
+          "flash": 193986,
+          "ram": 5313,
+          "delta_previous": 4,
+          "delta_base": 4,
+          "classification": "increased",
+          "error": null,
+          "build_exit_code": 0,
+          "board_capacity_exceeded": false,
+          "elf_analysis": {
+            "status": "ok",
+            "symbol_count": 2080,
+            "top_flash_symbols": [
+              {
+                "name": "_Z7readPRGb",
+                "kind": "t",
+                "bytes": 7156
+              },
+              {
+                "name": "_Z7readCHRb",
+                "kind": "t",
+                "bytes": 4016
+              },
+              {
+                "name": "_Z7gbxMenuv",
+                "kind": "t",
+                "bytes": 3910
+              },
+              {
+                "name": "_ZL20handlePcMenuInputR82chRbRh",
+                "kind": "t",
+                "bytes": 3646
+              },
+              {
+                "name": "_Z7gbaMenuv",
+                "kind": "t",
+                "bytes": 3096
+              },
+              {
+                "name": "_Z7nesMenuv",
+                "kind": "t",
+                "bytes": 2852
+              },
+              {
+                "name": "_Z14getCartInfo_MDv",
+                "kind": "t",
+                "bytes": 2844
+              },
+              {
+                "name": "_Z6gbMenuv",
+                "kind": "t",
+                "bytes": 2748
+              },
+              {
+                "name": "main",
+                "kind": "T",
+                "bytes": 2702
+              },
+              {
+                "name": "_Z6wsMenuv",
+                "kind": "t",
+                "bytes": 2674
+              },
+              {
+                "name": "_Z7n64Menuv",
+                "kind": "t",
+                "bytes": 2440
+              },
+              {
+                "name": "_Z11n64CartMenuv",
+                "kind": "t",
+                "bytes": 2124
+              },
+              {
+                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
+                "kind": "t",
+                "bytes": 2092
+              },
+              {
+                "name": "_ZN10FsBaseFile5writeEPKvj",
+                "kind": "t",
+                "bytes": 2028
+              },
+              {
+                "name": "_Z6svMenuv",
+                "kind": "t",
+                "bytes": 1874
+              },
+              {
+                "name": "_ZL20enterWsSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1842
+              },
+              {
+                "name": "_Z10readROM_MDv",
+                "kind": "t",
+                "bytes": 1830
+              },
+              {
+                "name": "_Z7msxMenuv",
+                "kind": "t",
+                "bytes": 1766
+              },
+              {
+                "name": "_Z10mdCartMenuv",
+                "kind": "t",
+                "bytes": 1676
+              },
+              {
+                "name": "_Z10setup_Snesv",
+                "kind": "t",
+                "bytes": 1594
+              },
+              {
+                "name": "_Z7smsMenuv",
+                "kind": "t",
+                "bytes": 1566
+              },
+              {
+                "name": "_Z12readROM_SNESv",
+                "kind": "t",
+                "bytes": 1554
+              },
+              {
+                "name": "_Z11fileBrowserPK19__FlashStringHelper",
+                "kind": "t",
+                "bytes": 1550
+              },
+              {
+                "name": "_Z17n64ControllerMenuv",
+                "kind": "t",
+                "bytes": 1520
+              },
+              {
+                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
+                "kind": "t",
+                "bytes": 1514
+              },
+              {
+                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
+                "kind": "t",
+                "bytes": 1350
+              },
+              {
+                "name": "_ZL22configureMapperP16_NESv",
+                "kind": "t",
+                "bytes": 1340
+              },
+              {
+                "name": "_ZL21enterNesSystemMenuR51v",
+                "kind": "t",
+                "bytes": 1280
+              },
+              {
+                "name": "_Z11readROM_MSXv",
+                "kind": "t",
+                "bytes": 1268
+              },
+              {
+                "name": "_Z8vboyMenuv",
+                "kind": "t",
+                "bytes": 1244
+              },
+              {
+                "name": "_Z9verifyCRCv",
+                "kind": "t",
+                "bytes": 1238
+              },
+              {
+                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
+                "kind": "t",
+                "bytes": 1216
+              },
+              {
+                "name": "_Z7pceMenuv",
+                "kind": "t",
+                "bytes": 1104
+              },
+              {
+                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
+                "kind": "t",
+                "bytes": 1082
+              },
+              {
+                "name": "_Z12checkAltConfPc",
+                "kind": "t",
+                "bytes": 1022
+              },
+              {
+                "name": "vfprintf",
+                "kind": "T",
+                "bytes": 1012
+              },
+              {
+                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
+                "kind": "t",
+                "bytes": 988
+              },
+              {
+                "name": "_Z15getCartInfo_SFMv",
+                "kind": "t",
+                "bytes": 972
+              },
+              {
+                "name": "_ZN9ExFatFile4readEPvj",
+                "kind": "t",
+                "bytes": 964
+              },
+              {
+                "name": "_ZN6Si535115multisynth_calcEyyP12Si5351RegSet.constprop.0",
+                "kind": "t",
+                "bytes": 956
+              }
+            ],
+            "top_ram_symbols": [
+              {
+                "name": "buf.198",
+                "kind": "b",
+                "bytes": 1024
+              },
+              {
+                "name": "sd",
+                "kind": "b",
+                "bytes": 634
+              },
+              {
+                "name": "sdBuffer",
+                "kind": "b",
+                "bytes": 512
+              },
+              {
+                "name": "Serial",
+                "kind": "b",
+                "bytes": 157
+              },
+              {
+                "name": "PcConsole",
+                "kind": "b",
+                "bytes": 143
+              },
+              {
+                "name": "menuOptions",
+                "kind": "b",
+                "bytes": 140
+              },
+              {
+                "name": "clockgen",
+                "kind": "b",
+                "bytes": 135
+              },
+              {
+                "name": "filePath",
+                "kind": "b",
+                "bytes": 132
+              },
+              {
+                "name": "display",
+                "kind": "b",
+                "bytes": 123
+              },
+              {
+                "name": "myFile",
+                "kind": "b",
+                "bytes": 108
+              },
+              {
+                "name": "fileName",
+                "kind": "b",
+                "bytes": 100
+              },
+              {
+                "name": "_ZL11dbSaveTitle",
+                "kind": "b",
+                "bytes": 96
+              },
+              {
+                "name": "_ZL11physicalCwd",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "myLog",
+                "kind": "b",
+                "bytes": 64
+              },
+              {
+                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
+                "kind": "d",
+                "bytes": 53
+              },
+              {
+                "name": "folder",
+                "kind": "b",
+                "bytes": 38
+              },
+              {
+                "name": "_ZL18md2mBlockChecksums",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8rxBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "_ZN7TwoWire8txBufferE",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_masterBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_rxBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "twi_txBuffer",
+                "kind": "b",
+                "bytes": 32
+              },
+              {
+                "name": "u8x8_ssd1306_128x64_noname_display_info",
+                "kind": "d",
+                "bytes": 24
+              },
+              {
+                "name": "_ZL12browserToken",
+                "kind": "d",
+                "bytes": 23
+              },
+              {
+                "name": "romName",
+                "kind": "b",
+                "bytes": 22
+              },
+              {
+                "name": "CSWTCH.2759",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV12HybridFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV14HardwareSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV6FsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV7TwoWire",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcFsFile",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZTV8PcSerial",
+                "kind": "d",
+                "bytes": 18
+              },
+              {
+                "name": "_ZL11oledButton1",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "_ZL11oledButton2",
+                "kind": "d",
+                "bytes": 17
+              },
+              {
+                "name": "iNES_HEADER",
+                "kind": "b",
+                "bytes": 16
+              },
+              {
+                "name": "Wire",
+                "kind": "b",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+                "kind": "d",
+                "bytes": 12
+              },
+              {
+                "name": "CSWTCH.698",
+                "kind": "d",
+                "bytes": 10
+              },
+              {
+                "name": "checksumStr",
+                "kind": "b",
+                "bytes": 9
+              }
+            ],
+            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
+            "changed_symbols": 4,
+            "largest_increases": [
+              {
+                "name": "_ZZ11fileBrowserPK19__FlashStringHelperE3__c_1",
+                "kind": "t",
+                "before": 0,
+                "after": 19,
+                "delta": 19
+              },
+              {
+                "name": "CSWTCH.2759",
+                "kind": "d",
+                "before": 0,
+                "after": 18,
+                "delta": 18
+              }
+            ],
+            "largest_decreases": [
+              {
+                "name": "CSWTCH.2758",
+                "kind": "d",
+                "before": 18,
+                "after": 0,
+                "delta": -18
+              },
+              {
+                "name": "_ZZ11fileBrowserPK19__FlashStringHelperE3__c_0",
+                "kind": "t",
+                "before": 19,
+                "after": 13,
+                "delta": -6
+              }
+            ]
+          }
+        }
+      ],
+      "fatal_error": null,
+      "failure_stage": null,
+      "candidate": {
+        "id": "r117-browser-empty-fixed-copy-retest",
+        "head": "c99126a3ae997b7c246c8226023a593d90485b9b",
+        "profile": "hw3-flash-off",
+        "reviewed": true,
+        "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
+        "functions": [
+          "fileBrowser"
+        ],
+        "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
+        "retest": true,
+        "retest_reason": "Remeasure r117-browser-empty-fixed-copy (02a4100703aa77d8d3419c5db89a89a7476f70a4, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+      }
+    }
+  ]
+}

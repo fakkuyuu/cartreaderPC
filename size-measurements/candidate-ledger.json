@@ -38008,6 +38008,109 @@
       "accepted_commit": "9f031625741b0b235f8a740bbb2b1559961866ff",
       "conflict_paths": [],
       "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
+    },
+    {
+      "patch_id": "e41dc5c16ed609e8ee1f5baa1f6ec44df50eff88",
+      "diff_sha256": "b827efabb7c20d804ba98d1510d3ce8df71681c72d7a62b7c447772cb74b0d2f",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "getCartInfo_MD",
+        "mdIdHasPrefix"
+      ],
+      "function_contexts": [
+        "void getCartInfo_MD() {"
+      ],
+      "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
+      "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
+      "subject": "Round 117 RAM tradeoff retest: r117-md-sonic-existing-prefix",
+      "candidate_id": "r117-md-sonic-existing-prefix-retest",
+      "base_sha": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
+      "head_sha": "dd4ecd997323b54d1c60be617bda27a5b7269dff",
+      "run_id": "46575225518",
+      "run_attempt": "1",
+      "round_id": "round117-ram-retest",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "2bd61d88c5585a072199e21d8ffc4af550e81497"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46575225518",
+      "independent_flash_delta": 20,
+      "independent_ram_delta": -44,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "Remeasure r117-md-sonic-existing-prefix (2bd61d88c5585a072199e21d8ffc4af550e81497, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+    },
+    {
+      "patch_id": "071b07e582febee89c2e59982b6d5ff4eac80766",
+      "diff_sha256": "081fc14a76a0a6592d5abbc58745a6df7f67c9709d9a094c12969a34a0c8c261",
+      "files": [
+        "Cart_Reader/ZZ_StandaloneAuto.ino"
+      ],
+      "functions": [
+        "standaloneName"
+      ],
+      "function_contexts": [
+        "static bool standaloneIs(const __FlashStringHelper* value, const __FlashStringHe"
+      ],
+      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
+      "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
+      "subject": "Round 117 RAM tradeoff retest: r117-auto-name-table",
+      "candidate_id": "r117-auto-name-table-retest",
+      "base_sha": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
+      "head_sha": "0dfbf9524051c368863b1b385263f703a75d749f",
+      "run_id": "46575225518",
+      "run_attempt": "1",
+      "round_id": "round117-ram-retest",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "a958ad92f0f2181fba0a9e506a68ad8aab6240be"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46575225518",
+      "independent_flash_delta": 12,
+      "independent_ram_delta": -18,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "Remeasure r117-auto-name-table (a958ad92f0f2181fba0a9e506a68ad8aab6240be, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+    },
+    {
+      "patch_id": "727f5f6d56d926ea0ca3dee15a7bddf8f6a80e27",
+      "diff_sha256": "4749371cf1d958b57c26b1e3a00723206ffb03f8925d86475925ff3c136648d1",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "fileBrowser"
+      ],
+      "function_contexts": [
+        "page:"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
+      "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
+      "subject": "Round 117 RAM tradeoff retest: r117-browser-empty-fixed-copy",
+      "candidate_id": "r117-browser-empty-fixed-copy-retest",
+      "base_sha": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
+      "head_sha": "c99126a3ae997b7c246c8226023a593d90485b9b",
+      "run_id": "46575225518",
+      "run_attempt": "1",
+      "round_id": "round117-ram-retest",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "02a4100703aa77d8d3419c5db89a89a7476f70a4"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46575225518",
+      "independent_flash_delta": 4,
+      "independent_ram_delta": -14,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "Remeasure r117-browser-empty-fixed-copy (02a4100703aa77d8d3419c5db89a89a7476f70a4, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
     }
   ],
   "duplicate_attempts": [
