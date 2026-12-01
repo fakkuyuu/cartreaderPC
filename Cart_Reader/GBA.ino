@@ -939,7 +939,7 @@ static void beginRetryBlock_GBA(uint32_t byteAddress) {
 // GBA ROM-only folder handling. Keep the global log timestamp from
 // createFolder(), but stop before opening a ROM if mkdir/chdir fails.
 static void createRomFile_GBA() {
-  snprintf(fileName, FILENAME_LENGTH, "%s.gba", romName);
+  setOutputFileName(romName, "gba");
   EEPROM_readAnything(0, foldern);
   // The fixed directory components stay in flash, not AVR SRAM.
   const int pathLength = snprintf_P(folder, sizeof(folder),
