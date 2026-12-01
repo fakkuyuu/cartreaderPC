@@ -205,6 +205,14 @@ uint32_t get32(const uint8_t* p) {
   return (uint32_t)p[0] | ((uint32_t)p[1]<<8)
       | ((uint32_t)p[2]<<16) | ((uint32_t)p[3]<<24);
 }
+static void writeFramePayload(const uint8_t* payload, uint16_t length, uint16_t checksum) {
+  for (uint16_t i = 0; i < length; ++i) {
+    Serial.write(payload[i]);
+    checksum = crc(checksum, payload[i]);
+  }
+  Serial.write((uint8_t)checksum);
+  Serial.write((uint8_t)(checksum >> 8));
+}
 uint16_t call(uint8_t op, uint16_t n) {
   sampleRam(RAM_PROTOCOL);
   if(n>dataCapacity) stop();
@@ -213,8 +221,7 @@ uint16_t call(uint8_t op, uint16_t n) {
   // Allow that synchronous host-side finalization more time than ordinary RPCs.
   const uint32_t responseTimeoutMs = op == 3 ? 30000UL : 10000UL;
   uint16_t c=writeFrameHeader(op,seq,n);
-  for(uint16_t i=0;i<n;i++) { Serial.write(data[i]); c=crc(c,data[i]); }
-  Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8));
+  writeFramePayload(data, n, c);
   const char* magic="CRPC";
   for(uint8_t i=0;i<4;i++) if(receive(responseTimeoutMs)!=magic[i]) stop();
   c=0xffff;
@@ -233,8 +240,7 @@ static void notifyPayload(uint8_t op, const uint8_t* payload, uint16_t n) {
   if(n>dataCapacity) return;
   uint16_t seq=++sequence;
   uint16_t c=writeFrameHeader(op,seq,n);
-  for(uint16_t i=0;i<n;i++) { Serial.write(payload[i]); c=crc(c,payload[i]); }
-  Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8));
+  writeFramePayload(payload, n, c);
   // Stream frames contain no reply. HardwareSerial has already copied every
   // queued byte before write() returns, so cartridge reading may overlap the
   // final UART bytes. Control frames still drain before a baud/reset boundary.
