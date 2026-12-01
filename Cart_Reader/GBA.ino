@@ -769,17 +769,9 @@ void getCartInfo_GBA() {
     saveType = 0;
 
     // Get cart ID
-    cartID[0] = char(sdBuffer[0xAC]);
-    cartID[1] = char(sdBuffer[0xAD]);
-    cartID[2] = char(sdBuffer[0xAE]);
-    cartID[3] = char(sdBuffer[0xAF]);
-
-    if (strcmp("", cartID) == 0) {
-      cartID[0] = '0';
-      cartID[1] = '0';
-      cartID[2] = '0';
-      cartID[3] = '0';
-    }
+    memcpy(cartID, sdBuffer + 0xAC, 4);
+    if (!cartID[0])
+      memset(cartID, '0', 4);
 
     findGbaSaveInfoR83_GBA(cartID, saveTypeStr);
 
