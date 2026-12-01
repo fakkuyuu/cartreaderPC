@@ -288,7 +288,8 @@ void scanChip_NGP() {
     // browse sectors
     for (uint32_t addr = 0; addr < addrMax; addr += 0x1000) {
 
-      if ((addr % 0x10000 == 0) || (addr == addrMax - 0x8000) || (addr == addrMax - 0x6000) || (addr == addrMax - 0x4000)) {
+      const uint32_t remaining = addrMax - addr;
+      if ((uint16_t)addr == 0 || remaining == 0x8000UL || (remaining & ~0x2000UL) == 0x4000UL) {
 
         char hexAddress[9];
         myFile.print('#');
