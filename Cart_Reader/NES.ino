@@ -1446,10 +1446,8 @@ chooseMapper:
   if (newmapper > 220)
     newmapper = 0;
   // Split into digits
-  uint8_t hundreds = newmapper / 100;
-  uint8_t remainder = newmapper % 100;
-  uint8_t tens = remainder / 10;
-  uint8_t units = remainder % 10;
+  const uint8_t remainder = newmapper % 100;
+  uint8_t digits[3] = { uint8_t(newmapper / 100), uint8_t(remainder / 10), uint8_t(remainder % 10) };
   bool pcMapperDirect = false;
 
 #ifdef PC_MENU
@@ -1470,12 +1468,10 @@ chooseMapper:
   while (digit < 3) {
     display_Clear();
     println_Msg(F("Select Mapper:"));
-    display.setCursor(23, 20);
-    println_Msg(hundreds);
-    display.setCursor(43, 20);
-    println_Msg(tens);
-    display.setCursor(63, 20);
-    println_Msg(units);
+    for (byte i = 0; i < 3; ++i) {
+      display.setCursor(23 + i * 20, 20);
+      println_Msg(digits[i]);
+    }
     println_Msg("");
     println_Msg("");
     println_Msg("");
@@ -1522,48 +1518,13 @@ chooseMapper:
          4 longHold */
       uint8_t b = checkButton();
 
-      if (b == 1) {
-        if (digit == 0) {
-          if (hundreds < 2)
-            hundreds++;
-          else
-            hundreds = 0;
-        } else if (digit == 1) {
-          if (hundreds == 2) {
-            if (tens < 1)
-              tens++;
-            else
-              tens = 0;
-          } else {
-            if (tens < 9)
-              tens++;
-            else
-              tens = 0;
-          }
-        } else if (digit == 2) {
-          if (units < 9)
-            units++;
-          else
-            units = 0;
-        }
-        break;
-      } else if (b == 2) {
-        if (digit == 0) {
-          if (hundreds > 0)
-            hundreds--;
-          else
-            hundreds = 2;
-        } else if (digit == 1) {
-          if (tens > 0)
-            tens--;
-          else
-            tens = hundreds == 2 ? 1 : 9;
-        } else if (digit == 2) {
-          if (units > 0)
-            units--;
-          else
-            units = 9;
-        }
+      if (b == 1 || b == 2) {
+        const byte limit = digit == 0 ? 2 : (digit == 1 && digits[0] == 2 ? 1 : 9);
+        byte& value = digits[digit];
+        if (b == 1)
+          value = value < limit ? value + 1 : 0;
+        else
+          value = value > 0 ? value - 1 : limit;
         break;
       } else if (b == 3) {
         digit++;
@@ -1574,7 +1535,7 @@ chooseMapper:
   display_Clear();
 
   if (!pcMapperDirect)
-    newmapper = hundreds * 100 + tens * 10 + units;
+    newmapper = digits[0] * 100 + digits[1] * 10 + digits[2];
 
   // Check if valid
   bool validMapper = false;
