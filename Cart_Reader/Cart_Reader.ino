@@ -904,7 +904,7 @@ static void __attribute__((noinline)) finishDbSaveLog(uint32_t startedAt) {
     return;
   }
   char crcText[9];
-  snprintf_P(crcText, sizeof(crcText), PSTR("%08lX"), ~crc);
+  formatFixedHex(crcText, ~crc, 8);
   print_Msg(FS(SharedFlashText::textSaveCRC32));
   println_Msg(crcText);
   display_Update();
