@@ -1167,11 +1167,12 @@ void getCartInfo_MD() {
     readHeaderWords_MD(0x200150UL / 2, sdBuffer, 48);
     romNameLockon[copyToRomName_MD(romNameLockon, sdBuffer, sizeof(romNameLockon) - 1)] = 0;
 
-    switch (SnKmode) {
-      case 2: strcat(romName, "SONIC1"); break;
-      case 3: strcat(romName, "SONIC2"); break;
-      case 4: strcat(romName, "SONIC3"); break;
-      case 5: strcat(romName, romNameLockon); break;
+    char* suffix = romName + sizeof("SnK_") - 1;
+    if (SnKmode >= 2 && SnKmode <= 4) {
+      strcpy_P(suffix, PSTR("SONIC1"));
+      suffix[sizeof("SONIC") - 1] = '1' + (SnKmode - 2);
+    } else if (SnKmode == 5) {
+      strcpy(suffix, romNameLockon);
     }
   }
 
