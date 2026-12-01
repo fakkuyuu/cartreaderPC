@@ -1001,10 +1001,7 @@ void getCartInfo_GB() {
 
   if (headerChecksum != sdBuffer[0x14D]) {
     print_Error(F("HEADER CHECKSUM ERROR"));
-    printBlankLine();
-    printBlankLine();
-    printBlankLine();
-    println_Msg(FS(SharedFlashText::textPressButtonTo));
+    showHeaderRetryPrompt();
     println_Msg(F("ignore or clean"));
     println_Msg(F("cart and try again"));
     updateDisplayAndWait();

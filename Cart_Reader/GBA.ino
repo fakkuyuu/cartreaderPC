@@ -755,10 +755,7 @@ void getCartInfo_GBA() {
     display_Clear();
     print_Error(F("CARTRIDGE ERROR"));
     strcpy(romName, "ERROR");
-    printBlankLine();
-    printBlankLine();
-    printBlankLine();
-    println_Msg(FS(SharedFlashText::textPressButtonTo));
+    showHeaderRetryPrompt();
     println_Msg(FS(SharedFlashText::textIgnoreOrPowercycle));
     println_Msg(FS(SharedFlashText::textToTryAgain));
     updateDisplayAndWait();
