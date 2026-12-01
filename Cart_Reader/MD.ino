@@ -85,21 +85,20 @@ static const uint16_t eepChecksums[] PROGMEM = {
   0x12C1,  // Shane Warne Cricket (E)                           [NO HEADER SAVE DATA]
 };
 
-struct MdEepromGroup { uint8_t end; uint16_t settings; };
+struct MdEepromGroup { uint8_t end, sizeAndType; };
 static const MdEepromGroup eepGroups[] PROGMEM = {
-  {3, 0x101},
-  {9, 0x102},
-  {10, 0x802},
-  {12, 0x2002},
-  {24, 0x83},
-  {31, 0x84},
-  {32, 0x405},
-  {34, 0x2005},
-  {36, 0x805},
-  {37, 0x405},
-  {38, 0x2005},
+  {3, (8 << 3) | 1},
+  {9, (8 << 3) | 2},
+  {10, (11 << 3) | 2},
+  {12, (13 << 3) | 2},
+  {24, (7 << 3) | 3},
+  {31, (7 << 3) | 4},
+  {32, (10 << 3) | 5},
+  {34, (13 << 3) | 5},
+  {36, (11 << 3) | 5},
+  {37, (10 << 3) | 5},
+  {38, (13 << 3) | 5},
 };
-word eepdata;
 
 // CD BACKUP RAM
 unsigned long bramSize = 0;
@@ -1033,9 +1032,9 @@ void getCartInfo_MD() {
     if (eepcheck == chksum) {
       byte group = 0;
       while (i >= pgm_read_byte(&eepGroups[group].end)) ++group;
-      eepdata = pgm_read_word(&eepGroups[group].settings);
-      eepType = eepdata & 0x7;
-      eepSize = eepdata & 0xFFF8;
+      const byte setting = pgm_read_byte(&eepGroups[group].sizeAndType);
+      eepType = setting & 7;
+      eepSize = 1u << (setting >> 3);
       saveType = 4;  // SERIAL EEPROM
       break;
     }
