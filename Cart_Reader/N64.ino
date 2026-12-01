@@ -2138,7 +2138,8 @@ static void readN64HeaderAndIdentity() {
   PORTC |= (1 << 1);
 
   // CRC1
-  formatFixedHex(checksumStr, (uint32_t(sdBuffer[0x10]) << 24) | (uint32_t(sdBuffer[0x11]) << 16) | (uint32_t(sdBuffer[0x12]) << 8) | sdBuffer[0x13], 8);
+  for (byte i = 0; i < 4; ++i)
+    formatFixedHex(checksumStr + 2*i, sdBuffer[0x10+i], 2);
 
   // Get cart id
   cartID[0] = sdBuffer[0x3B];
