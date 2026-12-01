@@ -38042,7 +38042,9 @@
       "independent_ram_delta": -44,
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
-      "reason": "Remeasure r117-md-sonic-existing-prefix (2bd61d88c5585a072199e21d8ffc4af550e81497, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+      "reason": "User approved manual RAM tradeoff adoption; combined HW3 measurement in size-round117-ram-retest.md at aede9bdd239fb35ffe40b17029f92259eb7270af.",
+      "integration_decision": "adopted",
+      "accepted_commit": "5605221dcf6f9b71b6b3d7593067dddde04cc8ae"
     },
     {
       "patch_id": "071b07e582febee89c2e59982b6d5ff4eac80766",
@@ -38110,7 +38112,9 @@
       "independent_ram_delta": -14,
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
-      "reason": "Remeasure r117-browser-empty-fixed-copy (02a4100703aa77d8d3419c5db89a89a7476f70a4, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+      "reason": "User approved manual RAM tradeoff adoption; combined HW3 measurement in size-round117-ram-retest.md at aede9bdd239fb35ffe40b17029f92259eb7270af.",
+      "integration_decision": "adopted",
+      "accepted_commit": "c536bbac54b3bc09bf14a9c7639816689d5ab935"
     }
   ],
   "duplicate_attempts": [
