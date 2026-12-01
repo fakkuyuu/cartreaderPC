@@ -92,10 +92,7 @@ bool getHeader(unsigned int bank) {
   buildRomName(romName, &snesHeader[0], 14);
 
   // Check if 'BANDAI' header is present
-  if (strncmp(romName, "BANDAI SFC-ADX", 14) == 0)
-    return (1);
-  else
-    return (0);
+  return strncmp_P(romName, PSTR("BANDAI SFC-ADX"), 14) == 0;
 }
 
 // Select the slot to use and detect cart size
