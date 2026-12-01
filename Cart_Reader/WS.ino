@@ -193,6 +193,10 @@ static void driveAndUnlockFlash_WS() {
   unlockWordFlash_WS();
 }
 
+static bool hasServiceSignature_WS(uint32_t address) {
+  return readWord_WS(address) == 0x006c && readWord_WS(address + 2) == 0x5b1b;
+}
+
 static uint8_t getCartInfo_WS() {
   dataIn_WS();
 
@@ -239,7 +243,7 @@ static uint8_t getCartInfo_WS() {
         dataIn_WS();
         if (readWord_WS(0xf0000) == 0x4c45 && readWord_WS(0xf0002) == 0x5349 && readWord_WS(0xf0004) == 0x0041) {
           // check witch BIOS
-          if (readWord_WS(0xfff5e) == 0x006c && readWord_WS(0xfff60) == 0x5b1b) {
+          if (hasServiceSignature_WS(0xfff5e)) {
             // check flashchip
             // should be a MBM29DL400TC
             driveAndUnlockFlash_WS();
@@ -258,7 +262,7 @@ static uint8_t getCartInfo_WS() {
             sdBuffer[8] = 0x03;
           }
           // check service menu
-          else if (readWord_WS(0xfff22) == 0x006c && readWord_WS(0xfff24) == 0x5b1b) {
+          else if (hasServiceSignature_WS(0xfff22)) {
             if (readWord_WS(0x93246) == 0x4a2f && readWord_WS(0x93248) == 0x5353 && readWord_WS(0x9324a) == 0x2e32) {
               // jss2
               sdBuffer[6] = 0xff;   // WWGP
