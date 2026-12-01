@@ -902,13 +902,16 @@ void PcFsFile::flush() {
   }
   dirty=false; used=0;
 }
+void PcFsFile::finishCheckpoint(uint32_t expectedEnd) {
+  bool cancelled=false;
+  if(!PcLink::streamCheckpoint(handle,expectedEnd,cancelled)) PcLink::stop();
+  pendingBlocks=0;
+  if(cancelled) PcLink::cancelRequested=true;
+}
 void PcFsFile::checkpointFrame(uint32_t expectedEnd) {
   pendingBlocks++;
   if(pendingBlocks>=PcLink::streamCheckpointBlocks()) {
-    bool cancelled=false;
-    if(!PcLink::streamCheckpoint(handle,expectedEnd,cancelled)) PcLink::stop();
-    pendingBlocks=0;
-    if(cancelled) PcLink::cancelRequested=true;
+    finishCheckpoint(expectedEnd);
   }
 }
 bool PcFsFile::romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes, bool experimental) {
@@ -939,10 +942,7 @@ void PcFsFile::close() {
   if(!handle) return;
   flush();
   if(writable && pendingBlocks) {
-    bool cancelled=false;
-    if(!PcLink::streamCheckpoint(handle,pos,cancelled)) PcLink::stop();
-    pendingBlocks=0;
-    if(cancelled) PcLink::cancelRequested=true;
+    finishCheckpoint(pos);
   }
   if(writable && !PcLink::leaveDumpBaud()) PcLink::stop();
   PcLink::data[0]=handle; uint16_t got=PcLink::call(3,1);
