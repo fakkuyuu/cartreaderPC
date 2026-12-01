@@ -2629,7 +2629,11 @@ unsigned long blankcheck_N64(byte flashramType) {
 // Wait until current operation is done
 byte waitForFram(byte flashramType) {
   byte framStatus = 0;
-  byte expected[] = { 0x11, 0x11, 0x80, 0x01, 0x00, 0xC2, 0x00, 0x1D };
+  static const byte expected[][8] PROGMEM = {
+    { 0x11, 0x11, 0x80, 0x01, 0x00, 0xC2, 0x00, 0x1D },
+    { 0x11, 0x11, 0x80, 0x01, 0x00, 0xC2, 0x00, 0x1E },
+    { 0x11, 0x11, 0x80, 0x01, 0x00, 0x32, 0x00, 0xF1 }
+  };
 
   // FRAM_STATUS_MODE_CMD
   sendFramCmd(0xE1000000);
@@ -2642,13 +2646,8 @@ byte waitForFram(byte flashramType) {
   readN64WordsToBuffer(8);
 
   if (flashramType == 1 || flashramType == 2) {
-    if (flashramType == 2) {
-      expected[7] = 0x1E;
-    } else if (MN63F81MPN) {
-      expected[5] = 0x32;
-      expected[7] = 0xF1;
-    }
-    framStatus = memcmp(expected, sdBuffer, sizeof(expected)) != 0;
+    const byte pattern = flashramType == 2 ? 1 : (MN63F81MPN ? 2 : 0);
+    framStatus = memcmp_P(sdBuffer, expected[pattern], sizeof(expected[0])) != 0;
   }
   // Pull ale_H(PC1) high
   PORTC |= (1 << 1);
