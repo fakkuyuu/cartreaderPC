@@ -38115,6 +38115,540 @@
       "reason": "User approved manual RAM tradeoff adoption; combined HW3 measurement in size-round117-ram-retest.md at aede9bdd239fb35ffe40b17029f92259eb7270af.",
       "integration_decision": "adopted",
       "accepted_commit": "c536bbac54b3bc09bf14a9c7639816689d5ab935"
+    },
+    {
+      "patch_id": "ff15868293df85fd17da8d22787ccb022e0ce768",
+      "diff_sha256": "7a3b15fdad07a3e3810f57d787f8e276279c7b990579cf97418ffc600f0bf3c8",
+      "files": [
+        "Cart_Reader/PCE.ino"
+      ],
+      "functions": [
+        "detect_rom_size_PCE"
+      ],
+      "function_contexts": [
+        "static bool matchesRomSignature_PCE(uint32_t address, const char* signature, byt"
+      ],
+      "target": "Cart_Reader/PCE.ino: pce-mirror-mask",
+      "description": "A failed length can never recover. Replace six counters and five copies of the probe body; preserve ascending calls, the unconditional second 512 KiB read, early stop, priorities and special signatures. Prior work: r85-pce-size-detect-noinline (+120/0) only changed inlining.",
+      "subject": "Round 118: pce-mirror-mask",
+      "candidate_id": "r118-pce-mirror-mask",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "cd32ab175586af1e5cab18ce6e14a6f3c33353ea",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": -32,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "d63aa30cbeb4b55cf2c813d3247cc803c0e5927e",
+      "diff_sha256": "2df5fac6eecd5cff2652022be435cc048e9421eb3d89ed596b2029d65d8f3569",
+      "files": [
+        "Cart_Reader/ST.ino"
+      ],
+      "functions": [
+        "readSlot"
+      ],
+      "function_contexts": [
+        "void readSlot(bool cartSlot) {"
+      ],
+      "target": "Cart_Reader/ST.ino: st-slot-geometry",
+      "description": "Select the first bank once; both slots probe start and start+16 and dump either 16 or 32 banks. Preserve slot-specific error lines and wait. Prior work: st-header-index (0/0) changed the header loop, not slot selection.",
+      "subject": "Round 118: st-slot-geometry",
+      "candidate_id": "r118-st-slot-geometry",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "1f6fec55c735313ecb58070c3f97f05d6433543c",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": -68,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "8a89a927cd1c77ad696d9668debdc446bebb7dae",
+      "diff_sha256": "3ae8b967342db38c47612e9fafec252275abba9dc690937738110675ba29fe08",
+      "files": [
+        "Cart_Reader/ST.ino"
+      ],
+      "functions": [
+        "getHeader"
+      ],
+      "function_contexts": [
+        "bool getHeader(unsigned int bank) {"
+      ],
+      "target": "Cart_Reader/ST.ino: st-header-flash-key",
+      "description": "Moves the BANDAI signature out of initialized SRAM while keeping the same 14-character comparison on the sanitized name. The 16 GPIO reads and NOPs stay in the original loop. Prior work: st-header-index (0/0) changed address arithmetic.",
+      "subject": "Round 118: st-header-flash-key",
+      "candidate_id": "r118-st-header-flash-key",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "6be86ab66a54a9d6b15bcb2fb70b682d54d8d7f0",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": -16,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "a0d6e587ce685f8ad0796db2419dc8c7ef9092f5",
+      "diff_sha256": "9b2cce13d4ce5e795b5761f031dca3a6c488955597424dc74f37bfea29a98ee4",
+      "files": [
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "getGames"
+      ],
+      "function_contexts": [
+        "void getGames(char gameCode[8][20], boolean* hasMenu, byte* numGames) {"
+      ],
+      "target": "Cart_Reader/SFM.ino: sfm-game-code-cursors",
+      "description": "A nine-read loop can accept at most nine bytes. Use a live 16-bit address and a four-byte fallback loop. Keep the punctuation filter, indexes, terminators and every original bank read. Prior work: r117-sfm-menu-signature-flash changed the menu signature, leaving both game code paths intact.",
+      "subject": "Round 118: sfm-game-code-cursors",
+      "candidate_id": "r118-sfm-game-code-cursors",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "6450c67ef360f4b7c4c2e401a6f7d548d4f8f892",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": 4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "3dc3b0aff3e809876ae93471fb35e6b7f57e5522",
+      "diff_sha256": "9fe1277b0685d5192aeb36e377b1346a0f2010e7c1e529b872d465d8edceb771",
+      "files": [
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "send_SFM"
+      ],
+      "function_contexts": [
+        "byte send_SFM(byte command) {"
+      ],
+      "target": "Cart_Reader/SFM.ino: sfm-command-local-status",
+      "description": "The ELF contains one byte of bss for sfmReady. Its only consumer is this function. Preserve both reads, every command byte and all changes of bus direction. Prior work: Earlier SFM command candidates target flash programming. This is the MX15001 game-menu handshake.",
+      "subject": "Round 118: sfm-command-local-status",
+      "candidate_id": "r118-sfm-command-local-status",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "a831771c44c7dd78e8d489eb97cc01d50f36bdb6",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": -8,
+      "independent_ram_delta": -1,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "11f7453196619f8ad6a064b812766a50f010a51b",
+      "diff_sha256": "90a66e60527e561f96c354383285e5ef18886cfbd8f58487b011b1b47d5ebb2e",
+      "files": [
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "checkcart_SFM",
+        "copyHeaderText_SFM"
+      ],
+      "function_contexts": [
+        "void getCartInfo_SFM() {",
+        "boolean checkcart_SFM() {"
+      ],
+      "target": "Cart_Reader/SFM.ino: sfm-header-text-reader",
+      "description": "Two loops use exactly the same digit and A-through-z ranges. Keep reading after the output cap, use the original fallback offsets, write no extra terminator, and retain checksum, CRC and save-size logic. Prior work: r112-sfm-header-crc-text (-16/0) changed CRC rendering.",
+      "subject": "Round 118: sfm-header-text-reader",
+      "candidate_id": "r118-sfm-header-text-reader",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "5563e8ff8348ac9acec6f3405157a7cdff8e28cb",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": 6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "48b36df7d01a8f50ea12f767b85058fbe1581f76",
+      "diff_sha256": "7dc659518ce81f7530ece1e9794664fe8b04014f1ecf0189a3fd29ab2838499c",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "getCartInfo_MD",
+        "mdIdHasPrefix"
+      ],
+      "function_contexts": [
+        "void getCartInfo_MD() {"
+      ],
+      "target": "Cart_Reader/MD.ino: md-svp-existing-matcher",
+      "description": "The already linked matcher consumes the entire two 11-byte keys including their spaces, with the same short-circuit order. Targets both SRAM strings and repeated length arguments. Prior work: r111-md-svp-region-prefixes (+8/-24) used fixed-length libc comparisons.",
+      "subject": "Round 118: md-svp-existing-matcher",
+      "candidate_id": "r118-md-svp-existing-matcher",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "69c03f67c777e7cd8f46ac1d5016676fc68d6b8f",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": -20,
+      "independent_ram_delta": -24,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "55c5b3f9afc383ac8233cf4de652d0cf84616118",
+      "diff_sha256": "b8adc2eaa4c597960f8a39321640205475f32146aa245e8daed3d70e2092884e",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "getCartInfo_MD",
+        "mdIdHasPrefix"
+      ],
+      "function_contexts": [
+        "void getCartInfo_MD() {"
+      ],
+      "target": "Cart_Reader/MD.ino: md-exception-title-matcher",
+      "description": "Reuse existing prefix code for three keys and move the replacement title including its terminator. Keep the full-equality lock-on gate, correction order, checksums and sizes unchanged. Prior work: r111-md-exception-id-text (+28/-54) used four libc flash comparisons.",
+      "subject": "Round 118: md-exception-title-matcher",
+      "candidate_id": "r118-md-exception-title-matcher",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "fe4ef564bba7b4fca77b595b0c74293ee88c4837",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": -10,
+      "independent_ram_delta": -54,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "109836e243298484bd8b7cb24b0ec178372dbe1d",
+      "diff_sha256": "3dd075d98db06abeecafe5540354c1695761a2f8d68d5d108ce762d83124b6dd",
+      "files": [
+        "Cart_Reader/NGP.ino"
+      ],
+      "functions": [
+        "scanChip_NGP"
+      ],
+      "function_contexts": [
+        "void scanChip_NGP() {"
+      ],
+      "target": "Cart_Reader/NGP.ino: ngp-report-remaining-lines",
+      "description": "Only the remaining two RAM literals move to the existing flash println overload (50 bytes including NULs before pooling). Text, number of lines, storage routing and unknown-size handling are preserved. Prior work: r114-ngp-report-static-lines (+10/-138) changed a larger set of report lines. R116 has since changed the warning and status emitters.",
+      "subject": "Round 118: ngp-report-remaining-lines",
+      "candidate_id": "r118-ngp-report-remaining-lines",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "0a5a721c038bd06494f24c0832209588889605c1",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": -50,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "fef1e2beac76b9df93bf10822e0928c786b40a77",
+      "diff_sha256": "78032ec648512ac7d8920e3ab7097d64126b02baa74a8d8a7d6795dd5b795b8c",
+      "files": [
+        "Cart_Reader/POKEMINI.ino"
+      ],
+      "functions": [
+        "readROM_POKE"
+      ],
+      "function_contexts": [
+        "void readROM_POKE() {"
+      ],
+      "target": "Cart_Reader/POKEMINI.ino: poke-rom-address-progress",
+      "description": "One advancing 32-bit address replaces block-base-plus-index and a second progress counter. Same 524288 ordered reads, 1024 block writes, final progress, CRC and prompt. Prior work: 8bit-family-setup and r107-read-rom-reset-menus touched setup or menus, not the POKE dump loop.",
+      "subject": "Round 118: poke-rom-address-progress",
+      "candidate_id": "r118-poke-rom-address-progress",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "b1290648e0a99b36b1828e9e9aaab44f645662e2",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": 2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "2b2ada21d13d58e66d61960f161f34cf9d754d7f",
+      "diff_sha256": "d4dc29e1e6f91e6e30b6f6d159cb40a3b2809b3187b178a925f51c617e450d54",
+      "files": [
+        "Cart_Reader/SMS.ino"
+      ],
+      "functions": [
+        "manual_selectRomSize"
+      ],
+      "function_contexts": [
+        "void getCartInfo_SMS() {"
+      ],
+      "target": "Cart_Reader/SMS.ino: sms-single-capacity-picker",
+      "description": "Select one table and count before the UI call. Preserve 4/6 choices, invalid-selection behavior, both size formulas and the common UNKNOWN path. Prior work: r108-sms-kib-size-options (-14/0) reused menu strings rather than the chooser.",
+      "subject": "Round 118: sms-single-capacity-picker",
+      "candidate_id": "r118-sms-single-capacity-picker",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "3399ac4b6b7993418a9db84704b13d1a6d162442",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": -12,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e31b68995eed9849203f436ed2a964761e161d72",
+      "diff_sha256": "f826c3231d1e90f84dc383ab8bed734ed57a89797e152c32634a191286e47d9c",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "getCartInfo_GBA"
+      ],
+      "function_contexts": [
+        "void getCartInfo_GBA() {"
+      ],
+      "target": "Cart_Reader/GBA.ino: gba-four-byte-cart-id",
+      "description": "Avoid four absolute byte copies and four stores on empty ID. Preserve embedded zeros, the untouched fifth byte, database lookup and all error paths. Prior work: Earlier GBA header candidates changed the logo, checksum or output names. This only addresses the four-byte database key.",
+      "subject": "Round 118: gba-four-byte-cart-id",
+      "candidate_id": "r118-gba-four-byte-cart-id",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "839d7c6b80877e287b803f20abf09caf1ca90524",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": -16,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "519493e7b3fdb0aa455011bc5da95944de7ff5a0",
+      "diff_sha256": "72846a54391c8b18b45e75ab376f8c8ac48ef8f4635380cdfb45cad77ee308b3",
+      "files": [
+        "Cart_Reader/VBOY.ino"
+      ],
+      "functions": [
+        "getCartInfo_VB"
+      ],
+      "function_contexts": [
+        "void getCartInfo_VB() {"
+      ],
+      "target": "Cart_Reader/VBOY.ino: vb-direct-serial-capacity",
+      "description": "Spend 11 flash data bytes over the group table to remove the second lookup loop. Serial words stay contiguous, unknowns and the SRAM side effect stay unchanged. Prior work: r109-vb-serial-groups (-2/0) used group boundaries. r108 interleaved serials and flags in three-byte records; this indexes a separate capacity byte after a two-byte serial scan.",
+      "subject": "Round 118: vb-direct-serial-capacity",
+      "candidate_id": "r118-vb-direct-serial-capacity",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "0a974b5b0608ff5ac9d436453f6c98fe75cea398",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": 2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "248cdd5f8c96d9c720f0e3cab95694d0927665e8",
+      "diff_sha256": "d65e103f09a9aa5a163a975754e4dd21b8d21180ae42606a70b220e1f6302881",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "HybridSdFs::browserRequest",
+        "copyOnePhysicalFile",
+        "sdCopyProgressDue"
+      ],
+      "function_contexts": [
+        "extern \"C\" {",
+        "bool HybridSdFs::copyPhysicalToPc(uint8_t) {",
+        "static bool copyOnePhysicalFile(const char* name) {",
+        "bool HybridSdFs::browserRequest(uint8_t chipSelect) {"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp: pc-copy-request-state",
+      "description": "The sole caller always sets 1000 ms and initializes the timestamp before SPI setup. Thread the same timestamp and validated 256/512 read size through the synchronous copy. Preserve final progress, wraparound, cancellation, cleanup and checkpoint restoration. Prior work: r112-browser-copy-status and r114-browser-discard-partial changed messages or cleanup.",
+      "subject": "Round 118: pc-copy-request-state",
+      "candidate_id": "r118-pc-copy-request-state",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "42cd71873ac94fe687c0ae79b4598773025831a2",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": 76,
+      "independent_ram_delta": -8,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "037e46eb1b9e38d118fbcffb3d857661b4bc0c65",
+      "diff_sha256": "273c6155ab206e7c6236e9e6ddc9deca89d55a4eb9ef3abdad4004c7b7d38128",
+      "files": [
+        "Cart_Reader/ZZ_StandaloneAuto.ino"
+      ],
+      "functions": [
+        "standaloneName",
+        "standaloneDisplayName",
+        "standaloneLabel",
+        "standaloneTarget",
+        "standaloneHold",
+        "standaloneTitle"
+      ],
+      "function_contexts": [
+        "static bool standaloneIs(const __FlashStringHelper* value, const __FlashStringHe",
+        "uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, b",
+        "bool standaloneInputBlocked() {",
+        "bool standaloneHold(uint8_t target, bool& presetChanged, bool allowAuto) {",
+        "void standaloneTitle(const __FlashStringHelper* title) {"
+      ],
+      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-full-short-labels",
+      "description": "One bounded index handles both full menu comparisons and compact display labels, including invalid IDs. Avoid the separate compact-name switch and the initialized full-name pointer table; no preset or stage transitions change. Prior work: r117-auto-name-table-retest (+12/-18) changed only full names.",
+      "subject": "Round 118: auto-full-short-labels",
+      "candidate_id": "r118-auto-full-short-labels",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "14acbaf06c39fe0bc85b11b9485be8d687be09e9",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": -14,
+      "independent_ram_delta": -18,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "422744e666baf7f3a3005ca08253e75fd5da622f",
+      "diff_sha256": "65e1e4c79e5c6f59a9b3d3cc2d45938ba92812b3b07751b22f767f846cc78bc5",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "PcLink::call",
+        "PcLink::notifyPayload",
+        "PcLink::writeFramePayload"
+      ],
+      "function_contexts": [
+        "uint32_t get32(const uint8_t* p) {",
+        "uint16_t call(uint8_t op, uint16_t n) {",
+        "static void notifyPayload(uint8_t op, const uint8_t* payload, uint16_t n) {"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp: pc-frame-payload-crc",
+      "description": "Share the entire payload loop and trailer. Preserve header CRC seed, low/high CRC order, empty frames, op 22 flush exception, replies, retry profiles and checkpoint boundaries. Prior work: r117-pc-frame-header shared the six-byte header, and r113 trailer trials handled received responses.",
+      "subject": "Round 118: pc-frame-payload-crc",
+      "candidate_id": "r118-pc-frame-payload-crc",
+      "base_sha": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+      "head_sha": "639ad9ea5a51690a905f989a4882a5257e0b8874",
+      "run_id": "46580964292",
+      "run_attempt": "1",
+      "round_id": "round118",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46580964292",
+      "independent_flash_delta": -72,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
