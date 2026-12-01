@@ -17,22 +17,10 @@ void stMenu() {
   mainMenu = chooseFlashMenuOption(FS(SharedFlashText::textSufamiTitle), menuOptionsST, 3);
 
   // Wait for user choice to come back from the question box menu
-  switch (mainMenu) {
-    // Read cart in ST slot A
-    case 0:
-      readSlot(0);
-      break;
-
-    // Read cart in ST slot B
-    case 1:
-      readSlot(1);
-      break;
-
-    // Reset
-    case 2:
-      resetArduino();
-      break;
-  }
+  if (mainMenu < 2)
+    readSlot(mainMenu);
+  else if (mainMenu == 2)
+    resetArduino();
 }
 
 /******************************************
