@@ -173,10 +173,12 @@ def make_entry(
     return entry
 
 
-def decision_from_deltas(flash_delta: int | None, ram_delta: int | None) -> str:
+def decision_from_deltas(flash_delta: int | None, ram_delta: int | None, policy: str | None = None) -> str:
     if flash_delta is None or ram_delta is None:
         return "measurement_unavailable"
     if flash_delta <= 0 and ram_delta <= 0 and (flash_delta < 0 or ram_delta < 0):
+        return "independent_improvement"
+    if policy == "bounded_flash_for_double_ram" and 0 < flash_delta <= 32 and ram_delta <= -2 * flash_delta:
         return "independent_improvement"
     if flash_delta == 0 and ram_delta == 0:
         return "unchanged"
@@ -238,7 +240,7 @@ def find_measurements(repo: Path, measurement_dir: Path, auto_dir: Path) -> dict
                 if result.get("status") == "ok" and len(rows) >= 2 and rows[0].get("status") == "ok" and rows[-1].get("status") == "ok":
                     entry["independent_flash_delta"] = int(rows[-1]["flash"]) - int(rows[0]["flash"])
                     entry["independent_ram_delta"] = int(rows[-1]["ram"]) - int(rows[0]["ram"])
-                entry["independent_decision"] = decision_from_deltas(entry["independent_flash_delta"], entry["independent_ram_delta"])
+                entry["independent_decision"] = decision_from_deltas(entry["independent_flash_delta"], entry["independent_ram_delta"], request.get("acceptance_policy"))
                 entry["measurement_status"] = result.get("status")
                 entry["workflow_commit"] = result.get("workflow_commit") or data.get("workflow_commit")
                 by_attempt[attempt_key(entry)] = entry
@@ -275,7 +277,7 @@ def find_measurements(repo: Path, measurement_dir: Path, auto_dir: Path) -> dict
                     entry["independent_flash_delta"] = cand.get("independent_delta")
                     entry["independent_ram_delta"] = cand.get("independent_ram_delta")
                 if entry.get("independent_decision") is None:
-                    entry["independent_decision"] = decision_from_deltas(entry["independent_flash_delta"], entry["independent_ram_delta"])
+                    entry["independent_decision"] = decision_from_deltas(entry["independent_flash_delta"], entry["independent_ram_delta"], data.get("acceptance_policy"))
         except Exception as exc:
             print(f"warning: skipped malformed auto result {path.name}: {exc}", file=sys.stderr)
     for entry in by_attempt.values():
@@ -509,7 +511,7 @@ def record_independent(ledger_path: Path, precheck_path: Path, report_path: Path
         if measured.get("status") == "ok" and len(rows) >= 2 and rows[0].get("status") == "ok" and rows[-1].get("status") == "ok":
             entry["independent_flash_delta"] = int(rows[-1]["flash"]) - int(rows[0]["flash"])
             entry["independent_ram_delta"] = int(rows[-1]["ram"]) - int(rows[0]["ram"])
-            entry["independent_decision"] = decision_from_deltas(entry["independent_flash_delta"], entry["independent_ram_delta"])
+            entry["independent_decision"] = decision_from_deltas(entry["independent_flash_delta"], entry["independent_ram_delta"], (report.get("request") or {}).get("acceptance_policy"))
             entry["measurement_status"] = "ok"
         else:
             entry["independent_decision"] = "build_failed_or_missing"

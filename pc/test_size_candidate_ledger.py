@@ -25,6 +25,14 @@ def git(repo: Path, *args: str) -> str:
 
 
 class CandidateLedgerTests(unittest.TestCase):
+    def test_request_boundaries_and_default_policy(self):
+        for flash, ram, accept in [(1, -2, True), (1, -1, False), (32, -64, True),
+                                   (32, -63, False), (33, -66, False)]:
+            with self.subTest(flash=flash, ram=ram):
+                decision = LEDGER.decision_from_deltas(flash, ram, "bounded_flash_for_double_ram")
+                self.assertEqual(decision, "independent_improvement" if accept else "independent_rejected")
+                self.assertEqual(LEDGER.decision_from_deltas(flash, ram), "independent_rejected")
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.repo = Path(self.tmp.name) / "repo"

@@ -20,7 +20,10 @@ $temp = Join-Path $env:RUNNER_TEMP 'phase2-auto-build'
 $out = Join-Path $env:RUNNER_TEMP 'phase2-auto-output'
 $wt = Join-Path $env:RUNNER_TEMP 'phase2-auto-worktree'
 New-Item -ItemType Directory -Force -Path $temp,$out | Out-Null
-$report = [ordered]@{schema=3; acceptance_policy='flash_and_ram_nonincreasing_at_least_one_decreases'; id=$request.id; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; base=$base; start=$start; dry_run=$dry; status='running'; candidates=@(); hardware_validation='pending'}
+$policy = if ($request.Contains('acceptance_policy')) { $request.acceptance_policy } else { 'flash_and_ram_nonincreasing_at_least_one_decreases' }
+if ($policy -notin @('flash_and_ram_nonincreasing_at_least_one_decreases', 'bounded_flash_for_double_ram')) { throw 'Unknown size acceptance policy' }
+$allowRamTradeoff = $policy -eq 'bounded_flash_for_double_ram'
+$report = [ordered]@{schema=3; acceptance_policy=$policy; id=$request.id; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; base=$base; start=$start; dry_run=$dry; status='running'; candidates=@(); hardware_validation='pending'}
 function Save-Report {
   $report | ConvertTo-Json -Depth 20 | Set-Content -Encoding utf8 (Join-Path $out 'integration.json')
 }
@@ -127,7 +130,7 @@ try {
       if ($item.independent_flash -le 0 -or $item.independent_ram -lt 0) { throw 'Invalid independent size' }
       $item.independent_delta = $item.independent_flash - $initial.flash
       $item.independent_ram_delta = $item.independent_ram - $initial.ram
-      if (!(Test-SizeImprovement $item.independent_delta $item.independent_ram_delta)) { throw 'Independent Flash/RAM policy rejected' }
+      if (!(Test-SizeImprovement $item.independent_delta $item.independent_ram_delta $allowRamTradeoff)) { throw 'Independent Flash/RAM policy rejected' }
       $item.decision = 'eligible'
       $eligible += $item
     } catch { $item.reason = $_.Exception.Message }
@@ -154,12 +157,12 @@ try {
       $item.trial_ram = $measured.ram
       $item.incremental_delta = $measured.flash - $current.flash
       $item.incremental_ram_delta = $measured.ram - $current.ram
-      if (!(Test-SizeImprovement $item.incremental_delta $item.incremental_ram_delta)) { throw 'Cumulative Flash/RAM policy rejected' }
+      if (!(Test-SizeImprovement $item.incremental_delta $item.incremental_ram_delta $allowRamTradeoff)) { throw 'Cumulative Flash/RAM policy rejected' }
       $accepted = $trial
       $current = $measured
       $item.decision = 'adopted'
       $item.accepted_commit = $accepted
-      $item.reason = 'Neither resource increased and at least one decreased'
+      $item.reason = if ($item.incremental_delta -gt 0) { 'Flash increased by at most 32 B and RAM savings were at least twice that increase' } else { 'Neither resource increased and at least one decreased' }
     } catch {
       $item.decision = 'rejected'
       $item.reason = $_.Exception.Message
@@ -174,7 +177,7 @@ try {
   $report.final = $final
   $report.delta = $final.flash - $initial.flash
   $report.ram_delta = $final.ram - $initial.ram
-  if ($final.flash -gt $initial.flash -or $final.ram -gt $initial.ram) { throw 'Final size exceeds baseline' }
+  if (!(Test-SizeTotal $report.delta $report.ram_delta $allowRamTradeoff)) { throw 'Final sizes do not meet request policy' }
   $report.firmware_commit = $accepted
   $report.pending_count = @($report.candidates | Where-Object decision -eq 'pending_conflict').Count
   $report.pending = @($report.candidates | Where-Object decision -eq 'pending_conflict' | ForEach-Object {

@@ -1,49 +1,199 @@
 {
-  "id": "round117-ram-retest",
-  "base": "0ccbad5de983ff2cf5c286db6275bb3f27b2d9d9",
-  "expected_base_flash": 193982,
-  "expected_base_ram": 5327,
-  "auto_integrate": false,
+  "id": "round118",
+  "base": "aede9bdd239fb35ffe40b17029f92259eb7270af",
+  "expected_base_flash": 194002,
+  "expected_base_ram": 5271,
+  "auto_integrate": true,
+  "dry_run": false,
+  "acceptance_policy": "bounded_flash_for_double_ram",
   "candidates": [
     {
-      "id": "r117-md-sonic-existing-prefix-retest",
-      "head": "dd4ecd997323b54d1c60be617bda27a5b7269dff",
+      "id": "r118-pce-mirror-mask",
+      "head": "cd32ab175586af1e5cab18ce6e14a6f3c33353ea",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MD.ino: md-sonic-existing-prefix",
+      "target": "Cart_Reader/PCE.ino: pce-mirror-mask",
+      "functions": [
+        "detect_rom_size_PCE"
+      ],
+      "description": "A failed length can never recover. Replace six counters and five copies of the probe body; preserve ascending calls, the unconditional second 512 KiB read, early stop, priorities and special signatures. Prior work: r85-pce-size-detect-noinline (+120/0) only changed inlining."
+    },
+    {
+      "id": "r118-st-slot-geometry",
+      "head": "1f6fec55c735313ecb58070c3f97f05d6433543c",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/ST.ino: st-slot-geometry",
+      "functions": [
+        "readSlot"
+      ],
+      "description": "Select the first bank once; both slots probe start and start+16 and dump either 16 or 32 banks. Preserve slot-specific error lines and wait. Prior work: st-header-index (0/0) changed the header loop, not slot selection."
+    },
+    {
+      "id": "r118-st-header-flash-key",
+      "head": "6be86ab66a54a9d6b15bcb2fb70b682d54d8d7f0",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/ST.ino: st-header-flash-key",
+      "functions": [
+        "getHeader"
+      ],
+      "description": "Moves the BANDAI signature out of initialized SRAM while keeping the same 14-character comparison on the sanitized name. The 16 GPIO reads and NOPs stay in the original loop. Prior work: st-header-index (0/0) changed address arithmetic."
+    },
+    {
+      "id": "r118-sfm-game-code-cursors",
+      "head": "6450c67ef360f4b7c4c2e401a6f7d548d4f8f892",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/SFM.ino: sfm-game-code-cursors",
+      "functions": [
+        "getGames"
+      ],
+      "description": "A nine-read loop can accept at most nine bytes. Use a live 16-bit address and a four-byte fallback loop. Keep the punctuation filter, indexes, terminators and every original bank read. Prior work: r117-sfm-menu-signature-flash changed the menu signature, leaving both game code paths intact."
+    },
+    {
+      "id": "r118-sfm-command-local-status",
+      "head": "a831771c44c7dd78e8d489eb97cc01d50f36bdb6",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/SFM.ino: sfm-command-local-status",
+      "functions": [
+        "send_SFM"
+      ],
+      "description": "The ELF contains one byte of bss for sfmReady. Its only consumer is this function. Preserve both reads, every command byte and all changes of bus direction. Prior work: Earlier SFM command candidates target flash programming. This is the MX15001 game-menu handshake."
+    },
+    {
+      "id": "r118-sfm-header-text-reader",
+      "head": "5563e8ff8348ac9acec6f3405157a7cdff8e28cb",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/SFM.ino: sfm-header-text-reader",
+      "functions": [
+        "checkcart_SFM",
+        "copyHeaderText_SFM"
+      ],
+      "description": "Two loops use exactly the same digit and A-through-z ranges. Keep reading after the output cap, use the original fallback offsets, write no extra terminator, and retain checksum, CRC and save-size logic. Prior work: r112-sfm-header-crc-text (-16/0) changed CRC rendering."
+    },
+    {
+      "id": "r118-md-svp-existing-matcher",
+      "head": "69c03f67c777e7cd8f46ac1d5016676fc68d6b8f",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MD.ino: md-svp-existing-matcher",
       "functions": [
         "getCartInfo_MD",
         "mdIdHasPrefix"
       ],
-      "description": "Reuse the existing flash-prefix matcher for both Sonic 1 IDs and the fixed-length Sonic 3 ID, retaining classification priority and the Sonic 2 bank command. Move 43 raw string bytes out of initialized RAM while reusing an existing matcher rather than adding separate libc comparison paths; measured aligned savings remain Actions responsibility. Difference from prior candidates: Round111 changed to strncmp_P/strcmp_P. This candidate routes the comparisons through the already present mdIdHasPrefix loop, removing bound arguments and retaining exact Sonic3 matching because the 14-byte input is explicitly terminated.",
-      "retest": true,
-      "retest_reason": "Remeasure r117-md-sonic-existing-prefix (2bd61d88c5585a072199e21d8ffc4af550e81497, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+      "description": "The already linked matcher consumes the entire two 11-byte keys including their spaces, with the same short-circuit order. Targets both SRAM strings and repeated length arguments. Prior work: r111-md-svp-region-prefixes (+8/-24) used fixed-length libc comparisons."
     },
     {
-      "id": "r117-auto-name-table-retest",
-      "head": "0dfbf9524051c368863b1b385263f703a75d749f",
+      "id": "r118-md-exception-title-matcher",
+      "head": "fe4ef564bba7b4fca77b595b0c74293ee88c4837",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-name-table",
+      "target": "Cart_Reader/MD.ino: md-exception-title-matcher",
       "functions": [
-        "standaloneName"
+        "getCartInfo_MD",
+        "mdIdHasPrefix"
       ],
-      "description": "Replace the nine-target name switch with a flash pointer table, preserving every target name and the OFF result for zero and invalid targets. Round116 auto-final inlines standaloneName into standaloneDisplayName and standaloneTarget, which read the 18 B initialized-RAM pointer table CSWTCH.2759 at SRAM address 0x0370. The explicit PROGMEM pointer table targets that existing SRAM allocation. Generated control flow and actual Flash/RAM deltas remain unmeasured. Difference from prior candidates: r104 reused label storage but retained standaloneName dispatch. This changes dispatch for name lookup, analogous to but distinct from r113 which indexed read-menu titles. No behavior or settings table is removed.",
-      "retest": true,
-      "retest_reason": "Remeasure r117-auto-name-table (a958ad92f0f2181fba0a9e506a68ad8aab6240be, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+      "description": "Reuse existing prefix code for three keys and move the replacement title including its terminator. Keep the full-equality lock-on gate, correction order, checksums and sizes unchanged. Prior work: r111-md-exception-id-text (+28/-54) used four libc flash comparisons."
     },
     {
-      "id": "r117-browser-empty-fixed-copy-retest",
-      "head": "c99126a3ae997b7c246c8226023a593d90485b9b",
+      "id": "r118-ngp-report-remaining-lines",
+      "head": "0a5a721c038bd06494f24c0832209588889605c1",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: browser-empty-fixed-copy",
+      "target": "Cart_Reader/NGP.ino: ngp-report-remaining-lines",
       "functions": [
-        "fileBrowser"
+        "scanChip_NGP"
       ],
-      "description": "Copy the fixed 13-byte empty-folder label from flash into its 20-byte row, keeping dynamic labels, sorting, identity and empty-folder navigation unchanged. Avoid fixed-label vararg setup and initialized RAM literal; the full constant plus NUL fits the existing row. Difference from prior candidates: Isolate only the fixed label and use strcpy_P with a proven bound; the old patch also rewrote variable-length row labels and used bounded strlcpy_P.",
-      "retest": true,
-      "retest_reason": "Remeasure r117-browser-empty-fixed-copy (02a4100703aa77d8d3419c5db89a89a7476f70a4, run 46569563446/1) against round 117 accepted firmware to evaluate the flash/static RAM tradeoff after cumulative integration."
+      "description": "Only the remaining two RAM literals move to the existing flash println overload (50 bytes including NULs before pooling). Text, number of lines, storage routing and unknown-size handling are preserved. Prior work: r114-ngp-report-static-lines (+10/-138) changed a larger set of report lines. R116 has since changed the warning and status emitters."
+    },
+    {
+      "id": "r118-poke-rom-address-progress",
+      "head": "b1290648e0a99b36b1828e9e9aaab44f645662e2",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/POKEMINI.ino: poke-rom-address-progress",
+      "functions": [
+        "readROM_POKE"
+      ],
+      "description": "One advancing 32-bit address replaces block-base-plus-index and a second progress counter. Same 524288 ordered reads, 1024 block writes, final progress, CRC and prompt. Prior work: 8bit-family-setup and r107-read-rom-reset-menus touched setup or menus, not the POKE dump loop."
+    },
+    {
+      "id": "r118-sms-single-capacity-picker",
+      "head": "3399ac4b6b7993418a9db84704b13d1a6d162442",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/SMS.ino: sms-single-capacity-picker",
+      "functions": [
+        "manual_selectRomSize"
+      ],
+      "description": "Select one table and count before the UI call. Preserve 4/6 choices, invalid-selection behavior, both size formulas and the common UNKNOWN path. Prior work: r108-sms-kib-size-options (-14/0) reused menu strings rather than the chooser."
+    },
+    {
+      "id": "r118-gba-four-byte-cart-id",
+      "head": "839d7c6b80877e287b803f20abf09caf1ca90524",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/GBA.ino: gba-four-byte-cart-id",
+      "functions": [
+        "getCartInfo_GBA"
+      ],
+      "description": "Avoid four absolute byte copies and four stores on empty ID. Preserve embedded zeros, the untouched fifth byte, database lookup and all error paths. Prior work: Earlier GBA header candidates changed the logo, checksum or output names. This only addresses the four-byte database key."
+    },
+    {
+      "id": "r118-vb-direct-serial-capacity",
+      "head": "0a974b5b0608ff5ac9d436453f6c98fe75cea398",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/VBOY.ino: vb-direct-serial-capacity",
+      "functions": [
+        "getCartInfo_VB"
+      ],
+      "description": "Spend 11 flash data bytes over the group table to remove the second lookup loop. Serial words stay contiguous, unknowns and the SRAM side effect stay unchanged. Prior work: r109-vb-serial-groups (-2/0) used group boundaries. r108 interleaved serials and flags in three-byte records; this indexes a separate capacity byte after a two-byte serial scan."
+    },
+    {
+      "id": "r118-pc-copy-request-state",
+      "head": "42cd71873ac94fe687c0ae79b4598773025831a2",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PcStorage.cpp: pc-copy-request-state",
+      "functions": [
+        "HybridSdFs::browserRequest",
+        "copyOnePhysicalFile",
+        "sdCopyProgressDue"
+      ],
+      "description": "The sole caller always sets 1000 ms and initializes the timestamp before SPI setup. Thread the same timestamp and validated 256/512 read size through the synchronous copy. Preserve final progress, wraparound, cancellation, cleanup and checkpoint restoration. Prior work: r112-browser-copy-status and r114-browser-discard-partial changed messages or cleanup."
+    },
+    {
+      "id": "r118-auto-full-short-labels",
+      "head": "14acbaf06c39fe0bc85b11b9485be8d687be09e9",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: auto-full-short-labels",
+      "functions": [
+        "standaloneName",
+        "standaloneDisplayName",
+        "standaloneLabel",
+        "standaloneTarget",
+        "standaloneHold",
+        "standaloneTitle"
+      ],
+      "description": "One bounded index handles both full menu comparisons and compact display labels, including invalid IDs. Avoid the separate compact-name switch and the initialized full-name pointer table; no preset or stage transitions change. Prior work: r117-auto-name-table-retest (+12/-18) changed only full names."
+    },
+    {
+      "id": "r118-pc-frame-payload-crc",
+      "head": "639ad9ea5a51690a905f989a4882a5257e0b8874",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PcStorage.cpp: pc-frame-payload-crc",
+      "functions": [
+        "PcLink::call",
+        "PcLink::notifyPayload",
+        "PcLink::writeFramePayload"
+      ],
+      "description": "Share the entire payload loop and trailer. Preserve header CRC seed, low/high CRC order, empty frames, op 22 flush exception, replies, retry profiles and checkpoint boundaries. Prior work: r117-pc-frame-header shared the six-byte header, and r113 trailer trials handled received responses."
     }
   ]
 }
