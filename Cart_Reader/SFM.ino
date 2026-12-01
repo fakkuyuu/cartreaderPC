@@ -87,6 +87,7 @@ void sfmGameMenu() {
     // Fill arrays with data
     getGames(menuOptionsSFMGames, &hasMenu, &numGames);
 
+    byte codeRow = 0;
     if (hasMenu) {
       // Create menu with title and numGames options to choose from
       unsigned char gameSubMenu;
@@ -114,25 +115,17 @@ void sfmGameMenu() {
           reportPowercycleP22_SFM();
         }
       }
-      // Copy gameCode to romName in case of japanese chars in romName
-      strcpy(romName, menuOptionsSFMGames[gameSubMenu + 1]);
-
-      // Print info
-      getCartInfo_SFM();
-      mode = CORE_SFM_GAME;
+      codeRow = gameSubMenu + 1;
     } else {
       // No menu so switch to only game
       // Switch to game
       send_SFM(0x80);
       delay(200);
 
-      // Copy gameCode to romName in case of japanese chars in romName
-      strcpy(romName, menuOptionsSFMGames[0]);
-
-      // Print info
-      getCartInfo_SFM();
-      mode = CORE_SFM_GAME;
     }
+    strcpy(romName, menuOptionsSFMGames[codeRow]);
+    getCartInfo_SFM();
+    mode = CORE_SFM_GAME;
   } else {
     print_Error(FS(SharedFlashText::textSwitchToHiRomFailed));
   }
