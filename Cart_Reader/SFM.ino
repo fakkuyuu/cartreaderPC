@@ -159,10 +159,7 @@ void sfmGameOptions() {
           println_Msg(FS(SharedFlashText::textVerifiedOK));
           display_Update();
         } else {
-          print_STR(error_STR, 0);
-          print_Msg(wrErrors);
-          printBytesLine();
-          reportVerificationError();
+          showVerificationErrorCount(wrErrors);
         }
       }
       break;
