@@ -307,7 +307,12 @@ static uint8_t getCartInfo_WS() {
   cartID[0] = romType ? 'C' : '0';
   formatFixedHex(cartID + 1, sdBuffer[8], 2);
   formatFixedHex(checksumStr, wsGameChecksum, 4);
-  snprintf(romName, 17, "%s%s", vendorID, cartID);
+  // The decoder emits at most four vendor characters; cartID has three plus NUL.
+  char* nameEnd = romName;
+  const char* vendor = vendorID;
+  while (*vendor)
+    *nameEnd++ = *vendor++;
+  memcpy(nameEnd, cartID, 4);
 
   static const uint8_t romSizeUnits[] PROGMEM = { 0, 2, 4, 8, 16, 0, 32, 0, 64, 128 };
   cartSize = romSize < sizeof(romSizeUnits) ? (uint32_t)pgm_read_byte(&romSizeUnits[romSize]) * 131072UL : 0;
