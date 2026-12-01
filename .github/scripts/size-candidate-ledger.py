@@ -176,6 +176,8 @@ def make_entry(
 def decision_from_deltas(flash_delta: int | None, ram_delta: int | None, policy: str | None = None) -> str:
     if flash_delta is None or ram_delta is None:
         return "measurement_unavailable"
+    if policy == "flash_decrease_no_ram_increase" and flash_delta == 0 and ram_delta < 0:
+        return "independent_rejected"
     if flash_delta <= 0 and ram_delta <= 0 and (flash_delta < 0 or ram_delta < 0):
         return "independent_improvement"
     if policy == "bounded_flash_for_double_ram" and 0 < flash_delta <= 32 and ram_delta <= -2 * flash_delta:

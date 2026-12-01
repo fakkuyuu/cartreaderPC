@@ -33,6 +33,14 @@ class CandidateLedgerTests(unittest.TestCase):
                 self.assertEqual(decision, "independent_improvement" if accept else "independent_rejected")
                 self.assertEqual(LEDGER.decision_from_deltas(flash, ram), "independent_rejected")
 
+    def test_flash_reduction_policy(self):
+        policy = "flash_decrease_no_ram_increase"
+        for flash, ram, expected in [(-2, 0, "independent_improvement"), (-2, -1, "independent_improvement"),
+                                     (-2, 1, "independent_rejected"), (0, -10, "independent_rejected"),
+                                     (2, -10, "independent_rejected"), (0, 0, "unchanged")]:
+            with self.subTest(flash=flash, ram=ram):
+                self.assertEqual(LEDGER.decision_from_deltas(flash, ram, policy), expected)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.repo = Path(self.tmp.name) / "repo"

@@ -1,5 +1,6 @@
 # Both independent and cumulative steps use the policy selected by the request.
-function Test-SizeImprovement([int]$flashDelta, [int]$ramDelta, [bool]$allowRamTradeoff = $false) {
+function Test-SizeImprovement([int]$flashDelta, [int]$ramDelta, [bool]$allowRamTradeoff = $false, [bool]$requireFlashDecrease = $false) {
+  if ($requireFlashDecrease) { return ($flashDelta -lt 0 -and $ramDelta -le 0) }
   if ($allowRamTradeoff -and $flashDelta -gt 0 -and $flashDelta -le 32) {
     return $ramDelta -le (-2 * $flashDelta)
   }

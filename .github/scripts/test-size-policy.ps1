@@ -12,6 +12,10 @@ $cases = @(
   @{flash=1; ram=1; accept=$false}
 )
 foreach ($c in $cases) {
+  $strictExpected = ($c.flash -lt 0 -and $c.ram -le 0)
+  if ((Test-SizeImprovement $c.flash $c.ram $false $true) -ne $strictExpected) {
+    throw "Flash reduction policy mismatch for $($c.flash), $($c.ram)"
+  }
   $actual = Test-SizeImprovement $c.flash $c.ram
   if ($actual -ne $c.accept) { throw "Policy mismatch: Flash=$($c.flash) RAM=$($c.ram) expected=$($c.accept) actual=$actual" }
   Write-Host "PASS Flash=$($c.flash) RAM=$($c.ram) accept=$actual"

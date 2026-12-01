@@ -21,8 +21,9 @@ $out = Join-Path $env:RUNNER_TEMP 'phase2-auto-output'
 $wt = Join-Path $env:RUNNER_TEMP 'phase2-auto-worktree'
 New-Item -ItemType Directory -Force -Path $temp,$out | Out-Null
 $policy = if ($request.Contains('acceptance_policy')) { $request.acceptance_policy } else { 'flash_and_ram_nonincreasing_at_least_one_decreases' }
-if ($policy -notin @('flash_and_ram_nonincreasing_at_least_one_decreases', 'bounded_flash_for_double_ram')) { throw 'Unknown size acceptance policy' }
+if ($policy -notin @('flash_and_ram_nonincreasing_at_least_one_decreases', 'bounded_flash_for_double_ram', 'flash_decrease_no_ram_increase')) { throw 'Unknown size acceptance policy' }
 $allowRamTradeoff = $policy -eq 'bounded_flash_for_double_ram'
+$requireFlashDecrease = $policy -eq 'flash_decrease_no_ram_increase'
 $report = [ordered]@{schema=3; acceptance_policy=$policy; id=$request.id; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; base=$base; start=$start; dry_run=$dry; status='running'; candidates=@(); hardware_validation='pending'}
 function Save-Report {
   $report | ConvertTo-Json -Depth 20 | Set-Content -Encoding utf8 (Join-Path $out 'integration.json')
@@ -130,7 +131,7 @@ try {
       if ($item.independent_flash -le 0 -or $item.independent_ram -lt 0) { throw 'Invalid independent size' }
       $item.independent_delta = $item.independent_flash - $initial.flash
       $item.independent_ram_delta = $item.independent_ram - $initial.ram
-      if (!(Test-SizeImprovement $item.independent_delta $item.independent_ram_delta $allowRamTradeoff)) { throw 'Independent Flash/RAM policy rejected' }
+      if (!(Test-SizeImprovement $item.independent_delta $item.independent_ram_delta $allowRamTradeoff $requireFlashDecrease)) { throw 'Independent Flash/RAM policy rejected' }
       $item.decision = 'eligible'
       $eligible += $item
     } catch { $item.reason = $_.Exception.Message }
@@ -157,7 +158,7 @@ try {
       $item.trial_ram = $measured.ram
       $item.incremental_delta = $measured.flash - $current.flash
       $item.incremental_ram_delta = $measured.ram - $current.ram
-      if (!(Test-SizeImprovement $item.incremental_delta $item.incremental_ram_delta $allowRamTradeoff)) { throw 'Cumulative Flash/RAM policy rejected' }
+      if (!(Test-SizeImprovement $item.incremental_delta $item.incremental_ram_delta $allowRamTradeoff $requireFlashDecrease)) { throw 'Cumulative Flash/RAM policy rejected' }
       $accepted = $trial
       $current = $measured
       $item.decision = 'adopted'
