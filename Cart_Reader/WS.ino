@@ -176,9 +176,7 @@ void wsMenu() {
 
   printBlankLine();
   // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 }
 
 static void unlockWordFlash_WS() __attribute__((noinline));
@@ -370,8 +368,7 @@ static void showCartInfo_WS() {
   println_Msg(checksumStr);
 
   // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 }
 
 static constexpr uint16_t packDeveloper_WS(char a, char b, char c);

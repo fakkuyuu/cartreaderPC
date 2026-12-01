@@ -115,8 +115,7 @@ void vboyMenu() {
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
       // Wait for user input
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
 #endif
       break;
 
@@ -144,8 +143,7 @@ void vboyMenu() {
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
       // Wait for user input
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
 #endif
       break;
 
@@ -400,8 +398,7 @@ void getCartInfo_VB() {
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   // Wait for user input
   // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 #endif
 }
 
@@ -461,8 +458,7 @@ void readROM_VB() {
   // Wait for user input
   printBlankLine();
   // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 #endif
 }
 

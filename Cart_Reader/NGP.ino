@@ -80,8 +80,7 @@ void ngpMenu() {
 
   printBlankLine();
   // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 }
 
 static void enterAutoselect_NGP() __attribute__((noinline));
@@ -188,8 +187,7 @@ void printCartInfo_NGP() {
   }
 
   // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 }
 
 void readROM_NGP(char* outPathBuf, size_t bufferSize) {
