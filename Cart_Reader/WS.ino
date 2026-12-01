@@ -458,19 +458,14 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
       if ((addr & ((1 << 14) - 1)) == 0)
         blinkLED();
 
-      for (uint16_t w = 0; w < 512; w += 2) {
+      for (uint16_t w = 0; w < 512; w += 2)
         *((uint16_t *)(sdBuffer + w)) = readWord_WS(0x20000 + addr + w);
 
-        // only calculate last two banks of checksum (os and bios region)
-        if (wsWitch && bank < 0xfe)
-          continue;
-
-        // skip last two bytes of rom (checksum value)
-        if (w == 510 && progress == cartSize - 512)
-          continue;
-
-        checksum += sdBuffer[w];
-        checksum += sdBuffer[w + 1];
+      // Witch carts checksum only the OS/BIOS banks. Exclude the stored checksum.
+      if (!wsWitch || bank >= 0xfe) {
+        const uint16_t count = progress == cartSize - 512 ? 510 : 512;
+        for (uint16_t i = 0; i < count; ++i)
+          checksum += sdBuffer[i];
       }
 
       writeSdBufferBlock();
