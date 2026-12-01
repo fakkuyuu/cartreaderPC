@@ -961,7 +961,7 @@ void getCartInfo_MD() {
   romName[copyToRomName_MD(romName, sdBuffer, sizeof(romName) - 1)] = 0;
 
   // Identify games using SVP chip
-  if (!strncmp("GM MK-1229 ", id, 11) || !strncmp("GM G-7001  ", id, 11))  // Virtua Racing (E/U/J)
+  if (mdIdHasPrefix(id, PSTR("GM MK-1229 ")) || mdIdHasPrefix(id, PSTR("GM G-7001  ")))  // Virtua Racing (E/U/J)
     isSVP = 1;
   else
     isSVP = 0;
