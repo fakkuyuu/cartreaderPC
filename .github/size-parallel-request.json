@@ -1,197 +1,209 @@
 {
-  "id": "round119",
-  "base": "0acb4fde18b9c194dd5cc5cf44e9c87287f09af6",
-  "expected_base_flash": 193752,
+  "id": "round120",
+  "base": "f872bb71013b32b7dd4ad6cb91717a32fbcddea4",
+  "expected_base_flash": 193444,
   "expected_base_ram": 5108,
   "auto_integrate": true,
   "dry_run": false,
-  "acceptance_policy": "flash_decrease_no_ram_increase",
+  "acceptance_policy": "bounded_flash_for_double_ram",
   "candidates": [
     {
-      "id": "r119-nes-indexed-digit-editor",
-      "functions": [
-        "setMapper"
-      ],
-      "description": "Use a three-digit buffer for display and editing. Retain the asymmetric up/down handling when hundreds changes to two, plus PC direct entry. Prior: Earlier digit and underline trials adjusted single branches; this shares the selected digit and rendering loop.",
+      "id": "r120-ws-block-checksum",
+      "head": "3d033cb37c47847bbd2c34b654f411a5cd82fcbb",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NES.ino: setMapper",
-      "head": "96ab261dbcccc269b5273c2d999a3dac44ef6947"
+      "target": "Cart_Reader/WS.ino: ws-block-checksum",
+      "functions": [
+        "readROM_WS"
+      ],
+      "description": "Move the Witch-bank and final-word conditions out of 256 word iterations. Preserve every read, the single block write, 16-bit wrap, progress and the BANC33 LED order. Previous work: Earlier WS checksum candidates changed header exceptions or text, not the ROM data loop."
     },
     {
-      "id": "r119-md-packed-size-fix-groups",
-      "functions": [
-        "applyMdSizeFixes"
-      ],
-      "description": "Store two of the 14 size group indices per byte, alongside 41 ordered checksum keys. Read the packed group only after the checksum matches. Prior: R105 shared size pairs and R107 unified the scan; the group number still occupied one byte per key.",
+      "id": "r120-nes-binary-mapper-index",
+      "head": "73ec2f82aedd47fbb70d2a18e74160551ee34126",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/MD.ino: applyMdSizeFixes",
-      "head": "ac6dea325f401a2ae1255af9801ec91a5ce4e41a"
+      "target": "Cart_Reader/NES.ino: nes-binary-mapper-index",
+      "functions": [
+        "lookupMapper_NES",
+        "setMapper",
+        "checkMapperSize"
+      ],
+      "description": "Exploit the strict ascending order of all 196 unique IDs. Share the binary lookup while keeping serial enumeration, missing-ID behavior and bounds decoding intact. Previous work: r109-nes-mapper-search (+6/0) outlined a linear scan."
     },
     {
-      "id": "r119-snes-sfm-bank-count",
+      "id": "r120-md-lockon-entry-and-sonic2",
+      "head": "b0087fc6b0471aff39b64a8450622395d941a4fb",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MD.ino: md-lockon-entry-and-sonic2",
       "functions": [
+        "getCartInfo_MD",
+        "mdIdHasPrefix"
+      ],
+      "description": "The base ID is exactly 14 bytes with a guaranteed NUL at 14. Test its checksum first and preserve the 13-byte Sonic 2 prefix, revision bounds and bank command. Previous work: r117 moved Sonic 1/3 keys, r118 moved SVP and exception keys. The base cartridge and Sonic 2 comparisons still use separate libc paths."
+    },
+    {
+      "id": "r120-sms-snes-unknown-name",
+      "head": "cdc0d5ef75e34018745aea8dcfce6e9347c56908",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/SMS.ino; Cart_Reader/SNES.ino: sms-snes-unknown-name",
+      "functions": [
+        "manual_selectRomSize",
         "checkcart_SNES",
-        "checkcart_SFM"
+        "setUnknownPrefixR49"
       ],
-      "description": "Share the normal header bank count calculation between SNES and SF Memory with the original signed-long arithmetic. Prior: Prior SNES header trials outlined the entire check or changed checksum gates; special chip overrides and read order are separate.",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: checkcart_SNES",
-      "head": "384083deca954872b3bded733a45aa4964f81f67"
+      "description": "The two remaining RAM strcpy sites require the terminator as well. Reuse the linked prefix writer and explicitly set byte 7. Other fallbacks retain their existing suffixes. Previous work: Round 49 shared a seven-byte prefix in GB/GBA/SFM where the following byte had to survive."
     },
     {
-      "id": "r119-snes-sfm-sram-exponent",
-      "functions": [
-        "checkcart_SNES",
-        "checkcart_SFM"
-      ],
-      "description": "Share a bounded SRAM exponent decoder; preserve byte wrap before the shift, and the distinct SF Memory handling of 255. Prior: R118 tested header text parsing. This targets only post-read SRAM geometry.",
+      "id": "r120-gb-gba-header-retry-prompt",
+      "head": "a1bf72736d43502af7c4c98f4562c6a708445e68",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: checkcart_SNES",
-      "head": "564a05966288bca5cf0786c34a6d40670072dc95"
+      "target": "Cart_Reader/GB.ino; Cart_Reader/GBA.ino; Cart_Reader/Cart_Reader.ino: gb-gba-header-retry-prompt",
+      "functions": [
+        "getCartInfo_GB",
+        "getCartInfo_GBA",
+        "showHeaderRetryPrompt"
+      ],
+      "description": "Replace four calls at each site with one shared block. Retain distinct errors, recovery text, wait and GB retry behavior. Previous work: GBA and GB header candidates optimized validation and names. This is the shared display sequence following their different errors."
     },
     {
-      "id": "r119-snes-sfm-corrupt-header-display",
-      "functions": [
-        "getCartInfo_SNES",
-        "getCartInfo_SFM"
-      ],
-      "description": "Share the identical three-line corrupt-header display and screen clear; retain caller-specific prompts and error resets. Prior: Earlier header trials focused on checksum or text parsing, not the error display.",
+      "id": "r120-gba-n64-cart-info-heading",
+      "head": "a496b0e4cb82fffe3bb34dd12e7230578a8034b3",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: getCartInfo_SNES",
-      "head": "b8791d18b938d66ba5bc1d16c97f4e2bae1e2601"
+      "target": "Cart_Reader/GBA.ino; Cart_Reader/N64.ino; Cart_Reader/Cart_Reader.ino: gba-n64-cart-info-heading",
+      "functions": [
+        "setup_GBA",
+        "printCartInfo_N64",
+        "showCartIdentityAndSizeLabel"
+      ],
+      "description": "Use existing UI operations in the same order. Keep the N64 nonzero-size guard and platform-specific size formatting and labels. Previous work: n64-cart-info-tail was a single-system tail trial. This outlines the four identical leading display calls across two cores."
     },
     {
-      "id": "r119-snes-chip-label-suffixes",
-      "functions": [
-        "getCartInfo_SNES"
-      ],
-      "description": "Share RAM and SAVE with the suffixes of DSP1 RAM and DSP1 SAVE inside the existing relocatable chip-name pool. Prior: Existing chip-name offsets are retained; no added pointer table or run-time string assembly.",
+      "id": "r120-save-verify-error-count",
+      "head": "380a46b3fe5bebdf76710a97b1d6885b4843f063",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: getCartInfo_SNES",
-      "head": "1e9bc4502321d0ecc6dce0ded8831480c004756e"
-    },
-    {
-      "id": "r119-gba-db-serial-field",
+      "target": "Cart_Reader/SFM.ino; Cart_Reader/SV.ino; Cart_Reader/WS.ino; Cart_Reader/VBOY.ino: save-verify-error-count",
       "functions": [
-        "findGbaSaveInfoR83_GBA"
-      ],
-      "description": "Share the 9-byte checksum skip and four single-byte serial reads used for both search and browsing. Retain short-read conversion and terminator. Prior: R83 outlined the full lookup. This targets a repeated fixed field inside it.",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/GBA.ino: findGbaSaveInfoR83_GBA",
-      "head": "e84449ab565d7acabd10d31c79a6b471f7dfc3ee"
-    },
-    {
-      "id": "r119-gba-db-selected-exit",
-      "functions": [
-        "findGbaSaveInfoR83_GBA"
-      ],
-      "description": "Leave all three entry-selection loops directly on confirmation. Both EOF and selection still use the same file close and logging restoration. Prior: R83 extracted the full lookup; this removes its propagated Boolean and two repeated tests.",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/GBA.ino: findGbaSaveInfoR83_GBA",
-      "head": "a1393d8c27aeebd24f356c0fa2fdfd20f9cbba7c"
-    },
-    {
-      "id": "r119-sfm-game-selection-tail",
-      "functions": [
-        "sfmGameMenu"
-      ],
-      "description": "Select the game-code row once and share the name copy, cartridge-info call and mode assignment after successful switching. Prior: R118 tested code extraction in getGames; this is the menu continuation and preserves timeout, retries and bus calls.",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SFM.ino: sfmGameMenu",
-      "head": "e7d09a0d7437e778c86e334635482f4b69eb8171"
-    },
-    {
-      "id": "r119-st-slot-menu-dispatch",
-      "functions": [
-        "stMenu"
-      ],
-      "description": "Pass the two slot menu indices directly to the shared slot handler. Retain the reset and unknown-choice paths. Prior: R118 changed slot detection and geometry after dispatch; here both menu calls share one dispatch site.",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/ST.ino: stMenu",
-      "head": "e1d83284e9e287dfa4d3175a05b9198e7aeb33a6"
-    },
-    {
-      "id": "r119-browser-directory-open",
-      "functions": [
-        "fileBrowser"
-      ],
-      "description": "Share the two identical directory opens and their clear-screen/fatal error branch during file-count and page rendering. Prior: R112 and R117 changed row labels. Ordinals, names, sorting and file selection are unchanged.",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: fileBrowser",
-      "head": "b8452e2162233eff1995e768d97b1d88823c0a0e"
-    },
-    {
-      "id": "r119-ngp-chip-id-line",
-      "functions": [
-        "scanChip_NGP"
-      ],
-      "description": "Share the diagnostic label, lower-case unpadded base-16 conversion and line ending for both chip IDs. Prior: R115 removed String concatenation from the two lines. This shares their post-R115 implementation.",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/NGP.ino: scanChip_NGP",
-      "head": "e658e9c0d2442b681703f25b709af2ddf2dd59d5"
-    },
-    {
-      "id": "r119-auto-enter-first-stage",
-      "functions": [
-        "standaloneBootReady",
-        "standaloneHold"
-      ],
-      "description": "Share the three assignments common to preset boot and manual automatic start; manual-only candidate/error resets stay at the call site. Prior: R118 shared the device name table; this targets entry into the first stage.",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/ZZ_StandaloneAuto.ino: standaloneBootReady",
-      "head": "73cd60d65a6a6629ebf2b3e2c37f694e197842f1"
-    },
-    {
-      "id": "r119-md-eeprom-size-code",
-      "functions": [
-        "getCartInfo_MD"
-      ],
-      "description": "Store the EEPROM size exponent and type in one byte per group, decoding only for a matched header checksum. Prior: R110 grouped equal EEPROM settings; here each group becomes two bytes including its endpoint.",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/MD.ino: getCartInfo_MD",
-      "head": "e16cf8d5b754b769f17da2244db05fe42ebc3602"
-    },
-    {
-      "id": "r119-snes-db-checksum-fields",
-      "functions": [
-        "checkAltConf"
-      ],
-      "description": "Share the ordered single-byte reads and NUL termination of the four- and eight-character database fields. Prior: Previous DB trials addressed uniqueness or display labels. Offsets and the short-read byte conversion remain identical.",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: checkAltConf",
-      "head": "dffde66623d69c559b2aa01027d007ce6517438c"
-    },
-    {
-      "id": "r119-handheld-wait-prompt",
-      "functions": [
-        "ngpMenu",
-        "printCartInfo_NGP",
-        "wsMenu",
-        "showCartInfo_WS",
+        "sfmGameOptions",
+        "svMenu",
+        "verifySRAM_WS",
+        "verifyEEPROM_WS",
         "vboyMenu",
-        "getCartInfo_VB",
-        "readROM_VB"
+        "showVerificationErrorCount"
       ],
-      "description": "Use the linked prompt/update/wait sequence at NGP, WS and Virtual Boy UI sites. The existing operations and order are identical. Prior: Previous menu string and geometry trials did not replace these three cores’ common wait tail.",
+      "description": "The r119 ELF already links the 52-byte showVerificationErrorCount routine. Share only its exact four operations. Preserve pass/fail captions, 32-bit counts and verification state. Previous work: r50 (+152/0) added a combined success/failure routine. r102 WS (+10/0) combined both outcomes."
+    },
+    {
+      "id": "r120-nes-msx-selected-write-file",
+      "head": "b96e885105157c2658fc0b776f6e75368abbef7f",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NGP.ino: ngpMenu",
-      "head": "42cf0ed11532645880c528460f9a915b993ff47a"
+      "target": "Cart_Reader/MSX.ino; Cart_Reader/NES.ino; Cart_Reader/Cart_Reader.ino: nes-msx-selected-write-file",
+      "functions": [
+        "writeRAM",
+        "writeFLASH",
+        "writeRAM_MSX",
+        "showSelectedWriteFile"
+      ],
+      "description": "The active NES RAM and MSX paths print an identical sequence. Keep file browser state and open/errors outside the helper; also reuse it in the matching NES flash path. Previous work: Earlier path and name trials changed formatting or storage. This shares the existing clear, caption and two output lines at their caller."
+    },
+    {
+      "id": "r120-pc-browser-token-flash",
+      "head": "8e0c30fd00d47a00fb41dae91440377b445be1b6",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PcStorage.cpp: pc-browser-token-flash",
+      "functions": [
+        "copyOnePhysicalFile",
+        "printBrowserCopyStatus"
+      ],
+      "description": "The RAM pathname includes its NUL and spans every exists/open/remove call and error exit. Status rendering outside the copy uses the flash overload. Same path bytes and transfer framing. Previous work: r112-browser-copy-status changed prefixes; r118-copy-request-state moved timer/size state. The ELF still has a separate 23-byte initialized token."
+    },
+    {
+      "id": "r120-pc-copy-fixed-cadence",
+      "head": "fdec6ddb2785561c47e87c573c7c495201249865",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PcStorage.cpp: pc-copy-fixed-cadence",
+      "functions": [
+        "sdCopyProgressDue",
+        "HybridSdFs::browserRequest"
+      ],
+      "description": "Only the period becomes constant. Every reachable progress call is inside the copy with the period set to 1000. Timestamp, chunk size, final progress, cancel and SPI/2M paths stay intact. Previous work: r118-pc-copy-request-state (+76/-8) passed multiple live fields through the copy call."
+    },
+    {
+      "id": "r120-ngp-numeric-app-id",
+      "head": "3ff8ce33be9a5c159637fb23cb2c984d87951a98",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/NGP.ino: ngp-numeric-app-id",
+      "functions": [
+        "getCartInfo_NGP"
+      ],
+      "description": "Round119 disassembly at 0x1cce6 and 0x1ccf4 reads 0x20 then 0x21. Keep those reads explicit, preserve the three exceptions and NUL at cartID[4]. Previous work: r112 matched four text digits after snprintf. This feeds a single binary ID to the size override and the linked fixed-width formatter."
+    },
+    {
+      "id": "r120-nes-local-header-crcs",
+      "head": "17b64e288a69d2c9f41ed626f70d84cbed95a6d9",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/NES.ino: nes-local-header-crcs",
+      "functions": [
+        "getMapping"
+      ],
+      "description": "Allow the two running values to stay in registers. Keep alternating 0x8000/0xE000 reads, CRC table/polynomial, initial and final XORs and both global results; no intermediate reader exists. Previous work: Prior NES CRC candidates changed string renderers or database matching. This leaves the global initial defaults and subsequent consumers alone."
+    },
+    {
+      "id": "r120-gb-md-save-completion",
+      "head": "eb38b38a7bedba02dab3709368255ed937967aeb",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/GB.ino; Cart_Reader/MD.ino; Cart_Reader/Cart_Reader.ino: gb-md-save-completion",
+      "functions": [
+        "readSRAM_GB",
+        "readSram_MD",
+        "closeAndShowSaveFolder"
+      ],
+      "description": "Outline the exact four calls at two active save paths, after all data, padding and CRC work. Preserve close notifications and the trailing slash/newline. Previous work: Existing close helpers display Done or SRAM-written; these two sites display Saved to, folder and a slash."
+    },
+    {
+      "id": "r120-vb-manual-capacity-bytes",
+      "head": "6be55040cd7ba9fd26cdecd13265ca69a138d244",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/VBOY.ino: vb-manual-capacity-bytes",
+      "functions": [
+        "setRomSize"
+      ],
+      "description": "One flash byte and a fixed 16-bit shift materialize each size; choice 0 remains 64 KiB, invalid choices preserve cartSize, and cartridge identification runs in every case. Previous work: r108-vb-manual-capacity (+16/0) used a variable 32-bit shift."
+    },
+    {
+      "id": "r120-md-shared-checksum-and-plus",
+      "head": "db916a3c3379d146b0545e9e03e0898fef9a1e19",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/MD.ino: md-shared-checksum-and-plus",
+      "functions": [
+        "getCartInfo_MD",
+        "print_Msg_PaddedHex16"
+      ],
+      "description": "Use the existing padded 16-bit renderer and one flash separator for four sites. Preserve all mode guards, capitalized hex digits, three independent totals and output order. Previous work: md-checksum-display (+18/0) added a separate MD-only byte-pair helper."
+    },
+    {
+      "id": "r120-pce-capacity-in-sixteens",
+      "head": "8da76f604b8c475bde1284d5776074d1e09c7a3c",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/PCE.ino: pce-capacity-in-sixteens",
+      "functions": [
+        "detect_rom_size_PCE"
+      ],
+      "description": "The nine possible capacities fit 1..160 in these units. Narrow the assignments and special-signature gates. The mirror logic, 384 KiB priority and signature read order are unchanged. Previous work: r118-pce-mirror-mask (-32/0) changed probe counters and read sharing."
     }
   ]
 }
