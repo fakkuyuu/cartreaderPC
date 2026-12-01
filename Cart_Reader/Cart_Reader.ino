@@ -3264,6 +3264,14 @@ void __attribute__((noinline)) showRomRevision() {
   println_Msg(romVersion);
 }
 
+static void showCartIdentityAndSizeLabel() __attribute__((noinline));
+static void showCartIdentityAndSizeLabel() {
+  display_Clear();
+  showRomNameAndSerial();
+  showRomRevision();
+  printRomSizeLabel();
+}
+
 void __attribute__((noinline)) showSavedToFolder() {
   print_Msg(FS(SharedFlashText::textSavedTo));
   print_Msg(folder);

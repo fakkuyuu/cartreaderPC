@@ -293,12 +293,8 @@ void setup_GBA() {
 
   // Get cart info
   getCartInfo_GBA();
-  display_Clear();
-
   // Print start page
-  showRomNameAndSerial();
-  showRomRevision();
-  printRomSizeLabel();
+  showCartIdentityAndSizeLabel();
   if (cartSize == 0)
     println_Msg(FS(SharedFlashText::textUnknown));
   else {

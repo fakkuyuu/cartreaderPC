@@ -1921,10 +1921,7 @@ void printCartInfo_N64() {
 
   // Print start page
   if (cartSize != 0) {
-    display_Clear();
-    showRomNameAndSerial();
-    showRomRevision();
-    printRomSizeLabel();
+    showCartIdentityAndSizeLabel();
     showReproCartSizeMb();
     print_Msg(FS(SharedFlashText::textSaveType));
     static const char sram768Label[] PROGMEM = "SRAM 768";
