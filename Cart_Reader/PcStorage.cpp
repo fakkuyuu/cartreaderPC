@@ -774,8 +774,11 @@ void transmitTest(bool test2M, bool compareRetry) {
     return;
   }
   PcFsFile file;
-  strcpy_P((char*)sdBuffer,txFilePath);
-  if(!file.open((char*)sdBuffer,O_WRITE|O_CREAT|O_TRUNC)) {
+  const auto openDiagnostic = [&file]() {
+    strcpy_P((char*)sdBuffer,txFilePath);
+    return file.open((char*)sdBuffer,O_WRITE|O_CREAT|O_TRUNC);
+  };
+  if(!openDiagnostic()) {
     printTxTestLine(F("open error"));
     return;
   }
@@ -797,8 +800,7 @@ void transmitTest(bool test2M, bool compareRetry) {
   file.close();
   dumpBaud = configuredDumpBaud;
   if (compareRetry) {
-    strcpy_P((char*)sdBuffer,txFilePath);
-    if (!file.open((char*)sdBuffer,O_WRITE|O_CREAT|O_TRUNC)) return;
+    if (!openDiagnostic()) return;
     uint32_t retryUs = 0;
     file.benchmarkRetry(beginBenchmarkBlock, readBenchmarkWord, retryUs);
     file.close();
