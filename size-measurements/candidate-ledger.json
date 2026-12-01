@@ -37407,7 +37407,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -234,
+      "integration_ram_delta": 0,
+      "accepted_commit": "359aadef3bf51fa64d9b28001ec720909e7f660c",
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "bc02013059a7417c0d21ee45006406aa8b723147",
@@ -37442,7 +37449,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent Flash/RAM policy rejected",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "b3d4851eb5750597c1a2ef9996bfc1853156911f",
@@ -37474,7 +37488,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent Flash/RAM policy rejected",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "071b07e582febee89c2e59982b6d5ff4eac80766",
@@ -37506,7 +37527,14 @@
       "independent_ram_delta": -18,
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent Flash/RAM policy rejected",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "c56b3e2b9e7054993f8709f9ee498a582ab372c1",
@@ -37539,7 +37567,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -76,
+      "integration_ram_delta": 0,
+      "accepted_commit": "c63be4a911fff59934e74e4af626afb5c0d8fe40",
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "b16cbf62678d56dd3815b8e3f8d0e74e762d5fc1",
@@ -37571,7 +37606,14 @@
       "independent_ram_delta": -2,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -24,
+      "integration_ram_delta": -2,
+      "accepted_commit": "0a2d6172039511ddf88c55847369b1d8be288a1e",
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "0b779161e555ed56bdf5f1f6f86667453c2b47c3",
@@ -37603,7 +37645,14 @@
       "independent_ram_delta": -2,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -28,
+      "integration_ram_delta": -2,
+      "accepted_commit": "6df4281ec8d5b2deee1d48f60359d62629aef921",
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "bc145866faa909cc774c0f6346c321e3134bd3f0",
@@ -37636,7 +37685,14 @@
       "independent_ram_delta": -8,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -24,
+      "integration_ram_delta": -8,
+      "accepted_commit": "6614a00ea09d364c0512caf0029b43b5a46ad3c4",
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "842034f47a04fe6d843f7126244f739b18bcb7c0",
@@ -37669,7 +37725,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -50,
+      "integration_ram_delta": 0,
+      "accepted_commit": "25c50fbc92e149870abf5cfe9637a63166036129",
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "727f5f6d56d926ea0ca3dee15a7bddf8f6a80e27",
@@ -37701,7 +37764,14 @@
       "independent_ram_delta": -12,
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent Flash/RAM policy rejected",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "113c0b028d2554273ce1d149c8f00c3874ae2545",
@@ -37733,7 +37803,14 @@
       "independent_ram_delta": -26,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -2,
+      "integration_ram_delta": -26,
+      "accepted_commit": "0b075f05a67496ffc3d28b12e8c3548dcd00883d",
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "07a8e8aa0c3687c8780b27ab39205afe4d1446d7",
@@ -37765,7 +37842,14 @@
       "independent_ram_delta": -8,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -20,
+      "integration_ram_delta": -10,
+      "accepted_commit": "2fd13985e399b3e793886421fb1cd4e82df4de6b",
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "353e67824a79b91013fda525a13918f1976277de",
@@ -37797,7 +37881,14 @@
       "independent_ram_delta": -4,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -22,
+      "integration_ram_delta": -4,
+      "accepted_commit": "dd81e4288b999a1e516e813cc55a3055ceebe15f",
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "e41dc5c16ed609e8ee1f5baa1f6ec44df50eff88",
@@ -37830,7 +37921,14 @@
       "independent_ram_delta": -42,
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent Flash/RAM policy rejected",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "93e4cc7639bd60fa91bc08327f2e8da273098f7f",
@@ -37863,7 +37961,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -12,
+      "integration_ram_delta": 0,
+      "accepted_commit": "3d71ca3f8297677ca1bd5e3f3e474071e0f685ac",
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     },
     {
       "patch_id": "58c351cf547cc960002515e4f43801f6cc6bf0c9",
@@ -37895,7 +38000,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -4,
+      "integration_ram_delta": 0,
+      "accepted_commit": "9f031625741b0b235f8a740bbb2b1559961866ff",
+      "conflict_paths": [],
+      "integration_base_sha": "f26fc21ca8494c3193b1bf26a834f8164a7e4568"
     }
   ],
   "duplicate_attempts": [
