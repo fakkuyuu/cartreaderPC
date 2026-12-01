@@ -670,12 +670,12 @@ void readRAM_MSX() {
     display_Update();
   } else {
     strcpy(fileName, romName);
-    strcat(fileName, ".srm");
+    strcat_P(fileName, PSTR(".srm"));
 
     if (msxsize == 0) {
       // create a new folder for storing ram file
       EEPROM_readAnything(0, foldern);
-      sprintf(folder, "MSX/RAM/%d", foldern);
+      sprintf_P(folder, PSTR("MSX/RAM/%d"), foldern);
       sd.mkdir(folder, true);
       sd.chdir(folder);
     }
