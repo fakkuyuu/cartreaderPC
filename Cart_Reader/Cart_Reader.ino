@@ -689,10 +689,10 @@ void rewind_line(FsFile& readfile, byte count = 1) {
 // NES database records store the 16-byte header as 32 ASCII hex digits.
 // Decode pairs directly rather than pulling in scanf's general parser.
 static uint8_t nesHexDigit(char c) {
-  if (c >= '0' && c <= '9') return c - '0';
-  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-  return 0xFF;
+  uint8_t digit = static_cast<uint8_t>(c - '0');
+  if (digit < 10) return digit;
+  digit = static_cast<uint8_t>((static_cast<uint8_t>(c) | 0x20) - 'a');
+  return digit < 6 ? digit + 10 : 0xFF;
 }
 
 static void decodeNesHeader(const char* input, uint8_t* output) __attribute__((noinline));
