@@ -848,15 +848,8 @@ void getCartInfo_GBA() {
       // Enable ROM again
       setROM_GBA();
 
-      saveType = 1;
-
-      // Reading 4kbit EEPROM as 64kbit just gives the same 8 bytes repeated
-      for (int currByte = 0; currByte < 512 - 8; currByte++) {
-        if (sdBuffer[currByte] != sdBuffer[currByte + 8]) {
-          saveType = 2;
-          break;
-        }
-      }
+      // A small EEPROM repeats its eight-byte page throughout this sample.
+      saveType = memcmp(sdBuffer, sdBuffer + 8, 512 - 8) == 0 ? 1 : 2;
     } else if (saveTypeStr[0] == 'S') {
       saveType = 3;
     } else if ((saveTypeStr[0] == 'F') && (saveTypeStr[5] == '1')) {
