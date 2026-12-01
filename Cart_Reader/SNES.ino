@@ -836,8 +836,6 @@ void getCartInfo_SNES() {
   print_Msg(F("ICs: ROM "));
   struct SnesChipText {
     char s0[sizeof("ONLY")];
-    char s1[sizeof("RAM")];
-    char s2[sizeof("SAVE")];
     char s3[sizeof("DSP1")];
     char s4[sizeof("DSP1 RAM")];
     char s5[sizeof("DSP1 SAVE")];
@@ -856,8 +854,6 @@ void getCartInfo_SNES() {
   static_assert(sizeof(SnesChipText) <= 256, "Offsets must fit in one byte");
   static const SnesChipText chipText PROGMEM = {
     "ONLY",
-    "RAM",
-    "SAVE",
     "DSP1",
     "DSP1 RAM",
     "DSP1 SAVE",
@@ -876,8 +872,8 @@ void getCartInfo_SNES() {
   struct ChipLabel { byte id; byte offset; };
   static const ChipLabel chipLabels[] PROGMEM = {
     {0, offsetof(SnesChipText, s0)},
-    {1, offsetof(SnesChipText, s1)},
-    {2, offsetof(SnesChipText, s2)},
+    {1, offsetof(SnesChipText, s4) + sizeof("DSP1 ") - 1},
+    {2, offsetof(SnesChipText, s5) + sizeof("DSP1 ") - 1},
     {3, offsetof(SnesChipText, s3)},
     {4, offsetof(SnesChipText, s4)},
     {5, offsetof(SnesChipText, s5)},
