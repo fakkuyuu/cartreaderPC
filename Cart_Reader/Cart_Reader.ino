@@ -4523,7 +4523,7 @@ page:
   if (filled == 0) {
     // Prevent SD error on empty folder
     count = 1;
-    snprintf(answers[0], FILEOPTS_LENGTH, "%s", "Empty folder");
+    strcpy_P(answers[0], PSTR("Empty folder"));
   } else
     count = filled;
 
