@@ -4414,6 +4414,14 @@ static bool browserOpenEntry(FsFile& dir, int16_t ordinal) {
   return false;
 }
 
+static void openBrowserDirectory(FsFile& myDir) __attribute__((noinline));
+static void openBrowserDirectory(FsFile& myDir) {
+  if (!myDir.open(filePath)) {
+    display_Clear();
+    fatalSdError();
+  }
+}
+
 void fileBrowser(const __FlashStringHelper* browserTitle) {
   int16_t ordinals[7];
   uint32_t nameIds[7];
@@ -4435,10 +4443,7 @@ browserstart:
   lastPage = 1;
 
   // Open filepath directory
-  if (!myDir.open(filePath)) {
-    display_Clear();
-    fatalSdError();
-  }
+  openBrowserDirectory(myDir);
 
   // Count files in directory
   while (myFile.openNext(&myDir, O_READ)) {
@@ -4480,10 +4485,7 @@ page:
   byte filled = 0;
 
   // Open filepath directory
-  if (!myDir.open(filePath)) {
-    display_Clear();
-    fatalSdError();
-  }
+  openBrowserDirectory(myDir);
 
 #if defined(OPTION_REVERSE_SORT)
   int16_t startIndex = currFile - ((currPage - 1) * 7) - 1;
