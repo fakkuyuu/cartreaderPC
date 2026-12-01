@@ -1239,24 +1239,33 @@ bool HybridSdFs::chdir(const char* path) {
   }
   return ok;
 }
+// These three operations always use a 260-byte buffer and prefix every path.
+static bool __attribute__((noinline)) makeRootedSdPath260(char* absolute, const char* path) {
+  size_t n=strlen(path);
+  if(n+2>260) return false;
+  absolute[0]='/';
+  memcpy(absolute+1,path,n+1);
+  return true;
+}
 bool HybridSdFs::mkdir(const char* path,bool parents) {
   if(PcLink::usingPcStorage()) return remote.mkdir(path,parents);
-  char absolute[260]; size_t n=strlen(path);
-  if(n+2>sizeof(absolute)) return false;
-  absolute[0]='/'; memcpy(absolute+1,path,n+1);
+  char absolute[260];
+  if(!makeRootedSdPath260(absolute,path)) return false;
   bool ok=local.mkdir(absolute,parents);
   if(!ok && PcLink::connected()) { PcConsole.print(F("[SD] mkdir failed path=")); PcConsole.println(absolute); }
   return ok;
 }
 bool HybridSdFs::exists(const char* path) {
   if(PcLink::usingPcStorage()) return remote.exists(path);
-  char absolute[260]; size_t n=strlen(path); if(n+2>sizeof(absolute)) return false;
-  absolute[0]='/'; memcpy(absolute+1,path,n+1); return local.exists(absolute);
+  char absolute[260];
+  if(!makeRootedSdPath260(absolute,path)) return false;
+  return local.exists(absolute);
 }
 bool HybridSdFs::remove(const char* path) {
   if(PcLink::usingPcStorage()) return remote.remove(path);
-  char absolute[260]; size_t n=strlen(path); if(n+2>sizeof(absolute)) return false;
-  absolute[0]='/'; memcpy(absolute+1,path,n+1); return local.remove(absolute);
+  char absolute[260];
+  if(!makeRootedSdPath260(absolute,path)) return false;
+  return local.remove(absolute);
 }
 bool HybridSdFs::selectPhysical(uint8_t chipSelect) {
   if(!beginPhysical(chipSelect)) return false;
