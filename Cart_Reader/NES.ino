@@ -823,15 +823,15 @@ void getMapping() {
     // never reached
   }
 
-  oldcrc32 = oldcrc32MMC3 = 0xFFFFFFFF;
+  uint32_t lowCrc = 0xFFFFFFFFUL, highCrc = 0xFFFFFFFFUL;
   // Read last 8kb block of PRG ROM and compute CRC32
   // Some mappers (like MMC3) map the last 8KB block of PRG ROM to 0xE000 while 0x8000 can contain random data after bootup
   for (size_t c = 0; c < 8192; c++) {
-    UPDATE_CRC(oldcrc32, read_prg_byte(0x8000 + c));
-    UPDATE_CRC(oldcrc32MMC3, read_prg_byte(0xE000 + c));
+    UPDATE_CRC(lowCrc, read_prg_byte(0x8000 + c));
+    UPDATE_CRC(highCrc, read_prg_byte(0xE000 + c));
   }
-  oldcrc32 = ~oldcrc32;
-  oldcrc32MMC3 = ~oldcrc32MMC3;
+  oldcrc32 = ~lowCrc;
+  oldcrc32MMC3 = ~highCrc;
   bool browseDatabase = false;
   bool manualFallback = false;
 
