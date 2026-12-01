@@ -1300,8 +1300,7 @@ void compare_checksums_GB() {
   EEPROM_readAnything(0, foldern);
   sprintf_P(folder, PSTR("GB/ROM/%s/%d"), romName, foldern - 1);
 
-  if (strcmp(folder, "root") != 0)
-    sd.chdir(folder);
+  sd.chdir(folder);
 
   // Internal ROM checksum
   char calcsumStr[5];
