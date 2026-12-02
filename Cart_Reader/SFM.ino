@@ -253,7 +253,7 @@ void sfmFlashMenu() {
       // Launch file browser
       fileBrowser(FS(SharedFlashText::textSelect4MBFile));
       display_Clear();
-      sprintf(filePath, "%s/%s", filePath, fileName);
+      appendSelectedFilePath();
       flashSize = 2097152;
       numBanks = 32;
       println_Msg(F("Writing 1st rom"));
@@ -388,7 +388,7 @@ void sfmFlashMenu() {
       // Launch file browser
       fileBrowser(FS(SharedFlashText::textSelectMAPFile));
       display_Clear();
-      sprintf(filePath, "%s/%s", filePath, fileName);
+      appendSelectedFilePath();
       display_Update();
 
       // Write mapping

@@ -466,7 +466,7 @@ void readROM_VB() {
 void writeSRAM_VB() {
   dataOut_VB();
 
-  sprintf(filePath, "%s/%s", filePath, fileName);
+  appendSelectedFilePath();
   println_Msg(FS(SharedFlashText::writingProgress));
   println_Msg(filePath);
   display_Update();
