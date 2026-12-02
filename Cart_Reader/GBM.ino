@@ -310,8 +310,8 @@ void printSdBuffer(word startByte, word numBytes) {
   for (word currByte = 0; currByte < numBytes; currByte += 10) {
     for (byte c = 0; c < 10; c++) {
       // Convert to char array so we don't lose leading zeros
-      char currByteStr[2];
-      sprintf(currByteStr, "%02X", sdBuffer[startByte + currByte + c]);
+      char currByteStr[3];
+      formatFixedHex(currByteStr, sdBuffer[startByte + currByte + c], 2);
       print_Msg(currByteStr);
     }
     // Add a new line every 10 bytes
