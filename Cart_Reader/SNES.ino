@@ -1264,10 +1264,10 @@ unsigned int calc_checksum(char* fileName, char* folder) {
     // Nintendo Power (SF Memory Cassette)
     // Read up to 0x60000 then add FFs to 0x80000
     if (NP == true) {
-      for (i = 0; i < (0x60000 / 512); i++) {
+      for (uint16_t block = 0; block < (0x60000 / 512); ++block) {
         calcChecksumChunk += checksumSdBlock();
-        calcChecksum = calcChecksumChunk;
       }
+      calcChecksum = calcChecksumChunk;
       calcChecksum += 0xF47C;  // FFs from 0x60000-0x80000
     } else if ((calcFilesize == 10) || (calcFilesize == 12) || (calcFilesize == 20) || (calcFilesize == 24)) {
       unsigned long calcBase = 0;
@@ -1301,13 +1301,13 @@ unsigned int calc_checksum(char* fileName, char* folder) {
       }
     } else if (((calcFilesize == 40) && (romChips == 85)) || calcFilesize == 48) {
       // Daikaijuu Monogatari 2 (5MB), Star Ocean/Tales of Phantasia (6MB)
-      for (j = 0; j < (4194304 / 512); j++) {
+      for (uint16_t block = 0; block < (4194304 / 512); ++block) {
         calcChecksumChunk += checksumSdBlock();
-        calcChecksum = calcChecksumChunk;
       }
+      calcChecksum = calcChecksumChunk;
       calcChecksumChunk = 0;
-      const unsigned long mirrorBlocks = calcFilesize == 40 ? (1048576UL / 512) : (2097152UL / 512);
-      for (j = 0; j < mirrorBlocks; j++) {
+      const uint16_t mirrorBlocks = calcFilesize == 40 ? (1048576UL / 512) : (2097152UL / 512);
+      for (uint16_t block = 0; block < mirrorBlocks; ++block) {
         calcChecksumChunk += checksumSdBlock();
       }
       if (calcFilesize == 40)
