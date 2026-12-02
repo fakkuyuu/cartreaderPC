@@ -1118,15 +1118,11 @@ void getCartInfo_MD() {
         if ((sramBase == 0x200001) || (sramBase == 0x300001) || (sramBase == 0x3C0001)) {
           // low byte
           saveType = 1;  // ODD
-          sramSize = (sramEnd - sramBase + 2) / 2;
-          // Right shift sram base address so [A21] is set to high 0x200000 = 0b001[0]00000000000000000000
-          sramBase = sramBase >> 1;
+
         } else if (sramBase == 0x200000) {
           // high byte
           saveType = 2;  // EVEN
-          sramSize = (sramEnd - sramBase + 1) / 2;
-          // Right shift sram base address so [A21] is set to high 0x200000 = 0b001[0]00000000000000000000
-          sramBase = sramBase / 2;
+
         } else {
           showUnknownSramBase_MD(sramType);
         }
@@ -1135,14 +1131,8 @@ void getCartInfo_MD() {
         sramBase = ((long(readWord_MD(0xDA)) << 16) | readWord_MD(0xDB));
         sramEnd = ((long(readWord_MD(0xDC)) << 16) | readWord_MD(0xDD));
 
-        if (sramBase == 0x200001) {
+        if (sramBase == 0x200001 || sramBase == 0x200000) {
           saveType = 3;  // BOTH
-          sramSize = sramEnd - sramBase + 2;
-          sramBase = sramBase >> 1;
-        } else if (sramBase == 0x200000) {
-          saveType = 3;  // BOTH
-          sramSize = sramEnd - sramBase + 1;
-          sramBase = sramBase >> 1;
         } else if (sramBase == 0x3FFC00) {
           // Used for some aftermarket carts without sram
           saveType = 0;
@@ -1168,13 +1158,12 @@ void getCartInfo_MD() {
           break;
         }
       }
-      if (saveType == 1) {
-        sramSize = (sramEnd - sramBase + 2) / 2;
-        sramBase = sramBase >> 1;
-      } else if (saveType == 3) {
-        sramSize = sramEnd - sramBase + 2;
-        sramBase = sramBase >> 1;
-      }
+    }
+    // Every recognized SRAM base is even or odd as encoded by the original rules.
+    if (saveType) {
+      const unsigned long span = sramEnd - sramBase + 1UL + (sramBase & 1);
+      sramSize = saveType == 3 ? span : span / 2;
+      sramBase >>= 1;
     }
   }
 
