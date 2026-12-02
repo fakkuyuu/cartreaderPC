@@ -2419,8 +2419,7 @@ void readPRG(bool readrom) {
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x6008, i);       // Submapper 4
-          write_prg_byte(0x8008, i);       // Submapper 5
-          dumpPRG16KiB(base);  // 16K Banks ($8000-$BFFF)
+          writePrgBankAndDump16_NES(0x8008, i, base); // Submapper 5 // 16K Banks ($8000-$BFFF)
         }
         break;
 
@@ -2429,8 +2428,7 @@ void readPRG(bool readrom) {
         for (size_t i = 0; i < banks; i += 2) {
           writeMmc3PairR59_NES(i & 0xF, (i >> 4) & 0xF);
           write_prg_byte(0x8002, (i + 1) & 0xF);
-          write_prg_byte(0x8003, ((i + 1) >> 4) & 0xF);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x8003, ((i + 1) >> 4) & 0xF, base);
         }
         break;
 
@@ -2688,8 +2686,7 @@ void readPRG(bool readrom) {
       case 61:
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8010 | ((i & 0x01) << 5) | ((i >> 1) & 0x0F), 0);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x8010 | ((i & 0x01) << 5) | ((i >> 1) & 0x0F), 0, base);
         }
         break;
 
@@ -2704,8 +2701,7 @@ void readPRG(bool readrom) {
       case 63:  // 3072K total
         banks = prgBanks16K;
         for (size_t i = 0; i < 192; i++) {
-          write_prg_byte(0x8000 + (i << 2), 0);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x8000 + (i << 2), 0, base);
         }
         break;
 
@@ -2922,8 +2918,7 @@ void readPRG(bool readrom) {
           writeMmc3PairR59_NES(i >> 4, i >> 4);
           write_prg_byte(0x8002, i >> 4);     // PRG Outer Bank
           write_prg_byte(0x8003, i >> 4);     // PRG Outer Bank
-          write_prg_byte(0x8008, i & 0xF);    // PRG Inner Bank
-          dumpPRG16KiB(base);     // 16K Banks ($8000-$BFFF)
+          writePrgBankAndDump16_NES(0x8008, i & 0xF, base); // PRG Inner Bank // 16K Banks ($8000-$BFFF)
         }
         break;
 
@@ -2948,8 +2943,7 @@ void readPRG(bool readrom) {
 
       case 174:  // 128K
         for (size_t i = 0; i < 8; i++) {
-          write_prg_byte(0xFF00 + (i << 4), 0);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0xFF00 + (i << 4), 0, base);
         }
         break;
 
@@ -3028,8 +3022,7 @@ void readPRG(bool readrom) {
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x8000 + ((i << 2) & 0xE0) + ((i << 3) & 0x200), 0);
-          write_prg_byte(0xC000 + (i & 7), 0);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0xC000 + (i & 7), 0, base);
         }
         break;
 
@@ -3037,8 +3030,7 @@ void readPRG(bool readrom) {
       case 255:
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x9000 + ((i & 0x40) << 8) + ((i & 0x3F) << 6), i);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x9000 + ((i & 0x40) << 8) + ((i & 0x3F) << 6), i, base);
         }
         break;
 
@@ -3084,8 +3076,7 @@ void readPRG(bool readrom) {
         writeNESRegister8000(0);
         dumpPRG32KiB(base);
         for (size_t i = 2; i < 32; i++) {
-          write_prg_byte(0x8000 + i, i);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x8000 + i, i, base);
         }
         break;
 
@@ -3150,8 +3141,7 @@ void readPRG(bool readrom) {
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x8000 | ((i & 0x38) >> 3), 0);  // A19-A17
-          write_prg_byte(0xC030 | (i & 0x0F), 0);         // A17-A14
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0xC030 | (i & 0x0F), 0, base); // A17-A14
         }
         break;
 
@@ -3199,8 +3189,7 @@ void readPRG(bool readrom) {
       case 261:
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0xF000 + ((i & 0x0E) << 6) + ((i & 0x01) << 5), i);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0xF000 + ((i & 0x0E) << 6) + ((i & 0x01) << 5), i, base);
         }
         break;
 
