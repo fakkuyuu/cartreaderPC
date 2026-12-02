@@ -2124,6 +2124,11 @@ static void finishRead_NES() {
   rgbLed(black_color);
 }
 
+static void __attribute__((noinline)) writeOuterSameR127_NES(byte value) {
+  writeNESRegister5000(value);
+  writeNESRegister6000(value);
+}
+
 static void __attribute__((noinline)) writeOuterPairR59_NES(byte a, byte b) {
   writeNESRegister5000(a);
   write_prg_byte(0x5001, b);
@@ -2345,13 +2350,7 @@ void readPRG(bool readrom) {
               writeOuterPairR59_NES(((i & 0x70) >> 4) | ((i & 0x180) >> 3), 0x60);
             }
             if (mapper == 997) {
-              if (i >= banks / 2) {
-                writeNESRegister5000(((i & 0x70) >> 4) | ((i & 0xC00) >> 6) | 0x88);
-                writeNESRegister6000(((i & 0x70) >> 4) | ((i & 0xC00) >> 6) | 0x88);
-              } else {
-                writeNESRegister5000(((i & 0x70) >> 4) | ((i & 0xC00) >> 6));
-                writeNESRegister6000(((i & 0x70) >> 4) | ((i & 0xC00) >> 6));
-              }
+              writeOuterSameR127_NES(((i & 0x70) >> 4) | ((i & 0xC00) >> 6) | (i >= banks / 2 ? 0x88 : 0));
               writeNESRegister6001( ((i & 0x80) >> 3) | ((i & 0x300) >> 6) | 0x60);
               write_prg_byte(0x6002, 0x00);
               write_prg_byte(0x6003, 0x00);
@@ -3532,8 +3531,7 @@ void readCHR(bool readrom) {
               write_prg_byte(0x5FF2, (i & 0x700) >> 3);  // outer 256k bank
             }
             if ((mapperForMmc3 == 224) || (mapperForMmc3 == 268) || (mapperForMmc3 == 995) || (mapperForMmc3 == 996) || (mapperForMmc3 == 997)) {
-              writeNESRegister5000(((i & 0x380) >> 4) | ((i & 0xC00) >> 9));
-              writeNESRegister6000(((i & 0x380) >> 4) | ((i & 0xC00) >> 9));
+              writeOuterSameR127_NES(((i & 0x380) >> 4) | ((i & 0xC00) >> 9));
             }
             if (mapperForMmc3 == 315) {
               write_prg_byte(0x6800, ((i & 0x100) >> 8) | ((i & 0x80) >> 6) | ((i & 0x40) >> 3));
@@ -3548,8 +3546,7 @@ void readCHR(bool readrom) {
               write_prg_byte(0x6800, (i & 0x380) >> 4);
             }
             if ((mapperForMmc3 == 998) || (mapperForMmc3 == 999)) {
-              writeNESRegister5000((i & 0x80) >> 4);
-              writeNESRegister6000((i & 0x80) >> 4);
+              writeOuterSameR127_NES((i & 0x80) >> 4);
             }
             writeMmc3PairR59_NES(0x02, i);
             dumpBankCHR(0x1000, 0x1400);
