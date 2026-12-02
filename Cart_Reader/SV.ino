@@ -211,6 +211,23 @@ byte readBank_SV(byte myBank, word myAddress) {
 /******************************************
    SatellaView BS-X Sram functions
  *****************************************/
+static void __attribute__((noinline)) readOrVerifySram_SV(bool verify) {
+  for (byte bank = 0x10; bank < 0x18; ++bank) {
+    for (long address = 0x5000; address < 0x6000; address += 512) {
+      if (verify) readSdBufferBlock();
+      for (unsigned long c = 0; c < 512; ++c) {
+        const byte value = readBank_SV(bank, address + c);
+        if (verify) {
+          if (value != sdBuffer[c]) ++writeErrors;
+        } else {
+          sdBuffer[c] = value;
+        }
+      }
+      if (!verify) writeSdBufferBlock();
+    }
+  }
+}
+
 void readSRAM_SV() {
   // set control
   controlIn_SNES();
@@ -230,15 +247,7 @@ void readSRAM_SV() {
   readBank_SV(0x10, 0);  // Preconfigure to fix corrupt 1st byte
 
   //startBank = 0x10; endBank = 0x17; CS low
-  for (byte BSBank = 0x10; BSBank < 0x18; BSBank++) {
-    //startAddr = 0x5000
-    for (long currByte = 0x5000; currByte < 0x6000; currByte += 512) {
-      for (unsigned long c = 0; c < 512; c++) {
-        sdBuffer[c] = readBank_SV(BSBank, currByte + c);
-      }
-      writeSdBufferBlock();
-    }
-  }
+  readOrVerifySram_SV(false);
   // Close the file:
   closeCurrentFile();
 
@@ -308,18 +317,7 @@ unsigned long verifySRAM_SV() {
     controlIn_SNES();
 
     //startBank = 0x10; endBank = 0x17; CS low
-    for (byte BSBank = 0x10; BSBank < 0x18; BSBank++) {
-      //startAddr = 0x5000
-      for (long currByte = 0x5000; currByte < 0x6000; currByte += 512) {
-        //fill sdBuffer
-        readSdBufferBlock();
-        for (unsigned long c = 0; c < 512; c++) {
-          if ((readBank_SV(BSBank, currByte + c)) != sdBuffer[c]) {
-            writeErrors++;
-          }
-        }
-      }
-    }
+    readOrVerifySram_SV(true);
     // Close the file:
     closeCurrentFile();
     return writeErrors;
