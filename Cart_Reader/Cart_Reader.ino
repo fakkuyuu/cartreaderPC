@@ -2126,25 +2126,19 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc) {
   static uint32_t cachedTotal, unit, nextThreshold;
   uint8_t steps = 20;
 
-  //Find progressbar length and draw if processed size is not 0
-  if (processed == 0) {
-    previous = 0;
+  // Reset and changed-size paths share the cached threshold calculation.
+  if (processed == 0) previous = 0;
+  if (processed == 0 || cachedTotal != total) {
     cachedTotal = total;
     unit = total / steps;
     if (!unit) unit = 1;
-    nextThreshold = unit;
+    nextThreshold = previous ? unit * (previous + 1UL) : unit;
+  }
+  if (processed == 0) {
     progressbarMessage(F("["), false, reportToPc);
     if (reportToPc) updateProgressDisplay();
     else updateProgressDisplayLocal();
     return;
-  }
-
-  // Progress bar
-  if (cachedTotal != total) {
-    cachedTotal = total;
-    unit = total / steps;
-    if (!unit) unit = 1;
-    nextThreshold = unit * (previous + 1UL);
   }
   current = previous;
   if (processed >= total) {
