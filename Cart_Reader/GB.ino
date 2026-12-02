@@ -986,6 +986,12 @@ void writeByteSRAM_GB(int myAddress, byte myData) {
   Game Boy functions
 *****************************************/
 // Read Cartridge Header
+static void printlnAndWait_GB(const __FlashStringHelper* message) __attribute__((noinline));
+static void printlnAndWait_GB(const __FlashStringHelper* message) {
+  println_Msg(message);
+  updateDisplayAndWait();
+}
+
 void getCartInfo_GB() {
   byte headerChecksum;
   for (byte attempt = 0; attempt < 2; ++attempt) {
@@ -1003,8 +1009,7 @@ void getCartInfo_GB() {
     print_Error(F("HEADER CHECKSUM ERROR"));
     showHeaderRetryPrompt();
     println_Msg(F("ignore or clean"));
-    println_Msg(F("cart and try again"));
-    updateDisplayAndWait();
+    printlnAndWait_GB(F("cart and try again"));
   }
 
   romType = sdBuffer[0x147];
