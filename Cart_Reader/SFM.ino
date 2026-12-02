@@ -745,7 +745,7 @@ boolean checkcart_SFM() {
   numBanks = normalHeaderBankCount();
 
   //Check SD card for alt config, pass CRC32 of snesHeader but filter out 0000 and FFFF checksums
-  if (!(strcmp(checksumStr, "0000") == 0) && !(strcmp(checksumStr, "FFFF") == 0)) {
+  if (headerChecksumAllowsDatabase()) {
     checkAltConf(crcStr);
   }
 

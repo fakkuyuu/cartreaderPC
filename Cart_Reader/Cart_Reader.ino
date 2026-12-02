@@ -821,6 +821,9 @@ int int_pow(int base, int exp) {  // Power for int
 
 // Header sizes are unsigned words; repeated doubling wraps to zero after 16 steps.
 #if defined(ENABLE_SNES)
+static bool __attribute__((noinline)) headerChecksumAllowsDatabase() {
+  return strcmp(checksumStr, "0000") != 0 && strcmp(checksumStr, "FFFF") != 0;
+}
 static word __attribute__((noinline)) headerRomSizeFromExponent(byte exponent) {
   return exponent < 16 ? (word(1) << exponent) : 0;
 }
