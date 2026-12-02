@@ -179,11 +179,15 @@ uint32_t get32(const uint8_t* p) {
   return (uint32_t)p[0] | ((uint32_t)p[1]<<8)
       | ((uint32_t)p[2]<<16) | ((uint32_t)p[3]<<24);
 }
-static void writeFramePayload(const uint8_t* payload, uint16_t length, uint16_t checksum) {
+static uint16_t __attribute__((noinline)) writePayloadBytes(const uint8_t* payload, uint16_t length, uint16_t checksum) {
   for (uint16_t i = 0; i < length; ++i) {
     Serial.write(payload[i]);
     checksum = crc(checksum, payload[i]);
   }
+  return checksum;
+}
+static void writeFramePayload(const uint8_t* payload, uint16_t length, uint16_t checksum) {
+  checksum = writePayloadBytes(payload, length, checksum);
   Serial.write((uint8_t)checksum);
   Serial.write((uint8_t)(checksum >> 8));
 }
@@ -262,8 +266,8 @@ void streamWritePair(uint8_t handle, uint32_t offset,
       Serial.write(second[i]); c=crc(c,second[i]);
     }
   } else {
-    for(uint16_t i=0;i<firstCount;i++) { Serial.write(first[i]); c=crc(c,first[i]); }
-    for(uint16_t i=0;i<secondCount;i++) { Serial.write(second[i]); c=crc(c,second[i]); }
+    c=writePayloadBytes(first,firstCount,c);
+    c=writePayloadBytes(second,secondCount,c);
   }
   Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8));
   periodicRam(RAM_TRANSFER);
