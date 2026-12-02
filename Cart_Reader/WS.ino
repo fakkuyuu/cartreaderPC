@@ -41,6 +41,8 @@ static uint16_t wsGameChecksum = 0;
 static uint8_t wsEepromShiftReg[2];
 static boolean wsWitch = false;
 
+static void printlnAndUpdate_WS(const __FlashStringHelper* message) __attribute__((noinline));
+
 bool setup_WS() {
   // Request 3.3V
   setVoltage(VOLTS_SET_3V3);
@@ -79,8 +81,7 @@ bool setup_WS() {
   //  if (getCartInfo_WS() != 0xea)
   //    print_FatalError(F("Rom header read error"));
 
-  println_Msg(FS(SharedFlashText::textInitializing));
-  display_Update();
+  printlnAndUpdate_WS(FS(SharedFlashText::textInitializing));
 
   const bool bounded = standaloneCandidate(9) || PcLink::connected();
   const unsigned long started = millis();
@@ -331,6 +332,12 @@ static uint8_t getCartInfo_WS() {
 
   // should be 0xea (JMPF instruction)
   return sdBuffer[0];
+}
+
+static void printlnAndUpdate_WS(const __FlashStringHelper* message) __attribute__((noinline));
+static void printlnAndUpdate_WS(const __FlashStringHelper* message) {
+  println_Msg(message);
+  display_Update();
 }
 
 static void showCartInfo_WS() {
@@ -584,8 +591,7 @@ static void selectSaveForWrite_WS(const __FlashStringHelper* caption) __attribut
 static void showFileProgressP18_WS() __attribute__((noinline));
 static void showFileProgressP18_WS() {
   print_Msg(filePath);
-  println_Msg(FS(SharedFlashText::ellipsis));
-  display_Update();
+  printlnAndUpdate_WS(FS(SharedFlashText::ellipsis));
 }
 
 static void browseWriteFileP31_WS(const __FlashStringHelper* caption) __attribute__((noinline));
@@ -631,8 +637,7 @@ static void writeSRAM_WS() {
 
     closeCurrentFile();
 
-    println_Msg(F("Writing finished"));
-    display_Update();
+    printlnAndUpdate_WS(F("Writing finished"));
   } else {
     reportMissingFile();
   }
@@ -783,8 +788,7 @@ static void writeWitchOS_WS() {
     display_Clear();
 
     if (openSelectedFileForRead()) {
-      println_Msg(F("Erasing OS..."));
-      display_Update();
+      printlnAndUpdate_WS(F("Erasing OS..."));
       eraseWitchFlashSector_WS(0xe0000);
       eraseWitchFlashSector_WS(0xe4000);
       eraseWitchFlashSector_WS(0xec000);
