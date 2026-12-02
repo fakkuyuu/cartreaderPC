@@ -104,7 +104,7 @@ void gbmMenu() {
       // Launch file browser
       fileBrowser(F("Select 1MB file"));
       display_Clear();
-      sprintf(filePath, "%s/%s", filePath, fileName);
+      appendSelectedFilePath();
 
       // Write rom
       writeFlash_GBM();
@@ -152,7 +152,7 @@ void gbmMenu() {
       // Launch file browser
       fileBrowser(FS(SharedFlashText::textSelectMAPFile));
       display_Clear();
-      sprintf(filePath, "%s/%s", filePath, fileName);
+      appendSelectedFilePath();
       display_Update();
 
       // Clear screen

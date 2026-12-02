@@ -614,7 +614,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
   changeToStorageRoot();
   fileBrowser(F("Select RAM file"));
   // Create filepath
-  sprintf(filePath, "%s/%s", filePath, fileName);
+  appendSelectedFilePath();
   display_Clear();
 
   //open file on sd card

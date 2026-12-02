@@ -778,7 +778,7 @@ void writeRAM_MSX() {
   } else {
     fileBrowser(FS(SharedFlashText::textSelectRAMFile));
     resetStorageDirectory();
-    sprintf(filePath, "%s/%s", filePath, fileName);
+    appendSelectedFilePath();
     showSelectedWriteFile();
 
     //open file on sd card
