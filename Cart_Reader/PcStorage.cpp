@@ -439,9 +439,8 @@ static uint32_t gbaRetryMask(uint8_t round, bool wide) {
   uint16_t check = 0xffff;
   for (uint8_t i = 0; i < size - 2; ++i) check = crc(check, reply[i]);
   if (check != (uint16_t)(reply[size - 2] | ((uint16_t)reply[size - 1] << 8))) stop();
-  uint32_t mask = reply[2] | ((uint32_t)reply[3] << 8);
-  if (wide) mask |= ((uint32_t)reply[4] << 16) | ((uint32_t)reply[5] << 24);
-  return mask;
+  if (wide) return get32(reply + 2);
+  return (uint16_t)(reply[2] | ((uint16_t)reply[3] << 8));
 }
 
 static void gbaN64Handoff() {
