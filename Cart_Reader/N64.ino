@@ -2130,10 +2130,7 @@ static void readN64HeaderAndIdentity() {
   formatFixedHex(checksumStr, (uint32_t(sdBuffer[0x10]) << 24) | (uint32_t(sdBuffer[0x11]) << 16) | (uint32_t(sdBuffer[0x12]) << 8) | sdBuffer[0x13], 8);
 
   // Get cart id
-  cartID[0] = sdBuffer[0x3B];
-  cartID[1] = sdBuffer[0x3C];
-  cartID[2] = sdBuffer[0x3D];
-  cartID[3] = sdBuffer[0x3E];
+  memcpy(cartID, sdBuffer + 0x3B, 4);
 
   // Get rom version
   romVersion = sdBuffer[0x3F];
