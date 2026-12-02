@@ -464,10 +464,7 @@ void readROM_VB() {
 void writeSRAM_VB() {
   dataOut_VB();
 
-  appendSelectedFilePath();
-  println_Msg(FS(SharedFlashText::writingProgress));
-  println_Msg(filePath);
-  display_Update();
+  appendPathAndShowWritingProgress();
 
   if (openSelectedFileForRead()) {
     for (unsigned long currByte = 0; currByte < sramSize; currByte++) {
