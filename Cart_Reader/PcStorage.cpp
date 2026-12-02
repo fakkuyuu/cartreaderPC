@@ -231,6 +231,13 @@ void reportRam(uint8_t stage) {
   notifyPayload(26,payload,sizeof(payload));
   ramReportedAt=millis();
 }
+static uint16_t __attribute__((noinline)) writePrefetchedSpan(const uint8_t* payload, uint16_t length, uint16_t c) {
+  for (uint16_t i = 0; i < length; ++i) {
+    if (!(i & 1) && prefetchUsed < 512) prefetchPoll();
+    Serial.write(payload[i]); c = crc(c, payload[i]);
+  }
+  return c;
+}
 void streamWrite(uint8_t handle, uint32_t offset, const uint8_t* source, uint16_t count) {
   if(count>512) stop();
   // Serialize the caller-owned cache directly. Avoid copying it through the
@@ -249,14 +256,8 @@ void streamWritePair(uint8_t handle, uint32_t offset,
   Serial.write(handle); c=crc(c,handle);
   for(uint8_t i=0;i<4;i++) { uint8_t b=(uint8_t)(offset>>(i*8)); Serial.write(b); c=crc(c,b); }
   if(prefetchReader) {
-    for(uint16_t i=0;i<firstCount;i++) {
-      if(!(i&1) && prefetchUsed<512) prefetchPoll();
-      Serial.write(first[i]); c=crc(c,first[i]);
-    }
-    for(uint16_t i=0;i<secondCount;i++) {
-      if(!(i&1) && prefetchUsed<512) prefetchPoll();
-      Serial.write(second[i]); c=crc(c,second[i]);
-    }
+    c=writePrefetchedSpan(first,firstCount,c);
+    c=writePrefetchedSpan(second,secondCount,c);
   } else {
     c=writePayloadBytes(first,firstCount,c);
     c=writePayloadBytes(second,secondCount,c);
