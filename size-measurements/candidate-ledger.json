@@ -40102,6 +40102,563 @@
       "accepted_commit": "e5b24c64833a39e483273d8c3479b959716209f3",
       "conflict_paths": [],
       "integration_base_sha": "f872bb71013b32b7dd4ad6cb91717a32fbcddea4"
+    },
+    {
+      "patch_id": "7d200ec17a0f36ac0bfa97512cc3bef673a538c4",
+      "diff_sha256": "68640520c57faa413def2f1a0b605f7bdaa061abaecbc06d53ee2a00dfd4a0d9",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "readPRG",
+        "writePrgBankAndDump16_NES"
+      ],
+      "function_contexts": [
+        "static void writeAndDump235R64_NES(word address, word base) {",
+        "void readPRG(bool readrom) {"
+      ],
+      "target": "Cart_Reader/NES.ino: readPRG / PRG 16 KiB register-write+dump",
+      "description": "Factor the repeated register write followed by 16 KiB PRG bank dump at MMC5, Mapper 210 and Mapper 290. Preserve each address/value expression, preceding register writes, loop bounds and write-before-read order.",
+      "subject": "Round 121: r121-nes-prg-write-dump16",
+      "candidate_id": "r121-nes-prg-write-dump16",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "f201c0c07f6c3d9927b332b0b5528f3eb1548a64",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": -6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "595808f372a287a078fbb5ef14b54cb9d5342e3d",
+      "diff_sha256": "2e9df491117fdec94532395646f5df1f65e135fde1672c2913278bbb9ea1c627",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "readCHR",
+        "writeChrBankAndDump8_NES"
+      ],
+      "function_contexts": [
+        "static void dumpRegisterGroupChrR82_NES(size_t bankCount, uint16_t firstAddress,",
+        "void readCHR(bool readrom) {"
+      ],
+      "target": "Cart_Reader/NES.ino: readCHR / CHR 8 KiB register-write+dump",
+      "description": "Factor the repeated CHR register write followed by an 8 KiB bank dump at MMC5, Mapper 113 and Mapper 290. Preserve the exact expressions, bank-loop bounds and write-before-read sequence.",
+      "subject": "Round 121: r121-nes-chr-write-dump8",
+      "candidate_id": "r121-nes-chr-write-dump8",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "8cc4faaaba08802315c57989beb56bd652409908",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": -4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "0191b74648a7db4db5077b4d62525b86ac6ea12d",
+      "diff_sha256": "0de6305476e4e930c667d69b6dcd9cfea43921e588a81d794f7c7ef04e956b13",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "setGamesharkFlashProtection_N64",
+        "readWordAtAddress_N64"
+      ],
+      "function_contexts": [
+        "void backupGameshark_N64() {"
+      ],
+      "target": "Cart_Reader/N64.ino: setGamesharkFlashProtection_N64",
+      "description": "Factor seven ordered Gameshark address-select/read-word pairs into a noinline helper. Keep all six constants and the final caller address, read cycles, 1 s delay and order unchanged.",
+      "subject": "Round 121: r121-n64-gameshark-address-read",
+      "candidate_id": "r121-n64-gameshark-address-read",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "fb6b4e87c07311757b9d4a4b8a036bc3270395b3",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": -22,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "26b9f5c8b4bdeea1d9adc649c8bf2f22730e19c2",
+      "diff_sha256": "e4b7750c42431a7c119027d0ab03a166def0e883b2b9eee9dfd973b94f789082",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "readN64HeaderAndIdentity",
+        "readSram",
+        "compareSram_N64",
+        "waitForFram",
+        "getFramType",
+        "backupAccessoryRange_N64",
+        "readN64WordsAtAddress_N64"
+      ],
+      "function_contexts": [
+        "static void readN64WordsToBuffer(uint16_t count) {",
+        "void readSram(unsigned long sramSize, byte flashramType) {",
+        "static void compareSram_N64(unsigned long sramSize, byte flashramType, bool blan",
+        "byte waitForFram(byte flashramType) {",
+        "void getFramType() {",
+        "static void backupAccessoryRange_N64(unsigned long start, unsigned long end) {"
+      ],
+      "target": "Cart_Reader/N64.ino: address setup + buffered word reads",
+      "description": "Share the address setup plus buffered word-read sequence across the N64 header, SRAM, FRAM and accessory paths. Preserve each address/count expression and all caller-side ALE-high, file-write and comparison operations.",
+      "subject": "Round 121 review fix: r121-n64-address-buffer-read",
+      "candidate_id": "r121-n64-address-buffer-read",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "4a546495a0f57d4043c5202004963fd6b5a1a0dc",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": 8,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "1ae54faf1c600f535f781f1bdc1f594be0099a3b",
+      "diff_sha256": "1b9d6c4e4cf9ecac955193516914f9170b9351b39fca33f6dce99d67a9d5a1c6",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "writeSnesRegister_SNES",
+        "readROM_SNES",
+        "setBusOutput_SNES"
+      ],
+      "function_contexts": [
+        "static void beginSrtcRetry_SNES(uint32_t offset) {",
+        "static void setBusInput_SNES() {",
+        "void readROM_SNES() {"
+      ],
+      "target": "Cart_Reader/SNES.ino: dataOut + controlOut_SNES",
+      "description": "Share the two adjacent SNES dataOut/controlOut_SNES sequences. Retain dataOut before controlOut_SNES and do not move or alter any NOP, delay, clock or register operation.",
+      "subject": "Round 121 review fix: r121-snes-bus-output-pair",
+      "candidate_id": "r121-snes-bus-output-pair",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "9809d45d87d6e4e8ee09c6918a952e26276660f7",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "582ae693c20a638b670f34347f47d407189463f9",
+      "diff_sha256": "e45c717a40415f465a14c77d6fd2506e7c04d58d712aeea3cac62a4cb7cf1bcd",
+      "files": [
+        "Cart_Reader/MSX.ino"
+      ],
+      "functions": [
+        "readROM_MSX",
+        "clearPrintAndUpdate_MSX"
+      ],
+      "function_contexts": [
+        "static void readPairedRomR40_MSX(int banks) {"
+      ],
+      "target": "Cart_Reader/MSX.ino: readROM_MSX zero-size message",
+      "description": "Share the zero-ROM-size display sequence in readROM_MSX. Preserve display clear, the exact flash-resident message and display update order.",
+      "subject": "Round 121 review fix: r121-msx-clear-print-update",
+      "candidate_id": "r121-msx-clear-print-update",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "9ce943922b342142f737563a8227f9ea7526104d",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": 4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "d931e73375a9bb3487559188fd0a0fc96f8dec21",
+      "diff_sha256": "dd2a04560dfb2b3480ea31cf2ee314e114c70c9942a149fb552da1fae6266a0a",
+      "files": [
+        "Cart_Reader/WS.ino"
+      ],
+      "functions": [
+        "setup_WS",
+        "showFileProgressP18_WS",
+        "writeSRAM_WS",
+        "writeWitchOS_WS",
+        "printlnAndUpdate_WS"
+      ],
+      "function_contexts": [
+        "static uint16_t wsGameChecksum = 0;",
+        "bool setup_WS() {",
+        "static uint8_t getCartInfo_WS() {",
+        "static void selectSaveForWrite_WS(const __FlashStringHelper* caption) __attribut",
+        "static void writeSRAM_WS() {",
+        "static void writeWitchOS_WS() {"
+      ],
+      "target": "Cart_Reader/WS.ino: four println_Msg + display_Update sites",
+      "description": "Share four WS flash-string println/display_Update pairs. Include a forward declaration for the setup_WS call; preserve message text, operation order, write/erase sequencing and surrounding file-close behavior.",
+      "subject": "Round 121 review fix: r121-ws-println-display-update forward declaration",
+      "candidate_id": "r121-ws-println-display-update",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "a345cb9add6e140585d9055f2e5106d989ce211f",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": 4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "77f834d57b8861a008b31f9886a5fb35a256d565",
+      "diff_sha256": "fe305900a64b920959ad3ea842f662705f441b33b9720bae9956c5963104c310",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "getCartInfo_GB",
+        "printlnAndWait_GB"
+      ],
+      "function_contexts": [
+        "void writeByteSRAM_GB(int myAddress, byte myData) {",
+        "void getCartInfo_GB() {"
+      ],
+      "target": "Cart_Reader/GB.ino: getCartInfo_GB header retry",
+      "description": "Factor the final GB header-retry message and update/wait operation. Retain the preceding error and recovery text, retry behavior, screen update and original return flow.",
+      "subject": "Round 121 review fix: r121-gb-error-message-wait",
+      "candidate_id": "r121-gb-error-message-wait",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "1235012d252c04964d9cbb2015943c0d7e0ed9ea",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": 6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b84aa3492ab58f3b24dcf8ea22203daed0ac9b18",
+      "diff_sha256": "df587c9a8573b3b0cd5d8f5e71ac6d87c037bfacde6f4bbb3b02e3a7bc552fc5",
+      "files": [
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "getCartInfo_SFM",
+        "printLabelText_SFM",
+        "printNumberUnit_SFM"
+      ],
+      "function_contexts": [
+        "byte readBank_SFM(byte myBank, word myAddress) {",
+        "void getCartInfo_SFM() {"
+      ],
+      "target": "Cart_Reader/SFM.ino: getCartInfo_SFM",
+      "description": "Share SFM label/value lines for name, version and checksum, plus numeric ROM/SRAM size-unit pairs. Preserve original value types, message bytes, capitalization and print/println order.",
+      "subject": "Round 121 review fix: r121-sfm-label-value-lines",
+      "candidate_id": "r121-sfm-label-value-lines",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "172cceee61281171b109603353ed7e6efdf9795d",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": 26,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c90a04616eaee6973f25aab43d6098eb60c4f6cc",
+      "diff_sha256": "1c7c71b59d74f66e3fb0fe20031c0459d906adae946ed245568f8b06b67a3b24",
+      "files": [
+        "Cart_Reader/WS.ino"
+      ],
+      "functions": [
+        "showCartInfo_WS",
+        "printLabelText_WS"
+      ],
+      "function_contexts": [
+        "static uint8_t getCartInfo_WS() {",
+        "static void showCartInfo_WS() {"
+      ],
+      "target": "Cart_Reader/WS.ino: showCartInfo_WS",
+      "description": "Share repeated WS flash-label plus RAM-text output pairs for game name and checksum. Preserve all label bytes, value buffers, line endings and remaining size/version/prompt output.",
+      "subject": "Round 121 review fix: r121-ws-label-value-lines",
+      "candidate_id": "r121-ws-label-value-lines",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "d5418a80eeda0d567c9dd42244e5d884e4cd440d",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": 24,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "0227d96475bb5035e248f958d9b422626b878734",
+      "diff_sha256": "8c8151156ec14735b07b9df6a4e5c614c70d7c0ab4b9531bed6acff203bdf7a0",
+      "files": [
+        "Cart_Reader/GBM.ino"
+      ],
+      "functions": [
+        "gbmMenu",
+        "printBlankLineAndPrompt_GBM"
+      ],
+      "function_contexts": [
+        "void gbmMenu() {"
+      ],
+      "target": "Cart_Reader/GBM.ino: gbmMenu",
+      "description": "Share the GBM post-operation blank-line and press-button prompt. Leave the caller's updateDisplayAndWait in place so prompt display timing and wait behavior are unchanged.",
+      "subject": "Round 121 review fix: r121-gbm-blankline-button-prompt",
+      "candidate_id": "r121-gbm-blankline-button-prompt",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "8710777999a6813adb3d3766b9e81aaddd1eb433",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_decision": "build_failed_or_missing",
+      "measurement_status": "build_failed",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "58ab4082b253a8740df81ef6c6dc539daf9b2713",
+      "diff_sha256": "121ebebac48d54fd2f0be7d1a6b0637e00e008235737cecde2d371d79d365575",
+      "files": [
+        "Cart_Reader/NGP.ino"
+      ],
+      "functions": [
+        "scanChip_NGP",
+        "printReportLabelLine_NGP"
+      ],
+      "function_contexts": [
+        "void readROM_NGP(char* outPathBuf, size_t bufferSize) {",
+        "void scanChip_NGP() {"
+      ],
+      "target": "Cart_Reader/NGP.ino: scanChip_NGP report writer",
+      "description": "Share five NGP report-file label/value lines. Keep labels flash-resident, pass the original value buffers/utoa expressions, preserve line endings and report field order.",
+      "subject": "Round 121 review fix: r121-ngp-report-label-lines",
+      "candidate_id": "r121-ngp-report-label-lines",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "75c1080c29460f1ac90d3c71de3e6aea54c69c35",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": -14,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "eb03001cee666b03cb8ebab59cf07b40a3d6ed2f",
+      "diff_sha256": "72ed0f89b98aa230b50c47ba0bea65cd32f32394baf888dde5c4ff7102237eed",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "setRAMSize",
+        "printPcValueUnit_NES"
+      ],
+      "function_contexts": [
+        "void printRamSize_NES(int index) {",
+        "setram:"
+      ],
+      "target": "Cart_Reader/NES.ino: setRAMSize PC output",
+      "description": "Share PC-side numeric RAM/EEPROM size plus flash-unit pairs. Preserve each mapper-specific numeric expression/type, unit text and print-then-println sequence.",
+      "subject": "Round 121: r121-nes-pc-ram-number-unit",
+      "candidate_id": "r121-nes-pc-ram-number-unit",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "82bf94e55b612329667959ce55ad8cba9cca256a",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e1f11970a2482846a937663f8e387fe5a41bdb61",
+      "diff_sha256": "1c98aa52da81db4030cc4322de17e3ccaa8adf00dcc05ff7d7b4c495d1f26424",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "aboutScreen",
+        "aboutLineTransition"
+      ],
+      "function_contexts": [
+        "void selfTest() {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino: aboutScreen",
+      "description": "Factor the adjacent about-screen lines into a noinline helper. Keep the newline after github.com/sanni and the same-line 2025 FW prefix before the version.",
+      "subject": "Round 121: r121-about-screen-line-transition",
+      "candidate_id": "r121-about-screen-line-transition",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "447219b0049795a8f6395f8439feaa87b4b2375f",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": 2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "7f329cc9772da825572f9ff178d840fe35e25e5a",
+      "diff_sha256": "048051cc7ca393f6e454a01535663e8d01ddba0f89391a497d5f68861aa09613",
+      "files": [
+        "Cart_Reader/SV.ino"
+      ],
+      "functions": [
+        "writeROM_SV",
+        "showSvWriteErrorAndWait"
+      ],
+      "function_contexts": [
+        "void readROM_SV() {",
+        "void writeROM_SV(void) {"
+      ],
+      "target": "Cart_Reader/SV.ino: writeROM_SV blank-check/verify failure",
+      "description": "Share the BS memory-pack blank-check and verify-failure cleanup. Retain distinct error messages, blank line, display update, file close, wait and caller return in the same order.",
+      "subject": "Round 121: r121-sv-error-message-cleanup",
+      "candidate_id": "r121-sv-error-message-cleanup",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "7985116cf244fc925c7bcc17a0507505fa637602",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": 48,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "f899b52f39dee26507ee14e1a1a66c5d2ead412f",
+      "diff_sha256": "d4615750236c44439df834ca0dde52ff53a323c7b5d0fd8663708e0941dd3a04",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "getCartInfo_SNES",
+        "printlnAndWait_SNES"
+      ],
+      "function_contexts": [
+        "static void showCorruptSnesHeader() {",
+        "void getCartInfo_SNES() {"
+      ],
+      "target": "Cart_Reader/SNES.ino: getCartInfo_SNES SA-1 prompt",
+      "description": "Factor the final SA-1 recovery prompt and display/wait sequence. Keep manual-configuration prompt, errorLvl restoration, recovery text and wait order unchanged.",
+      "subject": "Round 121: r121-snes-error-message-wait",
+      "candidate_id": "r121-snes-error-message-wait",
+      "base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2",
+      "head_sha": "f996db329e2f7c65ecd76439f2579e7e9bc721b5",
+      "run_id": "46780341335",
+      "run_attempt": "1",
+      "round_id": "round121",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46780341335",
+      "independent_flash_delta": 6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
