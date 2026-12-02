@@ -1056,7 +1056,7 @@ void getCartInfo_GB() {
   }
   for (int addr = 0x0134; addr <= 0x0143 - x; addr++) {
     myByte = sdBuffer[addr];
-    if (isprint(myByte) && myByte != '<' && myByte != '>' && myByte != ':' && myByte != '"' && myByte != '/' && myByte != '\\' && myByte != '|' && myByte != '?' && myByte != '*') {
+    if (isprint(myByte) && !strchr_P(forbiddenFileNameChars, myByte)) {
       romName[myLength++] = char(myByte);
     } else if (myLength == 0 || romName[myLength - 1] != '_') {
       romName[myLength++] = '_';
