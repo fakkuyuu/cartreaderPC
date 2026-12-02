@@ -607,20 +607,12 @@ void printCRC(char* checkFile, uint32_t* crcCopy, unsigned long offset, char* di
 //******************************************
 //Skip line
 void skip_line(FsFile* readfile) {
-  int i = 0;
-  char str_buf;
-
   while (readfile->available()) {
-    //Read 1 byte from file
-    str_buf = readfile->read();
-
-    //if end of file or newline found, execute command
-    if (str_buf == '\r') {
-      readfile->read();  //dispose \n because \r\n
+    if (readfile->read() == '\r') {
+      readfile->read();  // dispose LF following CR
       break;
     }
-    i++;
-  }  //End while
+  }
 }
 
 //Get line from file
@@ -642,12 +634,7 @@ void get_line(char* str_buf, FsFile* readfile, uint8_t maxi) {
   }
   str_buf[maxi - 1] = 0;
   // EOL was not found, keep looking (slower)
-  while (readfile->available()) {
-    if (readfile->read() == '\r') {
-      readfile->read();  // read \n because \r\n
-      break;
-    }
-  }
+  skip_line(readfile);
 }
 
 void rewind_line(FsFile& readfile, byte count = 1) {
