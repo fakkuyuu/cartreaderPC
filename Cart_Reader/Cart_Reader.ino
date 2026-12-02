@@ -3335,6 +3335,14 @@ void __attribute__((noinline)) showFileNameAndUpdate() {
   display_Update();
 }
 
+static void closeAndShowSaveFolder() __attribute__((noinline));
+static void closeAndShowSaveFolder() {
+  closeCurrentFile();
+  showSavedToFolder();
+  println_Msg(FS(SharedFlashText::pathSeparator));
+  display_Update();
+}
+
 void __attribute__((noinline)) closeAndClearDisplay() {
   closeCurrentFile();
   display_Clear();

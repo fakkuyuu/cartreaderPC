@@ -1391,12 +1391,7 @@ void readSRAM_GB() {
     writeGBRegister0000(0x00);
 
     // Close the file:
-    closeCurrentFile();
-
-    // Signal end of process
-    showSavedToFolder();
-    println_Msg(FS(SharedFlashText::pathSeparator));
-    display_Update();
+    closeAndShowSaveFolder();
   } else {
     print_Error(FS(SharedFlashText::textCartHasNoSRAM));
   }

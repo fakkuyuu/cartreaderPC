@@ -1799,10 +1799,7 @@ void readSram_MD() {
     }
   }
   // Close the file:
-  closeCurrentFile();
-  showSavedToFolder();
-  println_Msg(FS(SharedFlashText::pathSeparator));
-  display_Update();
+  closeAndShowSaveFolder();
 }
 
 unsigned long verifySram_MD() {
