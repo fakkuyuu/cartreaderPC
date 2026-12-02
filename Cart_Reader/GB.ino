@@ -310,9 +310,7 @@ void gbxMenu() {
               println_Msg(F("to B2 (Bank 2)"));
               println_Msg(F("if you want to flash"));
               println_Msg(F("a second game"));
-              printBlankLine();
-              // Prints string out of the common strings array either with or without newline
-              promptAndWaitForButton();
+              blankLineAndWaitForButton();
 
               // Flash second bank without erase
               // Change working dir to root
@@ -738,9 +736,7 @@ void showCartInfo_GB() {
     //display_Update();
 
     // Wait for user input
-    printBlankLine();
-    // Prints string out of the common strings array either with or without newline
-    promptAndWaitForButton();
+    blankLineAndWaitForButton();
   } else {
     print_FatalError(FS(SharedFlashText::textGAMEPAKERROR));
   }

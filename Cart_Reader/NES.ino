@@ -497,8 +497,7 @@ void nesMenu() {
       else
         writeRAM();
       resetROM();
-      printBlankLine();
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
       break;
 
     // Change Mapper
@@ -548,8 +547,7 @@ void nesChipMenu() {
       else
         readCHR(false);
       resetROM();
-      printBlankLine();
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
       break;
 
     // Return to Main Menu
@@ -1937,9 +1935,7 @@ void checkStatus_NES() {
   printCurrentSettingsLine();
   printBlankLine();
   printNESSettings();
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
 }
 
 static void printNESSettings(void) {

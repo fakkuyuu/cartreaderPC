@@ -453,9 +453,7 @@ void readROM_VB() {
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   // Wait for user input
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
 #endif
 }
 

@@ -78,9 +78,7 @@ void ngpMenu() {
       break;
   }
 
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
 }
 
 static void enterAutoselect_NGP() __attribute__((noinline));

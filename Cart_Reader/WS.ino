@@ -174,9 +174,7 @@ void wsMenu() {
       }
   }
 
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
 }
 
 static void unlockWordFlash_WS() __attribute__((noinline));
