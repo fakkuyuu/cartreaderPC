@@ -2109,6 +2109,12 @@ static void initMmc3OuterBanks_NES() {
   }
 }
 
+static void __attribute__((noinline)) setMapper37OuterR127_NES(word bank, word stride) {
+  if (bank == 0) writeNESRegister6000(0);
+  else if (bank == stride) writeNESRegister6000(3);
+  else if (bank == stride * 2) writeNESRegister6000(4);
+}
+
 static void __attribute__((noinline)) setOuterPrg45R67_NES(byte prgOr, byte chrAnd) {
   writeNESRegister6000(0x00);
   writeNESRegister6000(prgOr);
@@ -2280,15 +2286,7 @@ void readPRG(bool readrom) {
           banks = prgBanks16K * 2;
           initMmc3OuterBanks_NES();
           for (size_t i = 0; i < banks; i++) {
-            if (mapper == 37) {
-              if (i == 0) {
-                writeNESRegister6000(0);  // Switch to Lower Block ($0000-$FFFF)
-              } else if (i == 8) {
-                writeNESRegister6000(3);  // Switch to 2nd 64K Block ($10000-$1FFFF)
-              } else if (i == 16) {
-                writeNESRegister6000(4);  // Switch to 128K Block ($20000-$3FFFF)
-              }
-            }
+            if (mapper == 37) setMapper37OuterR127_NES(i, 8);
             if (mapper == 44) {
               writeNESRegisterA001(0x80 | ((i >> 4) & 0x07));
             }
@@ -3494,15 +3492,7 @@ void readCHR(bool readrom) {
             if (mapperForMmc3 == 12) {
               write_prg_byte(0x4132, (i & 0x100) >> 8 | (i & 0x100) >> 4);
             }
-            if (mapperForMmc3 == 37) {
-              if (i == 0) {
-                writeNESRegister6000(0);
-              } else if (i == 64) {
-                writeNESRegister6000(3);
-              } else if (i == 128) {
-                writeNESRegister6000(4);
-              }
-            }
+            if (mapperForMmc3 == 37) setMapper37OuterR127_NES(i, 64);
             if (mapperForMmc3 == 44) {
               writeNESRegisterA001(0x80 | ((i >> 7) & 0x07));
             }
