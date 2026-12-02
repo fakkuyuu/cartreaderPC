@@ -176,15 +176,19 @@ void gbmMenu() {
     default:
       print_MissingModule();  // does not return
   }
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
+  printBlankLineAndPrompt_GBM();
   updateDisplayAndWait();
 }
 
 /******************************************
   Setup
 *****************************************/
+static void printBlankLineAndPrompt_GBM() __attribute__((noinline));
+static void printBlankLineAndPrompt_GBM() {
+  printBlankLine();
+  printPressButtonPrompt();
+}
+
 void setup_GBM() {
   // Request 5V
   setVoltage(VOLTS_SET_5V);
