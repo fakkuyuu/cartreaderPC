@@ -459,11 +459,16 @@ static void readPairedRomR40_MSX(int banks) {
   }
 }
 
+static void clearPrintAndUpdate_MSX(const __FlashStringHelper* message) __attribute__((noinline));
+static void clearPrintAndUpdate_MSX(const __FlashStringHelper* message) {
+  display_Clear();
+  println_Msg(message);
+  display_Update();
+}
+
 void readROM_MSX() {
   if (msxsize == 0) {
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textROMSIZE0K));
-    display_Update();
+    clearPrintAndUpdate_MSX(FS(SharedFlashText::textROMSIZE0K));
   } else {
     createFolderAndOpenFile("MSX", "ROM", romName, "bin");
 
