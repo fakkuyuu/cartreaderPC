@@ -1,202 +1,200 @@
 {
-  "id": "round126",
-  "base": "f99ba99d915d8883d9b470e68a46731400457d68",
-  "expected_base_flash": 190138,
-  "expected_base_ram": 5098,
+  "id": "round127",
+  "base": "2778fbc9c102a31be84fe4c1c95a6d7a5ac30079",
+  "expected_base_flash": 189822,
+  "expected_base_ram": 5018,
   "auto_integrate": true,
   "dry_run": false,
   "acceptance_policy": "bounded_flash_for_double_ram",
   "candidates": [
     {
-      "id": "r126-md-sram-geometry-conflict-resolved",
-      "head": "5f2fe435a4a0b135f8f3b57a7cdf6208302aca7e",
-      "target": "MD.ino: SRAM geometry pending conflict",
+      "id": "r127-nes-mmc3-outer-register-pair",
+      "head": "2b0ab7f662bbae9095e2d7b3b6e3e5fa40fc38e5",
+      "target": "NES: MMC3 outer register pair",
       "functions": [
-        "getCartInfo_MD"
+        "writeOuterSameR127_NES",
+        "readPRG",
+        "readCHR"
       ],
-      "description": "Resolve round125 pending_conflict against the adopted shared header reads, preserving reads and all branch/error gates. Rework span expression and explicit recognized-type guard. Checked recognized bases with unsigned wrap boundaries. Original single -12 B, cumulative remeasurement required.",
+      "description": "Share the already-specialized 0x5000 then 0x6000 writes for PRG mapper 997 and two CHR cases; merge the PRG upper-half flag into the argument. R68 used generic write_prg_byte and separate branches (+70 B), R100 computed only the PRG value (0 B); current linked register helpers and combined call are different. All 16-bit i values with both half flags checked; register order and other writes unchanged.",
       "profile": "hw3-flash-off",
       "reviewed": true
     },
     {
-      "id": "r126-crc32-shared-whole-byte-step",
-      "head": "1092e32f1daf07d137dc1b84a64faa12227bdd07",
-      "target": "Cart_Reader.ino and N64.ino: CRC32 full byte update",
+      "id": "r127-nes-mapper37-boundary",
+      "head": "a42464c11f5569ed98d83fc48cb8d8c20b0407c1",
+      "target": "NES: mapper 37 PRG/CHR outer boundaries",
       "functions": [
-        "crc32UpdateByte",
-        "updateCRC",
-        "readRomBlockR38_N64",
-        "readPRG"
+        "setMapper37OuterR127_NES",
+        "readPRG",
+        "readCHR"
       ],
-      "description": "Share complete byte CRC32 update instead of only contribution; same two lookups and polynomial, no extra table reads, seeds, alternating NES reads, N64 GPIO/NOP and byte order unchanged. Checked 1,024 representative state/index pairs and XOR identity for all upper state bits. R125 consolidated contribution only. 2M and fast CRC throughput untested.",
+      "description": "Share only mapper 37 boundary writes 0,3,4 at bank 0,stride,2*stride; retain distinct PRG stride 8 and CHR stride 64 and mapper snapshot. Checked all 65536 bank values for each stride. R97 attempted all MMC3 family logic; this is a narrower helper.",
       "profile": "hw3-flash-off",
       "reviewed": true
     },
     {
-      "id": "r126-sv-sram-read-verify-traversal",
-      "head": "50b95d30da571ac850e08fbd5beca1cde52e7b0f",
-      "target": "SV.ino: SRAM read/verify traversal",
+      "id": "r127-snes-special-chip-capacity",
+      "head": "cdf195475b0026f01b9f098c866eb436bb781ebd",
+      "target": "SNES: special chip capacities",
       "functions": [
-        "readOrVerifySram_SV",
-        "readSRAM_SV",
-        "verifySRAM_SV"
+        "checkcart_SNES"
       ],
-      "description": "Share SRAM read and verify bank/block traversals, preserving initial dummy read, per-byte bank/address order, file read/write boundaries, writeErrors count and control setup. R88 only narrowed counters; no timing changes inside bus primitive. Hardware timing pending.",
+      "description": "Combine 67/69, CX4 2/3, and HiROM 245/249 capacity assignments using the original 2x or 4x ratios. Preserve invalid CX4 behavior, chip priority, ordinary header fallback, and header read order. All 256 chips, both HI predicates, 16 CX4 nibble values checked. R119 shared normal bank-count formula, not special overrides.",
       "profile": "hw3-flash-off",
       "reviewed": true
     },
     {
-      "id": "r126-n64-mpk-header-offset-table",
-      "head": "9837b44a10ae6c29de1ce39a391b1bb38f4233db",
-      "target": "N64.ino: four Controller Pak header offsets",
+      "id": "r127-snes-checksum-fixed-loop-width",
+      "head": "941c2a5a1ac87a1c3ecdcf3ccc7aff5537184ea5",
+      "target": "SNES: checksum fixed-length counters",
       "functions": [
-        "validateMPK",
-        "checkHeader"
+        "calc_checksum"
       ],
-      "description": "Replace four identical checkHeader calls with four flash-resident offsets in original order, same reads, failure count, messages and TOC logic. Previous MPK trials addressed progress or close, not header offsets.",
+      "description": "Narrow only the fixed 768/8192/2048/4096-block loop counters to uint16_t; assign cumulative sum after positive fixed loops. Preserve block read count/order, modulo 65536 sum, mirror arithmetic, and dynamic filesize queries. R85 extracted a shared outer helper (+44 B); this does not add calls.",
       "profile": "hw3-flash-off",
       "reviewed": true
     },
     {
-      "id": "r126-n64-mpk-progress-from-address",
-      "head": "01b36b5080503dbf3f641c4c16035e3555260a42",
-      "target": "N64.ino: Controller Pak progress counters",
+      "id": "r127-snes-sfm-ascii-code-predicate",
+      "head": "5084eb12bbb43ce1db2fb6a6589b8432a4b77c1c",
+      "target": "SNES/SFM: three ASCII code predicates",
       "functions": [
-        "readMPK",
-        "verifyCRC",
-        "verifyMPK",
-        "writeMPK"
-      ],
-      "description": "Derive progress from existing 512-aligned loop address at four MPK paths, preserving each 0x7FFF total, initial zero, 512..32768 updates, and blink/delay/file/interrupt ordering. Checked all 64 positions. R100 shared a helper but kept separate counters; this removes counters.",
-      "profile": "hw3-flash-off",
-      "reviewed": true
-    },
-    {
-      "id": "r126-gb-existing-forbidden-char-set",
-      "head": "2a2a612c7f345ed5cba5898696c3c21b3f5e3e05",
-      "target": "GB.ino: header title character predicate",
-      "functions": [
-        "getCartInfo_GB"
-      ],
-      "description": "Reuse linked flash forbiddenFileNameChars only for GB's nine-character predicate, preserving isprint, underscore collapsing, untrimmed cart-ID detection and later trimming. Exhaustive 256 byte predicate check. R116 addressed common ROM-name builder and DB save names, not this GB-specific path.",
-      "profile": "hw3-flash-off",
-      "reviewed": true
-    },
-    {
-      "id": "r126-msx-dos2-fmpac-shared-read",
-      "head": "d2e8ac67862b4cfc424dea46f8c75e843af722f8",
-      "target": "MSX.ino: DOS2 and FM-PAC ROM paths",
-      "functions": [
-        "readROM_MSX",
-        "readMappedBanksR89_MSX"
-      ],
-      "description": "Combine two already outlined 64K mapper paths, select original register 0x7FFE or 0x7FF7 and toggle MERQ only for DOS2. CS1 enable/read/disable order and bank writes retained. R89 outlined common bank loop; this targets residual callers. Timing untested.",
-      "profile": "hw3-flash-off",
-      "reviewed": true
-    },
-    {
-      "id": "r126-core-reuse-skip-line-fallback",
-      "head": "35a4e761916f26832f6f16573e690b65fc4e426e",
-      "target": "Cart_Reader.ino: DB line scanning",
-      "functions": [
-        "skip_line",
-        "get_line"
-      ],
-      "description": "Reuse skip_line for get_line fallback scan. Remove unused signed counter and compare int read value directly; FsFile byte reads are -1 or 0..255, identical CR/LF consumption and EOF. Preserve LED, bounded first read, terminator and seek behavior. Prior noinline trials were on other functions.",
-      "profile": "hw3-flash-off",
-      "reviewed": true
-    },
-    {
-      "id": "r126-pc-file-write-position-update",
-      "head": "f1257c20f966a793515bc7b97265d8b66c6dd26d",
-      "target": "PcStorage.cpp/h: cached and paired write position",
-      "functions": [
-        "PcFsFile::write",
-        "PcFsFile::advanceWritePosition"
-      ],
-      "description": "Share unsigned position advance and maximum size update in normal cached and paired stream writes. Same done/used/pos order, byte counts, 32-bit wrap, dirty/flush/checkpoint order; no object fields added. Prior PC payload work targeted wire serialization. Extra call per chunk needs hardware throughput check.",
-      "profile": "hw3-flash-off",
-      "reviewed": true
-    },
-    {
-      "id": "r126-existing-header-keys-to-progmem",
-      "head": "5b6e0173734d0564ce22b1b5fcccd4a871de18bd",
-      "target": "MD/SNES/GBA/SV: six comparison keys",
-      "functions": [
-        "getCartInfo_MD",
-        "checkcart_SNES",
-        "gbaMenu",
-        "writeROM_SV"
-      ],
-      "description": "Move six equality or fixed-prefix comparison keys to flash using linked strcmp_P/strncmp_P. Preserve text, comparison length, gates, errors and hardware operations. MD settings and lock-on key, SNES 3BB0/STARFOX2, GBA PEAJ, SV 8B86. Distinct from earlier MD prefix keys; no bitwise strcmp-result tests changed.",
-      "profile": "hw3-flash-off",
-      "reviewed": true
-    },
-    {
-      "id": "r126-snes-sfm-checksum-keys-progmem",
-      "head": "8db6289d80dbeeaff279684565ebab98dfc2679e",
-      "target": "SNES/SFM: common checksum keys",
-      "functions": [
-        "headerChecksumAllowsDatabase",
+        "isSnesCodeByteR127",
         "checkcart_SNES",
         "checkcart_SFM"
       ],
-      "description": "Pool zero checksum key in program memory, move FFFF to PSTR and replace equality checks with strcmp_P at both final validity gates. Preserve exact termination and filter order. R111 tested numeric gates, R125 shared RAM-string predicate; this changes key storage only.",
+      "description": "Share the exact digit and A..z byte predicate, with unsigned range folding, at the SNES fallback and SFM title/code reads. All 256 bytes checked; no new character acceptance, preserve SFM read order, length caps and termination behavior. R114 addressed only SNES fallback cursor, R125 prefix bytes.",
       "profile": "hw3-flash-off",
       "reviewed": true
     },
     {
-      "id": "r126-md-sram-error-labels-progmem",
-      "head": "22d08aed184140b196062932bdae0b038e08a740",
-      "target": "MD.ino: unsupported SRAM diagnostics",
+      "id": "r127-snes-db-special-size-membership",
+      "head": "6e0bed9959715b35e1ca77c480752901c2003946",
+      "target": "SNES: alternate configuration size whitelist",
       "functions": [
-        "showUnknownSramBase_MD"
+        "checkAltConf"
       ],
-      "description": "Move three unsupported SRAM diagnostic labels to flash with existing F() print overload. Exact bytes, numeric renderers, line breaks, fatal path and GPIO order unchanged. Prior MD SRAM candidates changed geometry/reads, not these strings.",
+      "description": "Replace six equality tests by flash byte membership with explicit nonzero guard. All 256 byte values checked; only 10,12,20,24,40,48 accepted, preserve checksum gates, short-circuit, DB I/O and display. Earlier DB candidates changed fixed fields/labels, not this whitelist.",
       "profile": "hw3-flash-off",
       "reviewed": true
     },
     {
-      "id": "r126-existing-root-browser-reset",
-      "head": "dd11fe6e5f6820dcc9b27d2685b63a830b101728",
-      "target": "PCE/SFM/SV/GBM: eight browser root pairs",
+      "id": "r127-pc-root-path-checks",
+      "head": "3b54b1b884ea2080bb4636cd6772a4f957a0d3a5",
+      "target": "PC storage: physical root-path predicates",
       "functions": [
-        "resetFileBrowserToRoot"
+        "physicalPath",
+        "HybridSdFs::chdir"
       ],
-      "description": "Reuse linked resetFileBrowserToRoot at eight reset/root pairs. Keep browser captions, display, file opens, errors and hardware guards. R124 combined screen clear/root, not filePath reset/root.",
+      "description": "Remove redundant root string compare in physicalPath (absolute-path branch handles slash with identical two-byte capacity requirement); use exact slash-and-NUL test in chdir. Preserve null/empty handling, relative/absolute path bytes, capacity gates, remote routing and error paths. R110/R117 shared slash-prefix formatting; this does not.",
       "profile": "hw3-flash-off",
       "reviewed": true
     },
     {
-      "id": "r126-existing-prompt-wait-pairs",
-      "head": "14b8ddd56b030035cadf33becd087215d033b8fb",
-      "target": "MSX/PCE/SFM/GBM: eleven prompt/wait pairs",
+      "id": "r127-gb-cgb-header-flag",
+      "head": "7cccd28f52f20e719afe5f36327b7bba7d5b47bc",
+      "target": "GB: CGB title length flag",
       "functions": [
-        "promptAndWaitForButton"
+        "getCartInfo_GB"
       ],
-      "description": "Reuse linked promptAndWaitForButton at eleven exact prompt/update/wait pairs. Keep earlier blank lines, captions and subsequent resets/operations. R119 targeted NGP/WS/VB; R121 GBM attempted a different helper; R124 targeted blankLine plus existing prompt helper. Flash-only guards remain.",
+      "description": "Recognize exactly 0x80/0xC0 with one masked flag and reuse it for title length and serial extraction. All 256 values checked; title loop does not change sdBuffer[0x143]. Preserve existing short-title behavior and sanitization. R125/R126 changed character membership, not the CGB flag.",
       "profile": "hw3-flash-off",
       "reviewed": true
     },
     {
-      "id": "r126-existing-rom-name-lines",
-      "head": "fec68ef1ba379c2f45746c0204f9ef5f7358b39c",
-      "target": "SFM/VBOY/NGP: three ROM-name lines",
+      "id": "r127-msx-existing-filename-predicate",
+      "head": "8d25fae07a01197c03def0fe3946f5df3e872be7",
+      "target": "MSX: database title forbidden characters",
       "functions": [
-        "showRomNameLine"
+        "setRomName_MSX"
       ],
-      "description": "Reuse linked showRomNameLine at three exact label/value pairs, preserving other fields, termination, refresh and logging. Earlier NGP report changes addressed file output, not these UI pairs.",
+      "description": "Reuse linked flash forbiddenFileNameChars with explicit nonzero guard. All 256 byte values checked against nine original characters; keep MSX-specific nonprintable behavior, trailing spaces, output length and PC title log. R116 common builder/R126 GB only; MSX was not changed.",
       "profile": "hw3-flash-off",
       "reviewed": true
     },
     {
-      "id": "r126-existing-filename-update-pairs",
-      "head": "6feb7ec843b4a825c44eaa3c70df4840c40acdc5",
-      "target": "PCE/SFM/GBM: four filename/update pairs",
+      "id": "r127-ngp-progress-from-block-address",
+      "head": "5a9a08b422e1e452ce3eb3185bbeffb1d7ba73fe",
+      "target": "NGP: ROM progress value",
       "functions": [
-        "showFileNameAndUpdate"
+        "readROM_NGP"
       ],
-      "description": "Reuse linked showFileNameAndUpdate for four exact pairs; retain prior folder/NP labels, slash, EEPROM increment and file closes. R123 path progress targeted filePath, not filename. Optional flash guards remain.",
+      "description": "Remove redundant progress local; addr starts at zero and advances by 512, so addr+512UL is the same modulo-32-bit count at each update. Preserve LED test, byte read/write, file and progress order. R126 MPK address-derived progress was rejected; this is a separate NGP loop with different code generation.",
+      "profile": "hw3-flash-off",
+      "reviewed": true
+    },
+    {
+      "id": "r127-n64-special-slot-command",
+      "head": "8ac0e994bc98d3fcb474dc2d9bd3242d79f70893",
+      "target": "N64: multicart slot 0/21 command",
+      "functions": [
+        "idCart"
+      ],
+      "description": "Merge the two special slot branches with cmdOne=0 and original cmdTwo=0x0800/0x0c00. All 256 slot values checked. Other slots retain ROM-address reads and all mapper writes in original order. R114 changed multicart title comparison, not command selection.",
+      "profile": "hw3-flash-off",
+      "reviewed": true
+    },
+    {
+      "id": "r127-gba-snes-db-fixed-field-reuse",
+      "head": "55a3004c6a200d2f7e7a9a4b74f6ca462849dc15",
+      "target": "GBA/SNES: existing fixed-field byte reader",
+      "functions": [
+        "readDbFixedFieldR127",
+        "findGbaSaveInfoR83_GBA",
+        "checkAltConf"
+      ],
+      "description": "Move the existing linked SNES fixed-field reader into the shared sketch and reuse at both GBA four-byte field sites; preserve single-byte reads including -1 cast, NUL termination, skips, match tests and menu flow. R119 GBA alone outlined skip+serial (+30 B); this reuses existing SNES body without changing skips.",
+      "profile": "hw3-flash-off",
+      "reviewed": true
+    },
+    {
+      "id": "r127-sfm-existing-ok-update",
+      "head": "4dc20c34abb9cd2d31a3af62fa31d75837f87b87",
+      "target": "SFM: nine OK/update pairs",
+      "functions": [
+        "showOkAndUpdate"
+      ],
+      "description": "Reuse the linked showOkAndUpdate at nine exact SFM sites. Preserve preceding flash status tests, following operations, output and update order; optional flash guards unchanged. Existing helper already used in GB/N64/MD.",
+      "profile": "hw3-flash-off",
+      "reviewed": true
+    },
+    {
+      "id": "r127-sfm-sv-existing-status-helpers",
+      "head": "f6d4f9936076d706eea999418fdc7cecd1de93eb",
+      "target": "SFM/SV: verified and clock-generator error paths",
+      "functions": [
+        "showVerifiedAndUpdate",
+        "showClockGeneratorMissing"
+      ],
+      "description": "Reuse two linked status helpers at four exact pairs, preserving success gates, fatal diagnostics, clock guards, waits, and original display/operation order. R119 shared corrupt-header messages, not these paths.",
+      "profile": "hw3-flash-off",
+      "reviewed": true
+    },
+    {
+      "id": "r127-core-pc-extension-keys-progmem",
+      "head": "e2d4e164d010da9b1833ddb822685e12d0f2ea70",
+      "target": "Core/PC: five case-insensitive extension keys",
+      "functions": [
+        "setDbSaveTitle",
+        "HybridFsFile::open"
+      ],
+      "description": "Move .nes/.gba/.sfc/.smc/.txt comparison keys to flash with AVR strcasecmp_P. Preserve length/null/flag checks, case-insensitive equality, match order, save-title handling and PC/SD database routing. R116 used byte arithmetic (+84 B/-6 B); this retains library comparison semantics, changes storage only. Flash cost of additional library code must be measured.",
+      "profile": "hw3-flash-off",
+      "reviewed": true
+    },
+    {
+      "id": "r127-existing-save-path-prompt-helpers",
+      "head": "c4c5cd93d97bd7f313b4d8007df6424f3927c7e2",
+      "target": "MSX/PCE/SV/VBOY: seven existing helper sites",
+      "functions": [
+        "blankLineAndWaitForButton",
+        "clearAndShowSavingFolder",
+        "resetStorageAndAppendPath",
+        "showSavedToFolder",
+        "closeAndShowSaveFolder"
+      ],
+      "description": "Reuse linked helpers at seven exact sites, including VBOY save close/display sequence, MSX selected path and saving screen, SV saved-to display, and three MSX/PCE blank/prompt pairs. Preserve earlier CRC, file close, directory and display order, suffixes, and waits. R120 covered GB/MD save completion; R124 blank/prompt sites were other cores; R123/R126 changed different path/prompt sequences.",
       "profile": "hw3-flash-off",
       "reviewed": true
     }
