@@ -199,8 +199,7 @@ void sfmFlashMenu() {
       print_Msg(FS(SharedFlashText::textSwitchToHiRom));
       display_Update();
       if (send_SFM(0x04) == 0x2A) {
-        printOkLine();
-        display_Update();
+        showOkAndUpdate();
 
         // Reset flash
         resetFlash_SFM(0xC0);
@@ -270,8 +269,7 @@ void sfmFlashMenu() {
       print_Msg(FS(SharedFlashText::textSwitchToHiRom));
       display_Update();
       if (send_SFM(0x04) == 0x2A) {
-        printOkLine();
-        display_Update();
+        showOkAndUpdate();
         idFlash_SFM(0xC0);
         if (flashid == 0xc2f3) {
           idFlash_SFM(0xE0);
@@ -306,8 +304,7 @@ void sfmFlashMenu() {
       print_Msg(FS(SharedFlashText::textSwitchToHiRom));
       display_Update();
       if (send_SFM(0x04) == 0x2A) {
-        printOkLine();
-        display_Update();
+        showOkAndUpdate();
         idFlash_SFM(0xC0);
         if (flashid == 0xc2f3) {
           idFlash_SFM(0xE0);
@@ -352,8 +349,7 @@ void sfmFlashMenu() {
       print_Msg(FS(SharedFlashText::blankCheckProgress));
       display_Update();
       if (blankcheckMapping_SFM()) {
-        printOkLine();
-        display_Update();
+        showOkAndUpdate();
       } else {
         println_Msg(FS(SharedFlashText::textNope));
         break;
@@ -1540,15 +1536,13 @@ boolean unlockHirom() {
   print_Msg(FS(SharedFlashText::textSwitchToHiRom));
   display_Update();
   if (send_SFM(0x04) == 0x2A) {
-    printOkLine();
-    display_Update();
+    showOkAndUpdate();
     // Unlock Write Protection
     print_Msg(F("Enable Write..."));
     display_Update();
     send_SFM(0x02);
     if (readBank_SFM(0, 0x2401) == 0x4) {
-      printOkLine();
-      display_Update();
+      showOkAndUpdate();
       return 1;
     } else {
       println_Msg(FS(SharedFlashText::textFailed));
@@ -1618,8 +1612,7 @@ void write_SFM(int startBank, uint32_t pos) {
       print_Msg(FS(SharedFlashText::blankCheckProgress));
       display_Update();
       if (blankcheck_SFM(startBank)) {
-        printOkLine();
-        display_Update();
+        showOkAndUpdate();
       } else {
         println_Msg(FS(SharedFlashText::textNope));
         display_Clear();
@@ -1631,8 +1624,7 @@ void write_SFM(int startBank, uint32_t pos) {
         print_Msg(FS(SharedFlashText::blankCheckProgress));
         display_Update();
         if (blankcheck_SFM(startBank)) {
-          printOkLine();
-          display_Update();
+          showOkAndUpdate();
         } else {
           print_FatalError(FS(SharedFlashText::textCouldNotEraseFlash));
         }
@@ -1648,8 +1640,7 @@ void write_SFM(int startBank, uint32_t pos) {
       display_Update();
       writeErrors = verifyFlash_SFM(startBank, pos);
       if (writeErrors == 0) {
-        printOkLine();
-        display_Update();
+        showOkAndUpdate();
       } else {
         print_STR(error_STR, 0);
         print_Msg(writeErrors);
