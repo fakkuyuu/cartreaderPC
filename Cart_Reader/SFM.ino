@@ -745,7 +745,7 @@ boolean checkcart_SFM() {
   byte myLength = 0;
   for (unsigned int i = 65472; i < 65492; i++) {
     myByte = readBank_SFM(0, i);
-    if (((char(myByte) >= 48 && char(myByte) <= 57) || (char(myByte) >= 65 && char(myByte) <= 122)) && myLength < 15) {
+    if (isSnesCodeByteR127(myByte) && myLength < 15) {
       romName[myLength] = char(myByte);
       myLength++;
     }
@@ -756,7 +756,7 @@ boolean checkcart_SFM() {
     memcpy_P(romName, shvcCodePrefix, 5);
     for (unsigned int i = 0; i < 4; i++) {
       myByte = readBank_SFM(0, 0xFFB2 + i);
-      if (((char(myByte) >= 48 && char(myByte) <= 57) || (char(myByte) >= 65 && char(myByte) <= 122)) && myLength < 4) {
+      if (isSnesCodeByteR127(myByte) && myLength < 4) {
         romName[myLength + 5] = char(myByte);
         myLength++;
       }

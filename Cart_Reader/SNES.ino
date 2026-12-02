@@ -1193,7 +1193,7 @@ boolean checkcart_SNES() {
     char* out = romName + 5;
     for (byte i = 0; i < 4; ++i) {
       byte code = snesHeader[0xFFB2 + i - headerStart];
-      if ((code >= '0' && code <= '9') || (code >= 'A' && code <= 'z'))
+      if (isSnesCodeByteR127(code))
         *out++ = code;
     }
     if (out == romName + 5) {

@@ -815,6 +815,11 @@ static word __attribute__((noinline)) headerRomSizeFromExponent(byte exponent) {
 #endif
 
 static const char shvcCodePrefix[] PROGMEM = "SHVC-";
+#if defined(ENABLE_SNES) || defined(ENABLE_SFM)
+static bool __attribute__((noinline)) isSnesCodeByteR127(byte value) {
+  return uint8_t(value - '0') <= 9 || uint8_t(value - 'A') <= ('z' - 'A');
+}
+#endif
 static const char forbiddenFileNameChars[] PROGMEM = "\\/:*?\"<>|";
 
 #if defined(ENABLE_NES) || defined(ENABLE_GBX) || defined(ENABLE_SNES)
