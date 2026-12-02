@@ -40893,6 +40893,110 @@
       "accepted_commit": "dd96f88b80b4cddbb798a9acfad99983a8bb6a2f",
       "conflict_paths": [],
       "integration_base_sha": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df"
+    },
+    {
+      "patch_id": "abfdd86dc7c0334aa609c63fed2124a4ab0333db",
+      "diff_sha256": "fc5887d0ad1ad860aa03aa02b9d1b42093ecead71389c54b5f84e39e96c3b900",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "PcLink::crc"
+      ],
+      "function_contexts": [
+        "static uint32_t skipPcBoot __attribute__((section(\".noinit\")));"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
+      "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
+      "subject": "R122 comparison: emit the factored CRC16 update once",
+      "candidate_id": "r122-crc16-outofline-update",
+      "base_sha": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
+      "head_sha": "24e9141e2b73a4c5b4fe63f98a143116193f7720",
+      "run_id": "46836539671",
+      "run_attempt": "1",
+      "round_id": "round122-crc-implementation-compare",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46836539671",
+      "independent_flash_delta": -750,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e3e457df41fd77bf8a0755476e10038f35813f62",
+      "diff_sha256": "d9ee9aabb53280495a04b15746a80b9b46127ee416b08541668a39a6778bc0c1",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "crc32LowSeven",
+        "UPDATE_CRC",
+        "readRomBlockR38_N64"
+      ],
+      "function_contexts": [
+        "byte iNES_HEADER[16];",
+        "static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
+      "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller’s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
+      "subject": "R122 comparison: share the low-seven-bit CRC32 lookup, including N64",
+      "candidate_id": "r122-crc32-shared-seven-bit",
+      "base_sha": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
+      "head_sha": "17783c9e4f08118bf7de802896bfeb52e33e5092",
+      "run_id": "46836539671",
+      "run_attempt": "1",
+      "round_id": "round122-crc-implementation-compare",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46836539671",
+      "independent_flash_delta": -348,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "fcd83ec77e1f0b76049f371e4cd150dee86e5dd4",
+      "diff_sha256": "097b494e6dc864081a366bc035d57a3f98d230f6c1734b0269a3edef5646b235",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "UPDATE_CRC",
+        "readRomBlockR38_N64"
+      ],
+      "function_contexts": [
+        "byte iNES_HEADER[16];",
+        "constexpr uint32_t crc_32_tab[] PROGMEM = { /* CRC polynomial 0xedb88320 */",
+        "static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino and Cart_Reader/N64.ino / CRC32 inline control",
+      "description": "Existing unmodified round122 control branch. Against the originally submitted CRC32 candidate only the stale N64 table reference is repaired. Keep the factored lookup inline at each caller. Compare directly with the shared noinline low-seven-bit implementation.",
+      "subject": "r122: route N64 CRC32 lookup through factored tables",
+      "candidate_id": "r122-crc32-n64fix-control",
+      "base_sha": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
+      "head_sha": "c133018fa8fa3ac01bbaaf5046fb49aebdf3673e",
+      "run_id": "46836539671",
+      "run_attempt": "1",
+      "round_id": "round122-crc-implementation-compare",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46836539671",
+      "independent_flash_delta": -236,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
