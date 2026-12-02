@@ -1258,16 +1258,11 @@ unsigned int calc_checksum_GB(char* fileName) {
   unsigned int calcChecksum = 0;
   //  int calcFilesize = 0; // unused
   unsigned long i = 0;
-  int c = 0;
-
   // If file exists
   if (myFile.open(fileName, O_READ)) {
     //calcFilesize = myFile.fileSize() * 8 / 1024 / 1024; // unused
     for (i = 0; i < (myFile.fileSize() / 512); i++) {
-      readSdBufferBlock();
-      for (c = 0; c < 512; c++) {
-        calcChecksum += sdBuffer[c];
-      }
+      calcChecksum += checksumSdBlock();
     }
     closeCurrentFile();
     // Subtract checksum bytes
