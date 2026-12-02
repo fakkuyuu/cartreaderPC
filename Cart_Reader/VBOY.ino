@@ -369,8 +369,7 @@ void getCartInfo_VB() {
   display_Clear();
   println_Msg(FS(SharedFlashText::textCartInfo));
   println_Msg(FS(FSTRING_SPACE));
-  print_Msg(FS(FSTRING_NAME));
-  println_Msg(romName);
+  showRomNameLine();
 
   print_Msg(FS(FSTRING_SIZE));
   if (cartSize == 0) {
