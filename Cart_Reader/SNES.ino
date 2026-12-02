@@ -1248,17 +1248,6 @@ boolean checkcart_SNES() {
   }
 }
 
-// One block sum, with the original 16-bit wraparound and file-read behavior.
-static unsigned int checksumBlock_SNES() __attribute__((noinline));
-static unsigned int checksumBlock_SNES() {
-  readSdBufferBlock();
-  unsigned int sum = 0;
-  for (unsigned int c = 0; c < 512; c++) {
-    sum += sdBuffer[c];
-  }
-  return sum;
-}
-
 unsigned int calc_checksum(char* fileName, char* folder) {
   unsigned int calcChecksum = 0;
   unsigned int calcChecksumChunk = 0;
@@ -1277,7 +1266,7 @@ unsigned int calc_checksum(char* fileName, char* folder) {
     // Read up to 0x60000 then add FFs to 0x80000
     if (NP == true) {
       for (i = 0; i < (0x60000 / 512); i++) {
-        calcChecksumChunk += checksumBlock_SNES();
+        calcChecksumChunk += checksumSdBlock();
         calcChecksum = calcChecksumChunk;
       }
       calcChecksum += 0xF47C;  // FFs from 0x60000-0x80000
@@ -1295,32 +1284,32 @@ unsigned int calc_checksum(char* fileName, char* folder) {
       // Momotarou Dentetsu Happy Fix 3MB (24Mbit)
       if ((calcFilesize == 24) && (romChips == 245)) {
         for (i = 0; i < (myFile.fileSize() / 512); i++) {
-          calcChecksumChunk += checksumBlock_SNES();
+          calcChecksumChunk += checksumSdBlock();
         }
         calcChecksum = 2 * calcChecksumChunk;
       } else {
         // Base 8/16 Mbit chunk
         for (j = 0; j < (calcBase / 512); j++) {
-          calcChecksumChunk += checksumBlock_SNES();
+          calcChecksumChunk += checksumSdBlock();
         }
         calcChecksum = calcChecksumChunk;
         calcChecksumChunk = 0;
         // Add the mirrored chunk
         for (j = 0; j < (calcMirror / 512); j++) {
-          calcChecksumChunk += checksumBlock_SNES();
+          calcChecksumChunk += checksumSdBlock();
         }
         calcChecksum += calcMirrorCount * calcChecksumChunk;
       }
     } else if (((calcFilesize == 40) && (romChips == 85)) || calcFilesize == 48) {
       // Daikaijuu Monogatari 2 (5MB), Star Ocean/Tales of Phantasia (6MB)
       for (j = 0; j < (4194304 / 512); j++) {
-        calcChecksumChunk += checksumBlock_SNES();
+        calcChecksumChunk += checksumSdBlock();
         calcChecksum = calcChecksumChunk;
       }
       calcChecksumChunk = 0;
       const unsigned long mirrorBlocks = calcFilesize == 40 ? (1048576UL / 512) : (2097152UL / 512);
       for (j = 0; j < mirrorBlocks; j++) {
-        calcChecksumChunk += checksumBlock_SNES();
+        calcChecksumChunk += checksumSdBlock();
       }
       if (calcFilesize == 40)
         calcChecksum += 4 * calcChecksumChunk;
@@ -1329,7 +1318,7 @@ unsigned int calc_checksum(char* fileName, char* folder) {
     } else {
       //calcFilesize == 2 || 4 || 8 || 16 || 32 || 40 || etc
       for (i = 0; i < (myFile.fileSize() / 512); i++) {
-        calcChecksumChunk += checksumBlock_SNES();
+        calcChecksumChunk += checksumSdBlock();
         calcChecksum = calcChecksumChunk;
       }
     }

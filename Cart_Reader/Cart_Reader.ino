@@ -74,6 +74,7 @@ void clearAndShowVerifying() __attribute__((noinline));
 void closeAndGreenLed() __attribute__((noinline));
 void showVerificationBytesTail() __attribute__((noinline));
 void formatFixedHex(char* dest, uint32_t value, uint8_t digits) __attribute__((noinline));
+unsigned int checksumSdBlock() __attribute__((noinline));
 void getCartInfo_GBA() __attribute__((noinline));
 void browseRootFileWithPathAndClear(const __FlashStringHelper* label) __attribute__((noinline));
 void appendSelectedFilePath() __attribute__((noinline));
@@ -3179,6 +3180,14 @@ void closeCurrentFile() {
 
 void readSdBufferBlock() {
   myFile.read(sdBuffer, 512);
+}
+
+// Sum one complete existing SD buffer block, with native unsigned-word wrap.
+unsigned int __attribute__((noinline)) checksumSdBlock() {
+  readSdBufferBlock();
+  unsigned int sum = 0;
+  for (unsigned int c = 0; c < 512; c++) sum += sdBuffer[c];
+  return sum;
 }
 
 void writeSdBufferBlock() {
