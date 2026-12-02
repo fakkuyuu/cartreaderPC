@@ -1019,7 +1019,7 @@ void getCartInfo_GB() {
   // ROM banks
   romBanks = 2;
   if (romSize >= 0x01 && romSize <= 0x08) {
-    romBanks = int_pow(2, romSize + 1);
+    romBanks = word(2) << romSize;
   }
 
   // SRAM banks
