@@ -553,8 +553,7 @@ void read_tennokoe_bank_PCE(int bank_index) {
   print_Msg(F("Saving RAM to "));
   print_Msg(folder);
   print_Msg(FS(SharedFlashText::pathSeparator));
-  println_Msg(fileName);
-  display_Update();
+  showFileNameAndUpdate();
 
   // write new folder number back to eeprom
   foldern = foldern + 1;
