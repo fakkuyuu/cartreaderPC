@@ -132,10 +132,7 @@ void vboyMenu() {
           println_Msg(FS(SharedFlashText::textSRAMVerifiedOK));
           display_Update();
         } else {
-          print_STR(error_STR, 0);
-          print_Msg(writeErrors);
-          printBytesLine();
-          reportVerificationError();
+          showVerificationErrorCount(writeErrors);
         }
       } else {
         print_Error(FS(SharedFlashText::textCartHasNoSRAM));
