@@ -1096,11 +1096,8 @@ void readSRAM_GBA(boolean browseFile, uint32_t sramSize, uint32_t pos) {
     // Write sdBuffer to file
     writeSdBufferBlock();
   }
-  // Close the file:
-  closeCurrentFile();
-
-  // Signal end of process
-  showDoneAndUpdate();
+  // Close the file and signal end of process
+  closeAndShowDone();
 }
 
 void writeSRAM_GBA(boolean browseFile, uint32_t sramSize, uint32_t pos) {
@@ -1227,11 +1224,8 @@ void readFRAM_GBA(unsigned long framSize) {
     // Write sdBuffer to file
     writeSdBufferBlock();
   }
-  // Close the file:
-  closeCurrentFile();
-
-  // Signal end of process
-  showDoneAndUpdate();
+  // Close the file and signal end of process
+  closeAndShowDone();
 }
 
 // Write file to SRAM
