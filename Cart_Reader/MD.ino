@@ -933,13 +933,13 @@ void applyMdIdFixes(const char* id) {
 
 static void showUnknownSramBase_MD(word sramType) __attribute__((noinline, noreturn));
 static void showUnknownSramBase_MD(word sramType) {
-  print_Msg(("sramType: "));
+  print_Msg(F("sramType: "));
   print_Msg_PaddedHex16(sramType);
   printBlankLine();
-  print_Msg(("sramBase: "));
+  print_Msg(F("sramBase: "));
   print_Msg_PaddedHex32(sramBase);
   printBlankLine();
-  print_Msg(("sramEnd: "));
+  print_Msg(F("sramEnd: "));
   print_Msg_PaddedHex32(sramEnd);
   printBlankLine();
   print_FatalError(FS(SharedFlashText::textUnknownSramBase));
