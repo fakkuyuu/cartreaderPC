@@ -954,6 +954,10 @@ int PcFsFile::read(void* dst,size_t n) {
   }
   return done;
 }
+void PcFsFile::advanceWritePosition(size_t count) {
+  pos+=count;
+  if(pos>size) size=pos;
+}
 size_t PcFsFile::write(uint8_t b) { return write(&b,1); }
 size_t PcFsFile::write(const uint8_t* src,size_t n) {
   if(!handle || isDir()) PcLink::stop();
@@ -966,15 +970,14 @@ size_t PcFsFile::write(const uint8_t* src,size_t n) {
       size_t take=min(n-done,(size_t)512);
       if(writable && !PcLink::enterDumpBaud()) PcLink::stop();
       PcLink::streamWritePair(handle,base,sharedFileCache,512,src+done,take);
-      done+=take; pos+=take;
-      if(pos>size) size=pos;
+      done+=take; advanceWritePosition(take);
       dirty=false; used=0;
       checkpointFrame(pos);
       continue;
     }
     size_t take=min(n-done,(size_t)(512-used));
-    memcpy(sharedFileCache+used,src+done,take); used+=take; done+=take; pos+=take;
-    if(pos>size) size=pos;
+    memcpy(sharedFileCache+used,src+done,take); used+=take; done+=take;
+    advanceWritePosition(take);
     if(used==512 && PcLink::streamBlockSize()==512) flush();
   }
   return done;
