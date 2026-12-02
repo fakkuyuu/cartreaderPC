@@ -1050,7 +1050,7 @@ void checkAltConf(char crcStr[9]) {
           println_Msg(F("Found"));
           display_Update();
           // Game found, check if ROM sizes differ but only change ROM size if non- standard size found in database, else trust the header to be right and the database to be wrong
-          if (((romSize != romSize2) || (numBanks != numBanks2)) && ((romSize2 == 10) || (romSize2 == 12) || (romSize2 == 20) || (romSize2 == 24) || (romSize2 == 40) || (romSize2 == 48))) {
+          if (((romSize != romSize2) || (numBanks != numBanks2)) && (romSize2 && strchr_P(PSTR("\x0a\x0c\x14\x18\x28\x30"), romSize2))) {
             // Correct size
             println_Msg(F("Correcting size"));
             print_Msg(FS(FSTRING_SIZE));
