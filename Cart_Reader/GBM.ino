@@ -47,10 +47,7 @@ void gbmMenu() {
       printPressButtonPrompt();
       updateDisplayAndWait();
       // Clear screen
-      display_Clear();
-
-      // Reset to root directory
-      changeToStorageRoot();
+      clearAndRootDirectory();
 
       // Enable access to ports 0120h
       send_GBM(0x09);
@@ -113,10 +110,7 @@ void gbmMenu() {
     // Read mapping
     case 5:
       // Clear screen
-      display_Clear();
-
-      // Reset to root directory
-      changeToStorageRoot();
+      clearAndRootDirectory();
 
       // Read mapping
       readMapping_GBM();

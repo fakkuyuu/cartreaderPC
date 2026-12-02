@@ -478,9 +478,7 @@ void nesMenu() {
   switch (answer) {
     // Read Rom
     case 0:
-      display_Clear();
-      // Change working dir to root
-      changeToStorageRoot();
+      clearAndRootDirectory();
       readRom_NES();
       finishNesRomMenuRead();
       break;
@@ -532,9 +530,7 @@ void nesChipMenu() {
   switch (answer) {
     // Read combined PRG/CHR
     case 0:
-      display_Clear();
-      // Change working dir to root
-      changeToStorageRoot();
+      clearAndRootDirectory();
       readRaw_NES();
       finishNesRomMenuRead();
       break;

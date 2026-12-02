@@ -58,9 +58,7 @@ void gbaMenu() {
       }
       if (cartSize < 128)  // Don't multiply cartSize on second dump
         cartSize *= 0x100000;
-      display_Clear();
-      // Change working dir to root
-      changeToStorageRoot();
+      clearAndRootDirectory();
       readROM_GBA();
       changeToStorageRoot();
       if (!PcLink::usingPcStorage()) {

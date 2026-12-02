@@ -142,8 +142,7 @@ void sfmGameOptions() {
     case 0:
     case 1:
     case 2:
-      display_Clear();
-      changeToStorageRoot();
+      clearAndRootDirectory();
       if (gameSubMenu == 0) {
         readSRAM();
       } else if (gameSubMenu == 1) {
@@ -194,10 +193,7 @@ void sfmFlashMenu() {
     // Read Flash
     case 0:
       // Clear screen
-      display_Clear();
-
-      // Reset to root directory
-      changeToStorageRoot();
+      clearAndRootDirectory();
 
       // Reset to HIROM ALL
       romType = 1;
@@ -270,10 +266,7 @@ void sfmFlashMenu() {
     // Print mapping
     case 2:
       // Clear screen
-      display_Clear();
-
-      // Reset to root directory
-      changeToStorageRoot();
+      clearAndRootDirectory();
 
       // Reset to HIROM ALL
       romType = 1;
@@ -309,10 +302,7 @@ void sfmFlashMenu() {
     // Read mapping
     case 3:
       // Clear screen
-      display_Clear();
-
-      // Reset to root directory
-      changeToStorageRoot();
+      clearAndRootDirectory();
 
       // Reset to HIROM ALL
       romType = 1;
@@ -358,10 +348,7 @@ void sfmFlashMenu() {
       updateDisplayAndWait();
 
       // Clear screen
-      display_Clear();
-
-      // Reset to root directory
-      changeToStorageRoot();
+      clearAndRootDirectory();
 
       // Erase mapping
       eraseMapping(0xD0);
