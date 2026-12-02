@@ -1184,8 +1184,7 @@ void setRomName_MSX(const char* input) {
   byte out = 0;
   for (byte in = 0; input[in] && out < sizeof(romName) - 1; in++) {
     char c = input[in];
-    if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' ||
-        c == '"' || c == '<' || c == '>' || c == '|') c = '_';
+    if (c && strchr_P(forbiddenFileNameChars, c)) c = '_';
     romName[out++] = c;
   }
   while (out && romName[out - 1] == ' ') out--;
