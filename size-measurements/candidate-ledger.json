@@ -43107,6 +43107,582 @@
       "accepted_commit": "e6fcecad48115f31637a1de9c26abdc1a943a0f6",
       "conflict_paths": [],
       "integration_base_sha": "dfe5d975b8ebdaad0d226741f02541a78cce1793"
+    },
+    {
+      "patch_id": "8507d46d16d185ecac091dab4549eb1cee6ef469",
+      "diff_sha256": "8cb84415330e9ed9a85b5df1ba3f4b87e2e22009292b174285322573f924821f",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "getCartInfo_MD"
+      ],
+      "function_contexts": [
+        "void getCartInfo_MD() {"
+      ],
+      "target": "MD.ino: SRAM geometry pending conflict",
+      "description": "Resolve round125 pending_conflict against the adopted shared header reads, preserving reads and all branch/error gates. Rework span expression and explicit recognized-type guard. Checked recognized bases with unsigned wrap boundaries. Original single -12 B, cumulative remeasurement required.",
+      "subject": "r126-md-sram-geometry-conflict-resolved: Resolve round125 pending_conflict against the adopted shared header reads, preserving those reads and all existing branch/error gates. Rework span expression and explicit recognized-type guard. Checked all recognized bases with unsigned wrap boundaries. Original single -12 B, cumulative remeasurement required.",
+      "candidate_id": "r126-md-sram-geometry-conflict-resolved",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "5f2fe435a4a0b135f8f3b57a7cdf6208302aca7e",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": -20,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "1e764d83358f09e10ecef9bb0b93b16776b973fc",
+      "diff_sha256": "15025e1ead4c1ce3ba2cc1fd14d1fbad116c1c90e4bbc41d541e71ca5199f567",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "crc32UpdateByte",
+        "updateCRC",
+        "readRomBlockR38_N64",
+        "readPRG"
+      ],
+      "function_contexts": [
+        "static const uint32_t crc32Nibble[] PROGMEM = {",
+        "static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) __at"
+      ],
+      "target": "Cart_Reader.ino and N64.ino: CRC32 full byte update",
+      "description": "Share complete byte CRC32 update instead of only contribution; same two lookups and polynomial, no extra table reads, seeds, alternating NES reads, N64 GPIO/NOP and byte order unchanged. Checked 1,024 representative state/index pairs and XOR identity for all upper state bits. R125 consolidated contribution only. 2M and fast CRC throughput untested.",
+      "subject": "r126-crc32-shared-whole-byte-step: Share complete byte CRC32 update instead of only contribution; same two lookups and polynomial, no extra table reads, seeds, alternating NES reads, N64 GPIO/NOP and byte order unchanged. Checked 1,024 representative state/index pairs and XOR identity for all upper state bits. R125 consolidated contribution only. 2M and fast CRC throughput untested.",
+      "candidate_id": "r126-crc32-shared-whole-byte-step",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "1092e32f1daf07d137dc1b84a64faa12227bdd07",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": -68,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "73c07eeb1369fac687d337dfa42e070f7b32e96d",
+      "diff_sha256": "add616043eec19fbecfc567863aa630fd08945edd1c13fd554a0066101f9901f",
+      "files": [
+        "Cart_Reader/SV.ino"
+      ],
+      "functions": [
+        "readOrVerifySram_SV",
+        "readSRAM_SV",
+        "verifySRAM_SV"
+      ],
+      "function_contexts": [
+        "byte readBank_SV(byte myBank, word myAddress) {",
+        "void readSRAM_SV() {",
+        "unsigned long verifySRAM_SV() {"
+      ],
+      "target": "SV.ino: SRAM read/verify traversal",
+      "description": "Share SRAM read and verify bank/block traversals, preserving initial dummy read, per-byte bank/address order, file read/write boundaries, writeErrors count and control setup. R88 only narrowed counters; no timing changes inside bus primitive. Hardware timing pending.",
+      "subject": "r126-sv-sram-read-verify-traversal: Share SRAM read and verify bank/block traversals, preserving original initial dummy read, per-byte bank/address order, file read/write boundaries, writeErrors count and control setup. R88 only narrowed counters; no timing changes inside bus primitive. Hardware timing pending.",
+      "candidate_id": "r126-sv-sram-read-verify-traversal",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "50b95d30da571ac850e08fbd5beca1cde52e7b0f",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": -4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "9850dfed05bfa29f41af412facb84ebfdc74e4da",
+      "diff_sha256": "819c025cf9feb9f304d91dc17ad499566077a8cf00d287c80f04e832750a1bde",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "validateMPK",
+        "checkHeader"
+      ],
+      "function_contexts": [
+        "void validateMPK() {"
+      ],
+      "target": "N64.ino: four Controller Pak header offsets",
+      "description": "Replace four identical checkHeader calls with four flash-resident offsets in original order, same reads, failure count, messages and TOC logic. Previous MPK trials addressed progress or close, not header offsets.",
+      "subject": "r126-n64-mpk-header-offset-table: Replace four identical checkHeader calls with four flash-resident offsets in original order, same reads, failure count, messages and TOC logic. Previous MPK trials addressed progress or close, not header offsets.",
+      "candidate_id": "r126-n64-mpk-header-offset-table",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "9837b44a10ae6c29de1ce39a391b1bb38f4233db",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": -54,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "0583ee11aae4dcb54f97d712daffff43f7bc9df2",
+      "diff_sha256": "f9ff4eed097ce7ff24717c5d1ce845a5957c1a8ac013ce80c7389626c9eec800",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "readMPK",
+        "verifyCRC",
+        "verifyMPK",
+        "writeMPK"
+      ],
+      "function_contexts": [
+        "void readMPK() {",
+        "void verifyCRC() {",
+        "void writeMPK() {",
+        "void verifyMPK() {"
+      ],
+      "target": "N64.ino: Controller Pak progress counters",
+      "description": "Derive progress from existing 512-aligned loop address at four MPK paths, preserving each 0x7FFF total, initial zero, 512..32768 updates, and blink/delay/file/interrupt ordering. Checked all 64 positions. R100 shared a helper but kept separate counters; this removes counters.",
+      "subject": "r126-n64-mpk-progress-from-address: Derive progress from existing 512-aligned loop address at four MPK paths, preserving each 0x7FFF total, initial zero, 512..32768 updates, and blink/delay/file/interrupt ordering. Checked all 64 progress positions. R100 shared a helper but kept the separate counters; this removes counters.",
+      "candidate_id": "r126-n64-mpk-progress-from-address",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "01b36b5080503dbf3f641c4c16035e3555260a42",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": 22,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "1b53c057003bd2d3bfdb6447ad4bcc04944afca4",
+      "diff_sha256": "5b7824d0859be7bcb8150516afb934d44fb1dbf174cba3f0cf16b0406ab9c83d",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "getCartInfo_GB"
+      ],
+      "function_contexts": [
+        "void getCartInfo_GB() {"
+      ],
+      "target": "GB.ino: header title character predicate",
+      "description": "Reuse linked flash forbiddenFileNameChars only for GB's nine-character predicate, preserving isprint, underscore collapsing, untrimmed cart-ID detection and later trimming. Exhaustive 256 byte predicate check. R116 addressed common ROM-name builder and DB save names, not this GB-specific path.",
+      "subject": "r126-gb-existing-forbidden-char-set: Reuse the linked flash forbiddenFileNameChars only for GB's nine-character predicate, preserving isprint, underscore collapsing, untrimmed cart-ID detection, and later trimming. Exhaustive 256 byte predicate check. R116 addressed common ROM-name builder and DB save names, not this GB-specific path.",
+      "candidate_id": "r126-gb-existing-forbidden-char-set",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "2a2a612c7f345ed5cba5898696c3c21b3f5e3e05",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": -32,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "fb55a74a616de2d6c0ffa8d9dd66d5dd6b41b73f",
+      "diff_sha256": "7ba01b40b9c6052347a41358292c84605b88bbfe4e1b51a858a58a22949fd0e6",
+      "files": [
+        "Cart_Reader/MSX.ino"
+      ],
+      "functions": [
+        "readROM_MSX",
+        "readMappedBanksR89_MSX"
+      ],
+      "function_contexts": [
+        "void readROM_MSX() {"
+      ],
+      "target": "MSX.ino: DOS2 and FM-PAC ROM paths",
+      "description": "Combine two already outlined 64K mapper paths, select original register 0x7FFE or 0x7FF7 and toggle MERQ only for DOS2. CS1 enable/read/disable order and bank writes retained. R89 outlined common bank loop; this targets residual callers. Timing untested.",
+      "subject": "r126-msx-dos2-fmpac-shared-read: Combine two already outlined 64K mapper read paths, select original register 0x7FFE or 0x7FF7 and toggle MERQ only for DOS2. CS1 enable/read/disable order and all addresses and bank writes retained. R89 outlined common bank read loop; this targets the residual callers. Timing untested.",
+      "candidate_id": "r126-msx-dos2-fmpac-shared-read",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "d2e8ac67862b4cfc424dea46f8c75e843af722f8",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "272069c30ca6cceb2d62d72b261faaf8620d94e7",
+      "diff_sha256": "62af8d4c44ffbdc49204981abe16a8cd6540bc87ea7abb5b624c8865fd13adb2",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "skip_line",
+        "get_line"
+      ],
+      "function_contexts": [
+        "void printCRC(char* checkFile, uint32_t* crcCopy, unsigned long offset, char* di",
+        "void get_line(char* str_buf, FsFile* readfile, uint8_t maxi) {"
+      ],
+      "target": "Cart_Reader.ino: DB line scanning",
+      "description": "Reuse skip_line for get_line fallback scan. Remove unused signed counter and compare int read value directly; FsFile byte reads are -1 or 0..255, identical CR/LF consumption and EOF. Preserve LED, bounded first read, terminator and seek behavior. Prior noinline trials were on other functions.",
+      "subject": "r126-core-reuse-skip-line-fallback: Use the existing skip_line reader for the exact get_line fallback scan. Remove unused signed counter and compare the int read value directly; FsFile byte reads are -1 or 0..255, with identical CR/LF consumption and EOF. Preserve LED, bounded first read, terminator and seek behavior. Prior noinline trials were on other functions.",
+      "candidate_id": "r126-core-reuse-skip-line-fallback",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "35a4e761916f26832f6f16573e690b65fc4e426e",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": -24,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c6ade0f959d14480fa9bf8f0cffc1bcfbd5f3815",
+      "diff_sha256": "b2592e1bf7e966d59d727396cc8438fe303897c3e9d7e28899a0e7c540c757aa",
+      "files": [
+        "Cart_Reader/PcStorage.cpp",
+        "Cart_Reader/PcStorage.h"
+      ],
+      "functions": [
+        "PcFsFile::write",
+        "PcFsFile::advanceWritePosition"
+      ],
+      "function_contexts": [
+        "int PcFsFile::read(void* dst,size_t n) {",
+        "size_t PcFsFile::write(const uint8_t* src,size_t n) {",
+        "class PcFsFile : public Stream {"
+      ],
+      "target": "PcStorage.cpp/h: cached and paired write position",
+      "description": "Share unsigned position advance and maximum size update in normal cached and paired stream writes. Same done/used/pos order, byte counts, 32-bit wrap, dirty/flush/checkpoint order; no object fields added. Prior PC payload work targeted wire serialization. Extra call per chunk needs hardware throughput check.",
+      "subject": "r126-pc-file-write-position-update: Share the duplicated unsigned position advance and maximum size update in normal cached writes and paired stream writes. Same done/used/pos order, byte counts, 32-bit wrap, dirty/flush/checkpoint order; no added object fields. Prior PC payload work targeted wire serialization. Additional helper call per chunk needs hardware throughput check.",
+      "candidate_id": "r126-pc-file-write-position-update",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "f1257c20f966a793515bc7b97265d8b66c6dd26d",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": -46,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b0547fb9abd554d29e5af699509e5802f37d099c",
+      "diff_sha256": "9c22e606c1dc22f004056c355f765f09c4c1366c7edf770827df06150ba96464",
+      "files": [
+        "Cart_Reader/GBA.ino",
+        "Cart_Reader/MD.ino",
+        "Cart_Reader/SNES.ino",
+        "Cart_Reader/SV.ino"
+      ],
+      "functions": [
+        "getCartInfo_MD",
+        "checkcart_SNES",
+        "gbaMenu",
+        "writeROM_SV"
+      ],
+      "function_contexts": [
+        "void gbaMenu() {",
+        "void mdLoadConf() {",
+        "void getCartInfo_MD() {",
+        "boolean checkcart_SNES() {",
+        "void writeROM_SV(void) {"
+      ],
+      "target": "MD/SNES/GBA/SV: six comparison keys",
+      "description": "Move six equality or fixed-prefix comparison keys to flash using linked strcmp_P/strncmp_P. Preserve text, comparison length, gates, errors and hardware operations. MD settings and lock-on key, SNES 3BB0/STARFOX2, GBA PEAJ, SV 8B86. Distinct from earlier MD prefix keys; no bitwise strcmp-result tests changed.",
+      "subject": "r126-existing-header-keys-to-progmem: Move six exact equality or fixed-prefix comparison keys to flash, using linked strcmp_P/strncmp_P; original text, comparison length, true/false gates, errors and hardware operations retained. Includes MD settings and lock-on key, SNES 3BB0 and STARFOX2, GBA PEAJ, SV 8B86. Distinct from earlier MD prefix keys, no bitwise strcmp-result tests changed.",
+      "candidate_id": "r126-existing-header-keys-to-progmem",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "5b6e0173734d0564ce22b1b5fcccd4a871de18bd",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": 14,
+      "independent_ram_delta": -38,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "dc3103a57261522198985b2d53a04016175751a9",
+      "diff_sha256": "31359fec526a321e2630a9128c89a9554b206d6a43a542bd252ebbe51cd14876",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/SFM.ino",
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "headerChecksumAllowsDatabase",
+        "checkcart_SNES",
+        "checkcart_SFM"
+      ],
+      "function_contexts": [
+        "int int_pow(int base, int exp) {  // Power for int",
+        "boolean checkcart_SFM() {",
+        "boolean checkcart_SNES() {"
+      ],
+      "target": "SNES/SFM: common checksum keys",
+      "description": "Pool zero checksum key in program memory, move FFFF to PSTR and replace equality checks with strcmp_P at both final validity gates. Preserve exact termination and filter order. R111 tested numeric gates, R125 shared RAM-string predicate; this changes key storage only.",
+      "subject": "r126-snes-sfm-checksum-keys-progmem: Pool shared zero checksum key in program memory, move FFFF to PSTR and replace equality checks with strcmp_P at both final validity gates. Preserve exact termination and filter order. R111 tested numeric checksum gates, R125 shared the RAM-string predicate; this changes only storage of comparison keys.",
+      "candidate_id": "r126-snes-sfm-checksum-keys-progmem",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "8db6289d80dbeeaff279684565ebab98dfc2679e",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": -10,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "8aadf5d9fab80c0756468da23a71c26aef8db6bf",
+      "diff_sha256": "4cda7a0d791e59da3cd71fbc730a7b89ca497b33af390cbc35b02039b0ab988c",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "showUnknownSramBase_MD"
+      ],
+      "function_contexts": [
+        "void applyMdIdFixes(const char* id) {"
+      ],
+      "target": "MD.ino: unsupported SRAM diagnostics",
+      "description": "Move three unsupported SRAM diagnostic labels to flash with existing F() print overload. Exact bytes, numeric renderers, line breaks, fatal path and GPIO order unchanged. Prior MD SRAM candidates changed geometry/reads, not these strings.",
+      "subject": "r126-md-sram-error-labels-progmem: Move the three MD unsupported SRAM diagnostic labels to flash with the existing F() print overload; exact bytes, numeric renderers, line breaks, fatal path and GPIO order unchanged. Prior MD SRAM candidates changed geometry/reads, not these diagnostic strings.",
+      "candidate_id": "r126-md-sram-error-labels-progmem",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "22d08aed184140b196062932bdae0b038e08a740",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": 4,
+      "independent_ram_delta": -32,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "a40adb386a2b363e868f71993411964136d85f54",
+      "diff_sha256": "d05ebcbec6a8ca6ae8ab7141a1e7a5ad1d45fb54bc88e3f86f36e34a9ba7e5c4",
+      "files": [
+        "Cart_Reader/GBM.ino",
+        "Cart_Reader/PCE.ino",
+        "Cart_Reader/SFM.ino",
+        "Cart_Reader/SV.ino"
+      ],
+      "functions": [
+        "resetFileBrowserToRoot"
+      ],
+      "function_contexts": [
+        "void gbmMenu() {",
+        "void read_tennokoe_bank_PCE(int bank_index) {",
+        "void flash_PCE() {",
+        "void sfmFlashMenu() {",
+        "void readSRAM_SV() {",
+        "void writeROM_SV(void) {"
+      ],
+      "target": "PCE/SFM/SV/GBM: eight browser root pairs",
+      "description": "Reuse linked resetFileBrowserToRoot at eight reset/root pairs. Keep browser captions, display, file opens, errors and hardware guards. R124 combined screen clear/root, not filePath reset/root.",
+      "subject": "r126-existing-root-browser-reset: Reuse the linked resetFileBrowserToRoot at eight matching reset/root pairs in PCE/SFM/SV/GBM, leaving all browser captions, surrounding display, file opens, error and hardware guards unchanged. R124 combined screen clear/root, not filePath reset/root.",
+      "candidate_id": "r126-existing-root-browser-reset",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "dd11fe6e5f6820dcc9b27d2685b63a830b101728",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": -12,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "86045c7c10c82dcd70520677cf0d9b7b692faf7d",
+      "diff_sha256": "325254d035d8dbf29eeb3a577abb856190c11a24b9ab02251b61903b0e57ef27",
+      "files": [
+        "Cart_Reader/GBM.ino",
+        "Cart_Reader/MSX.ino",
+        "Cart_Reader/PCE.ino",
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "promptAndWaitForButton"
+      ],
+      "function_contexts": [
+        "void gbmMenu() {",
+        "void msxMenu() {",
+        "static void finishReadP28_MSX() {",
+        "void read_rom_PCE(void) {",
+        "void sfmGameOptions() {",
+        "void sfmFlashMenu() {"
+      ],
+      "target": "MSX/PCE/SFM/GBM: eleven prompt/wait pairs",
+      "description": "Reuse linked promptAndWaitForButton at eleven exact prompt/update/wait pairs. Keep earlier blank lines, captions and subsequent resets/operations. R119 targeted NGP/WS/VB; R121 GBM attempted a different helper; R124 targeted blankLine plus existing prompt helper. Flash-only guards remain.",
+      "subject": "r126-existing-prompt-wait-pairs: Reuse already linked promptAndWaitForButton at eleven exact prompt/update/wait pairs, retaining earlier blank lines, captions and subsequent resets/operations. R119 targeted NGP/WS/VB; R121 GBM attempted a different helper with a distinct preceding blank line; R124 targeted blankLine plus the existing prompt helper. Flash-only branches retain their guards.",
+      "candidate_id": "r126-existing-prompt-wait-pairs",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "14b8ddd56b030035cadf33becd087215d033b8fb",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": -24,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e690f0384396780783a0aa0698a073267e8adcae",
+      "diff_sha256": "2d79db950aaa9f205859b320b454d478221201042495d45aac95c429316c4919",
+      "files": [
+        "Cart_Reader/NGP.ino",
+        "Cart_Reader/SFM.ino",
+        "Cart_Reader/VBOY.ino"
+      ],
+      "functions": [
+        "showRomNameLine"
+      ],
+      "function_contexts": [
+        "void printCartInfo_NGP() {",
+        "void getCartInfo_SFM() {",
+        "void getCartInfo_VB() {"
+      ],
+      "target": "SFM/VBOY/NGP: three ROM-name lines",
+      "description": "Reuse linked showRomNameLine at three exact label/value pairs, preserving other fields, termination, refresh and logging. Earlier NGP report changes addressed file output, not these UI pairs.",
+      "subject": "r126-existing-rom-name-lines: Reuse already linked showRomNameLine for three exact name label/value pairs, preserving other info fields, string termination, screen refresh and logging. Earlier report label changes addressed NGP file output, not these UI call pairs.",
+      "candidate_id": "r126-existing-rom-name-lines",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "fec68ef1ba379c2f45746c0204f9ef5f7358b39c",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": -36,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "a1d9044e2ede169c532a58e07095587dad4d9a50",
+      "diff_sha256": "aa559a8cfb1041268781eee20bdcd0f3ff582f5e4974bf63c475f95a8b91aed4",
+      "files": [
+        "Cart_Reader/GBM.ino",
+        "Cart_Reader/PCE.ino",
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "showFileNameAndUpdate"
+      ],
+      "function_contexts": [
+        "void readROM_GBM(word numBanks) {",
+        "void readMapping_GBM() {",
+        "void read_tennokoe_bank_PCE(int bank_index) {",
+        "void readMapping() {"
+      ],
+      "target": "PCE/SFM/GBM: four filename/update pairs",
+      "description": "Reuse linked showFileNameAndUpdate for four exact pairs; retain prior folder/NP labels, slash, EEPROM increment and file closes. R123 path progress targeted filePath, not filename. Optional flash guards remain.",
+      "subject": "r126-existing-filename-update-pairs: Reuse linked showFileNameAndUpdate for four exact consecutive filename/update pairs; retain prior folder/NP labels, slash, EEPROM increment and file closes. Existing r123 path progress helper targeted filePath, not filename. Optional flash branches remain unchanged.",
+      "candidate_id": "r126-existing-filename-update-pairs",
+      "base_sha": "f99ba99d915d8883d9b470e68a46731400457d68",
+      "head_sha": "6feb7ec843b4a825c44eaa3c70df4840c40acdc5",
+      "run_id": "46889192942",
+      "run_attempt": "1",
+      "round_id": "round126",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46889192942",
+      "independent_flash_delta": -16,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
