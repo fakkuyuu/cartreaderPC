@@ -253,8 +253,7 @@ void readSRAM_SV() {
 
   // Signal end of process
   display_Clear();
-  print_Msg(FS(SharedFlashText::textSavedTo));
-  print_Msg(folder);
+  showSavedToFolder();
   println_Msg(FS(SharedFlashText::pathEllipsis));
   updateDisplayAndWait();
 }

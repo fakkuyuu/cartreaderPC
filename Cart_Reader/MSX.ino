@@ -443,8 +443,7 @@ static void finishReadP28_MSX() __attribute__((noinline));
 static void finishReadP28_MSX() {
   closeCurrentFile();
   printCRC(fileName, NULL, 0);
-  printBlankLine();
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
 }
 
 static void readPairedRomR40_MSX(int banks) __attribute__((noinline));
@@ -664,8 +663,7 @@ void readRAM_MSX() {
       sd.chdir(folder);
     }
 
-    display_Clear();
-    showSavingFolderLine();
+    clearAndShowSavingFolder();
     display_Update();
 
     // open file on sdcard
@@ -760,8 +758,7 @@ void writeRAM_MSX() {
     print_Error(FS(SharedFlashText::textRAMSIZE0K));
   } else {
     fileBrowser(FS(SharedFlashText::textSelectRAMFile));
-    resetStorageDirectory();
-    appendSelectedFilePath();
+    resetStorageAndAppendPath();
     showSelectedWriteFile();
 
     //open file on sd card
