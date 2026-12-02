@@ -115,13 +115,13 @@ static uint16_t __attribute__((noinline)) crc(uint16_t c, uint8_t b) {
   x ^= x >> 4;
   return (uint16_t)(c << 8) ^ (uint16_t(x) << 12) ^ (uint16_t(x) << 5) ^ x;
 }
-// One copy of the CRPC header writer; payload loops remain unchanged.
+static uint16_t writePayloadBytes(const uint8_t* payload, uint16_t length, uint16_t checksum) __attribute__((noinline));
+
+// One copy of the CRPC header writer; share the existing byte/CRC loop.
 static uint16_t __attribute__((noinline)) writeFrameHeader(uint8_t op, uint16_t seq, uint16_t n) {
   uint8_t h[]={1,op,(uint8_t)seq,(uint8_t)(seq>>8),(uint8_t)n,(uint8_t)(n>>8)};
-  uint16_t c=0xffff;
   Serial.write((const uint8_t*)"CRPC",4);
-  for(uint8_t b:h) { Serial.write(b); c=crc(c,b); }
-  return c;
+  return writePayloadBytes(h, sizeof(h), 0xffff);
 }
 // A failed transport cannot be ignored by upstream dump loops: stop permanently.
 void stop() {
