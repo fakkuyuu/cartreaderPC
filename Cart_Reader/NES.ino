@@ -385,12 +385,14 @@ const char _file_name_with_number_fmt[] PROGMEM = "%s.%02d.%s";
 uint8_t mapcount = (sizeof(mapsize) / sizeof(mapsize[0]));
 uint16_t mapselect;
 
-static const uint16_t nesRomSizes[] PROGMEM = { 0, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768 };
-static const uint16_t* const PRG = nesRomSizes + 2;
+// CHR index zero is empty; PRG starts two positions higher in the same sequence.
+static uint16_t __attribute__((noinline)) nesRomSizeAt(int index, bool chr) {
+  if (!chr) index += 2;
+  return index ? (uint16_t(4) << index) : 0;
+}
 uint8_t prglo = 0;   // Lowest Entry
 uint8_t prghi = 11;  // Highest Entry
 
-static const uint16_t* const CHR = nesRomSizes;
 uint8_t chrlo = 0;   // Lowest Entry
 uint8_t chrhi = 10;  // Highest Entry
 
@@ -1633,7 +1635,7 @@ void checkMapperSize() {
 static void __attribute__((noinline)) printRomSizeR70_NES(int index, bool chr) {
   display_Clear();
   print_Msg(chr ? F("CHR Size: ") : F("PRG Size: "));
-  println_Msg(pgm_read_word((chr ? CHR : PRG) + index));
+  println_Msg(nesRomSizeAt(index, chr));
 }
 void printPrgSize_NES(int index) {
   printRomSizeR70_NES(index, false);
@@ -1669,7 +1671,6 @@ static uint8_t finishSizeNavigationR86_NES(int lo, int hi, void (*show)(int)) {
 static void setRomSize_NES(bool chr) {
   const uint8_t lo = chr ? chrlo : prglo;
   const uint8_t hi = chr ? chrhi : prghi;
-  const uint16_t* table = chr ? CHR : PRG;
   uint8_t selected;
 
 #ifdef ENABLE_GLOBAL_LOG
@@ -1690,7 +1691,7 @@ static void setRomSize_NES(bool chr) {
       PcConsole.print((chr ? F("[Control] nes-options\tC\tCHR ROMサイズ") : F("[Control] nes-options\tP\tPRG ROMサイズ")));
       for (uint8_t i = lo; i <= hi; i++) {
         printMenuIndexP20_NES(i);
-        PcConsole.print(pgm_read_word(&(table[i])));
+        PcConsole.print(nesRomSizeAt(i, chr));
         PcConsole.print(FS(SharedFlashText::unitKBWithSpace));
       }
       finishPcMenuP30_NES();
@@ -1699,7 +1700,7 @@ static void setRomSize_NES(bool chr) {
     selected = finishSizeNavigationR86_NES(lo, hi, chr ? &printChrSize_NES : &printPrgSize_NES);
   }
   print_Msg((chr ? F("CHR SIZE ") : F("PRG SIZE ")));
-  print_Msg(pgm_read_word(&(table[selected])));
+  print_Msg(nesRomSizeAt(selected, chr));
   println_Msg(FS(SharedFlashText::unitK));
   display_Update();
   delay(500);
@@ -1714,7 +1715,7 @@ selectSize:
       PcConsole.print((chr ? F("Select CHR Size:  ") : F("Select PRG Size:  ")));
       PcConsole.print(i);
       PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
-      PcConsole.print(pgm_read_word(&(table[i + lo])));
+      PcConsole.print(nesRomSizeAt(i + lo, chr));
       PcConsole.println(FS(SharedFlashText::unitK));
     }
     PcConsole.print((chr ? F("Enter CHR Size: ") : F("Enter PRG Size: ")));
@@ -1729,7 +1730,7 @@ selectSize:
     }
   }
   PcConsole.print((chr ? F("CHR Size = ") : F("PRG Size = ")));
-  PcConsole.print(pgm_read_word(&(table[selected])));
+  PcConsole.print(nesRomSizeAt(selected, chr));
   PcConsole.println(FS(SharedFlashText::unitK));
 #endif
   EEPROM_writeAnything(chr ? 10 : 9, selected);
