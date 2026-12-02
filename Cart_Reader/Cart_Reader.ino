@@ -820,7 +820,7 @@ static const char forbiddenFileNameChars[] PROGMEM = "\\/:*?\"<>|";
 #if defined(ENABLE_NES) || defined(ENABLE_GBX) || defined(ENABLE_SNES)
 void setDbSaveTitle(const char* input) {
   size_t length = strlen(input);
-  if (length >= 4 && (!strcasecmp(input + length - 4, ".nes") || !strcasecmp(input + length - 4, ".gba") || !strcasecmp(input + length - 4, ".sfc") || !strcasecmp(input + length - 4, ".smc")))
+  if (length >= 4 && (!strcasecmp_P(input + length - 4, PSTR(".nes")) || !strcasecmp_P(input + length - 4, PSTR(".gba")) || !strcasecmp_P(input + length - 4, PSTR(".sfc")) || !strcasecmp_P(input + length - 4, PSTR(".smc"))))
     length -= 4;
   if (length >= sizeof(dbSaveTitle)) {
     length = sizeof(dbSaveTitle) - 1;

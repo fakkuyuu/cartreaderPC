@@ -1120,7 +1120,7 @@ bool HybridFsFile::open(const char* path,uint8_t flags) {
   // whether ROM output is directed to PC or physical SD.
   size_t length = path ? strlen(path) : 0;
   bool database = flags == O_READ && length > 4 && !strchr(path, '/') &&
-                  !strcasecmp(path + length - 4, ".txt");
+                  !strcasecmp_P(path + length - 4, PSTR(".txt"));
   pc = PcLink::usingPcStorage() || (PcLink::connected() && database);
   if(pc) {
     if(database) return openRemoteDatabase(remote, path, length, flags);
