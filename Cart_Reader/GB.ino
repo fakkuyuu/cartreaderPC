@@ -1669,9 +1669,7 @@ void readEEPROM_MBC7_GB() {
   writeGBRegister4000(0x00);
 
   myFile.write(sdBuffer, lastByte);
-  closeCurrentFile();
-
-  showDoneAndUpdate();
+  closeAndShowDone();
 }
 
 static void waitMbc7EepromReady_GB() __attribute__((noinline));
