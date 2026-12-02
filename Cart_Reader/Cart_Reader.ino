@@ -3436,6 +3436,14 @@ void __attribute__((noinline)) closeAndShowDone() {
   display_Update();
 }
 
+static void showSelectedWriteFile() __attribute__((noinline));
+static void showSelectedWriteFile() {
+  display_Clear();
+  println_Msg(FS(SharedFlashText::textWritingFile));
+  println_Msg(filePath);
+  showFileNameAndUpdate();
+}
+
 void __attribute__((noinline)) showWritingFilePath() {
   print_Msg(FS(SharedFlashText::textWriting));
   println_Msg(filePath);
