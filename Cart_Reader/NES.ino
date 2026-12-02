@@ -1778,6 +1778,12 @@ void printRamSize_NES(int index) {
 }
 #endif
 
+template <typename T>
+static void __attribute__((noinline)) printPcValueUnit_NES(T value, const __FlashStringHelper* unit) {
+  PcConsole.print(value);
+  PcConsole.println(unit);
+}
+
 void setRAMSize() {
   uint8_t newramsize;
 #ifdef ENABLE_GLOBAL_LOG
@@ -1840,12 +1846,10 @@ setram:
         if (i == 2)
           PcConsole.println(FS(SharedFlashText::text128B));
         else {
-          PcConsole.print(pgm_read_byte(&(RAM[i + ramlo])));
-          PcConsole.println(FS(SharedFlashText::unitK));
+          printPcValueUnit_NES(pgm_read_byte(&(RAM[i + ramlo])), FS(SharedFlashText::unitK));
         }
       } else {
-        PcConsole.print(pgm_read_byte(&(RAM[i + ramlo])));
-        PcConsole.println(FS(SharedFlashText::unitK));
+        printPcValueUnit_NES(pgm_read_byte(&(RAM[i + ramlo])), FS(SharedFlashText::unitK));
       }
     }
     PcConsole.print(FS(SharedFlashText::textEnterRAMSize));
@@ -1863,8 +1867,7 @@ setram:
     int sizeEEP = 0;
     PcConsole.print(F("EEPROM Size = "));
     sizeEEP = pgm_read_byte(&(RAM[newramsize])) * (mapper == 16 ? 32 : 16);
-    PcConsole.print(sizeEEP);
-    PcConsole.println(FS(SharedFlashText::unitB));
+    printPcValueUnit_NES(sizeEEP, FS(SharedFlashText::unitB));
     PcConsole.println(FS(FSTRING_EMPTY));
   } else if (mapper == 19) {
     PcConsole.print(F("RAM Size =  "));
@@ -1877,8 +1880,7 @@ setram:
     PcConsole.println(FS(FSTRING_EMPTY));
   } else if (mapper == 80) {
     PcConsole.print(FS(SharedFlashText::textRAMSize));
-    PcConsole.print(pgm_read_byte(&(RAM[newramsize])) * 16);
-    PcConsole.println(FS(SharedFlashText::unitB));
+    printPcValueUnit_NES(pgm_read_byte(&(RAM[newramsize])) * 16, FS(SharedFlashText::unitB));
     PcConsole.println(FS(FSTRING_EMPTY));
   } else {
     PcConsole.print(FS(SharedFlashText::textRAMSize));
