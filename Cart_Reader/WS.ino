@@ -496,7 +496,7 @@ static uint32_t sramBankGeometry_WS(uint16_t& end_bank) {
 }
 
 static void __attribute__((noinline)) processSramReadR58_WS(uint32_t addr, uint32_t* errors) {
-  for (uint32_t w = 0; w < 512; w++) {
+  for (uint16_t w = 0; w < 512; w++) {
     uint8_t value = readByte_WS(0x10000 + addr + w);
     if (errors) {
       if (value != sdBuffer[w])
@@ -621,7 +621,7 @@ static void writeSRAM_WS() {
         readSdBufferBlock();
 
         // SRAM data on D0-D7, with A-1 to select high/low byte
-        for (uint32_t w = 0; w < 512; w++)
+        for (uint16_t w = 0; w < 512; w++)
           writeByte_WS(0x10000 + addr + w, sdBuffer[w]);
       }
     } while (++bank < end_bank);
