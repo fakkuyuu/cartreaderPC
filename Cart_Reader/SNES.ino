@@ -1144,29 +1144,22 @@ boolean checkcart_SNES() {
   // Check RomChips
   romChips = snesHeader[0xFFD6 - headerStart];
 
-  if (romChips == 69) {
-    romSize = 48;
-    numBanks = 96;
-    romType = HI;
-  } else if (romChips == 67) {
-    romSize = 32;
-    numBanks = 64;
+  if (romChips == 69 || romChips == 67) {
+    const byte size = romChips == 69 ? 48 : 32;
+    romSize = size;
+    numBanks = size * 2;
     romType = HI;
   } else if (romChips == 243) {
     cx4Type = snesHeader[0xFFC9 - headerStart] & 0xF;
-    if (cx4Type == 2) {  // X2
-      romSize = 12;
-      numBanks = 48;
-    } else if (cx4Type == 3) {  // X3
-      romSize = 16;
-      numBanks = 64;
+    if (cx4Type == 2 || cx4Type == 3) {
+      const byte size = 4 * (cx4Type + 1);
+      romSize = size;
+      numBanks = size * 4;
     }
-  } else if ((romChips == 245) && (romType == HI)) {
-    romSize = 24;
-    numBanks = 48;
-  } else if ((romChips == 249) && (romType == HI)) {
-    romSize = 40;
-    numBanks = 80;
+  } else if (romType == HI && (romChips == 245 || romChips == 249)) {
+    const byte size = romChips == 245 ? 24 : 40;
+    romSize = size;
+    numBanks = size * 2;
   } else {
     // Check RomSize
     byte romSizeExp = snesHeader[0xFFD7 - headerStart] - 7;
