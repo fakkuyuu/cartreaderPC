@@ -541,25 +541,17 @@ void readROM_MSX() {
         break;
 
       case 6:  // Harry Fox (64K)
-        CS1_ENABLE;
-        writeMSXRegister6000( 0);
-        readSegment_MSX(0x4000, 0x8000);  // 16K Init Bank 0
-        CS1_DISABLE;
+        for (byte bank = 0; bank < 2; ++bank) {
+          CS1_ENABLE;
+          writeMSXRegister6000(bank);
+          readSegment_MSX(0x4000, 0x8000);
+          CS1_DISABLE;
 
-        CS2_ENABLE;
-        writeMSXRegister7000(0);
-        readSegment_MSX(0x8000, 0xC000);  // 16K Init Bank 1
-        CS2_DISABLE;
-
-        CS1_ENABLE;
-        writeMSXRegister6000( 1);
-        readSegment_MSX(0x4000, 0x8000);  // 16K
-        CS1_DISABLE;
-
-        CS2_ENABLE;
-        writeMSXRegister7000(1);
-        readSegment_MSX(0x8000, 0xC000);  // 16K
-        CS2_DISABLE;
+          CS2_ENABLE;
+          writeMSXRegister7000(bank);
+          readSegment_MSX(0x8000, 0xC000);
+          CS2_DISABLE;
+        }
         break;
 
       case 8:  // Konami MegaROM without SCC
