@@ -210,9 +210,7 @@ void n64ControllerMenu() {
       readMPK();
       verifyCRC();
       validateMPK();
-      printBlankLine();
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
       break;
 
     case 2:
@@ -225,9 +223,7 @@ void n64ControllerMenu() {
       writeMPK();
       delay(500);
       verifyMPK();
-      printBlankLine();
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
       break;
 
     case 3:
@@ -297,9 +293,7 @@ void n64CartMenu() {
       } else {
         print_Error(FS(SharedFlashText::textSavetypeError));
       }
-      printBlankLine();
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
       break;
 
     case 2:

@@ -113,9 +113,7 @@ void gbaMenu() {
         if (detectedSaveType >= 1 && detectedSaveType <= 6)
           finishDbSaveLog(startedAt);
       }
-      printBlankLine();
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
       break;
 
     case 2:
@@ -206,9 +204,7 @@ void gbaMenu() {
       }
       }
       setROM_GBA();
-      printBlankLine();
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
       break;
 
     case 3:
@@ -230,9 +226,7 @@ void GBAReproMenu() {
   setup_GBA_Repro();
 
   flashRepro_GBA(0);
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
   resetArduino();
 }
 
@@ -348,9 +342,7 @@ static void printFlashTypeAndWait(const __FlashStringHelper* caption) {
   printBlankLine();
   println_Msg(F("FLASH Type: "));
   println_Msg(caption);
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
   clearAndUpdateDisplay();
 }
 
@@ -795,9 +787,7 @@ void getCartInfo_GBA() {
       formatFixedHex(calcChecksumStr, calcChecksum, 2);
       println_Msg(calcChecksumStr);
       print_Error(FS(SharedFlashText::textChecksumError));
-      printBlankLine();
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
     }
 
     /* Convert saveTypeStr to saveType
