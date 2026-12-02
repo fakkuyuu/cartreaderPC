@@ -610,8 +610,7 @@ void read_tennokoe_bank_PCE(int bank_index) {
 
 void write_tennokoe_bank_PCE(int bank_index) {
   //Display file Browser and wait user to select a file. Size must be 2KB.
-  filePath[0] = '\0';
-  changeToStorageRoot();
+  resetFileBrowserToRoot();
   fileBrowser(F("Select RAM file"));
   // Create filepath
   appendSelectedFilePath();
@@ -844,8 +843,7 @@ void flash_PCE() {
     updateDisplayAndWait();
   }
 
-  filePath[0] = '\0';
-  changeToStorageRoot();
+  resetFileBrowserToRoot();
   fileBrowser(FS(FSTRING_SELECT_FILE));
   display_Clear();
 
