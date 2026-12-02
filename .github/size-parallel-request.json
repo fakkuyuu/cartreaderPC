@@ -1,39 +1,208 @@
 {
-  "id": "round122-crc-integration",
-  "base": "14b84387abb79568582bcab2937303b114975185",
-  "expected_base_flash": 192882,
+  "id": "round123",
+  "base": "4a883d730dffb1e9f29de0a7287135dbbeac301b",
+  "expected_base_flash": 191788,
   "expected_base_ram": 5098,
-  "acceptance_policy": "bounded_flash_for_double_ram",
   "auto_integrate": true,
   "dry_run": false,
+  "acceptance_policy": "bounded_flash_for_double_ram",
   "candidates": [
     {
-      "id": "r122-integrate-crc16",
-      "head": "87b934723a431d4cbe3e7b585f76265cd2585031",
+      "id": "r123-pc-crc16-algebraic-byte",
+      "head": "a646f5f735f6403cd9a54600f4ecc1cf0b912215",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
+      "target": "PcStorage.cpp: CRC16 byte step",
       "functions": [
-        "PcLink::crc"
+        "crc"
       ],
-      "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
-      "retest": true,
-      "retest_reason": "The prior comparison measured CRC16 alone before the PCE change and did not integrate it. Measure the identical CRC16 change on the published PCE firmware, then measure how it links with the shared CRC32 change and run integration CI."
+      "description": "Replace two 16-word CRC16 tables with an algebraic CCITT-FALSE step, retaining noinline. Exhaustive comparison of all 16,777,216 state/byte combinations against actual baseline tables passed. R122 factored tables; this removes them entirely. Preserve wire bytes, seed, I/O order and CRC. Hardware 2M throughput remains untested."
     },
     {
-      "id": "r122-integrate-crc32",
-      "head": "5f1e4576665c2affc0d3f47ffeaa2c9525b178c7",
+      "id": "r123-pc-unprefetched-payload",
+      "head": "d1b8bd94e244d065750e220d7be499c44d666750",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
+      "target": "PcStorage.cpp: ordinary and unprefetched stream payload",
       "functions": [
-        "crc32LowSeven",
-        "UPDATE_CRC",
-        "readRomBlockR38_N64"
+        "writePayloadBytes",
+        "writeFramePayload",
+        "streamWritePair"
       ],
-      "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller’s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
-      "retest": true,
-      "retest_reason": "The prior comparison measured CRC32 alone before PCE started using the shared updateCRC path. Remeasure the identical CRC32 change with the published PCE call graph and with the CRC16 change in the cumulative AVR build."
+      "description": "Share ordinary frame and non-prefetched stream span payload loops. Preserve chained CRC, empty spans, prefetch branches, raw retries and trailer. R118 shared entire payload/trailer, not the two-span stream loop. Hardware throughput remains untested."
+    },
+    {
+      "id": "r123-pc-validated-reply-prefix",
+      "head": "0f592a352edc47ff2d6c8b722811c4fc40c68dbf",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "PcStorage.cpp: four reply-header predicates",
+      "functions": [
+        "validReplyPrefix",
+        "call",
+        "pollInput",
+        "echoTest",
+        "tryStart"
+      ],
+      "description": "Share four response-prefix predicates only. Keep deadlines, receive loops, CRC, length checks and failure branches unchanged. R113 shared receive loops and outputs instead."
+    },
+    {
+      "id": "r123-pc-retry-mask-existing-decoder",
+      "head": "b1f9e05d4d7928879bcd79cef96d9c2d35a1b25d",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "PcStorage.cpp: raw retry acknowledgement",
+      "functions": [
+        "gbaRetryMask",
+        "get32"
+      ],
+      "description": "Reuse existing little-endian get32 for eight-byte replies; six-byte reply mask reads original two bytes only. Reply size, CRC, timeout, retry handling unchanged. R117 changed decoder implementation itself."
+    },
+    {
+      "id": "r123-snes-bank-constant-divisors",
+      "head": "65db450fbe230ea6c748eeac5d634cd7e6e08e5b",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "SNES.ino: normal header bank count",
+      "functions": [
+        "normalHeaderBankCount",
+        "checkcart_SNES",
+        "checkcart_SFM"
+      ],
+      "description": "Both callers set LO=0/HI=1; EX/SA take another path. Keep the original signed-long numerator and divide by the same positive constant for each type. R119 shared the formula. Original signed overflow for malformed oversized headers is outside defined C++ arithmetic; hardware/error-path testing remains pending."
+    },
+    {
+      "id": "r123-snes-sfm-header-power16",
+      "head": "c299d94a4f2c63f406f07f710710224f35ea16ac",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader.ino, SNES.ino, SFM.ino: ROM exponent decoding",
+      "functions": [
+        "headerRomSizeFromExponent",
+        "checkcart_SNES",
+        "checkcart_SFM"
+      ],
+      "description": "Share bounded word ROM exponent decoder. All 256 byte exponents match repeated doubling modulo 65536. No header reads, chip exceptions or SRAM size logic change. R119 covered bank and SRAM formulas."
+    },
+    {
+      "id": "r123-msx-four-bank-geometry",
+      "head": "d01194c561692649b67dcc87034ac290b96f5979",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "MSX.ino: ASCII8/Koei/SCC ROM dump",
+      "functions": [
+        "readROM_MSX"
+      ],
+      "description": "Combine existing four-bank loops with selected register base and stride. All three mapper address sequences checked. Preserve each write value, read window and GPIO operation order. Earlier ASCII/SCC trials created separate loops."
+    },
+    {
+      "id": "r123-msx-harry-fox-two-bank-loop",
+      "head": "6e0d852a13432945753a674f834659e7b7318324",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "MSX.ino: Harry Fox ROM bank sequence",
+      "functions": [
+        "readROM_MSX"
+      ],
+      "description": "Two identical CS1/CS2 bank pairs become one two-iteration loop. Preserve enable, register writes, read ranges, disable order and NOPs. Previous ASCII/SCC trials covered different mappers; physical bus timing is not tested."
+    },
+    {
+      "id": "r123-pce-first-read-segment",
+      "head": "9c1288fa440923220755e3361717fe6b53e886a0",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "PCE.ino: normal, 384 KiB and 2560 KiB dump dispatch",
+      "functions": [
+        "read_rom_PCE"
+      ],
+      "description": "Select first range once and share first-range read across branches. Preserve special bank writes, read addresses, progress, CRC state and file close. R103 cached ROM byte length only."
+    },
+    {
+      "id": "r123-ws-eeprom-chunk-width",
+      "head": "a465e180ae8f302680e52ca3f79189be2b0d4cc4",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "WS.ino: EEPROM geometry",
+      "functions": [
+        "eepromGeometry_WS",
+        "readEEPROM_WS",
+        "verifyEEPROM_WS",
+        "writeEEPROM_WS"
+      ],
+      "description": "EEPROM chunk min(total,512) fits uint16_t; keep 32-bit total and iteration offsets, exact reads/writes, addressing, blink, and timing operations. Earlier geometry sharing did not narrow the capped result."
+    },
+    {
+      "id": "r123-gb-bounded-rom-bank-shift",
+      "head": "ca6b0bca73f84df49d2e97eb44db2a6ec536d69c",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "GB.ino: header ROM bank count",
+      "functions": [
+        "getCartInfo_GB"
+      ],
+      "description": "Only guarded 1..8 ROM header exponent uses the 16-bit shift. Identical 4..512 banks and default; optional flash paths unchanged. R87 attempted every GB/NES shift together (+618 B)."
+    },
+    {
+      "id": "r123-existing-selected-path-append",
+      "head": "888a456b1d2bc79e21ff1c84ce1db0ca26bccfd6",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "SFM/MSX/PCE/VBOY/GBM: seven selected path appends",
+      "functions": [
+        "appendSelectedFilePath"
+      ],
+      "description": "Reuse already linked appendSelectedFilePath at seven exact sprintf call sites, retaining same global buffers, format and call order. Existing overlapping sprintf behavior is not newly introduced; optional flash guards remain. R120 shared subsequent UI sequence instead."
+    },
+    {
+      "id": "r123-gba-snes-filepath-copy",
+      "head": "a170ba17178dcdb02fc89abf0bddda09593614d8",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "GBA.ino and SNES.ino: direct filePath copies",
+      "functions": [
+        "writeFRAM_GBA",
+        "writeSRAM"
+      ],
+      "description": "Use strcpy for complete NUL-terminated fileName to distinct filePath, capacity 100 to 132. Preserve filename and open/error order; no format needed. Earlier name formatter trials did not address these copies."
+    },
+    {
+      "id": "r123-ws-existing-path-progress",
+      "head": "40b42b20a4370215ce41c8710edbb0e4bdde3e35",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "WS.ino: duplicate path progress helper",
+      "functions": [
+        "showFileProgressP18_WS",
+        "showPathEllipsisAndUpdate",
+        "selectSaveForWrite_WS",
+        "writeWitchOS_WS"
+      ],
+      "description": "Delete duplicate WS helper and call existing linked showPathEllipsisAndUpdate twice; same path, ellipsis, update. Unlike rejected R121 WS println/update, no new helper or arguments."
+    },
+    {
+      "id": "r123-ws-vb-existing-close-done",
+      "head": "e585cc48c4afbe4ad307f7f3dd766fe0676606e6",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "WS.ino and VBOY.ino: save close/done",
+      "functions": [
+        "readSRAM_WS",
+        "writeSRAM_VB",
+        "closeAndShowDone"
+      ],
+      "description": "Reuse linked closeAndShowDone at two identical three-operation sites from next-round report. Preserve close notification and VB dataIn after update. No new helper or changed UI."
+    },
+    {
+      "id": "r123-msx-existing-saving-folder",
+      "head": "2eeedfbc9b671d700185a955e443f5b78a1c51a7",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "MSX.ino: SRAM output folder display",
+      "functions": [
+        "readRAM_MSX",
+        "showSavingFolderLine"
+      ],
+      "description": "Reuse linked showSavingFolderLine; keep display clear/update, file open, increment and SRAM logic. R117 changed name formatter, not this exact helper."
     }
   ]
 }
