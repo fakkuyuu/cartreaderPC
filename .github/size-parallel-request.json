@@ -1,49 +1,47 @@
 {
-  "id": "round122",
+  "id": "round122-crc-implementation-compare",
   "base": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
   "expected_base_flash": 192946,
   "expected_base_ram": 5098,
-  "auto_integrate": true,
-  "dry_run": false,
   "acceptance_policy": "bounded_flash_for_double_ram",
+  "auto_integrate": false,
+  "dry_run": false,
   "candidates": [
     {
-      "id": "r122-crc16-xor-table",
-      "head": "5a9dfb73653be327e3ec902478a59af47b576887",
+      "id": "r122-crc16-outofline-update",
+      "head": "24e9141e2b73a4c5b4fe63f98a143116193f7720",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "PcStorage.cpp: crcByte / crc",
+      "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
       "functions": [
-        "crc",
-        "writeFrameHeader",
-        "writeFramePayload",
-        "call"
+        "PcLink::crc"
       ],
-      "description": "Factor the 256-entry CRC16-CCITT-FALSE table into two 16-entry PROGMEM basis tables. Verified all 256 entries as T[i] = T[i & 0x0F] XOR T[i & 0xF0]. Preserve polynomial, initial state, frame bytes and CRC result. This is a transport hot path: separately validate PC transfer throughput before main integration. Table-only estimate 512 to 64 B (-448 B); an additional PROGMEM read and XOR may affect throughput."
+      "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order."
     },
     {
-      "id": "r122-crc32-xor-table",
-      "head": "8fa8ec046fcef7d3d9ad905b6e29a18b19587d86",
+      "id": "r122-crc32-shared-seven-bit",
+      "head": "17783c9e4f08118bf7de802896bfeb52e33e5092",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader.ino: crc_32_tab / UPDATE_CRC",
+      "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
+      "functions": [
+        "crc32LowSeven",
+        "UPDATE_CRC",
+        "readRomBlockR38_N64"
+      ],
+      "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller’s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization."
+    },
+    {
+      "id": "r122-crc32-n64fix-control",
+      "head": "c133018fa8fa3ac01bbaaf5046fb49aebdf3673e",
+      "profile": "hw3-flash-off",
+      "reviewed": true,
+      "target": "Cart_Reader/Cart_Reader.ino and Cart_Reader/N64.ino / CRC32 inline control",
       "functions": [
         "UPDATE_CRC",
-        "updateCRC"
+        "readRomBlockR38_N64"
       ],
-      "description": "Factor the 128-entry CRC32 table into an 8-entry low-index basis and 16-entry stride-8 basis. Verified all 128 entries as T[i] = T[i & 7] XOR T[i & 0x78]. Mask index bit 7 before deriving the stride index, preserving the separate 0xEDB88320 correction. Preserve CRC state and final values. Table-only estimate 512 to 96 B (-416 B); actual Flash/RAM and ROM-read throughput require measurement."
-    },
-    {
-      "id": "r122-pce-existing-crc32",
-      "head": "57b42b29633f8b8ff5637baf7fb38f35512e298f",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "PCE.ino: read_bank_PCE_ROM CRC update",
-      "functions": [
-        "read_bank_PCE_ROM",
-        "updateCRC"
-      ],
-      "description": "Replace the local bit-at-a-time CRC32 routine with the existing shared updateCRC implementation and remove the duplicate function. Both use reflected polynomial 0xEDB88320 with no final XOR; same input buffer, 512-byte chunking and incoming accumulator. Verify final CRC equality and build."
+      "description": "Existing unmodified round122 control branch. Against the originally submitted CRC32 candidate only the stale N64 table reference is repaired. Keep the factored lookup inline at each caller. Compare directly with the shared noinline low-seven-bit implementation."
     }
   ]
 }
