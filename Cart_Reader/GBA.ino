@@ -1083,6 +1083,20 @@ boolean compare_checksum_GBA() {
 /******************************************
   GBA SRAM SAVE Functions
 *****************************************/
+static void __attribute__((noinline)) readOrVerifySram_GBA(uint32_t size, bool verifying) {
+  for (uint32_t currAddress = 0; currAddress < size; currAddress += 512) {
+    if (verifying) readSdBufferBlock();
+    for (int c = 0; c < 512; c++) {
+      const byte value = readByte_GBA(currAddress + c);
+      if (verifying) {
+        if (value != sdBuffer[c]) ++writeErrors;
+      } else {
+        sdBuffer[c] = value;
+      }
+    }
+    if (!verifying) writeSdBufferBlock();
+  }
+}
 void readSRAM_GBA(boolean browseFile, uint32_t sramSize, uint32_t pos) {
   if (browseFile) {
     // Get name, add extension and convert to char array for sd lib
@@ -1099,15 +1113,7 @@ void readSRAM_GBA(boolean browseFile, uint32_t sramSize, uint32_t pos) {
   if (pos != 0)
     myFile.seekCur(pos);
 
-  for (uint32_t currAddress = 0; currAddress < sramSize; currAddress += 512) {
-    for (int c = 0; c < 512; c++) {
-      // Read byte
-      sdBuffer[c] = readByte_GBA(currAddress + c);
-    }
-
-    // Write sdBuffer to file
-    writeSdBufferBlock();
-  }
+  readOrVerifySram_GBA(sramSize, false);
   // Close the file:
   closeCurrentFile();
 
@@ -1154,17 +1160,7 @@ unsigned long verifySRAM_GBA(unsigned long sramSize, uint32_t pos) {
     if (pos != 0)
       myFile.seekCur(pos);
 
-    for (unsigned long currAddress = 0; currAddress < sramSize; currAddress += 512) {
-      //fill sdBuffer
-      readSdBufferBlock();
-
-      for (int c = 0; c < 512; c++) {
-        // Read byte
-        if (readByte_GBA(currAddress + c) != sdBuffer[c]) {
-          writeErrors++;
-        }
-      }
-    }
+    readOrVerifySram_GBA(sramSize, true);
     // Close the file:
     closeCurrentFile();
 
