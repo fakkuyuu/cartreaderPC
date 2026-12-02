@@ -16,13 +16,12 @@ extern void pcVerificationResult(uint8_t code);
 extern HybridSdFs sd;
 extern uint8_t sdBuffer[512];
 static uint16_t sdCopyReadSize = 256;
-static uint16_t sdCopyProgressMs = 0;
 static uint32_t sdCopyLastProgress = 0;
 static bool sdCopyProgressDue(uint32_t done, uint32_t total) {
   if(done==total) return true;
   if(done & 4095UL) return false;
   uint32_t now=millis();
-  if(sdCopyProgressMs && (uint32_t)(now-sdCopyLastProgress)<sdCopyProgressMs) return false;
+  if((uint32_t)(now-sdCopyLastProgress)<1000UL) return false;
   sdCopyLastProgress=now;
   return true;
 }
@@ -1335,7 +1334,7 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
         if(changed) physicalVolume->setDedicatedSpi(spi);
       }
       PcLink::checkpointBlocks=checkpoint;
-      sdCopyReadSize=256; sdCopyProgressMs=0;
+      sdCopyReadSize=256;
     }
   } restore;
   PcLink::data[0]=PcLink::data[1]=0;
@@ -1365,7 +1364,7 @@ bool HybridSdFs::browserRequest(uint8_t chipSelect) {
       return sdBrowserFailure(reinterpret_cast<const __FlashStringHelper*>(invalidBrowserComponent));
     }
     if(action=='C' && index==count) {
-      sdCopyReadSize=readSize; sdCopyProgressMs=1000;
+      sdCopyReadSize=readSize;
       sdCopyLastProgress=millis();
       PcLink::checkpointBlocks=16384UL/PcLink::transferBlockSize;
       restore.spi=physicalVolume->isDedicatedSpi();
