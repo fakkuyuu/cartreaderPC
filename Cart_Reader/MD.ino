@@ -1565,42 +1565,12 @@ void readROM_MD() {
     if (currBuffer % 16384 == 0)
       blinkLED();
 
-    if (currBuffer == 0x200000) {
-      writeSSF2PairR60_MD(8);
-      offsetSSF2Bank = 1;
-    }
-
-    // Demons of Asteborg Additional Banks
-    else if (currBuffer == 0x280000) {
-      writeSSF2PairR60_MD(10);
-      offsetSSF2Bank = 2;
-    } else if (currBuffer == 0x300000) {
-      writeSSF2PairR60_MD(12);
-      offsetSSF2Bank = 3;
-    } else if (currBuffer == 0x380000) {
-      writeSSF2PairR60_MD(14);
-      offsetSSF2Bank = 4;
-    } else if (currBuffer == 0x400000) {
-      writeSSF2PairR60_MD(16);
-      offsetSSF2Bank = 5;
-    } else if (currBuffer == 0x480000) {
-      writeSSF2PairR60_MD(18);
-      offsetSSF2Bank = 6;
-    } else if (currBuffer == 0x500000) {
-      writeSSF2PairR60_MD(20);
-      offsetSSF2Bank = 7;
-    } else if (currBuffer == 0x580000) {
-      writeSSF2PairR60_MD(22);
-      offsetSSF2Bank = 8;
-    } else if (currBuffer == 0x600000) {
-      writeSSF2PairR60_MD(24);
-      offsetSSF2Bank = 9;
-    } else if (currBuffer == 0x680000) {
-      writeSSF2PairR60_MD(26);
-      offsetSSF2Bank = 10;
-    } else if (currBuffer == 0x700000) {
-      writeSSF2PairR60_MD(28);
-      offsetSSF2Bank = 11;
+    // SSF2 and Demons of Asteborg bank switches occur at eleven aligned boundaries.
+    if (currBuffer >= 0x200000UL && currBuffer <= 0x700000UL &&
+        (currBuffer & 0x7FFFFUL) == 0) {
+      const byte bank = currBuffer >> 19;
+      writeSSF2PairR60_MD(bank * 2);
+      offsetSSF2Bank = bank - 3;
     }
 
 
