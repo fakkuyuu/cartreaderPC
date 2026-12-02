@@ -1089,9 +1089,9 @@ void getCartInfo_MD() {
   // 4 = 128KB (2045 Blocks) Sega CD Backup RAM Cart
   // 6 = 512KB (8189 Blocks) Ultra CD Backup RAM Cart (Aftermarket)
   word bramCheck = readWord_MD(0x00);
-  if ((((bramCheck & 0xFF) == 0x04) && ((chksum & 0xFF) == 0x04)) || (((bramCheck & 0xFF) == 0x06) && ((chksum & 0xFF) == 0x06))) {
-    unsigned long p = 1 << (bramCheck & 0xFF);
-    bramSize = p * 0x2000L;
+  const byte bramCode = byte(bramCheck);
+  if ((bramCode == 4 || bramCode == 6) && bramCode == byte(chksum)) {
+    bramSize = bramCode == 4 ? 0x20000UL : 0x80000UL;
   }
   if (saveType != 4) {  // NOT SERIAL EEPROM
     // Check if cart has sram
