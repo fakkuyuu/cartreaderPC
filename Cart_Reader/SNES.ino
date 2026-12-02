@@ -1087,7 +1087,8 @@ void checkAltConf(char crcStr[9]) {
 // Read header
 static word normalHeaderBankCount() __attribute__((noinline));
 static word normalHeaderBankCount() {
-  return (long(romSize) * 1024 * 1024 / 8) / (32768 + (long(romType) * 32768));
+  const long bytes = long(romSize) * 1024 * 1024 / 8;
+  return romType == HI ? bytes / 65536L : bytes / 32768L;
 }
 
 boolean checkcart_SNES() {
