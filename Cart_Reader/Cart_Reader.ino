@@ -821,6 +821,13 @@ int int_pow(int base, int exp) {  // Power for int
 }
 #endif
 
+// Header sizes are unsigned words; repeated doubling wraps to zero after 16 steps.
+#if defined(ENABLE_SNES)
+static word __attribute__((noinline)) headerRomSizeFromExponent(byte exponent) {
+  return exponent < 16 ? (word(1) << exponent) : 0;
+}
+#endif
+
 static const char forbiddenFileNameChars[] PROGMEM = "\\/:*?\"<>|";
 
 #if defined(ENABLE_NES) || defined(ENABLE_GBX) || defined(ENABLE_SNES)

@@ -1171,9 +1171,7 @@ boolean checkcart_SNES() {
   } else {
     // Check RomSize
     byte romSizeExp = snesHeader[0xFFD7 - headerStart] - 7;
-    romSize = 1;
-    while (romSizeExp--)
-      romSize *= 2;
+    romSize = headerRomSizeFromExponent(romSizeExp);
 
     if ((romType == EX) || (romType == SA)) {
       numBanks = long(romSize) * 2;
