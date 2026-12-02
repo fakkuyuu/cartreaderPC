@@ -176,8 +176,7 @@ void sfmGameOptions() {
   if (gameSubMenu != 3) {
     printBlankLine();
     // Prints string out of the common strings array either with or without newline
-    printPressButtonPrompt();
-    updateDisplayAndWait();
+    promptAndWaitForButton();
   }
 }
 
@@ -238,8 +237,7 @@ void sfmFlashMenu() {
       println_Msg(FS(SharedFlashText::textNPCartridge));
       println_Msg("");
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
 
       // Clear screen
       display_Clear();
@@ -344,8 +342,7 @@ void sfmFlashMenu() {
       println_Msg(FS(SharedFlashText::textNPCartridge));
       println_Msg("");
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
 
       // Clear screen
       clearAndRootDirectory();
@@ -391,8 +388,7 @@ void sfmFlashMenu() {
   if (flashSubMenu != 5) {
     printBlankLine();
     // Prints string out of the common strings array either with or without newline
-    printPressButtonPrompt();
-    updateDisplayAndWait();
+    promptAndWaitForButton();
   }
 }
 #endif

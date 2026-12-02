@@ -246,8 +246,7 @@ void msxMenu() {
       writeRAM_MSX();
       printBlankLine();
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
       break;
 
     case 4:
@@ -445,8 +444,7 @@ static void finishReadP28_MSX() {
   closeCurrentFile();
   printCRC(fileName, NULL, 0);
   printBlankLine();
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 }
 
 static void readPairedRomR40_MSX(int banks) __attribute__((noinline));

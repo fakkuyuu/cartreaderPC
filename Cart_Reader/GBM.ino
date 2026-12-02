@@ -44,8 +44,7 @@ void gbmMenu() {
       println_Msg(F("before reading"));
       println_Msg("");
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
       // Clear screen
       clearAndRootDirectory();
 
@@ -71,8 +70,7 @@ void gbmMenu() {
       println_Msg("");
       println_Msg("");
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
       // Clear screen
       display_Clear();
       eraseFlash_GBM();
@@ -128,8 +126,7 @@ void gbmMenu() {
       println_Msg(F("mapping data"));
       println_Msg("");
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
 
       // Reset to root directory
       changeToStorageRoot();
@@ -172,8 +169,7 @@ void gbmMenu() {
   }
   printBlankLine();
   // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 }
 
 /******************************************
