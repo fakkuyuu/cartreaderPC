@@ -1,213 +1,49 @@
 {
-  "id": "round121",
-  "base": "59d5125eed9d237096819d3f185f65478fa96ec2",
-  "expected_base_flash": 192996,
+  "id": "round122",
+  "base": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
+  "expected_base_flash": 192946,
   "expected_base_ram": 5098,
   "auto_integrate": true,
   "dry_run": false,
   "acceptance_policy": "bounded_flash_for_double_ram",
   "candidates": [
     {
-      "id": "r121-nes-prg-write-dump16",
-      "head": "f201c0c07f6c3d9927b332b0b5528f3eb1548a64",
+      "id": "r122-crc16-xor-table",
+      "head": "5a9dfb73653be327e3ec902478a59af47b576887",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NES.ino: readPRG / PRG 16 KiB register-write+dump",
+      "target": "PcStorage.cpp: crcByte / crc",
       "functions": [
-        "readPRG",
-        "writePrgBankAndDump16_NES"
+        "crc",
+        "writeFrameHeader",
+        "writeFramePayload",
+        "call"
       ],
-      "description": "Factor the repeated register write followed by 16 KiB PRG bank dump at MMC5, Mapper 210 and Mapper 290. Preserve each address/value expression, preceding register writes, loop bounds and write-before-read order."
+      "description": "Factor the 256-entry CRC16-CCITT-FALSE table into two 16-entry PROGMEM basis tables. Verified all 256 entries as T[i] = T[i & 0x0F] XOR T[i & 0xF0]. Preserve polynomial, initial state, frame bytes and CRC result. This is a transport hot path: separately validate PC transfer throughput before main integration. Table-only estimate 512 to 64 B (-448 B); an additional PROGMEM read and XOR may affect throughput."
     },
     {
-      "id": "r121-nes-chr-write-dump8",
-      "head": "8cc4faaaba08802315c57989beb56bd652409908",
+      "id": "r122-crc32-xor-table",
+      "head": "8fa8ec046fcef7d3d9ad905b6e29a18b19587d86",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/NES.ino: readCHR / CHR 8 KiB register-write+dump",
+      "target": "Cart_Reader.ino: crc_32_tab / UPDATE_CRC",
       "functions": [
-        "readCHR",
-        "writeChrBankAndDump8_NES"
+        "UPDATE_CRC",
+        "updateCRC"
       ],
-      "description": "Factor the repeated CHR register write followed by an 8 KiB bank dump at MMC5, Mapper 113 and Mapper 290. Preserve the exact expressions, bank-loop bounds and write-before-read sequence."
+      "description": "Factor the 128-entry CRC32 table into an 8-entry low-index basis and 16-entry stride-8 basis. Verified all 128 entries as T[i] = T[i & 7] XOR T[i & 0x78]. Mask index bit 7 before deriving the stride index, preserving the separate 0xEDB88320 correction. Preserve CRC state and final values. Table-only estimate 512 to 96 B (-416 B); actual Flash/RAM and ROM-read throughput require measurement."
     },
     {
-      "id": "r121-n64-gameshark-address-read",
-      "head": "fb6b4e87c07311757b9d4a4b8a036bc3270395b3",
+      "id": "r122-pce-existing-crc32",
+      "head": "57b42b29633f8b8ff5637baf7fb38f35512e298f",
       "profile": "hw3-flash-off",
       "reviewed": true,
-      "target": "Cart_Reader/N64.ino: setGamesharkFlashProtection_N64",
+      "target": "PCE.ino: read_bank_PCE_ROM CRC update",
       "functions": [
-        "setGamesharkFlashProtection_N64",
-        "readWordAtAddress_N64"
+        "read_bank_PCE_ROM",
+        "updateCRC"
       ],
-      "description": "Factor seven ordered Gameshark address-select/read-word pairs into a noinline helper. Keep all six constants and the final caller address, read cycles, 1 s delay and order unchanged."
-    },
-    {
-      "id": "r121-n64-address-buffer-read",
-      "head": "4a546495a0f57d4043c5202004963fd6b5a1a0dc",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/N64.ino: address setup + buffered word reads",
-      "functions": [
-        "readN64HeaderAndIdentity",
-        "readSram",
-        "compareSram_N64",
-        "waitForFram",
-        "getFramType",
-        "backupAccessoryRange_N64",
-        "readN64WordsAtAddress_N64"
-      ],
-      "description": "Share the address setup plus buffered word-read sequence across the N64 header, SRAM, FRAM and accessory paths. Preserve each address/count expression and all caller-side ALE-high, file-write and comparison operations."
-    },
-    {
-      "id": "r121-snes-bus-output-pair",
-      "head": "9809d45d87d6e4e8ee09c6918a952e26276660f7",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: dataOut + controlOut_SNES",
-      "functions": [
-        "writeSnesRegister_SNES",
-        "readROM_SNES",
-        "setBusOutput_SNES"
-      ],
-      "description": "Share the two adjacent SNES dataOut/controlOut_SNES sequences. Retain dataOut before controlOut_SNES and do not move or alter any NOP, delay, clock or register operation."
-    },
-    {
-      "id": "r121-msx-clear-print-update",
-      "head": "9ce943922b342142f737563a8227f9ea7526104d",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/MSX.ino: readROM_MSX zero-size message",
-      "functions": [
-        "readROM_MSX",
-        "clearPrintAndUpdate_MSX"
-      ],
-      "description": "Share the zero-ROM-size display sequence in readROM_MSX. Preserve display clear, the exact flash-resident message and display update order."
-    },
-    {
-      "id": "r121-ws-println-display-update",
-      "head": "a345cb9add6e140585d9055f2e5106d989ce211f",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/WS.ino: four println_Msg + display_Update sites",
-      "functions": [
-        "setup_WS",
-        "showFileProgressP18_WS",
-        "writeSRAM_WS",
-        "writeWitchOS_WS",
-        "printlnAndUpdate_WS"
-      ],
-      "description": "Share four WS flash-string println/display_Update pairs. Include a forward declaration for the setup_WS call; preserve message text, operation order, write/erase sequencing and surrounding file-close behavior."
-    },
-    {
-      "id": "r121-gb-error-message-wait",
-      "head": "1235012d252c04964d9cbb2015943c0d7e0ed9ea",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/GB.ino: getCartInfo_GB header retry",
-      "functions": [
-        "getCartInfo_GB",
-        "printlnAndWait_GB"
-      ],
-      "description": "Factor the final GB header-retry message and update/wait operation. Retain the preceding error and recovery text, retry behavior, screen update and original return flow."
-    },
-    {
-      "id": "r121-sfm-label-value-lines",
-      "head": "172cceee61281171b109603353ed7e6efdf9795d",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SFM.ino: getCartInfo_SFM",
-      "functions": [
-        "getCartInfo_SFM",
-        "printLabelText_SFM",
-        "printNumberUnit_SFM"
-      ],
-      "description": "Share SFM label/value lines for name, version and checksum, plus numeric ROM/SRAM size-unit pairs. Preserve original value types, message bytes, capitalization and print/println order."
-    },
-    {
-      "id": "r121-ws-label-value-lines",
-      "head": "d5418a80eeda0d567c9dd42244e5d884e4cd440d",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/WS.ino: showCartInfo_WS",
-      "functions": [
-        "showCartInfo_WS",
-        "printLabelText_WS"
-      ],
-      "description": "Share repeated WS flash-label plus RAM-text output pairs for game name and checksum. Preserve all label bytes, value buffers, line endings and remaining size/version/prompt output."
-    },
-    {
-      "id": "r121-gbm-blankline-button-prompt",
-      "head": "8710777999a6813adb3d3766b9e81aaddd1eb433",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/GBM.ino: gbmMenu",
-      "functions": [
-        "gbmMenu",
-        "printBlankLineAndPrompt_GBM"
-      ],
-      "description": "Share the GBM post-operation blank-line and press-button prompt. Leave the caller's updateDisplayAndWait in place so prompt display timing and wait behavior are unchanged."
-    },
-    {
-      "id": "r121-ngp-report-label-lines",
-      "head": "75c1080c29460f1ac90d3c71de3e6aea54c69c35",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/NGP.ino: scanChip_NGP report writer",
-      "functions": [
-        "scanChip_NGP",
-        "printReportLabelLine_NGP"
-      ],
-      "description": "Share five NGP report-file label/value lines. Keep labels flash-resident, pass the original value buffers/utoa expressions, preserve line endings and report field order."
-    },
-    {
-      "id": "r121-nes-pc-ram-number-unit",
-      "head": "82bf94e55b612329667959ce55ad8cba9cca256a",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/NES.ino: setRAMSize PC output",
-      "functions": [
-        "setRAMSize",
-        "printPcValueUnit_NES"
-      ],
-      "description": "Share PC-side numeric RAM/EEPROM size plus flash-unit pairs. Preserve each mapper-specific numeric expression/type, unit text and print-then-println sequence."
-    },
-    {
-      "id": "r121-about-screen-line-transition",
-      "head": "447219b0049795a8f6395f8439feaa87b4b2375f",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino: aboutScreen",
-      "functions": [
-        "aboutScreen",
-        "aboutLineTransition"
-      ],
-      "description": "Factor the adjacent about-screen lines into a noinline helper. Keep the newline after github.com/sanni and the same-line 2025 FW prefix before the version."
-    },
-    {
-      "id": "r121-sv-error-message-cleanup",
-      "head": "7985116cf244fc925c7bcc17a0507505fa637602",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SV.ino: writeROM_SV blank-check/verify failure",
-      "functions": [
-        "writeROM_SV",
-        "showSvWriteErrorAndWait"
-      ],
-      "description": "Share the BS memory-pack blank-check and verify-failure cleanup. Retain distinct error messages, blank line, display update, file close, wait and caller return in the same order."
-    },
-    {
-      "id": "r121-snes-error-message-wait",
-      "head": "f996db329e2f7c65ecd76439f2579e7e9bc721b5",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/SNES.ino: getCartInfo_SNES SA-1 prompt",
-      "functions": [
-        "getCartInfo_SNES",
-        "printlnAndWait_SNES"
-      ],
-      "description": "Factor the final SA-1 recovery prompt and display/wait sequence. Keep manual-configuration prompt, errorLvl restoration, recovery text and wait order unchanged."
+      "description": "Replace the local bit-at-a-time CRC32 routine with the existing shared updateCRC implementation and remove the duplicate function. Both use reflected polynomial 0xEDB88320 with no final XOR; same input buffer, 512-byte chunking and incoming accumulator. Verify final CRC equality and build."
     }
   ]
 }
