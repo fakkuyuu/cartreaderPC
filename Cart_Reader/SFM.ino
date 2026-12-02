@@ -242,8 +242,7 @@ void sfmFlashMenu() {
       // Clear screen
       display_Clear();
 
-      filePath[0] = '\0';
-      changeToStorageRoot();
+      resetFileBrowserToRoot();
       // Launch file browser
       fileBrowser(FS(SharedFlashText::textSelect4MBFile));
       display_Clear();
@@ -364,10 +363,7 @@ void sfmFlashMenu() {
       display_Clear();
 
       // Clear filepath
-      filePath[0] = '\0';
-
-      // Reset to root directory
-      changeToStorageRoot();
+      resetFileBrowserToRoot();
 
       // Launch file browser
       fileBrowser(FS(SharedFlashText::textSelectMAPFile));

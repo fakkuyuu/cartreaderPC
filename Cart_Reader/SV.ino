@@ -251,8 +251,7 @@ void readSRAM_SV() {
 }
 
 void writeSRAM_SV() {
-  filePath[0] = '\0';
-  changeToStorageRoot();
+  resetFileBrowserToRoot();
   fileBrowser(FS(SharedFlashText::textSelectSrmFile));
   // Create filepath
   appendSelectedFilePath();
@@ -374,8 +373,7 @@ void writeROM_SV(void) {
   }
 
   //Display file Browser and wait user to select a file. Size must be 1MB.
-  filePath[0] = '\0';
-  changeToStorageRoot();
+  resetFileBrowserToRoot();
   fileBrowser(F("Select BS file"));
   // Create filepath
   appendSelectedFilePath();

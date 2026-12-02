@@ -94,8 +94,7 @@ void gbmMenu() {
       // Clear screen
       display_Clear();
 
-      filePath[0] = '\0';
-      changeToStorageRoot();
+      resetFileBrowserToRoot();
       // Launch file browser
       fileBrowser(F("Select 1MB file"));
       display_Clear();
@@ -135,10 +134,7 @@ void gbmMenu() {
       display_Clear();
 
       // Clear filepath
-      filePath[0] = '\0';
-
-      // Reset to root directory
-      changeToStorageRoot();
+      resetFileBrowserToRoot();
 
       // Launch file browser
       fileBrowser(FS(SharedFlashText::textSelectMAPFile));
