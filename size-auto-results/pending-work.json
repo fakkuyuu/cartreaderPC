@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "description": "Canonical queue for unresolved automatic size-reduction work. New chats should process only items whose status is pending or needs_human.",
-  "updated_by_run_id": "46873421464",
+  "updated_by_run_id": "46883873399",
   "items": [
     {
       "key": "46129657989/gb-0x0000",
@@ -773,6 +773,25 @@
         "decision": "adopted"
       },
       "updated_by_run_id": "46429729935"
+    },
+    {
+      "key": "46883873399/r125-md-sram-final-geometry",
+      "created_by_run_id": "46883873399",
+      "status": "pending",
+      "candidate_id": "r125-md-sram-final-geometry",
+      "original": {
+        "rebase_onto_firmware": "a653007d2fbd294c3bcc09d1d4001ae44b1e14ef",
+        "conflict_files": [
+          "Cart_Reader/MD.ino"
+        ],
+        "conflict_onto_sha": "e6fcecad48115f31637a1de9c26abdc1a943a0f6",
+        "integration_record": "size-auto-results/round125-46883873399-1.json",
+        "candidate_id": "r125-md-sram-final-geometry",
+        "candidate_sha": "2f216848dbe6c424f65621292c38c03acc0f01f4",
+        "pending_record": "size-auto-results/round125-46883873399-1-pending.json",
+        "run_id": "46883873399",
+        "base_sha": "dfe5d975b8ebdaad0d226741f02541a78cce1793"
+      }
     }
   ],
   "last_round81_resolution": {
