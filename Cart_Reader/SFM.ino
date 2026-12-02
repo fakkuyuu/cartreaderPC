@@ -762,11 +762,7 @@ boolean checkcart_SFM() {
   // If name consists out of all japanese characters use game code
   if (myLength == 0) {
     // Get rom code
-    romName[0] = 'S';
-    romName[1] = 'H';
-    romName[2] = 'V';
-    romName[3] = 'C';
-    romName[4] = '-';
+    memcpy_P(romName, shvcCodePrefix, 5);
     for (unsigned int i = 0; i < 4; i++) {
       myByte = readBank_SFM(0, 0xFFB2 + i);
       if (((char(myByte) >= 48 && char(myByte) <= 57) || (char(myByte) >= 65 && char(myByte) <= 122)) && myLength < 4) {

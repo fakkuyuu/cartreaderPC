@@ -826,6 +826,7 @@ static word __attribute__((noinline)) headerRomSizeFromExponent(byte exponent) {
 }
 #endif
 
+static const char shvcCodePrefix[] PROGMEM = "SHVC-";
 static const char forbiddenFileNameChars[] PROGMEM = "\\/:*?\"<>|";
 
 #if defined(ENABLE_NES) || defined(ENABLE_GBX) || defined(ENABLE_SNES)
