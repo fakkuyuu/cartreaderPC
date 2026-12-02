@@ -130,12 +130,12 @@ bool getCartInfo_NGP() {
       memcmp_P(sdBuffer + 9, PSTR(" BY SNK CORPORATION"), 19) != 0)
     return false;
 
-  // get app ID
-  snprintf(cartID, 5, "%02X%02X", readByte_NGP(0x21), readByte_NGP(0x20));
+  // Preserve the HW3 bus order (low byte, then high byte).
+  const byte low = readByte_NGP(0x20);
+  const uint16_t appId = (uint16_t(readByte_NGP(0x21)) << 8) | low;
+  formatFixedHex(cartID, appId, 4);
 
-  // force rom size to 32 Mbits for few titles
-  if (cartID[0] == '0' && cartID[1] == '0' && cartID[2] == '6' &&
-      (cartID[3] == '0' || cartID[3] == '1' || cartID[3] == '9'))
+  if (appId == 0x0060 || appId == 0x0061 || appId == 0x0069)
     cartSize = 4194304;
 
   // get app version
