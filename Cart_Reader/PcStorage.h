@@ -70,6 +70,7 @@ class PcFsFile : public Stream {
   uint8_t pendingBlocks = 0;
   bool dirty = false, writable = false;
   void claimCache();
+  void advanceWritePosition(size_t count) __attribute__((noinline));
   void checkpointFrame(uint32_t expectedEnd);
   void finishCheckpoint(uint32_t expectedEnd);
   bool metadata(uint16_t n);
