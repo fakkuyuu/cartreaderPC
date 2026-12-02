@@ -197,7 +197,7 @@ void mdLoadConf() {
         //println_Msg(name);
         //print_Msg(F("value: "));
         //println_Msg(value);
-        if (!strcmp("segaSram16bit", name)) {
+        if (!strcmp_P(name, PSTR("segaSram16bit"))) {
           // Retrode compatible setting
           // [segaSram16bit] 1   ; 0=no, 1=yes, 2=y+large
           // 0: Output each byte once. Not supported by most emulators.
@@ -1011,7 +1011,7 @@ void getCartInfo_MD() {
 
   // Sonic & Knuckles checks
   SnKmode = 0;
-  if (!strcmp("GM MK-1563 -00", id) && (chksum == 0xDFB3)) {
+  if (!strcmp_P(id, PSTR("GM MK-1563 -00")) && (chksum == 0xDFB3)) {
     char labelLockon[17];
     labelLockon[16] = '\0';
 
