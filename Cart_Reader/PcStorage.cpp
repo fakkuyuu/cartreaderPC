@@ -1183,18 +1183,15 @@ bool HybridSdFs::beginPhysical(uint8_t chipSelect) {
   // First use SdFat's original OSCR initialization and SPI speed.  Only fall
   // back after a real failure; running a healthy HW3 card at 1 MHz made the
   // 285 KB SNES database scan take far longer than upstream firmware.
-  if(local.begin(chipSelect)) {
-    physicalReady=true; physicalVolume=&local; local.chvol(); return true;
-  }
-  for(uint8_t i=0; i<2; i++) {
+  bool ready = local.begin(chipSelect);
+  for(uint8_t i=0; !ready && i<2; i++) {
     local.end();
     digitalWrite(chipSelect, HIGH);
     delay(50);
-    if(local.begin(chipSelect, i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1))) {
-      physicalReady=true; physicalVolume=&local; local.chvol(); return true;
-    }
+    ready = local.begin(chipSelect, i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1));
   }
-  return false;
+  if(!ready) return false;
+  physicalReady=true; physicalVolume=&local; local.chvol(); return true;
 }
 bool HybridSdFs::begin(uint8_t chipSelect) {
   if(PcLink::connected()) { PcLink::setPcStorage(true); return true; }
