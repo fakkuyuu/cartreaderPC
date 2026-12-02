@@ -2761,8 +2761,7 @@ static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) __at
 static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {
   uint32_t crc = oldcrc32;
   const auto update = [&](uint8_t byte) __attribute__((always_inline)) {
-    const uint8_t index = static_cast<uint8_t>(crc ^ byte);
-    crc = (crc >> 8) ^ crc32ByteContribution(index);
+    crc = crc32UpdateByte(crc, byte);
   };
   for (int c = 0; c < 512; c += 2) {
     // Pull read(PH6) low
