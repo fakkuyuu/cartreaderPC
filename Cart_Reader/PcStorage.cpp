@@ -246,8 +246,10 @@ void streamWritePair(uint8_t handle, uint32_t offset,
   uint16_t payloadLength=count+5;
   uint16_t seq=++sequence;
   uint16_t c=writeFrameHeader(22,seq,payloadLength);
-  Serial.write(handle); c=crc(c,handle);
-  for(uint8_t i=0;i<4;i++) { uint8_t b=(uint8_t)(offset>>(i*8)); Serial.write(b); c=crc(c,b); }
+  uint8_t prefix[5];
+  prefix[0] = handle;
+  put32(prefix + 1, offset);
+  c = writePayloadBytes(prefix, sizeof(prefix), c);
   if(prefetchReader) {
     for(uint16_t i=0;i<firstCount;i++) {
       if(!(i&1) && prefetchUsed<512) prefetchPoll();
