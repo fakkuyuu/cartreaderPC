@@ -1360,6 +1360,31 @@ static void writeGBRegister0000(uint8_t data) {
   writeByte_GB(0x0000, data);
 }
 
+// Write RAM
+static void writeSramFileBank_GB() __attribute__((noinline));
+static void writeSramFileBank_GB() {
+  for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress++) {
+    writeByteSRAM_GB(sramAddress, myFile.read());
+  }
+}
+
+// Mode 0: read; mode 1: verify; mode 2: write.
+static void __attribute__((noinline)) transferSramBanks_GB(byte operation) {
+  if (romType <= 4 || (operation != 1 && romType >= 11 && romType <= 13))
+    writeGBRegister6000(1);
+  writeGBRegister0000(0x0A);
+  for (byte currBank = 0; currBank < sramBanks; currBank++) {
+    writeGBRegister4000(currBank);
+    if (operation == 2) {
+      writeSramFileBank_GB();
+    } else {
+      for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress += 64)
+        processSramBlock_GB(sramAddress, operation == 1);
+    }
+  }
+  writeGBRegister0000(0x00);
+}
+
 void readSRAM_GB() {
   // Does cartridge have RAM
   if (lastByte > 0) {
@@ -1370,38 +1395,12 @@ void readSRAM_GB() {
     // MBC2 Fix
     readByte_GB(0x0134);
 
-    if (romType <= 4 || (romType >= 11 && romType <= 13)) {
-      writeGBRegister6000(1);
-    }
-
-    // Initialise MBC
-    writeGBRegister0000(0x0A);
-
-    // Switch SRAM banks
-    for (byte currBank = 0; currBank < sramBanks; currBank++) {
-      writeGBRegister4000(currBank);
-
-      // Read SRAM
-      for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress += 64) {
-        processSramBlock_GB(sramAddress, false);
-      }
-    }
-
-    // Disable SRAM
-    writeGBRegister0000(0x00);
+    transferSramBanks_GB(0);
 
     // Close the file:
     closeAndShowSaveFolder();
   } else {
     print_Error(FS(SharedFlashText::textCartHasNoSRAM));
-  }
-}
-
-// Write RAM
-static void writeSramFileBank_GB() __attribute__((noinline));
-static void writeSramFileBank_GB() {
-  for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress++) {
-    writeByteSRAM_GB(sramAddress, myFile.read());
   }
 }
 
@@ -1416,23 +1415,7 @@ void writeSRAM_GB() {
       // MBC2 Fix
       readByte_GB(0x0134);
 
-      // Enable SRAM for MBC1
-      if (romType <= 4 || (romType >= 11 && romType <= 13)) {
-        writeGBRegister6000(1);
-      }
-
-      // Initialise MBC
-      writeGBRegister0000(0x0A);
-
-      // Switch RAM banks
-      for (byte currBank = 0; currBank < sramBanks; currBank++) {
-        writeGBRegister4000(currBank);
-
-        // Write RAM
-        writeSramFileBank_GB();
-      }
-      // Disable SRAM
-      writeGBRegister0000(0x00);
+      transferSramBanks_GB(2);
 
       // Close the file:
       closeAndClearDisplay();
@@ -1461,24 +1444,7 @@ unsigned long verifySRAM_GB() {
 
     // Check SRAM size
     if (lastByte > 0) {
-      if (romType <= 4) {         // MBC1
-        writeGBRegister6000(1);  // Set RAM Mode
-      }
-
-      // Initialise MBC
-      writeGBRegister0000(0x0A);
-
-      // Switch SRAM banks
-      for (byte currBank = 0; currBank < sramBanks; currBank++) {
-        writeGBRegister4000(currBank);
-
-        // Read SRAM
-        for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress += 64) {
-          processSramBlock_GB(sramAddress, true);
-        }
-      }
-      // Disable RAM
-      writeGBRegister0000(0x00);
+      transferSramBanks_GB(1);
     }
     // Close the file:
     closeCurrentFile();
