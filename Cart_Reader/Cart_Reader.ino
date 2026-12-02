@@ -523,18 +523,17 @@ static const uint32_t crc32Nibble[] PROGMEM = {
   0xEDB88320, 0xF00F9344, 0xD6D6A3E8, 0xCB61B38C, 0x9B64C2B0, 0x86D3D2D4, 0xA00AE278, 0xBDBDF21C
 };
 
-static uint32_t __attribute__((noinline)) crc32ByteContribution(uint8_t index) {
+static uint32_t __attribute__((noinline)) crc32UpdateByte(uint32_t crc, uint8_t value) {
+  const uint8_t index = uint8_t(crc ^ value);
   const uint32_t low = pgm_read_dword(crc32Nibble + (index & 15));
-  return (low >> 4) ^ pgm_read_dword(crc32Nibble + ((uint8_t(low) ^ (index >> 4)) & 15));
+  return (crc >> 8) ^ (low >> 4) ^ pgm_read_dword(crc32Nibble + ((uint8_t(low) ^ (index >> 4)) & 15));
 }
 
 // Defined as a macros, as compiler disregards inlining requests and these are
 // performance-critical functions.
 #define UPDATE_CRC(crc, ch) \
   do { \
-    uint8_t idx = ((crc) ^ (ch)) & 0xff; \
-    uint32_t tab_value = crc32ByteContribution(idx); \
-    (crc) = tab_value ^ ((crc) >> 8); \
+    (crc) = crc32UpdateByte((crc), (ch)); \
   } while (0)
 
 uint32_t updateCRC(const byte* buffer, size_t length, uint32_t crc) {
