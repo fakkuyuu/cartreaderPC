@@ -1,32 +1,34 @@
 {
   "schema": 3,
   "mode": "parallel-independent",
-  "run_id": "46836539671",
+  "run_id": "46839146647",
   "run_attempt": "1",
-  "workflow_commit": "6dfb1568e69d9502e94f954a6fade3ddb15588fc",
+  "workflow_commit": "4c879020dfea36fc05fb72f407e56f7afee15bbb",
   "request": {
-    "id": "round122-crc-implementation-compare",
-    "base": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
-    "expected_base_flash": 192946,
+    "id": "round122-crc-integration",
+    "base": "14b84387abb79568582bcab2937303b114975185",
+    "expected_base_flash": 192882,
     "expected_base_ram": 5098,
     "acceptance_policy": "bounded_flash_for_double_ram",
-    "auto_integrate": false,
+    "auto_integrate": true,
     "dry_run": false,
     "candidates": [
       {
-        "id": "r122-crc16-outofline-update",
-        "head": "24e9141e2b73a4c5b4fe63f98a143116193f7720",
+        "id": "r122-integrate-crc16",
+        "head": "87b934723a431d4cbe3e7b585f76265cd2585031",
         "profile": "hw3-flash-off",
         "reviewed": true,
         "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
         "functions": [
           "PcLink::crc"
         ],
-        "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order."
+        "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
+        "retest": true,
+        "retest_reason": "The prior comparison measured CRC16 alone before the PCE change and did not integrate it. Measure the identical CRC16 change on the published PCE firmware, then measure how it links with the shared CRC32 change and run integration CI."
       },
       {
-        "id": "r122-crc32-shared-seven-bit",
-        "head": "17783c9e4f08118bf7de802896bfeb52e33e5092",
+        "id": "r122-integrate-crc32",
+        "head": "5f1e4576665c2affc0d3f47ffeaa2c9525b178c7",
         "profile": "hw3-flash-off",
         "reviewed": true,
         "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
@@ -35,37 +37,27 @@
           "UPDATE_CRC",
           "readRomBlockR38_N64"
         ],
-        "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller\u2019s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization."
-      },
-      {
-        "id": "r122-crc32-n64fix-control",
-        "head": "c133018fa8fa3ac01bbaaf5046fb49aebdf3673e",
-        "profile": "hw3-flash-off",
-        "reviewed": true,
-        "target": "Cart_Reader/Cart_Reader.ino and Cart_Reader/N64.ino / CRC32 inline control",
-        "functions": [
-          "UPDATE_CRC",
-          "readRomBlockR38_N64"
-        ],
-        "description": "Existing unmodified round122 control branch. Against the originally submitted CRC32 candidate only the stale N64 table reference is repaired. Keep the factored lookup inline at each caller. Compare directly with the shared noinline low-seven-bit implementation."
+        "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller\u2019s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
+        "retest": true,
+        "retest_reason": "The prior comparison measured CRC32 alone before PCE started using the shared updateCRC path. Remeasure the identical CRC32 change with the published PCE call graph and with the CRC16 change in the cumulative AVR build."
       }
     ]
   },
   "ledger_precheck": {
     "schema": 1,
     "applicable": true,
-    "base_sha": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
-    "request_id": "round122-crc-implementation-compare",
-    "ledger_entries_seen": 1082,
-    "candidate_count": 3,
-    "eligible_count": 3,
+    "base_sha": "14b84387abb79568582bcab2937303b114975185",
+    "request_id": "round122-crc-integration",
+    "ledger_entries_seen": 1085,
+    "candidate_count": 2,
+    "eligible_count": 2,
     "candidates": [
       {
-        "id": "r122-crc16-outofline-update",
-        "head": "24e9141e2b73a4c5b4fe63f98a143116193f7720",
+        "id": "r122-integrate-crc16",
+        "head": "87b934723a431d4cbe3e7b585f76265cd2585031",
         "candidate": {
-          "id": "r122-crc16-outofline-update",
-          "head": "24e9141e2b73a4c5b4fe63f98a143116193f7720",
+          "id": "r122-integrate-crc16",
+          "head": "87b934723a431d4cbe3e7b585f76265cd2585031",
           "profile": "hw3-flash-off",
           "reviewed": true,
           "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
@@ -73,8 +65,10 @@
             "PcLink::crc"
           ],
           "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
+          "retest": true,
+          "retest_reason": "The prior comparison measured CRC16 alone before the PCE change and did not integrate it. Measure the identical CRC16 change on the published PCE firmware, then measure how it links with the shared CRC32 change and run integration CI.",
           "skip": false,
-          "precheck_status": "new",
+          "precheck_status": "retest_approved",
           "ledger_identity": {
             "patch_id": "abfdd86dc7c0334aa609c63fed2124a4ab0333db",
             "diff_sha256": "fc5887d0ad1ad860aa03aa02b9d1b42093ecead71389c54b5f84e39e96c3b900",
@@ -89,9 +83,11 @@
             ],
             "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
             "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
-            "subject": "R122 comparison: emit the factored CRC16 update once"
+            "subject": "Integrate measured CRC16 implementation on the published round 122 firmware"
           },
-          "retest_of": []
+          "retest_of": [
+            "24e9141e2b73a4c5b4fe63f98a143116193f7720"
+          ]
         },
         "identity": {
           "patch_id": "abfdd86dc7c0334aa609c63fed2124a4ab0333db",
@@ -107,19 +103,30 @@
           ],
           "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
           "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
-          "subject": "R122 comparison: emit the factored CRC16 update once"
+          "subject": "Integrate measured CRC16 implementation on the published round 122 firmware"
         },
-        "status": "new",
-        "reason": "No identical patch or commit was found in the ledger.",
+        "status": "retest_approved",
+        "reason": "The prior comparison measured CRC16 alone before the PCE change and did not integrate it. Measure the identical CRC16 change on the published PCE firmware, then measure how it links with the shared CRC32 change and run integration CI.",
+        "retest_of": [
+          "24e9141e2b73a4c5b4fe63f98a143116193f7720"
+        ],
+        "matches": [
+          {
+            "candidate_id": "r122-crc16-outofline-update",
+            "round_id": "round122-crc-implementation-compare",
+            "base_sha": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
+            "head_sha": "24e9141e2b73a4c5b4fe63f98a143116193f7720"
+          }
+        ],
         "related_candidates": [],
         "skip": false
       },
       {
-        "id": "r122-crc32-shared-seven-bit",
-        "head": "17783c9e4f08118bf7de802896bfeb52e33e5092",
+        "id": "r122-integrate-crc32",
+        "head": "5f1e4576665c2affc0d3f47ffeaa2c9525b178c7",
         "candidate": {
-          "id": "r122-crc32-shared-seven-bit",
-          "head": "17783c9e4f08118bf7de802896bfeb52e33e5092",
+          "id": "r122-integrate-crc32",
+          "head": "5f1e4576665c2affc0d3f47ffeaa2c9525b178c7",
           "profile": "hw3-flash-off",
           "reviewed": true,
           "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
@@ -129,8 +136,10 @@
             "readRomBlockR38_N64"
           ],
           "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller\u2019s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
+          "retest": true,
+          "retest_reason": "The prior comparison measured CRC32 alone before PCE started using the shared updateCRC path. Remeasure the identical CRC32 change with the published PCE call graph and with the CRC16 change in the cumulative AVR build.",
           "skip": false,
-          "precheck_status": "new",
+          "precheck_status": "retest_approved",
           "ledger_identity": {
             "patch_id": "e3e457df41fd77bf8a0755476e10038f35813f62",
             "diff_sha256": "d9ee9aabb53280495a04b15746a80b9b46127ee416b08541668a39a6778bc0c1",
@@ -149,9 +158,11 @@
             ],
             "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
             "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller\u2019s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
-            "subject": "R122 comparison: share the low-seven-bit CRC32 lookup, including N64"
+            "subject": "Integrate measured CRC32 implementation on the published round 122 firmware"
           },
-          "retest_of": []
+          "retest_of": [
+            "17783c9e4f08118bf7de802896bfeb52e33e5092"
+          ]
         },
         "identity": {
           "patch_id": "e3e457df41fd77bf8a0755476e10038f35813f62",
@@ -171,143 +182,58 @@
           ],
           "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
           "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller\u2019s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
-          "subject": "R122 comparison: share the low-seven-bit CRC32 lookup, including N64"
+          "subject": "Integrate measured CRC32 implementation on the published round 122 firmware"
         },
-        "status": "new",
-        "reason": "No identical patch or commit was found in the ledger.",
-        "related_candidates": [
-          {
-            "candidate_id": "r91-crc32-nibble-table",
-            "round_id": "round91-auto",
-            "head_sha": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
-            "functions": [
-              "updateCRC",
-              "calculateCRC",
-              "calculateCRC(FsFile&)",
-              "UPDATE_CRC"
-            ]
-          },
-          {
-            "candidate_id": "r91-crc32-nibble-table-clean",
-            "round_id": "round91-clean-resubmission",
-            "head_sha": "38e18a990b9a64d23208a30e9930613e12be6598",
-            "functions": [
-              "updateCRC",
-              "calculateCRC",
-              "calculateCRC(FsFile&)",
-              "UPDATE_CRC"
-            ]
-          },
-          {
-            "candidate_id": "r122-crc32-xor-table",
-            "round_id": "round122",
-            "head_sha": "8fa8ec046fcef7d3d9ad905b6e29a18b19587d86",
-            "functions": [
-              "UPDATE_CRC",
-              "updateCRC"
-            ]
-          }
+        "status": "retest_approved",
+        "reason": "The prior comparison measured CRC32 alone before PCE started using the shared updateCRC path. Remeasure the identical CRC32 change with the published PCE call graph and with the CRC16 change in the cumulative AVR build.",
+        "retest_of": [
+          "17783c9e4f08118bf7de802896bfeb52e33e5092"
         ],
-        "skip": false
-      },
-      {
-        "id": "r122-crc32-n64fix-control",
-        "head": "c133018fa8fa3ac01bbaaf5046fb49aebdf3673e",
-        "candidate": {
-          "id": "r122-crc32-n64fix-control",
-          "head": "c133018fa8fa3ac01bbaaf5046fb49aebdf3673e",
-          "profile": "hw3-flash-off",
-          "reviewed": true,
-          "target": "Cart_Reader/Cart_Reader.ino and Cart_Reader/N64.ino / CRC32 inline control",
-          "functions": [
-            "UPDATE_CRC",
-            "readRomBlockR38_N64"
-          ],
-          "description": "Existing unmodified round122 control branch. Against the originally submitted CRC32 candidate only the stale N64 table reference is repaired. Keep the factored lookup inline at each caller. Compare directly with the shared noinline low-seven-bit implementation.",
-          "skip": false,
-          "precheck_status": "new",
-          "ledger_identity": {
-            "patch_id": "fcd83ec77e1f0b76049f371e4cd150dee86e5dd4",
-            "diff_sha256": "097b494e6dc864081a366bc035d57a3f98d230f6c1734b0269a3edef5646b235",
-            "files": [
-              "Cart_Reader/Cart_Reader.ino",
-              "Cart_Reader/N64.ino"
-            ],
-            "functions": [
-              "UPDATE_CRC",
-              "readRomBlockR38_N64"
-            ],
-            "function_contexts": [
-              "byte iNES_HEADER[16];",
-              "constexpr uint32_t crc_32_tab[] PROGMEM = { /* CRC polynomial 0xedb88320 */",
-              "static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {"
-            ],
-            "target": "Cart_Reader/Cart_Reader.ino and Cart_Reader/N64.ino / CRC32 inline control",
-            "description": "Existing unmodified round122 control branch. Against the originally submitted CRC32 candidate only the stale N64 table reference is repaired. Keep the factored lookup inline at each caller. Compare directly with the shared noinline low-seven-bit implementation.",
-            "subject": "r122: route N64 CRC32 lookup through factored tables"
-          },
-          "retest_of": []
-        },
-        "identity": {
-          "patch_id": "fcd83ec77e1f0b76049f371e4cd150dee86e5dd4",
-          "diff_sha256": "097b494e6dc864081a366bc035d57a3f98d230f6c1734b0269a3edef5646b235",
-          "files": [
-            "Cart_Reader/Cart_Reader.ino",
-            "Cart_Reader/N64.ino"
-          ],
-          "functions": [
-            "UPDATE_CRC",
-            "readRomBlockR38_N64"
-          ],
-          "function_contexts": [
-            "byte iNES_HEADER[16];",
-            "constexpr uint32_t crc_32_tab[] PROGMEM = { /* CRC polynomial 0xedb88320 */",
-            "static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {"
-          ],
-          "target": "Cart_Reader/Cart_Reader.ino and Cart_Reader/N64.ino / CRC32 inline control",
-          "description": "Existing unmodified round122 control branch. Against the originally submitted CRC32 candidate only the stale N64 table reference is repaired. Keep the factored lookup inline at each caller. Compare directly with the shared noinline low-seven-bit implementation.",
-          "subject": "r122: route N64 CRC32 lookup through factored tables"
-        },
-        "status": "new",
-        "reason": "No identical patch or commit was found in the ledger.",
-        "related_candidates": [
-          {
-            "candidate_id": "r91-crc32-nibble-table",
-            "round_id": "round91-auto",
-            "head_sha": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
-            "functions": [
-              "updateCRC",
-              "calculateCRC",
-              "calculateCRC(FsFile&)",
-              "UPDATE_CRC"
-            ]
-          },
-          {
-            "candidate_id": "r91-crc32-nibble-table-clean",
-            "round_id": "round91-clean-resubmission",
-            "head_sha": "38e18a990b9a64d23208a30e9930613e12be6598",
-            "functions": [
-              "updateCRC",
-              "calculateCRC",
-              "calculateCRC(FsFile&)",
-              "UPDATE_CRC"
-            ]
-          },
-          {
-            "candidate_id": "r122-crc32-xor-table",
-            "round_id": "round122",
-            "head_sha": "8fa8ec046fcef7d3d9ad905b6e29a18b19587d86",
-            "functions": [
-              "UPDATE_CRC",
-              "updateCRC"
-            ]
-          },
+        "matches": [
           {
             "candidate_id": "r122-crc32-shared-seven-bit",
             "round_id": "round122-crc-implementation-compare",
-            "head_sha": "17783c9e4f08118bf7de802896bfeb52e33e5092",
+            "base_sha": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
+            "head_sha": "17783c9e4f08118bf7de802896bfeb52e33e5092"
+          }
+        ],
+        "related_candidates": [
+          {
+            "candidate_id": "r91-crc32-nibble-table",
+            "round_id": "round91-auto",
+            "head_sha": "f608d3d982735a33ea71d8817aee0b38e7ebe5b3",
             "functions": [
-              "crc32LowSeven",
+              "updateCRC",
+              "calculateCRC",
+              "calculateCRC(FsFile&)",
+              "UPDATE_CRC"
+            ]
+          },
+          {
+            "candidate_id": "r91-crc32-nibble-table-clean",
+            "round_id": "round91-clean-resubmission",
+            "head_sha": "38e18a990b9a64d23208a30e9930613e12be6598",
+            "functions": [
+              "updateCRC",
+              "calculateCRC",
+              "calculateCRC(FsFile&)",
+              "UPDATE_CRC"
+            ]
+          },
+          {
+            "candidate_id": "r122-crc32-xor-table",
+            "round_id": "round122",
+            "head_sha": "8fa8ec046fcef7d3d9ad905b6e29a18b19587d86",
+            "functions": [
+              "UPDATE_CRC",
+              "updateCRC"
+            ]
+          },
+          {
+            "candidate_id": "r122-crc32-n64fix-control",
+            "round_id": "round122-crc-implementation-compare",
+            "head_sha": "c133018fa8fa3ac01bbaaf5046fb49aebdf3673e",
+            "functions": [
               "UPDATE_CRC",
               "readRomBlockR38_N64"
             ]
@@ -318,8 +244,8 @@
     ],
     "eligible": [
       {
-        "id": "r122-crc16-outofline-update",
-        "head": "24e9141e2b73a4c5b4fe63f98a143116193f7720",
+        "id": "r122-integrate-crc16",
+        "head": "87b934723a431d4cbe3e7b585f76265cd2585031",
         "profile": "hw3-flash-off",
         "reviewed": true,
         "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
@@ -327,8 +253,10 @@
           "PcLink::crc"
         ],
         "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
+        "retest": true,
+        "retest_reason": "The prior comparison measured CRC16 alone before the PCE change and did not integrate it. Measure the identical CRC16 change on the published PCE firmware, then measure how it links with the shared CRC32 change and run integration CI.",
         "skip": false,
-        "precheck_status": "new",
+        "precheck_status": "retest_approved",
         "ledger_identity": {
           "patch_id": "abfdd86dc7c0334aa609c63fed2124a4ab0333db",
           "diff_sha256": "fc5887d0ad1ad860aa03aa02b9d1b42093ecead71389c54b5f84e39e96c3b900",
@@ -343,13 +271,15 @@
           ],
           "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
           "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
-          "subject": "R122 comparison: emit the factored CRC16 update once"
+          "subject": "Integrate measured CRC16 implementation on the published round 122 firmware"
         },
-        "retest_of": []
+        "retest_of": [
+          "24e9141e2b73a4c5b4fe63f98a143116193f7720"
+        ]
       },
       {
-        "id": "r122-crc32-shared-seven-bit",
-        "head": "17783c9e4f08118bf7de802896bfeb52e33e5092",
+        "id": "r122-integrate-crc32",
+        "head": "5f1e4576665c2affc0d3f47ffeaa2c9525b178c7",
         "profile": "hw3-flash-off",
         "reviewed": true,
         "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
@@ -359,8 +289,10 @@
           "readRomBlockR38_N64"
         ],
         "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller\u2019s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
+        "retest": true,
+        "retest_reason": "The prior comparison measured CRC32 alone before PCE started using the shared updateCRC path. Remeasure the identical CRC32 change with the published PCE call graph and with the CRC16 change in the cumulative AVR build.",
         "skip": false,
-        "precheck_status": "new",
+        "precheck_status": "retest_approved",
         "ledger_identity": {
           "patch_id": "e3e457df41fd77bf8a0755476e10038f35813f62",
           "diff_sha256": "d9ee9aabb53280495a04b15746a80b9b46127ee416b08541668a39a6778bc0c1",
@@ -379,44 +311,11 @@
           ],
           "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
           "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller\u2019s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
-          "subject": "R122 comparison: share the low-seven-bit CRC32 lookup, including N64"
+          "subject": "Integrate measured CRC32 implementation on the published round 122 firmware"
         },
-        "retest_of": []
-      },
-      {
-        "id": "r122-crc32-n64fix-control",
-        "head": "c133018fa8fa3ac01bbaaf5046fb49aebdf3673e",
-        "profile": "hw3-flash-off",
-        "reviewed": true,
-        "target": "Cart_Reader/Cart_Reader.ino and Cart_Reader/N64.ino / CRC32 inline control",
-        "functions": [
-          "UPDATE_CRC",
-          "readRomBlockR38_N64"
-        ],
-        "description": "Existing unmodified round122 control branch. Against the originally submitted CRC32 candidate only the stale N64 table reference is repaired. Keep the factored lookup inline at each caller. Compare directly with the shared noinline low-seven-bit implementation.",
-        "skip": false,
-        "precheck_status": "new",
-        "ledger_identity": {
-          "patch_id": "fcd83ec77e1f0b76049f371e4cd150dee86e5dd4",
-          "diff_sha256": "097b494e6dc864081a366bc035d57a3f98d230f6c1734b0269a3edef5646b235",
-          "files": [
-            "Cart_Reader/Cart_Reader.ino",
-            "Cart_Reader/N64.ino"
-          ],
-          "functions": [
-            "UPDATE_CRC",
-            "readRomBlockR38_N64"
-          ],
-          "function_contexts": [
-            "byte iNES_HEADER[16];",
-            "constexpr uint32_t crc_32_tab[] PROGMEM = { /* CRC polynomial 0xedb88320 */",
-            "static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {"
-          ],
-          "target": "Cart_Reader/Cart_Reader.ino and Cart_Reader/N64.ino / CRC32 inline control",
-          "description": "Existing unmodified round122 control branch. Against the originally submitted CRC32 candidate only the stale N64 table reference is repaired. Keep the factored lookup inline at each caller. Compare directly with the shared noinline low-seven-bit implementation.",
-          "subject": "r122: route N64 CRC32 lookup through factored tables"
-        },
-        "retest_of": []
+        "retest_of": [
+          "17783c9e4f08118bf7de802896bfeb52e33e5092"
+        ]
       }
     ]
   },
@@ -424,14 +323,14 @@
   "candidates": [
     {
       "schema": 1,
-      "run_id": "46836539671",
+      "run_id": "46839146647",
       "run_attempt": "1",
-      "workflow_commit": "6dfb1568e69d9502e94f954a6fade3ddb15588fc",
+      "workflow_commit": "4c879020dfea36fc05fb72f407e56f7afee15bbb",
       "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r122-crc16-outofline-update",
-        "head": "24e9141e2b73a4c5b4fe63f98a143116193f7720",
+        "id": "r122-integrate-crc16",
+        "head": "87b934723a431d4cbe3e7b585f76265cd2585031",
         "profile": "hw3-flash-off",
         "reviewed": true,
         "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
@@ -439,8 +338,10 @@
           "PcLink::crc"
         ],
         "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
+        "retest": true,
+        "retest_reason": "The prior comparison measured CRC16 alone before the PCE change and did not integrate it. Measure the identical CRC16 change on the published PCE firmware, then measure how it links with the shared CRC32 change and run integration CI.",
         "skip": false,
-        "precheck_status": "new",
+        "precheck_status": "retest_approved",
         "ledger_identity": {
           "patch_id": "abfdd86dc7c0334aa609c63fed2124a4ab0333db",
           "diff_sha256": "fc5887d0ad1ad860aa03aa02b9d1b42093ecead71389c54b5f84e39e96c3b900",
@@ -455,11 +356,13 @@
           ],
           "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
           "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
-          "subject": "R122 comparison: emit the factored CRC16 update once"
+          "subject": "Integrate measured CRC16 implementation on the published round 122 firmware"
         },
-        "retest_of": [],
-        "base": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
-        "expected_base_flash": 192946,
+        "retest_of": [
+          "24e9141e2b73a4c5b4fe63f98a143116193f7720"
+        ],
+        "base": "14b84387abb79568582bcab2937303b114975185",
+        "expected_base_flash": 192882,
         "expected_base_ram": 5098,
         "expected_head_flash": null,
         "endpoints_only": false
@@ -469,10 +372,10 @@
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
         {
-          "commit": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
-          "subject": "Discover AVR size candidates from measured code, data and reusable routines",
+          "commit": "14b84387abb79568582bcab2937303b114975185",
+          "subject": "Finalize automatic size integration round122-46823740537-1 (Flash -64 B, RAM 0 B)",
           "status": "ok",
-          "flash": 192946,
+          "flash": 192882,
           "ram": 5098,
           "delta_previous": null,
           "delta_base": 0,
@@ -891,10 +794,10 @@
           }
         },
         {
-          "commit": "24e9141e2b73a4c5b4fe63f98a143116193f7720",
-          "subject": "R122 comparison: emit the factored CRC16 update once",
+          "commit": "87b934723a431d4cbe3e7b585f76265cd2585031",
+          "subject": "Integrate measured CRC16 implementation on the published round 122 firmware",
           "status": "ok",
-          "flash": 192196,
+          "flash": 192132,
           "ram": 5098,
           "delta_previous": -750,
           "delta_base": -750,
@@ -1440,27 +1343,29 @@
       "fatal_error": null,
       "failure_stage": null,
       "candidate": {
-        "id": "r122-crc16-outofline-update",
-        "head": "24e9141e2b73a4c5b4fe63f98a143116193f7720",
+        "id": "r122-integrate-crc16",
+        "head": "87b934723a431d4cbe3e7b585f76265cd2585031",
         "profile": "hw3-flash-off",
         "reviewed": true,
         "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
         "functions": [
           "PcLink::crc"
         ],
-        "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order."
+        "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
+        "retest": true,
+        "retest_reason": "The prior comparison measured CRC16 alone before the PCE change and did not integrate it. Measure the identical CRC16 change on the published PCE firmware, then measure how it links with the shared CRC32 change and run integration CI."
       }
     },
     {
       "schema": 1,
-      "run_id": "46836539671",
+      "run_id": "46839146647",
       "run_attempt": "1",
-      "workflow_commit": "6dfb1568e69d9502e94f954a6fade3ddb15588fc",
+      "workflow_commit": "4c879020dfea36fc05fb72f407e56f7afee15bbb",
       "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
       "status": "ok",
       "request": {
-        "id": "r122-crc32-shared-seven-bit",
-        "head": "17783c9e4f08118bf7de802896bfeb52e33e5092",
+        "id": "r122-integrate-crc32",
+        "head": "5f1e4576665c2affc0d3f47ffeaa2c9525b178c7",
         "profile": "hw3-flash-off",
         "reviewed": true,
         "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
@@ -1470,8 +1375,10 @@
           "readRomBlockR38_N64"
         ],
         "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller\u2019s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
+        "retest": true,
+        "retest_reason": "The prior comparison measured CRC32 alone before PCE started using the shared updateCRC path. Remeasure the identical CRC32 change with the published PCE call graph and with the CRC16 change in the cumulative AVR build.",
         "skip": false,
-        "precheck_status": "new",
+        "precheck_status": "retest_approved",
         "ledger_identity": {
           "patch_id": "e3e457df41fd77bf8a0755476e10038f35813f62",
           "diff_sha256": "d9ee9aabb53280495a04b15746a80b9b46127ee416b08541668a39a6778bc0c1",
@@ -1490,11 +1397,13 @@
           ],
           "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
           "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller\u2019s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
-          "subject": "R122 comparison: share the low-seven-bit CRC32 lookup, including N64"
+          "subject": "Integrate measured CRC32 implementation on the published round 122 firmware"
         },
-        "retest_of": [],
-        "base": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
-        "expected_base_flash": 192946,
+        "retest_of": [
+          "17783c9e4f08118bf7de802896bfeb52e33e5092"
+        ],
+        "base": "14b84387abb79568582bcab2937303b114975185",
+        "expected_base_flash": 192882,
         "expected_base_ram": 5098,
         "expected_head_flash": null,
         "endpoints_only": false
@@ -1504,10 +1413,10 @@
       "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
       "results": [
         {
-          "commit": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
-          "subject": "Discover AVR size candidates from measured code, data and reusable routines",
+          "commit": "14b84387abb79568582bcab2937303b114975185",
+          "subject": "Finalize automatic size integration round122-46823740537-1 (Flash -64 B, RAM 0 B)",
           "status": "ok",
-          "flash": 192946,
+          "flash": 192882,
           "ram": 5098,
           "delta_previous": null,
           "delta_base": 0,
@@ -1926,10 +1835,10 @@
           }
         },
         {
-          "commit": "17783c9e4f08118bf7de802896bfeb52e33e5092",
-          "subject": "R122 comparison: share the low-seven-bit CRC32 lookup, including N64",
+          "commit": "5f1e4576665c2affc0d3f47ffeaa2c9525b178c7",
+          "subject": "Integrate measured CRC32 implementation on the published round 122 firmware",
           "status": "ok",
-          "flash": 192598,
+          "flash": 192534,
           "ram": 5098,
           "delta_previous": -348,
           "delta_base": -348,
@@ -2405,8 +2314,8 @@
       "fatal_error": null,
       "failure_stage": null,
       "candidate": {
-        "id": "r122-crc32-shared-seven-bit",
-        "head": "17783c9e4f08118bf7de802896bfeb52e33e5092",
+        "id": "r122-integrate-crc32",
+        "head": "5f1e4576665c2affc0d3f47ffeaa2c9525b178c7",
         "profile": "hw3-flash-off",
         "reviewed": true,
         "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
@@ -2415,965 +2324,9 @@
           "UPDATE_CRC",
           "readRomBlockR38_N64"
         ],
-        "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller\u2019s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization."
-      }
-    },
-    {
-      "schema": 1,
-      "run_id": "46836539671",
-      "run_attempt": "1",
-      "workflow_commit": "6dfb1568e69d9502e94f954a6fade3ddb15588fc",
-      "config": "HW3; FLASH OFF; Arduino AVR MEGA2560; portable V15.5; AVR GCC 15.2",
-      "status": "ok",
-      "request": {
-        "id": "r122-crc32-n64fix-control",
-        "head": "c133018fa8fa3ac01bbaaf5046fb49aebdf3673e",
-        "profile": "hw3-flash-off",
-        "reviewed": true,
-        "target": "Cart_Reader/Cart_Reader.ino and Cart_Reader/N64.ino / CRC32 inline control",
-        "functions": [
-          "UPDATE_CRC",
-          "readRomBlockR38_N64"
-        ],
-        "description": "Existing unmodified round122 control branch. Against the originally submitted CRC32 candidate only the stale N64 table reference is repaired. Keep the factored lookup inline at each caller. Compare directly with the shared noinline low-seven-bit implementation.",
-        "skip": false,
-        "precheck_status": "new",
-        "ledger_identity": {
-          "patch_id": "fcd83ec77e1f0b76049f371e4cd150dee86e5dd4",
-          "diff_sha256": "097b494e6dc864081a366bc035d57a3f98d230f6c1734b0269a3edef5646b235",
-          "files": [
-            "Cart_Reader/Cart_Reader.ino",
-            "Cart_Reader/N64.ino"
-          ],
-          "functions": [
-            "UPDATE_CRC",
-            "readRomBlockR38_N64"
-          ],
-          "function_contexts": [
-            "byte iNES_HEADER[16];",
-            "constexpr uint32_t crc_32_tab[] PROGMEM = { /* CRC polynomial 0xedb88320 */",
-            "static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {"
-          ],
-          "target": "Cart_Reader/Cart_Reader.ino and Cart_Reader/N64.ino / CRC32 inline control",
-          "description": "Existing unmodified round122 control branch. Against the originally submitted CRC32 candidate only the stale N64 table reference is repaired. Keep the factored lookup inline at each caller. Compare directly with the shared noinline low-seven-bit implementation.",
-          "subject": "r122: route N64 CRC32 lookup through factored tables"
-        },
-        "retest_of": [],
-        "base": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
-        "expected_base_flash": 192946,
-        "expected_base_ram": 5098,
-        "expected_head_flash": null,
-        "endpoints_only": false
-      },
-      "baseline_matches_local": true,
-      "head_matches_local": null,
-      "compiler_version": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
-      "results": [
-        {
-          "commit": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
-          "subject": "Discover AVR size candidates from measured code, data and reusable routines",
-          "status": "ok",
-          "flash": 192946,
-          "ram": 5098,
-          "delta_previous": null,
-          "delta_base": 0,
-          "classification": "baseline",
-          "error": null,
-          "build_exit_code": 0,
-          "board_capacity_exceeded": false,
-          "elf_analysis": {
-            "status": "ok",
-            "symbol_count": 2101,
-            "top_flash_symbols": [
-              {
-                "name": "_Z7readPRGb",
-                "kind": "t",
-                "bytes": 7142
-              },
-              {
-                "name": "_Z7readCHRb",
-                "kind": "t",
-                "bytes": 4004
-              },
-              {
-                "name": "_Z7gbxMenuv",
-                "kind": "t",
-                "bytes": 3894
-              },
-              {
-                "name": "_ZL20handlePcMenuInputR82chRbRh",
-                "kind": "t",
-                "bytes": 3610
-              },
-              {
-                "name": "_Z7gbaMenuv",
-                "kind": "t",
-                "bytes": 3094
-              },
-              {
-                "name": "_Z7nesMenuv",
-                "kind": "t",
-                "bytes": 2838
-              },
-              {
-                "name": "_Z14getCartInfo_MDv",
-                "kind": "t",
-                "bytes": 2792
-              },
-              {
-                "name": "_Z6gbMenuv",
-                "kind": "t",
-                "bytes": 2738
-              },
-              {
-                "name": "main",
-                "kind": "T",
-                "bytes": 2692
-              },
-              {
-                "name": "_Z6wsMenuv",
-                "kind": "t",
-                "bytes": 2620
-              },
-              {
-                "name": "_Z7n64Menuv",
-                "kind": "t",
-                "bytes": 2436
-              },
-              {
-                "name": "_Z11n64CartMenuv",
-                "kind": "t",
-                "bytes": 2132
-              },
-              {
-                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
-                "kind": "t",
-                "bytes": 2084
-              },
-              {
-                "name": "_ZN10FsBaseFile5writeEPKvj",
-                "kind": "t",
-                "bytes": 2028
-              },
-              {
-                "name": "_Z6svMenuv",
-                "kind": "t",
-                "bytes": 1852
-              },
-              {
-                "name": "_ZL20enterWsSystemMenuR51v",
-                "kind": "t",
-                "bytes": 1838
-              },
-              {
-                "name": "_Z10readROM_MDv",
-                "kind": "t",
-                "bytes": 1830
-              },
-              {
-                "name": "_Z7msxMenuv",
-                "kind": "t",
-                "bytes": 1744
-              },
-              {
-                "name": "_Z10mdCartMenuv",
-                "kind": "t",
-                "bytes": 1660
-              },
-              {
-                "name": "_Z7smsMenuv",
-                "kind": "t",
-                "bytes": 1566
-              },
-              {
-                "name": "_Z12readROM_SNESv",
-                "kind": "t",
-                "bytes": 1554
-              },
-              {
-                "name": "_Z11fileBrowserPK19__FlashStringHelper",
-                "kind": "t",
-                "bytes": 1552
-              },
-              {
-                "name": "_Z17n64ControllerMenuv",
-                "kind": "t",
-                "bytes": 1520
-              },
-              {
-                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
-                "kind": "t",
-                "bytes": 1514
-              },
-              {
-                "name": "_Z10setup_Snesv",
-                "kind": "t",
-                "bytes": 1498
-              },
-              {
-                "name": "_Z11sfmGameMenuv",
-                "kind": "t",
-                "bytes": 1422
-              },
-              {
-                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
-                "kind": "t",
-                "bytes": 1350
-              },
-              {
-                "name": "_Z11readROM_MSXv",
-                "kind": "t",
-                "bytes": 1268
-              },
-              {
-                "name": "_Z9verifyCRCv",
-                "kind": "t",
-                "bytes": 1248
-              },
-              {
-                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
-                "kind": "t",
-                "bytes": 1216
-              },
-              {
-                "name": "_Z8vboyMenuv",
-                "kind": "t",
-                "bytes": 1194
-              },
-              {
-                "name": "_ZL22configureMapperP16_NESv",
-                "kind": "t",
-                "bytes": 1194
-              },
-              {
-                "name": "_ZL21enterNesSystemMenuR51v",
-                "kind": "t",
-                "bytes": 1188
-              },
-              {
-                "name": "_Z7pceMenuv",
-                "kind": "t",
-                "bytes": 1104
-              },
-              {
-                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
-                "kind": "t",
-                "bytes": 1082
-              },
-              {
-                "name": "vfprintf",
-                "kind": "T",
-                "bytes": 1012
-              },
-              {
-                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
-                "kind": "t",
-                "bytes": 988
-              },
-              {
-                "name": "_ZN9ExFatFile4readEPvj",
-                "kind": "t",
-                "bytes": 964
-              },
-              {
-                "name": "_Z12checkAltConfPc",
-                "kind": "t",
-                "bytes": 958
-              },
-              {
-                "name": "_ZN6Si535115multisynth_calcEyyP12Si5351RegSet.constprop.0",
-                "kind": "t",
-                "bytes": 956
-              }
-            ],
-            "top_ram_symbols": [
-              {
-                "name": "buf.198",
-                "kind": "b",
-                "bytes": 1024
-              },
-              {
-                "name": "sd",
-                "kind": "b",
-                "bytes": 634
-              },
-              {
-                "name": "sdBuffer",
-                "kind": "b",
-                "bytes": 512
-              },
-              {
-                "name": "Serial",
-                "kind": "b",
-                "bytes": 157
-              },
-              {
-                "name": "PcConsole",
-                "kind": "b",
-                "bytes": 143
-              },
-              {
-                "name": "menuOptions",
-                "kind": "b",
-                "bytes": 140
-              },
-              {
-                "name": "clockgen",
-                "kind": "b",
-                "bytes": 135
-              },
-              {
-                "name": "filePath",
-                "kind": "b",
-                "bytes": 132
-              },
-              {
-                "name": "display",
-                "kind": "b",
-                "bytes": 123
-              },
-              {
-                "name": "myFile",
-                "kind": "b",
-                "bytes": 108
-              },
-              {
-                "name": "fileName",
-                "kind": "b",
-                "bytes": 100
-              },
-              {
-                "name": "_ZL11dbSaveTitle",
-                "kind": "b",
-                "bytes": 96
-              },
-              {
-                "name": "_ZL11physicalCwd",
-                "kind": "b",
-                "bytes": 64
-              },
-              {
-                "name": "myLog",
-                "kind": "b",
-                "bytes": 64
-              },
-              {
-                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
-                "kind": "d",
-                "bytes": 53
-              },
-              {
-                "name": "folder",
-                "kind": "b",
-                "bytes": 38
-              },
-              {
-                "name": "_ZL18md2mBlockChecksums",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "_ZN7TwoWire8rxBufferE",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "_ZN7TwoWire8txBufferE",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "twi_masterBuffer",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "twi_rxBuffer",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "twi_txBuffer",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "u8x8_ssd1306_128x64_noname_display_info",
-                "kind": "d",
-                "bytes": 24
-              },
-              {
-                "name": "_ZL12browserToken",
-                "kind": "d",
-                "bytes": 23
-              },
-              {
-                "name": "romName",
-                "kind": "b",
-                "bytes": 22
-              },
-              {
-                "name": "_ZTV12HybridFsFile",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV14HardwareSerial",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV6FsFile",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV7TwoWire",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV8PcFsFile",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV8PcSerial",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZL11oledButton1",
-                "kind": "d",
-                "bytes": 17
-              },
-              {
-                "name": "_ZL11oledButton2",
-                "kind": "d",
-                "bytes": 17
-              },
-              {
-                "name": "iNES_HEADER",
-                "kind": "b",
-                "bytes": 16
-              },
-              {
-                "name": "Wire",
-                "kind": "b",
-                "bytes": 12
-              },
-              {
-                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
-                "kind": "d",
-                "bytes": 12
-              },
-              {
-                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-                "kind": "d",
-                "bytes": 12
-              },
-              {
-                "name": "CSWTCH.696",
-                "kind": "d",
-                "bytes": 10
-              },
-              {
-                "name": "checksumStr",
-                "kind": "b",
-                "bytes": 9
-              },
-              {
-                "name": "CSWTCH.124",
-                "kind": "d",
-                "bytes": 8
-              }
-            ],
-            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact."
-          }
-        },
-        {
-          "commit": "c133018fa8fa3ac01bbaaf5046fb49aebdf3673e",
-          "subject": "r122: route N64 CRC32 lookup through factored tables",
-          "status": "ok",
-          "flash": 192710,
-          "ram": 5098,
-          "delta_previous": -236,
-          "delta_base": -236,
-          "classification": "reduced",
-          "error": null,
-          "build_exit_code": 0,
-          "board_capacity_exceeded": false,
-          "elf_analysis": {
-            "status": "ok",
-            "symbol_count": 2102,
-            "top_flash_symbols": [
-              {
-                "name": "_Z7readPRGb",
-                "kind": "t",
-                "bytes": 7142
-              },
-              {
-                "name": "_Z7readCHRb",
-                "kind": "t",
-                "bytes": 4004
-              },
-              {
-                "name": "_Z7gbxMenuv",
-                "kind": "t",
-                "bytes": 3894
-              },
-              {
-                "name": "_ZL20handlePcMenuInputR82chRbRh",
-                "kind": "t",
-                "bytes": 3610
-              },
-              {
-                "name": "_Z7gbaMenuv",
-                "kind": "t",
-                "bytes": 3094
-              },
-              {
-                "name": "_Z7nesMenuv",
-                "kind": "t",
-                "bytes": 2838
-              },
-              {
-                "name": "_Z14getCartInfo_MDv",
-                "kind": "t",
-                "bytes": 2792
-              },
-              {
-                "name": "_Z6gbMenuv",
-                "kind": "t",
-                "bytes": 2738
-              },
-              {
-                "name": "main",
-                "kind": "T",
-                "bytes": 2692
-              },
-              {
-                "name": "_Z6wsMenuv",
-                "kind": "t",
-                "bytes": 2620
-              },
-              {
-                "name": "_Z7n64Menuv",
-                "kind": "t",
-                "bytes": 2436
-              },
-              {
-                "name": "_Z11n64CartMenuv",
-                "kind": "t",
-                "bytes": 2132
-              },
-              {
-                "name": "_Z19questionBox_DisplayPK19__FlashStringHelperPA20_chh.constprop.0",
-                "kind": "t",
-                "bytes": 2084
-              },
-              {
-                "name": "_ZN10FsBaseFile5writeEPKvj",
-                "kind": "t",
-                "bytes": 2028
-              },
-              {
-                "name": "_Z6svMenuv",
-                "kind": "t",
-                "bytes": 1852
-              },
-              {
-                "name": "_ZL20enterWsSystemMenuR51v",
-                "kind": "t",
-                "bytes": 1838
-              },
-              {
-                "name": "_Z10readROM_MDv",
-                "kind": "t",
-                "bytes": 1830
-              },
-              {
-                "name": "_Z7msxMenuv",
-                "kind": "t",
-                "bytes": 1744
-              },
-              {
-                "name": "_Z10mdCartMenuv",
-                "kind": "t",
-                "bytes": 1660
-              },
-              {
-                "name": "_Z7smsMenuv",
-                "kind": "t",
-                "bytes": 1566
-              },
-              {
-                "name": "_Z12readROM_SNESv",
-                "kind": "t",
-                "bytes": 1554
-              },
-              {
-                "name": "_Z11fileBrowserPK19__FlashStringHelper",
-                "kind": "t",
-                "bytes": 1552
-              },
-              {
-                "name": "_Z17n64ControllerMenuv",
-                "kind": "t",
-                "bytes": 1520
-              },
-              {
-                "name": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_",
-                "kind": "t",
-                "bytes": 1514
-              },
-              {
-                "name": "_Z10setup_Snesv",
-                "kind": "t",
-                "bytes": 1498
-              },
-              {
-                "name": "_Z11sfmGameMenuv",
-                "kind": "t",
-                "bytes": 1422
-              },
-              {
-                "name": "_ZN7FatFile4openEPS_P8FatLfn_th",
-                "kind": "t",
-                "bytes": 1350
-              },
-              {
-                "name": "_Z11readROM_MSXv",
-                "kind": "t",
-                "bytes": 1268
-              },
-              {
-                "name": "_ZL21enterNesSystemMenuR51v",
-                "kind": "t",
-                "bytes": 1260
-              },
-              {
-                "name": "_Z9verifyCRCv",
-                "kind": "t",
-                "bytes": 1248
-              },
-              {
-                "name": "_ZN8FsVolume5beginEP9SdSpiCardbhm.constprop.0",
-                "kind": "t",
-                "bytes": 1216
-              },
-              {
-                "name": "_Z8vboyMenuv",
-                "kind": "t",
-                "bytes": 1194
-              },
-              {
-                "name": "_ZL22configureMapperP16_NESv",
-                "kind": "t",
-                "bytes": 1194
-              },
-              {
-                "name": "_Z7pceMenuv",
-                "kind": "t",
-                "bytes": 1104
-              },
-              {
-                "name": "_ZN9ExFatFile11openPrivateEPS_P8ExName_th",
-                "kind": "t",
-                "bytes": 1082
-              },
-              {
-                "name": "vfprintf",
-                "kind": "T",
-                "bytes": 1012
-              },
-              {
-                "name": "_ZN6Si53518set_freqEy12si5351_clock.constprop.0.isra.0",
-                "kind": "t",
-                "bytes": 988
-              },
-              {
-                "name": "_ZN9ExFatFile4readEPvj",
-                "kind": "t",
-                "bytes": 964
-              },
-              {
-                "name": "_Z12checkAltConfPc",
-                "kind": "t",
-                "bytes": 958
-              },
-              {
-                "name": "_ZN6Si535115multisynth_calcEyyP12Si5351RegSet.constprop.0",
-                "kind": "t",
-                "bytes": 956
-              }
-            ],
-            "top_ram_symbols": [
-              {
-                "name": "buf.198",
-                "kind": "b",
-                "bytes": 1024
-              },
-              {
-                "name": "sd",
-                "kind": "b",
-                "bytes": 634
-              },
-              {
-                "name": "sdBuffer",
-                "kind": "b",
-                "bytes": 512
-              },
-              {
-                "name": "Serial",
-                "kind": "b",
-                "bytes": 157
-              },
-              {
-                "name": "PcConsole",
-                "kind": "b",
-                "bytes": 143
-              },
-              {
-                "name": "menuOptions",
-                "kind": "b",
-                "bytes": 140
-              },
-              {
-                "name": "clockgen",
-                "kind": "b",
-                "bytes": 135
-              },
-              {
-                "name": "filePath",
-                "kind": "b",
-                "bytes": 132
-              },
-              {
-                "name": "display",
-                "kind": "b",
-                "bytes": 123
-              },
-              {
-                "name": "myFile",
-                "kind": "b",
-                "bytes": 108
-              },
-              {
-                "name": "fileName",
-                "kind": "b",
-                "bytes": 100
-              },
-              {
-                "name": "_ZL11dbSaveTitle",
-                "kind": "b",
-                "bytes": 96
-              },
-              {
-                "name": "_ZL11physicalCwd",
-                "kind": "b",
-                "bytes": 64
-              },
-              {
-                "name": "myLog",
-                "kind": "b",
-                "bytes": 64
-              },
-              {
-                "name": "u8x8_d_ssd1306_128x64_noname_init_seq",
-                "kind": "d",
-                "bytes": 53
-              },
-              {
-                "name": "folder",
-                "kind": "b",
-                "bytes": 38
-              },
-              {
-                "name": "_ZL18md2mBlockChecksums",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "_ZN7TwoWire8rxBufferE",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "_ZN7TwoWire8txBufferE",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "twi_masterBuffer",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "twi_rxBuffer",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "twi_txBuffer",
-                "kind": "b",
-                "bytes": 32
-              },
-              {
-                "name": "u8x8_ssd1306_128x64_noname_display_info",
-                "kind": "d",
-                "bytes": 24
-              },
-              {
-                "name": "_ZL12browserToken",
-                "kind": "d",
-                "bytes": 23
-              },
-              {
-                "name": "romName",
-                "kind": "b",
-                "bytes": 22
-              },
-              {
-                "name": "_ZTV12HybridFsFile",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV14HardwareSerial",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV6FsFile",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV7TwoWire",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV8PcFsFile",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZTV8PcSerial",
-                "kind": "d",
-                "bytes": 18
-              },
-              {
-                "name": "_ZL11oledButton1",
-                "kind": "d",
-                "bytes": 17
-              },
-              {
-                "name": "_ZL11oledButton2",
-                "kind": "d",
-                "bytes": 17
-              },
-              {
-                "name": "iNES_HEADER",
-                "kind": "b",
-                "bytes": 16
-              },
-              {
-                "name": "Wire",
-                "kind": "b",
-                "bytes": 12
-              },
-              {
-                "name": "_ZTV22ConnectedReaderDisplayI35U8G2_SSD1306_128X64_NONAME_F_HW_I2CLb0EE",
-                "kind": "d",
-                "bytes": 12
-              },
-              {
-                "name": "_ZTV35U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-                "kind": "d",
-                "bytes": 12
-              },
-              {
-                "name": "CSWTCH.696",
-                "kind": "d",
-                "bytes": 10
-              },
-              {
-                "name": "checksumStr",
-                "kind": "b",
-                "bytes": 9
-              },
-              {
-                "name": "CSWTCH.124",
-                "kind": "d",
-                "bytes": 8
-              }
-            ],
-            "notes": "Symbol sizes are not an exact section accounting. Initialized data uses Flash and RAM; aliases, LTO clones and linker padding can affect attribution. Names are mangled; full nm output is an artifact.",
-            "changed_symbols": 6,
-            "largest_increases": [
-              {
-                "name": "_ZL19readRomBlockR38_N64Rmb",
-                "kind": "t",
-                "before": 248,
-                "after": 336,
-                "delta": 88
-              },
-              {
-                "name": "_ZL21enterNesSystemMenuR51v",
-                "kind": "t",
-                "before": 1188,
-                "after": 1260,
-                "delta": 72
-              },
-              {
-                "name": "_ZL11crc32Stride",
-                "kind": "t",
-                "before": 0,
-                "after": 64,
-                "delta": 64
-              },
-              {
-                "name": "_ZL9crc32Base",
-                "kind": "t",
-                "before": 0,
-                "after": 32,
-                "delta": 32
-              },
-              {
-                "name": "_Z9updateCRCPKhjm",
-                "kind": "t",
-                "before": 120,
-                "after": 140,
-                "delta": 20
-              }
-            ],
-            "largest_decreases": [
-              {
-                "name": "_ZL10crc_32_tab",
-                "kind": "t",
-                "before": 512,
-                "after": 0,
-                "delta": -512
-              }
-            ]
-          }
-        }
-      ],
-      "fatal_error": null,
-      "failure_stage": null,
-      "candidate": {
-        "id": "r122-crc32-n64fix-control",
-        "head": "c133018fa8fa3ac01bbaaf5046fb49aebdf3673e",
-        "profile": "hw3-flash-off",
-        "reviewed": true,
-        "target": "Cart_Reader/Cart_Reader.ino and Cart_Reader/N64.ino / CRC32 inline control",
-        "functions": [
-          "UPDATE_CRC",
-          "readRomBlockR38_N64"
-        ],
-        "description": "Existing unmodified round122 control branch. Against the originally submitted CRC32 candidate only the stale N64 table reference is repaired. Keep the factored lookup inline at each caller. Compare directly with the shared noinline low-seven-bit implementation."
+        "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller\u2019s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
+        "retest": true,
+        "retest_reason": "The prior comparison measured CRC32 alone before PCE started using the shared updateCRC path. Remeasure the identical CRC32 change with the published PCE call graph and with the CRC16 change in the cumulative AVR build."
       }
     }
   ]

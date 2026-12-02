@@ -40997,6 +40997,78 @@
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "abfdd86dc7c0334aa609c63fed2124a4ab0333db",
+      "diff_sha256": "fc5887d0ad1ad860aa03aa02b9d1b42093ecead71389c54b5f84e39e96c3b900",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "PcLink::crc"
+      ],
+      "function_contexts": [
+        "static uint32_t skipPcBoot __attribute__((section(\".noinit\")));"
+      ],
+      "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
+      "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
+      "subject": "Integrate measured CRC16 implementation on the published round 122 firmware",
+      "candidate_id": "r122-integrate-crc16",
+      "base_sha": "14b84387abb79568582bcab2937303b114975185",
+      "head_sha": "87b934723a431d4cbe3e7b585f76265cd2585031",
+      "run_id": "46839146647",
+      "run_attempt": "1",
+      "round_id": "round122-crc-integration",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "24e9141e2b73a4c5b4fe63f98a143116193f7720"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46839146647",
+      "independent_flash_delta": -750,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "The prior comparison measured CRC16 alone before the PCE change and did not integrate it. Measure the identical CRC16 change on the published PCE firmware, then measure how it links with the shared CRC32 change and run integration CI."
+    },
+    {
+      "patch_id": "e3e457df41fd77bf8a0755476e10038f35813f62",
+      "diff_sha256": "d9ee9aabb53280495a04b15746a80b9b46127ee416b08541668a39a6778bc0c1",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "crc32LowSeven",
+        "UPDATE_CRC",
+        "readRomBlockR38_N64"
+      ],
+      "function_contexts": [
+        "byte iNES_HEADER[16];",
+        "static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {"
+      ],
+      "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
+      "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller’s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
+      "subject": "Integrate measured CRC32 implementation on the published round 122 firmware",
+      "candidate_id": "r122-integrate-crc32",
+      "base_sha": "14b84387abb79568582bcab2937303b114975185",
+      "head_sha": "5f1e4576665c2affc0d3f47ffeaa2c9525b178c7",
+      "run_id": "46839146647",
+      "run_attempt": "1",
+      "round_id": "round122-crc-integration",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "17783c9e4f08118bf7de802896bfeb52e33e5092"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46839146647",
+      "independent_flash_delta": -348,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "The prior comparison measured CRC32 alone before PCE started using the shared updateCRC path. Remeasure the identical CRC32 change with the published PCE call graph and with the CRC16 change in the cumulative AVR build."
     }
   ],
   "duplicate_attempts": [
