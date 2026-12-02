@@ -333,13 +333,18 @@ static uint8_t getCartInfo_WS() {
   return sdBuffer[0];
 }
 
+static void printLabelText_WS(const __FlashStringHelper* label, const char* value) __attribute__((noinline));
+static void printLabelText_WS(const __FlashStringHelper* label, const char* value) {
+  print_Msg(label);
+  println_Msg(value);
+}
+
 static void showCartInfo_WS() {
   display_Clear();
 
   println_Msg(FS(SharedFlashText::textCartInfo));
 
-  print_Msg(FS(SharedFlashText::textGame));
-  println_Msg(romName);
+  printLabelText_WS(FS(SharedFlashText::textGame), romName);
 
   printRomSizeLabel();
   if (cartSize == 0x00)
@@ -364,8 +369,7 @@ static void showCartInfo_WS() {
   print_Msg(FS(SharedFlashText::textVersion1));
   println_Msg(romVersion, HEX);
 
-  print_Msg(FS(FSTRING_CHECKSUM));
-  println_Msg(checksumStr);
+  printLabelText_WS(FS(FSTRING_CHECKSUM), checksumStr);
 
   // Prints string out of the common strings array either with or without newline
   promptAndWaitForButton();
