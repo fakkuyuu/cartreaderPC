@@ -155,8 +155,7 @@ void sfmGameOptions() {
         writeSRAM(1);
         unsigned long wrErrors = verifySRAM();
         if (wrErrors == 0) {
-          println_Msg(FS(SharedFlashText::textVerifiedOK));
-          display_Update();
+          showVerifiedAndUpdate();
         } else {
           showVerificationErrorCount(wrErrors);
         }
@@ -535,8 +534,7 @@ void setup_SFM() {
   }
 #ifdef ENABLE_CLOCKGEN
   else {
-    display_Clear();
-    print_FatalError(FS(SharedFlashText::textClockGeneratorNotFound));
+    showClockGeneratorMissing();
   }
 #endif
 
