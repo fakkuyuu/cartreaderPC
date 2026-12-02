@@ -4085,22 +4085,21 @@ void backupGameshark_N64() {
   closeCurrentFile();
 }
 
+static void readWordAtAddress_N64(unsigned long address) __attribute__((noinline));
+static void readWordAtAddress_N64(unsigned long address) {
+  setAddress_N64(address);
+  (void)readWord_N64();
+}
+
 static void setGamesharkFlashProtection_N64(unsigned long lastAddress) __attribute__((noinline));
 static void setGamesharkFlashProtection_N64(unsigned long lastAddress) {
-  setAddress_N64(0x1EF03044);
-  readWord_N64();
-  setAddress_N64(0x1EE03040);
-  readWord_N64();
-  setAddress_N64(0x1EE03044);
-  readWord_N64();
-  setAddress_N64(0x1EE00830);
-  readWord_N64();
-  setAddress_N64(0x1EF00834);
-  readWord_N64();
-  setAddress_N64(0x1EF00830);
-  readWord_N64();
-  setAddress_N64(lastAddress);
-  readWord_N64();
+  readWordAtAddress_N64(0x1EF03044);
+  readWordAtAddress_N64(0x1EE03040);
+  readWordAtAddress_N64(0x1EE03044);
+  readWordAtAddress_N64(0x1EE00830);
+  readWordAtAddress_N64(0x1EF00834);
+  readWordAtAddress_N64(0x1EF00830);
+  readWordAtAddress_N64(lastAddress);
   delay(1000);
 }
 
