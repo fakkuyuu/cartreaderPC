@@ -658,8 +658,8 @@ static void issueEepromRead_WS(uint16_t address) {
   dataIn_WS();
 }
 
-static uint32_t eepromGeometry_WS(uint32_t& eepromSize) __attribute__((noinline));
-static uint32_t eepromGeometry_WS(uint32_t& eepromSize) {
+static uint16_t eepromGeometry_WS(uint32_t& eepromSize) __attribute__((noinline));
+static uint16_t eepromGeometry_WS(uint32_t& eepromSize) {
   eepromSize = (sramSize << 7);
   return eepromSize < 512 ? eepromSize : 512;
 }
@@ -669,7 +669,7 @@ static void readEEPROM_WS() {
   createFolderAndOpenFile("WS", "SAVE", romName, "eep");
 
   uint32_t eepromSize;
-  uint32_t bufSize = eepromGeometry_WS(eepromSize);
+  uint16_t bufSize = eepromGeometry_WS(eepromSize);
 
   for (uint32_t i = 0; i < eepromSize; i += bufSize) {
     for (uint16_t j = 0; j < bufSize; j += 2) {
@@ -696,7 +696,7 @@ static void verifyEEPROM_WS() {
   if (openSelectedFileForRead()) {
     uint32_t write_errors = 0;
     uint32_t eepromSize;
-    uint32_t bufSize = eepromGeometry_WS(eepromSize);
+    uint16_t bufSize = eepromGeometry_WS(eepromSize);
 
     for (uint32_t i = 0; i < eepromSize; i += bufSize) {
       myFile.read(sdBuffer, bufSize);
@@ -733,7 +733,7 @@ static void writeEEPROM_WS() {
 
   if (openSelectedFileForRead()) {
     uint32_t eepromSize;
-    uint32_t bufSize = eepromGeometry_WS(eepromSize);
+    uint16_t bufSize = eepromGeometry_WS(eepromSize);
 
     for (uint32_t i = 0; i < eepromSize; i += bufSize) {
       myFile.read(sdBuffer, bufSize);
