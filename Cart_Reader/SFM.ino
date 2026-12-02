@@ -675,8 +675,7 @@ void getCartInfo_SFM() {
   }
 
   display_Clear();
-  print_Msg(FS(FSTRING_NAME));
-  println_Msg(romName);
+  showRomNameLine();
   println_Msg(FS(FSTRING_SPACE));
 
   print_Msg(FS(SharedFlashText::textVersion1));

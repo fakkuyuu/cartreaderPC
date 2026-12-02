@@ -159,8 +159,7 @@ void printCartInfo_NGP() {
 
   println_Msg(F("NGP Cart Info"));
 
-  print_Msg(FS(FSTRING_NAME));
-  println_Msg(romName);
+  showRomNameLine();
 
   print_Msg(FS(ngpAppIdLabel));
   println_Msg(cartID);
