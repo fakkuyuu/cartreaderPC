@@ -1417,6 +1417,12 @@ static void beginSrtcRetry_SNES(uint32_t offset) {
 }
 
 
+static void setBusOutput_SNES() __attribute__((noinline));
+static void setBusOutput_SNES() {
+  dataOut();
+  controlOut_SNES();
+}
+
 static void setBusInput_SNES() __attribute__((noinline));
 static void setBusInput_SNES() {
   dataIn();
@@ -1424,8 +1430,7 @@ static void setBusInput_SNES() {
 }
 
 static void writeSnesRegister_SNES(word address, byte value) {
-  dataOut();
-  controlOut_SNES();
+  setBusOutput_SNES();
   writeBank_SNES(0, address, value);
   setBusInput_SNES();
 }
@@ -1707,8 +1712,7 @@ void readROM_SNES() {
       display_Clear();  // need more space due to the 4 progress bars
 
       // Return mapping registers to initial settings...
-      dataOut();
-      controlOut_SNES();
+      setBusOutput_SNES();
 
       writeBank_SNES(0, 0x4833, 2);
       writeBank_SNES(0, 0x4834, 0);
