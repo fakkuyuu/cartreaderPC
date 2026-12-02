@@ -178,10 +178,13 @@ static uint16_t __attribute__((noinline)) writePayloadBytes(const uint8_t* paylo
   }
   return checksum;
 }
-static void writeFramePayload(const uint8_t* payload, uint16_t length, uint16_t checksum) {
-  checksum = writePayloadBytes(payload, length, checksum);
+static void __attribute__((noinline)) writeFrameTrailer(uint16_t checksum) {
   Serial.write((uint8_t)checksum);
   Serial.write((uint8_t)(checksum >> 8));
+}
+static void writeFramePayload(const uint8_t* payload, uint16_t length, uint16_t checksum) {
+  checksum = writePayloadBytes(payload, length, checksum);
+  writeFrameTrailer(checksum);
 }
 uint16_t call(uint8_t op, uint16_t n) {
   sampleRam(RAM_PROTOCOL);
@@ -264,7 +267,7 @@ void streamWritePair(uint8_t handle, uint32_t offset,
     c=writePayloadBytes(first,firstCount,c);
     c=writePayloadBytes(second,secondCount,c);
   }
-  Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8));
+  writeFrameTrailer(c);
   periodicRam(RAM_TRANSFER);
 }
 bool streamCheckpoint(uint8_t handle, uint32_t expectedEnd, bool& cancelled) {
@@ -308,7 +311,7 @@ static bool readControlChecksum(unsigned long deadline, uint16_t expected) {
 
 static void sendEmptyControlRequest(uint8_t op, uint16_t seq) {
   uint16_t c=writeFrameHeader(op,seq,0);
-  Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8)); Serial.flush();
+  writeFrameTrailer(c); Serial.flush();
 }
 
 static bool readControlMagic(unsigned long deadline) {
@@ -350,7 +353,7 @@ static bool echoTest(uint16_t length, uint8_t pattern) {
   uint16_t seq=++sequence;
   uint16_t c=writeFrameHeader(18,seq,length);
   for(uint16_t i=0;i<length;i++) { data[i]=(uint8_t)(i^pattern^0xA5); Serial.write(data[i]); c=crc(c,data[i]); }
-  Serial.write((uint8_t)c); Serial.write((uint8_t)(c>>8)); Serial.flush();
+  writeFrameTrailer(c); Serial.flush();
   unsigned long deadline=millis()+2500UL;
   uint8_t b;
   if (!readControlMagic(deadline)) return false;
