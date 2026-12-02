@@ -70,8 +70,7 @@ void svMenu() {
       unsigned long wrErrors;
       wrErrors = verifySRAM_SV();
       if (wrErrors == 0) {
-        println_Msg(FS(SharedFlashText::textVerifiedOK));
-        display_Update();
+        showVerifiedAndUpdate();
       } else {
         showVerificationErrorCount(wrErrors);
       }
@@ -112,8 +111,7 @@ void setup_SV() {
   }
 #ifdef ENABLE_CLOCKGEN
   else {
-    display_Clear();
-    print_FatalError(FS(SharedFlashText::textClockGeneratorNotFound));
+    showClockGeneratorMissing();
   }
 #endif
 
