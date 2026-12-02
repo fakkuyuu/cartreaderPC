@@ -753,9 +753,7 @@ boolean checkcart_SFM() {
 
   // Check RomSize
   byte romSizeExp = readBank_SFM(0, 65495) - 7;
-  romSize = 1;
-  while (romSizeExp--)
-    romSize *= 2;
+  romSize = headerRomSizeFromExponent(romSizeExp);
 
   numBanks = normalHeaderBankCount();
 
