@@ -1,26 +1,28 @@
 {
-  "id": "round122-crc-implementation-compare",
-  "base": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
-  "expected_base_flash": 192946,
+  "id": "round122-crc-integration",
+  "base": "14b84387abb79568582bcab2937303b114975185",
+  "expected_base_flash": 192882,
   "expected_base_ram": 5098,
   "acceptance_policy": "bounded_flash_for_double_ram",
-  "auto_integrate": false,
+  "auto_integrate": true,
   "dry_run": false,
   "candidates": [
     {
-      "id": "r122-crc16-outofline-update",
-      "head": "24e9141e2b73a4c5b4fe63f98a143116193f7720",
+      "id": "r122-integrate-crc16",
+      "head": "87b934723a431d4cbe3e7b585f76265cd2585031",
       "profile": "hw3-flash-off",
       "reviewed": true,
       "target": "Cart_Reader/PcStorage.cpp / PcLink::crc",
       "functions": [
         "PcLink::crc"
       ],
-      "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order."
+      "description": "Same polynomial and two 16-entry PROGMEM tables as round122. The prior CRC16 step remained always_inline: the tables saved 448 bytes but the whole image grew 268 bytes (static RAM unchanged). Put the entire CRC step into one noinline function. Preserve call sites, wire bytes, initial/final state, and I/O order.",
+      "retest": true,
+      "retest_reason": "The prior comparison measured CRC16 alone before the PCE change and did not integrate it. Measure the identical CRC16 change on the published PCE firmware, then measure how it links with the shared CRC32 change and run integration CI."
     },
     {
-      "id": "r122-crc32-shared-seven-bit",
-      "head": "17783c9e4f08118bf7de802896bfeb52e33e5092",
+      "id": "r122-integrate-crc32",
+      "head": "5f1e4576665c2affc0d3f47ffeaa2c9525b178c7",
       "profile": "hw3-flash-off",
       "reviewed": true,
       "target": "Cart_Reader/Cart_Reader.ino, Cart_Reader/N64.ino / crc32LowSeven, UPDATE_CRC, readRomBlockR38_N64",
@@ -29,19 +31,9 @@
         "UPDATE_CRC",
         "readRomBlockR38_N64"
       ],
-      "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller’s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization."
-    },
-    {
-      "id": "r122-crc32-n64fix-control",
-      "head": "c133018fa8fa3ac01bbaaf5046fb49aebdf3673e",
-      "profile": "hw3-flash-off",
-      "reviewed": true,
-      "target": "Cart_Reader/Cart_Reader.ino and Cart_Reader/N64.ino / CRC32 inline control",
-      "functions": [
-        "UPDATE_CRC",
-        "readRomBlockR38_N64"
-      ],
-      "description": "Existing unmodified round122 control branch. Against the originally submitted CRC32 candidate only the stale N64 table reference is repaired. Keep the factored lookup inline at each caller. Compare directly with the shared noinline low-seven-bit implementation."
+      "description": "Same reflected CRC32 and same 8+16 tables as round122. The former build failed on an undeclared crc_32_tab in the N64 reader. Reconstruct the low seven bits in a single noinline lookup, called by UPDATE_CRC and by readRomBlockR38_N64. Preserve each caller’s bit-7 correction, N64 bus/NOP order, CRC initialization and finalization.",
+      "retest": true,
+      "retest_reason": "The prior comparison measured CRC32 alone before PCE started using the shared updateCRC path. Remeasure the identical CRC32 change with the published PCE call graph and with the CRC16 change in the cumulative AVR build."
     }
   ]
 }
