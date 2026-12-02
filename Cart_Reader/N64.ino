@@ -2146,18 +2146,12 @@ void idCart() {
     word cmdTwo;
     byte slotNum = selectSlotNumber();
 
-    // 1st half with menu (power-on default)
-    if (slotNum == 0) {
+    // 1st half with menu (power-on default) or 2nd half of ROM chip.
+    if (slotNum == 0 || slotNum == 21) {
       cmdOne = 0x0000;
-      cmdTwo = 0x0800;
-    }
-    // 2nd half of rom chip
-    else if (slotNum == 21) {
-      cmdOne = 0x0000;
-      cmdTwo = 0x0C00;
-    }
-    // Set game
-    else {
+      cmdTwo = slotNum == 0 ? 0x0800 : 0x0C00;
+    } else {
+      // Set game
       setAddress_N64(romBase + 0x00101000 + (slotNum - 1) * 4);
       cmdOne = readWord_N64();
       cmdTwo = readWord_N64();
