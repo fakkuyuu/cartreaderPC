@@ -1199,7 +1199,8 @@ boolean checkcart_SNES() {
         *out++ = code;
     }
     if (out == romName + 5) {
-      strcpy(romName, "UNKNOWN");
+      setUnknownPrefixR49(romName);
+      romName[7] = 0;
     } else {
       memcpy_P(romName, PSTR("SHVC-"), 5);
       *out = 0;
