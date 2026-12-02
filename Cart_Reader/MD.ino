@@ -1427,6 +1427,11 @@ static void showChecksumMismatch_MD(uint16_t checksum, bool newline) {
   display_Update();
 }
 
+static void __attribute__((noinline)) reportMdChecksum(uint16_t expected, uint16_t actual, bool newline) {
+  if (expected == actual) showOkAndUpdate();
+  else showChecksumMismatch_MD(actual, newline);
+}
+
 static word advanceLockonBufferR39_MD(word d) __attribute__((noinline));
 static word advanceLockonBufferR39_MD(word d) {
   d += 2;
@@ -1621,28 +1626,16 @@ void readROM_MD() {
   // Calculate internal checksum
   print_Msg(F("Internal checksum..."));
   display_Update();
-  if (chksum == calcCKS) {
-    showOkAndUpdate();
-  } else {
-    showChecksumMismatch_MD(calcCKS, true);
-  }
+  reportMdChecksum(chksum, calcCKS, true);
 
   // More checksums
   if (SnKmode >= 2) {
     print_Msg(F("Lock-on checksum..."));
-    if (chksumLockon == calcCKSLockon) {
-      showOkAndUpdate();
-    } else {
-      showChecksumMismatch_MD(calcCKSLockon, false);
-    }
+    reportMdChecksum(chksumLockon, calcCKSLockon, false);
   }
   if (SnKmode == 3) {
     print_Msg(F("Adittional checksum..."));
-    if (chksumSonic2 == calcCKSSonic2) {
-      showOkAndUpdate();
-    } else {
-      showChecksumMismatch_MD(calcCKSSonic2, false);
-    }
+    reportMdChecksum(chksumSonic2, calcCKSSonic2, false);
   }
 }
 
