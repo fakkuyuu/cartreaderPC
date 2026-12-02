@@ -412,7 +412,7 @@ void read_bank_PCE_ROM(uint32_t address_start, uint32_t address_end, uint32_t *p
       sdBuffer[c] = read_byte_PCE(currByte + c);
     }
     if (crcp != NULL) {
-      *crcp = calculate_crc32(512, sdBuffer, *crcp);
+      *crcp = updateCRC(sdBuffer, 512, *crcp);
     }
     writeSdBufferBlock();
     *processed_size += 512;
@@ -427,17 +427,7 @@ void read_bank_PCE_RAM(uint32_t address_start, int block_index) {
   }
 }
 
-uint32_t calculate_crc32(int n, unsigned char c[], uint32_t r) {
-  int i, j;
 
-  for (i = 0; i < n; i++) {
-    r ^= c[i];
-    for (j = 0; j < 8; j++)
-      if (r & 1) r = (r >> 1) ^ 0xEDB88320UL;
-      else r >>= 1;
-  }
-  return r;
-}
 
 void crc_search(char *file_p, char *folder_p, uint32_t rom_size __attribute__((unused)), uint32_t crc) {
   FsFile rom, script;
