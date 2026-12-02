@@ -243,6 +243,19 @@ try {
   Copy-Item (Join-Path $out 'integration.json') (Join-Path $dest "$name.json")
   Copy-Item (Join-Path $out 'integration.md') (Join-Path $dest "$name.md")
   Copy-Item (Join-Path $out 'pending-conflicts.json') (Join-Path $dest "$name-pending.json")
+  # Keep the public next-round brief under the same CI/lease as the measured source.
+  # A missing optional artifact must not prevent publication of a valid measurement.
+  $brief = Join-Path $dest 'next-round.md'
+  try {
+    $ledgerFile = Join-Path $temp 'brief-ledger.json'
+    git -C $repo show 'refs/remotes/origin/experiment/size-measurement-results:size-measurements/candidate-ledger.json' > $ledgerFile
+    python (Join-Path $repo '.github/scripts/size-next-round.py') --repo $wt --artifact $out --ledger $ledgerFile --out $brief
+    if ($LASTEXITCODE -ne 0) { throw 'Could not generate next-round brief' }
+  } catch {
+    Write-Warning "Next-round brief unavailable: $_"
+    # Replace any old brief so a later chat cannot mistake it for this firmware.
+    @('# Next-round analysis unavailable', '', "Measured source: $accepted", "Measurement: $name", "See the auto-integration artifact for run $env:GITHUB_RUN_ID.") | Set-Content -Encoding utf8 $brief
+  }
   git -C $wt add -- size-auto-results
   git -C $wt commit -m "Finalize automatic size integration $name (Flash $($report.delta) B, RAM $($report.ram_delta) B)" | Out-Host
   $commit = git -C $wt rev-parse HEAD
