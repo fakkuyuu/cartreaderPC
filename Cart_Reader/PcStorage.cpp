@@ -164,6 +164,10 @@ bool detachToPhysical() {
   readerConnectionDisplayRefresh();
   return ready;
 }
+static bool __attribute__((noinline)) validReplyPrefix(const uint8_t* header, uint8_t op, uint16_t seq) {
+  return header[0] == 1 && header[1] == (op | 0x80) &&
+         header[2] == (uint8_t)seq && header[3] == (uint8_t)(seq >> 8);
+}
 static uint8_t receive(uint32_t timeoutMs) {
   unsigned long t = millis();
   while (!Serial.available()) if ((uint32_t)(millis()-t) > timeoutMs) resetAfterHostLoss();
@@ -201,7 +205,7 @@ uint16_t call(uint8_t op, uint16_t n) {
   c=0xffff;
   uint8_t r[6];
   for(uint8_t i=0;i<6;i++) { r[i]=receive(responseTimeoutMs); c=crc(c,r[i]); }
-  if(r[0]!=1 || r[1]!=(op|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8)) stop();
+  if(!validReplyPrefix(r,op,seq)) stop();
   n=r[4]|((uint16_t)r[5]<<8);
   if(n<1 || n>dataCapacity) stop();
   for(uint16_t i=0;i<n;i++) {data[i]=receive(responseTimeoutMs); c=crc(c,data[i]);}
@@ -332,7 +336,7 @@ static bool pollInput(uint16_t& replyLength) {
   c=0xffff; uint8_t r[6];
   for(uint8_t i=0;i<6;i++) { if(!receiveTimed(r[i],deadline)) goto failed; c=crc(c,r[i]); }
   replyLength=r[4]|((uint16_t)r[5]<<8);
-  if(r[0]!=1 || r[1]!=(op|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8) || replyLength<1 || replyLength>65) goto failed;
+  if(!validReplyPrefix(r,op,seq) || replyLength<1 || replyLength>65) goto failed;
   for(uint16_t i=0;i<replyLength;i++) { if(!receiveTimed(data[i],deadline)) goto failed; c=crc(c,data[i]); }
   if (!readControlChecksum(deadline,c)) goto failed;
   consecutiveFailures=0;
@@ -358,7 +362,7 @@ static bool echoTest(uint16_t length, uint8_t pattern) {
   c=0xffff; uint8_t r[6];
   for(uint8_t i=0;i<6;i++) { if(!receiveTimed(r[i],deadline)) return false; c=crc(c,r[i]); }
   uint16_t n=r[4]|((uint16_t)r[5]<<8);
-  if(r[0]!=1 || r[1]!=(18|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8) || n!=length+1) return false;
+  if(!validReplyPrefix(r,18,seq) || n!=length+1) return false;
   for(uint16_t i=0;i<n;i++) {
     if(!receiveTimed(b,deadline)) return false;
     c=crc(c,b);
@@ -605,7 +609,7 @@ bool tryStart(uint16_t timeoutMs) {
   c=0xffff; uint8_t r[6];
   for(uint8_t i=0;i<6;i++) { if(!receiveTimed(r[i],deadline)) goto no_host; c=crc(c,r[i]); }
   { uint16_t helloLength=r[4]|((uint16_t)r[5]<<8);
-    if(r[0]!=1 || r[1]!=(op|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8) || helloLength<1 || helloLength>dataCapacity) goto no_host;
+    if(!validReplyPrefix(r,op,seq) || helloLength<1 || helloLength>dataCapacity) goto no_host;
     uint8_t hello[17];
     for(uint16_t i=0;i<helloLength;i++) {
       if(!receiveTimed(b,deadline)) goto no_host;
