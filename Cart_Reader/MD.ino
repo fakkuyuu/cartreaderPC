@@ -1104,10 +1104,13 @@ void getCartInfo_MD() {
     // 0x5241E020 SRAM (BOTH BYTES)
     if (readWord_MD(0xD8) == 0x5241) {
       word sramType = readWord_MD(0xD9);
-      if ((sramType == 0xF820) || (sramType == 0xF840)) {  // SRAM/FRAM ODD/EVEN BYTES
-        // Get sram start and end
+      const bool singleByteSram = sramType == 0xF820 || sramType == 0xF840;
+      if (singleByteSram || sramType == 0xE020) {
+        // Get sram start and end, only for the original recognized types.
         sramBase = ((long(readWord_MD(0xDA)) << 16) | readWord_MD(0xDB));
         sramEnd = ((long(readWord_MD(0xDC)) << 16) | readWord_MD(0xDD));
+      }
+      if (singleByteSram) {  // SRAM/FRAM ODD/EVEN BYTES
         if (sramBase == 0x20000020 && sramEnd == 0x00010020) {  // Fix for Psy-o-blade
           sramBase = 0x200001;
           sramEnd = 0x203fff;
@@ -1131,10 +1134,6 @@ void getCartInfo_MD() {
           showUnknownSramBase_MD(sramType);
         }
       } else if (sramType == 0xE020) {  // SRAM BOTH BYTES
-        // Get sram start and end
-        sramBase = ((long(readWord_MD(0xDA)) << 16) | readWord_MD(0xDB));
-        sramEnd = ((long(readWord_MD(0xDC)) << 16) | readWord_MD(0xDD));
-
         if (sramBase == 0x200001) {
           saveType = 3;  // BOTH
           sramSize = sramEnd - sramBase + 2;
