@@ -487,15 +487,21 @@ void readROM_MSX() {
 
       case 1:  // ASCII8 (64K/128K/256K/512K)
       case 7:  // Koei (256K/512K/1024K)
+      case 9:  // Konami MegaROM with SCC
+      {
+        const word regBase = msxmapper == 9 ? 0x5000U : 0x6000U;
+        const word regStep = msxmapper == 9 ? 0x2000U : 0x800U;
         msxbanks = int_pow(2, msxsize - 1);
         for (int x = 0; x < msxbanks; x += 4) {
-          for (byte j = 0; j < 4; ++j) {
+          word reg = regBase;
+          for (byte j = 0; j < 4; ++j, reg += regStep) {
             word start = 0x4000U + j * 0x2000U;
-            writeData_MSX(0x6000U + j * 0x800U, x + j);
+            writeData_MSX(reg, x + j);
             readSegment_MSX(start, start + 0x2000U);
           }
         }
         break;
+      }
 
       case 2:  // ASCII16 (64K/128K/256K/512K)
         msxbanks = int_pow(2, msxsize - 1) / 2;
@@ -559,17 +565,6 @@ void readROM_MSX() {
         readSegment_MSX(0x6000, 0x8000);  // 8K Init Bank 1
         msxbanks = int_pow(2, msxsize - 1);
         readPairedRomR40_MSX(msxbanks);
-        break;
-
-      case 9:  // Konami MegaROM with SCC
-        msxbanks = int_pow(2, msxsize - 1);
-        for (int x = 0; x < msxbanks; x += 4) {
-          for (byte j = 0; j < 4; ++j) {
-            word start = 0x4000U + j * 0x2000U;
-            writeData_MSX(0x5000U + j * 0x2000U, x + j);
-            readSegment_MSX(start, start + 0x2000U);
-          }
-        }
         break;
 
       case 10:  // MSX-DOS2 (64K)
