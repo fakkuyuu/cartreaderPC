@@ -568,17 +568,15 @@ void readROM_MSX() {
         break;
 
       case 10:  // MSX-DOS2 (64K)
-        MERQ_ENABLE;
-        CS1_ENABLE;
-        readMappedBanksR89_MSX(0x7FFE, 0, 4, 0x4000U);
-        CS1_DISABLE;
-        MERQ_DISABLE;
-        break;
-
       case 11:  // FM-PAC (64K)
-        CS1_ENABLE;
-        readMappedBanksR89_MSX(0x7FF7, 0, 4, 0x4000U);
-        CS1_DISABLE;
+        {
+          const bool dos = msxmapper == 10;
+          if (dos) { MERQ_ENABLE; }
+          CS1_ENABLE;
+          readMappedBanksR89_MSX(dos ? 0x7FFE : 0x7FF7, 0, 4, 0x4000U);
+          CS1_DISABLE;
+          if (dos) { MERQ_DISABLE; }
+        }
         break;
 
       case 12:  // R-TYPE (384K)
