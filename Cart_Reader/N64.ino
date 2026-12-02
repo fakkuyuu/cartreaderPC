@@ -2774,7 +2774,7 @@ static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {
   asm volatile("" : "+r"(correction));
   const auto update = [&](uint8_t byte) __attribute__((always_inline)) {
     const uint8_t index = static_cast<uint8_t>(crc ^ byte);
-    crc = (crc >> 8) ^ pgm_read_dword(crc_32_tab + (index & 0x7F));
+    crc = (crc >> 8) ^ crc32LowSeven(index);
     asm(
         "sbrs %[index], 7\n\t"
         "rjmp 1f\n\t"
