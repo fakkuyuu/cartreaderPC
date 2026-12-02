@@ -40771,6 +40771,107 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "59d5125eed9d237096819d3f185f65478fa96ec2"
+    },
+    {
+      "patch_id": "b3c5defd655569f6353f3e6d18fbb60b54b767af",
+      "diff_sha256": "8402e1c69b28d13e93a4d2f3b7a410771f12020dd4edd574c2abd735315d30a0",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "crc",
+        "writeFrameHeader",
+        "writeFramePayload",
+        "call"
+      ],
+      "function_contexts": [
+        "static uint32_t skipPcBoot __attribute__((section(\".noinit\")));"
+      ],
+      "target": "PcStorage.cpp: crcByte / crc",
+      "description": "Factor the 256-entry CRC16-CCITT-FALSE table into two 16-entry PROGMEM basis tables. Verified all 256 entries as T[i] = T[i & 0x0F] XOR T[i & 0xF0]. Preserve polynomial, initial state, frame bytes and CRC result. This is a transport hot path: separately validate PC transfer throughput before main integration. Table-only estimate 512 to 64 B (-448 B); an additional PROGMEM read and XOR may affect throughput.",
+      "subject": "r122: factor CRC16 lookup into XOR basis tables",
+      "candidate_id": "r122-crc16-xor-table",
+      "base_sha": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
+      "head_sha": "5a9dfb73653be327e3ec902478a59af47b576887",
+      "run_id": "46823740537",
+      "run_attempt": "1",
+      "round_id": "round122",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46823740537",
+      "independent_flash_delta": 268,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "1b56ffa55f7958976e34f703f122b588ca0df89b",
+      "diff_sha256": "e386289ed4c70744c5cda5c8dec6f07c91f4eb137d87ece11e9db0990c32980e",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "UPDATE_CRC",
+        "updateCRC"
+      ],
+      "function_contexts": [
+        "byte iNES_HEADER[16];",
+        "constexpr uint32_t crc_32_tab[] PROGMEM = { /* CRC polynomial 0xedb88320 */"
+      ],
+      "target": "Cart_Reader.ino: crc_32_tab / UPDATE_CRC",
+      "description": "Factor the 128-entry CRC32 table into an 8-entry low-index basis and 16-entry stride-8 basis. Verified all 128 entries as T[i] = T[i & 7] XOR T[i & 0x78]. Mask index bit 7 before deriving the stride index, preserving the separate 0xEDB88320 correction. Preserve CRC state and final values. Table-only estimate 512 to 96 B (-416 B); actual Flash/RAM and ROM-read throughput require measurement.",
+      "subject": "r122: factor CRC32 lookup into XOR basis tables",
+      "candidate_id": "r122-crc32-xor-table",
+      "base_sha": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
+      "head_sha": "8fa8ec046fcef7d3d9ad905b6e29a18b19587d86",
+      "run_id": "46823740537",
+      "run_attempt": "1",
+      "round_id": "round122",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46823740537",
+      "independent_decision": "build_failed_or_missing",
+      "measurement_status": "build_failed",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "a28c60319a852029f77793226b4595524e4c77c9",
+      "diff_sha256": "23afe0664c536d6500666e988cb76b9d26f20ba404fc6ba28087b541d05508da",
+      "files": [
+        "Cart_Reader/PCE.ino"
+      ],
+      "functions": [
+        "read_bank_PCE_ROM",
+        "updateCRC"
+      ],
+      "function_contexts": [
+        "void read_bank_PCE_ROM(uint32_t address_start, uint32_t address_end, uint32_t *p",
+        "void read_bank_PCE_RAM(uint32_t address_start, int block_index) {"
+      ],
+      "target": "PCE.ino: read_bank_PCE_ROM CRC update",
+      "description": "Replace the local bit-at-a-time CRC32 routine with the existing shared updateCRC implementation and remove the duplicate function. Both use reflected polynomial 0xEDB88320 with no final XOR; same input buffer, 512-byte chunking and incoming accumulator. Verify final CRC equality and build.",
+      "subject": "r122: reuse shared CRC32 updater in PCE ROM reader",
+      "candidate_id": "r122-pce-existing-crc32",
+      "base_sha": "e55c67cb6c01ece7df7bea2aed5478cf5f0473df",
+      "head_sha": "57b42b29633f8b8ff5637baf7fb38f35512e298f",
+      "run_id": "46823740537",
+      "run_attempt": "1",
+      "round_id": "round122",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46823740537",
+      "independent_flash_delta": -64,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
