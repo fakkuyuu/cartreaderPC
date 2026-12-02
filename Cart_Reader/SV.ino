@@ -361,6 +361,15 @@ void readROM_SV() {
   updateDisplayAndWait();
 }
 
+static void showSvWriteErrorAndWait(const __FlashStringHelper* message) __attribute__((noinline));
+static void showSvWriteErrorAndWait(const __FlashStringHelper* message) {
+  printBlankLine();
+  println_Msg(message);
+  display_Update();
+  closeCurrentFile();
+  wait();
+}
+
 void writeROM_SV(void) {
   // Get Checksum as string to make sure that BS-X cart is inserted
   dataIn();
@@ -414,11 +423,7 @@ void writeROM_SV(void) {
       draw_progressbar(((currBank - 0xC0) * 0x10000), 0x100000);
       for (long currByte = 0; currByte < 65536; currByte++) {
         if (0xFF != readBank_SV(currBank, currByte)) {
-          printBlankLine();
-          println_Msg(FS(SharedFlashText::textEraseFailed));
-          display_Update();
-          closeCurrentFile();
-          wait();
+          showSvWriteErrorAndWait(FS(SharedFlashText::textEraseFailed));
           return;
         }
       }
@@ -457,11 +462,7 @@ void writeROM_SV(void) {
       draw_progressbar(((currBank - 0xC0) * 0x10000), 0x100000);
       for (long currByte = 0; currByte < 65536; currByte++) {
         if (myFile.read() != readBank_SV(currBank, currByte)) {
-          printBlankLine();
-          println_Msg(F("Verify failed"));
-          display_Update();
-          closeCurrentFile();
-          wait();
+          showSvWriteErrorAndWait(F("Verify failed"));
           return;
         }
       }
