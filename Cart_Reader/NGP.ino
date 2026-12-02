@@ -211,7 +211,6 @@ void readROM_NGP(char* outPathBuf, size_t bufferSize) {
 
   // read rom
   dataIn();
-  uint32_t progress = 0;
   startProgressBar(cartSize);
   for (uint32_t addr = 0; addr < cartSize; addr += 512) {
     // blink LED
@@ -223,8 +222,7 @@ void readROM_NGP(char* outPathBuf, size_t bufferSize) {
       sdBuffer[i] = readByte_NGP(addr + i);
 
     writeSdBufferBlock();
-    progress += 512;
-    draw_progressbar(progress, cartSize);
+    draw_progressbar(addr + 512UL, cartSize);
   }
 
   closeCurrentFile();
