@@ -1236,27 +1236,25 @@ void getCartInfo_MD() {
     println_Msg(bramSize >> 10);
   }
   print_Msg(FS(FSTRING_SIZE));
+  static const char plus[] PROGMEM = "+";
   print_Msg(cartSize * 8 / 1024 / 1024);
   if (SnKmode >= 2 && SnKmode <= 5) {
-    print_Msg(F("+"));
+    print_Msg(FS(plus));
     print_Msg(cartSizeLockon * 8 / 1024 / 1024);
     if (SnKmode == 3) {
-      print_Msg(F("+"));
+      print_Msg(FS(plus));
       print_Msg(cartSizeSonic2 * 8 / 1024 / 1024);
     }
   }
   println_Msg(FS(SharedFlashText::textMBit));
   print_Msg(F("ChkS: "));
-  print_Msg_PaddedHexByte((chksum >> 8));
-  print_Msg_PaddedHexByte((chksum & 0x00ff));
+  print_Msg_PaddedHex16(chksum);
   if (SnKmode >= 2 && SnKmode <= 5) {
-    print_Msg(F("+"));
-    print_Msg_PaddedHexByte((chksumLockon >> 8));
-    print_Msg_PaddedHexByte((chksumLockon & 0x00ff));
+    print_Msg(FS(plus));
+    print_Msg_PaddedHex16(chksumLockon);
     if (SnKmode == 3) {
-      print_Msg(F("+"));
-      print_Msg_PaddedHexByte((chksumSonic2 >> 8));
-      print_Msg_PaddedHexByte((chksumSonic2 & 0x00ff));
+      print_Msg(FS(plus));
+      print_Msg_PaddedHex16(chksumSonic2);
     }
   }
   printBlankLine();
