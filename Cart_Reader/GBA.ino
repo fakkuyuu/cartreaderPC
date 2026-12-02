@@ -1531,7 +1531,9 @@ boolean blankcheckFLASH_GBA(uint32_t flashSize) {
       sdBuffer[c] = readByteFlash_GBA(currAddress + c);
     }
     // Check buffer
-    for (uint32_t currByte = 0; currByte < 512 && (currByte + currAddress) < flashSize; currByte++) {
+    const uint32_t remaining = flashSize - currAddress;
+    const uint16_t blockBytes = remaining < 512 ? remaining : 512;
+    for (uint16_t currByte = 0; currByte < blockBytes; currByte++) {
       if (sdBuffer[currByte] != 0xFF) {
         print_Error(FS(SharedFlashText::textEraseFailed));
         blank = 0;
@@ -1715,7 +1717,9 @@ unsigned long verifyFLASH_GBA(uint32_t flashSize, uint32_t pos) {
   for (unsigned long currAddress = 0; currAddress < flashSize; currAddress += 512) {
     readSdBufferBlock();
 
-    for (int c = 0; c < 512 && (currAddress + c) < flashSize; c++) {
+    const uint32_t remaining = flashSize - currAddress;
+    const uint16_t blockBytes = remaining < 512 ? remaining : 512;
+    for (uint16_t c = 0; c < blockBytes; c++) {
       // Read byte
       if (sdBuffer[c] != readByteFlash_GBA(currAddress + c)) {
         wrError++;
