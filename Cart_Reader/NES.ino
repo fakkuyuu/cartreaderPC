@@ -3416,6 +3416,12 @@ static void dumpRegisterGroupChrR82_NES(size_t bankCount, uint16_t firstAddress,
   }
 }
 
+static void writeChrBankAndDump8_NES(unsigned int address, uint8_t value) __attribute__((noinline));
+static void writeChrBankAndDump8_NES(unsigned int address, uint8_t value) {
+  write_prg_byte(address, value);
+  dumpCHR8KiB();
+}
+
 void readCHR(bool readrom) {
   if (!readrom) {
     clearAndUpdateDisplay();
@@ -3584,8 +3590,7 @@ void readCHR(bool readrom) {
           for (size_t i = 0; i < banks; i++) {
             if (i <= 24 && (i & 7) == 0)
               write_prg_byte(0x5130, i >> 3);
-            write_prg_byte(0x5127, i);
-            dumpCHR8KiB();
+            writeChrBankAndDump8_NES(0x5127, i);
           }
           break;
 
@@ -3948,8 +3953,7 @@ void readCHR(bool readrom) {
         case 113:
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
-            write_prg_byte(0x4100, (i & 0x08) << 3 | (i & 0x07));
-            dumpCHR8KiB();
+            writeChrBankAndDump8_NES(0x4100, (i & 0x08) << 3 | (i & 0x07));
           }
           break;
 
@@ -4108,8 +4112,7 @@ void readCHR(bool readrom) {
         case 290:
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
-            write_prg_byte(0x8000 | ((i << 5) & 0x300) | (i & 0x07), i);
-            dumpCHR8KiB();
+            writeChrBankAndDump8_NES(0x8000 | ((i << 5) & 0x300) | (i & 0x07), i);
           }
           break;
 
