@@ -2123,12 +2123,16 @@ static void readN64WordsToBuffer(uint16_t count) {
   }
 }
 
+static void readN64WordsAtAddress_N64(unsigned long address, uint16_t count) __attribute__((noinline));
+static void readN64WordsAtAddress_N64(unsigned long address, uint16_t count) {
+  setAddress_N64(address);
+  readN64WordsToBuffer(count);
+}
+
 static void readN64HeaderAndIdentity() __attribute__((noinline));
 static void readN64HeaderAndIdentity() {
   // Set the address
-  setAddress_N64(romBase);
-  // Read first 64 bytes of rom
-  readN64WordsToBuffer(64);
+  readN64WordsAtAddress_N64(romBase, 64);
   // Pull ale_H(PC1) high
   PORTC |= (1 << 1);
 
@@ -2407,9 +2411,7 @@ void readSram(unsigned long sramSize, byte flashramType) {
   const unsigned long endAddress = sramBase + (sramSize / flashramType);
   for (unsigned long currByte = sramBase; currByte < endAddress; currByte += offset) {
     // Set the address
-    setAddress_N64(currByte);
-
-    readN64WordsToBuffer(bufferSize);
+    readN64WordsAtAddress_N64(currByte, bufferSize);
     // Pull ale_H(PC1) high
     PORTC |= (1 << 1);
     myFile.write(sdBuffer, bufferSize);
@@ -2424,8 +2426,7 @@ static void compareSram_N64(unsigned long sramSize, byte flashramType, bool blan
   const int bufferSize = flashramType == 2 ? 128 : 512;
   const unsigned long endAddress = sramBase + (sramSize / flashramType);
   for (unsigned long currByte = sramBase; currByte < endAddress; currByte += offset) {
-    setAddress_N64(currByte);
-    readN64WordsToBuffer(bufferSize);
+    readN64WordsAtAddress_N64(currByte, bufferSize);
     if (blank) {
       for (int i = 0; i < bufferSize; i++) {
         if (0xFF != sdBuffer[i]) {
@@ -2637,10 +2638,7 @@ byte waitForFram(byte flashramType) {
   delay(1);
 
   // Set address to Fram status register
-  setAddress_N64(0x08000000);
-
-  // Read Status
-  readN64WordsToBuffer(8);
+  readN64WordsAtAddress_N64(0x08000000, 8);
 
   if (flashramType == 1 || flashramType == 2) {
     const byte pattern = flashramType == 2 ? 1 : (MN63F81MPN ? 2 : 0);
@@ -2659,10 +2657,7 @@ void getFramType() {
   delay(10);
 
   // Set address to Fram status register
-  setAddress_N64(0x08000000);
-
-  // Read Status
-  readN64WordsToBuffer(8);
+  readN64WordsAtAddress_N64(0x08000000, 8);
   //MX29L1100
   if (sdBuffer[7] == 0x1e) {
     flashramType = 2;
@@ -4070,9 +4065,7 @@ static void backupAccessoryRange_N64(unsigned long start, unsigned long end) {
       blinkLED();
 
     // Set the address for the next 512 bytes
-    setAddress_N64(currByte);
-
-    readN64WordsToBuffer(512);
+    readN64WordsAtAddress_N64(currByte, 512);
     writeSdBufferBlock();
   }
 }
