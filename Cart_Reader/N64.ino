@@ -2763,23 +2763,9 @@ void readRom_N64() {
 static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) __attribute__((noinline));
 static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {
   uint32_t crc = oldcrc32;
-  uint32_t correction = 0xEDB88320UL;
-  // Keep one register copy of the correction across this block.
-  asm volatile("" : "+r"(correction));
   const auto update = [&](uint8_t byte) __attribute__((always_inline)) {
     const uint8_t index = static_cast<uint8_t>(crc ^ byte);
-    crc = (crc >> 8) ^ crc32LowSeven(index);
-    asm(
-        "sbrs %[index], 7\n\t"
-        "rjmp 1f\n\t"
-        "eor %A[value], %A[constant]\n\t"
-        "eor %B[value], %B[constant]\n\t"
-        "eor %C[value], %C[constant]\n\t"
-        "eor %D[value], %D[constant]\n\t"
-        "1:"
-        : [value] "+&r"(crc)
-        : [index] "r"(index), [constant] "r"(correction)
-        : "cc");
+    crc = (crc >> 8) ^ crc32ByteContribution(index);
   };
   for (int c = 0; c < 512; c += 2) {
     // Pull read(PH6) low

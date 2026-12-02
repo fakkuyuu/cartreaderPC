@@ -517,16 +517,15 @@ byte iNES_HEADER[16];
 //******************************************
 // CRC32
 //******************************************
-// One 16-entry reflected CRC32 nibble table, used twice to recover the low-seven-bit contribution.
+// One 16-entry reflected CRC32 nibble table, used twice for the full byte contribution.
 static const uint32_t crc32Nibble[] PROGMEM = {
   0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C,
   0xEDB88320, 0xF00F9344, 0xD6D6A3E8, 0xCB61B38C, 0x9B64C2B0, 0x86D3D2D4, 0xA00AE278, 0xBDBDF21C
 };
 
-// The caller applies the separate bit-7 polynomial correction.
-static uint32_t __attribute__((noinline)) crc32LowSeven(uint8_t index) {
+static uint32_t __attribute__((noinline)) crc32ByteContribution(uint8_t index) {
   const uint32_t low = pgm_read_dword(crc32Nibble + (index & 15));
-  return (low >> 4) ^ pgm_read_dword(crc32Nibble + ((uint8_t(low) ^ ((index & 0x7F) >> 4)) & 15));
+  return (low >> 4) ^ pgm_read_dword(crc32Nibble + ((uint8_t(low) ^ (index >> 4)) & 15));
 }
 
 // Defined as a macros, as compiler disregards inlining requests and these are
@@ -534,8 +533,7 @@ static uint32_t __attribute__((noinline)) crc32LowSeven(uint8_t index) {
 #define UPDATE_CRC(crc, ch) \
   do { \
     uint8_t idx = ((crc) ^ (ch)) & 0xff; \
-    uint32_t tab_value = crc32LowSeven(idx); \
-    if (idx & 0x80) tab_value ^= 0xEDB88320UL; \
+    uint32_t tab_value = crc32ByteContribution(idx); \
     (crc) = tab_value ^ ((crc) >> 8); \
   } while (0)
 
