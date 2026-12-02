@@ -109,19 +109,11 @@ void profileEnd() {}
 static uint32_t skipPcBoot __attribute__((section(".noinit")));
 static const uint32_t SKIP_PC_BOOT_MAGIC = 0x50434454UL; // "PCDT"
 bool takeCancelRequest() { bool value=cancelRequested; cancelRequested=false; return value; }
-// CRC16-CCITT-FALSE. Byte lookup occupies flash only, not SRAM.
-static const uint16_t crcByteLow[] PROGMEM = {
-  0x0000, 0x1021, 0x2042, 0x3063, 0x4084, 0x50A5, 0x60C6, 0x70E7,
-  0x8108, 0x9129, 0xA14A, 0xB16B, 0xC18C, 0xD1AD, 0xE1CE, 0xF1EF
-};
-static const uint16_t crcByteHigh[] PROGMEM = {
-  0x0000, 0x1231, 0x2462, 0x3653, 0x48C4, 0x5AF5, 0x6CA6, 0x7E97,
-  0x9188, 0x83B9, 0xB5EA, 0xA7DB, 0xD94C, 0xCB7D, 0xFD2E, 0xEF1F
-};
+// CRC16-CCITT-FALSE: algebraic byte update, no lookup table.
 static uint16_t __attribute__((noinline)) crc(uint16_t c, uint8_t b) {
-  uint8_t index=(uint8_t)(c >> 8)^b;
-  return (uint16_t)(c << 8) ^ pgm_read_word(crcByteLow + (index & 15)) ^
-         pgm_read_word(crcByteHigh + (index >> 4));
+  uint8_t x = (uint8_t)(c >> 8) ^ b;
+  x ^= x >> 4;
+  return (uint16_t)(c << 8) ^ (uint16_t(x) << 12) ^ (uint16_t(x) << 5) ^ x;
 }
 // One copy of the CRPC header writer; payload loops remain unchanged.
 static uint16_t __attribute__((noinline)) writeFrameHeader(uint8_t op, uint16_t seq, uint16_t n) {
