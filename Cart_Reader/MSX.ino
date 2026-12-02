@@ -667,9 +667,7 @@ void readRAM_MSX() {
     }
 
     display_Clear();
-    print_STR(saving_to_STR, 0);
-    print_Msg(folder);
-    println_Msg(FS(SharedFlashText::pathEllipsis));
+    showSavingFolderLine();
     display_Update();
 
     // open file on sdcard
