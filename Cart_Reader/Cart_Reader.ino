@@ -2021,11 +2021,16 @@ void selfTest() {
   About Screen
 *****************************************/
 // Info Screen
+static void aboutLineTransition(const __FlashStringHelper* first, const __FlashStringHelper* second) __attribute__((noinline));
+static void aboutLineTransition(const __FlashStringHelper* first, const __FlashStringHelper* second) {
+  println_Msg(first);
+  print_Msg(second);
+}
+
 void aboutScreen() {
   display_Clear();
   println_Msg(F("Cartridge Reader"));
-  println_Msg(F("github.com/sanni"));
-  print_Msg(F("2025 FW "));
+  aboutLineTransition(F("github.com/sanni"), F("2025 FW "));
   println_Msg(FS(FSTRING_VERSION));
   printBlankLine();
   printBlankLine();
