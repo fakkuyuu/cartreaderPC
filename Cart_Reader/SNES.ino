@@ -782,6 +782,12 @@ static void showCorruptSnesHeader() {
   println_Msg(FS(SharedFlashText::textOrMissing));
 }
 
+static void printlnAndWait_SNES(const __FlashStringHelper* message) __attribute__((noinline));
+static void printlnAndWait_SNES(const __FlashStringHelper* message) {
+  println_Msg(message);
+  updateDisplayAndWait();
+}
+
 void getCartInfo_SNES() {
   boolean manualConfig = 0;
 
@@ -815,8 +821,7 @@ void getCartInfo_SNES() {
     printBlankLine();
     println_Msg(FS(SharedFlashText::textPressButtonFor));
     println_Msg(F("manual configuration"));
-    println_Msg(F("or powercycle if SA1"));
-    updateDisplayAndWait();
+    printlnAndWait_SNES(F("or powercycle if SA1"));
     // Wait() clears errors but in this case we still have an error
     errorLvl = 1;
   }
