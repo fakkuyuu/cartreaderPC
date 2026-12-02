@@ -1749,14 +1749,10 @@ void validateMPK() {
 
   //Check all four header copies
   writeErrors = 0;
-  if (!checkHeader(&sdBuffer[0x20]))
-    writeErrors++;
-  if (!checkHeader(&sdBuffer[0x60]))
-    writeErrors++;
-  if (!checkHeader(&sdBuffer[0x80]))
-    writeErrors++;
-  if (!checkHeader(&sdBuffer[0xC0]))
-    writeErrors++;
+  static const byte headerOffsets[] PROGMEM = { 0x20, 0x60, 0x80, 0xC0 };
+  for (byte i = 0; i < sizeof(headerOffsets); ++i)
+    if (!checkHeader(&sdBuffer[pgm_read_byte(headerOffsets + i)]))
+      writeErrors++;
   if (writeErrors)
     failed = true;
 
