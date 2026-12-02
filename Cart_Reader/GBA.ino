@@ -587,7 +587,6 @@ byte checksumHeader_GBA(const byte* header) {
 static void findGbaSaveInfoR83_GBA(char* cartID, char* saveTypeStr) __attribute__((noinline));
 static void findGbaSaveInfoR83_GBA(char* cartID, char* saveTypeStr) {
   char tempStr[5];
-  tempStr[4] = 0;
 showSearchingDatabase();
 display_Update();
 
@@ -612,9 +611,7 @@ if (myFile.open("gba.txt", O_READ)) {
     myFile.seekCur(9);
 
     // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
-    for (byte i = 0; i < 4; i++) {
-      tempStr[i] = char(myFile.read());
-    }
+    readDbFixedFieldR127(tempStr, 4);
 
     // Check if string is a match
     if (strcmp(tempStr, cartID) == 0) {
@@ -632,9 +629,7 @@ if (myFile.open("gba.txt", O_READ)) {
         myFile.seekCur(9);
 
         // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
-        for (byte i = 0; i < 4; i++) {
-          tempStr[i] = char(myFile.read());
-        }
+        readDbFixedFieldR127(tempStr, 4);
 
         // Skip the , in the file
         myFile.seekCur(1);

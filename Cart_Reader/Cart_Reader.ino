@@ -814,6 +814,13 @@ static word __attribute__((noinline)) headerRomSizeFromExponent(byte exponent) {
 }
 #endif
 
+#if defined(ENABLE_SNES) || defined(ENABLE_GBX)
+static void __attribute__((noinline)) readDbFixedFieldR127(char* dest, byte count) {
+  while (count--) *dest++ = char(myFile.read());
+  *dest = 0;
+}
+#endif
+
 static const char shvcCodePrefix[] PROGMEM = "SHVC-";
 static const char forbiddenFileNameChars[] PROGMEM = "\\/:*?\"<>|";
 

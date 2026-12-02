@@ -978,11 +978,6 @@ static bool snesSaveTitleIsUnique(const char* headerCrc) {
   return true;
 }
 
-static void readSnesDbField(char* dest, byte count) __attribute__((noinline));
-static void readSnesDbField(char* dest, byte count) {
-  while (count--) *dest++ = char(myFile.read());
-  *dest = 0;
-}
 
 void checkAltConf(char crcStr[9]) {
   static const char correctionArrow[] PROGMEM = " -> ";
@@ -1010,7 +1005,7 @@ void checkAltConf(char crcStr[9]) {
       myFile.seekCur(9);
 
       // Get internal ROM checksum as string
-      readSnesDbField(tempStr2, 4);
+      readDbFixedFieldR127(tempStr2, 4);
 
       // Check if checksum string is a match else go to next entry in database
       if (strcmp(tempStr2, checksumStr) == 0) {
@@ -1018,7 +1013,7 @@ void checkAltConf(char crcStr[9]) {
         myFile.seekCur(1);
 
         // Read the CRC32 of the SNES header out of database
-        readSnesDbField(tempStr3, 8);
+        readDbFixedFieldR127(tempStr3, 8);
 
         print_Msg(F("Header CRC32: "));
         println_Msg(tempStr3);
