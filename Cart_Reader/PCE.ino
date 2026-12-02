@@ -748,8 +748,7 @@ void read_rom_PCE(void) {
   compareCRC("pce.txt", 0, 1, 0);
 
   printBlankLine();
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 }
 
 #ifdef ENABLE_FLASH
