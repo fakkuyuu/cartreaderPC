@@ -2064,6 +2064,14 @@ static void __attribute__((noinline)) dumpMaskedPrgR67_NES(word count, word reg,
   }
 }
 
+// Address-selected PRG banks with a zero data byte, retaining the original mask and stride.
+static void __attribute__((noinline)) dumpAddrZeroPrg_NES(word count, word reg, word mask, byte shift, word size, word base) {
+  for (word i = 0; i < count; ++i) {
+    write_prg_byte(reg + ((i & mask) << shift), 0);
+    dumpBankPRG(0, size, base);
+  }
+}
+
 static void dumpSequentialPRGBanks(uint16_t count, uint16_t reg, uint8_t shift,
                                    uint16_t bankSize, uint16_t base, uint16_t start = 0) {
   for (uint16_t bank = 0; bank < count; ++bank) {
@@ -2977,26 +2985,17 @@ void readPRG(bool readrom) {
       case 200:
       case 212:
         banks = prgBanks16K;
-        for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8000 + (i & 0x07), 0);
-          dumpPRG16KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 7, 0, 0x4000, base);
         break;
 
       case 201:
         banks = prgBanks16K / 2;
-        for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8000 + (i & 0xFF), 0);
-          dumpPRG32KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 0xFF, 0, 0x8000, base);
         break;
 
       case 202:
         banks = prgBanks16K;
-        for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8000 | (i << 1), 0);
-          dumpPRG16KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 0x3FFF, 1, 0x4000, base);
         break;
 
       case 203:
@@ -3013,10 +3012,7 @@ void readPRG(bool readrom) {
 
       case 214:
         banks = prgBanks16K;
-        for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8000 | (i << 2), 0);
-          dumpPRG16KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 0x1FFF, 2, 0x4000, base);
         break;
 
       case 221:
@@ -3052,10 +3048,7 @@ void readPRG(bool readrom) {
 
       case 227:
         banks = prgBanks16K / 2;
-        for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8083 + ((i & 0xF) << 3), 0);
-          dumpPRG32KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8083, 15, 3, 0x8000, base);
         break;
 
       case 228:
@@ -3159,14 +3152,8 @@ void readPRG(bool readrom) {
         break;
 
       case 242:                            // total size is 640k THIS IS NORMAL
-        for (size_t i = 0; i < 32; i++) {  // dump 1st chip of 512k
-          write_prg_byte(0x8400 + (i * 4), 0);
-          dumpPRG16KiB(base);
-        }
-        for (size_t i = 0; i < 8; i++) {  // dump 2nd chip of 128k
-          write_prg_byte(0x8000 + (i * 4), 0);
-          dumpPRG16KiB(base);
-        }
+        dumpAddrZeroPrg_NES(32, 0x8400, 0xFFFF, 2, 0x4000, base);  // 512k chip
+        dumpAddrZeroPrg_NES(8, 0x8000, 0xFFFF, 2, 0x4000, base);   // 128k chip
         break;
 
       case 246:
