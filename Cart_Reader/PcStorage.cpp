@@ -1065,7 +1065,7 @@ static ::SdFs* physicalVolume = nullptr;
 static char physicalCwd[64];  // Empty at startup denotes the volume root.
 
 static bool physicalPath(char* out, size_t capacity, const char* path) {
-  if(!path || !*path || !strcmp(path,"/")) {
+  if(!path || !*path) {
     if(capacity<2) return false; strcpy(out,"/"); return true;
   }
   if(path[0]=='/') {
@@ -1209,7 +1209,7 @@ bool HybridSdFs::chdir(const char* path) {
   local.chvol();
   char absolute[sizeof(physicalCwd)];
   // OSCR directory strings are volume-root paths even without a leading '/'.
-  if(!path || !*path || !strcmp(path,"/")) strcpy(absolute,"/");
+  if(!path || !*path || (path[0]=='/' && !path[1])) strcpy(absolute,"/");
   else {
     size_t n=strlen(path); if(n+2>sizeof(absolute)) return false;
     absolute[0]='/'; memcpy(absolute+1,path,n+1);
