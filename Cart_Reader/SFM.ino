@@ -787,7 +787,7 @@ boolean checkcart_SFM() {
 
   // Test if checksum is equal to reverse checksum
   if (((word(readBank_SFM(0, 65500)) + (word(readBank_SFM(0, 65501)) * 256)) + (word(readBank_SFM(0, 65502)) + (word(readBank_SFM(0, 65503)) * 256))) == 65535) {
-    if (strcmp("0000", checksumStr) == 0) {
+    if (strcmp_P(checksumStr, zeroHeaderChecksum) == 0) {
       return 0;
     } else {
       return 1;

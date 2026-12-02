@@ -1235,7 +1235,7 @@ boolean checkcart_SNES() {
 
   // Test if checksum is equal to reverse checksum
   if (((word(snesHeader[0xFFDC - headerStart]) + (word(snesHeader[0xFFDD - headerStart]) * 256)) + (word(snesHeader[0xFFDE - headerStart]) + (word(snesHeader[0xFFDF - headerStart]) * 256))) == 65535) {
-    if (strcmp("0000", checksumStr) == 0) {
+    if (strcmp_P(checksumStr, zeroHeaderChecksum) == 0) {
       return 0;
     } else {
       return 1;
