@@ -163,7 +163,7 @@ void gbaMenu() {
             verifyFLASH_GBA(65536, 0);
           } else {
             eraseFLASH_GBA();
-            const uint32_t bankSize = flashBankSizeP30_GBA(strcmp("PEAJ", cartID) == 0);
+            const uint32_t bankSize = flashBankSizeP30_GBA(strcmp_P(cartID, PSTR("PEAJ")) == 0);
             if (blankcheckFLASH_GBA(bankSize)) {
               writeFLASH_GBA(1, bankSize, 0, 0);
               verifyFLASH_GBA(bankSize, 0);

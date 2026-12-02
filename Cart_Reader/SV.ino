@@ -368,7 +368,7 @@ void writeROM_SV(void) {
   sprintf(checksumStr, "%02X%02X", readBank_SV(0, 65503), readBank_SV(0, 65502));
 
   //if CRC is not 8B86, BS-X cart is not inserted. Display error and reset
-  if (strcmp("8B86", checksumStr) != 0) {
+  if (strcmp_P(checksumStr, PSTR("8B86")) != 0) {
     display_Clear();
     print_FatalError(F("Error: Must use BS-X cart"));
   }
