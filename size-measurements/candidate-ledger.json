@@ -41030,7 +41030,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "The prior comparison measured CRC16 alone before the PCE change and did not integrate it. Measure the identical CRC16 change on the published PCE firmware, then measure how it links with the shared CRC32 change and run integration CI."
+      "reason": "The prior comparison measured CRC16 alone before the PCE change and did not integrate it. Measure the identical CRC16 change on the published PCE firmware, then measure how it links with the shared CRC32 change and run integration CI.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -750,
+      "integration_ram_delta": 0,
+      "accepted_commit": "99696f2530508c86713bdc329f868d1877f672f2",
+      "conflict_paths": [],
+      "integration_base_sha": "14b84387abb79568582bcab2937303b114975185"
     },
     {
       "patch_id": "e3e457df41fd77bf8a0755476e10038f35813f62",
@@ -41068,7 +41075,14 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "The prior comparison measured CRC32 alone before PCE started using the shared updateCRC path. Remeasure the identical CRC32 change with the published PCE call graph and with the CRC16 change in the cumulative AVR build."
+      "reason": "The prior comparison measured CRC32 alone before PCE started using the shared updateCRC path. Remeasure the identical CRC32 change with the published PCE call graph and with the CRC16 change in the cumulative AVR build.",
+      "integration_decision": "adopted",
+      "integration_reason": "Neither resource increased and at least one decreased",
+      "integration_flash_delta": -344,
+      "integration_ram_delta": 0,
+      "accepted_commit": "964c2abe47862f32155b3251cd8b61c2ec4308d4",
+      "conflict_paths": [],
+      "integration_base_sha": "14b84387abb79568582bcab2937303b114975185"
     }
   ],
   "duplicate_attempts": [
