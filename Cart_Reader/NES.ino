@@ -2152,6 +2152,12 @@ static void writeAndDump235R64_NES(word address, word base) {
 
 static void initMapper19Ram_NES();
 
+static void writePrgBankAndDump16_NES(unsigned int address, uint8_t value, uint16_t base) __attribute__((noinline));
+static void writePrgBankAndDump16_NES(unsigned int address, uint8_t value, uint16_t base) {
+  write_prg_byte(address, value);
+  dumpPRG16KiB(base);
+}
+
 void readPRG(bool readrom) {
   if (!readrom) {
     clearAndUpdateDisplay();
@@ -2369,8 +2375,7 @@ void readPRG(bool readrom) {
         write_prg_byte(0x5100, 3);               // 8K PRG Banks
         for (size_t i = 0; i < banks; i += 2) {  // 128K/256K/512K
           write_prg_byte(0x5114, i | 0x80);
-          write_prg_byte(0x5115, (i + 1) | 0x80);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x5115, (i + 1) | 0x80, base);
         }
         break;
 
@@ -3015,8 +3020,7 @@ void readPRG(bool readrom) {
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i += 2) {
           writeNESRegisterE000( i);      // PRG Bank 0 ($8000-$9FFF) [WRITE NO RAM]
-          write_prg_byte(0xE800, i + 1);  // PRG Bank 1 ($A000-$BFFF) [WRITE NO RAM]
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0xE800, i + 1, base);  // PRG Bank 1 ($A000-$BFFF) [WRITE NO RAM]
         }
         break;
 
@@ -3238,8 +3242,7 @@ void readPRG(bool readrom) {
       case 290:
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8000 | ((i << 10) & 0x7800) | ((i << 6) & 0x40), i);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x8000 | ((i << 10) & 0x7800) | ((i << 6) & 0x40), i, base);
         }
         break;
 
