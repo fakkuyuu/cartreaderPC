@@ -674,6 +674,18 @@ byte readBank_SFM(byte myBank, word myAddress) {
 /******************************************
   SNES ROM Functions
 ******************************************/
+static void printLabelText_SFM(const __FlashStringHelper* label, const char* value) __attribute__((noinline));
+static void printLabelText_SFM(const __FlashStringHelper* label, const char* value) {
+  print_Msg(label);
+  println_Msg(value);
+}
+
+template <typename T>
+static void __attribute__((noinline)) printNumberUnit_SFM(T value, const __FlashStringHelper* unit) {
+  print_Msg(value);
+  println_Msg(unit);
+}
+
 static void showCorruptSnesHeader();
 void getCartInfo_SFM() {
   // Print start page
@@ -688,19 +700,15 @@ void getCartInfo_SFM() {
   }
 
   display_Clear();
-  print_Msg(FS(FSTRING_NAME));
-  println_Msg(romName);
+  printLabelText_SFM(FS(FSTRING_NAME), romName);
   println_Msg(FS(FSTRING_SPACE));
 
-  print_Msg(FS(SharedFlashText::textVersion1));
-  println_Msg(romVersion);
+  printLabelText_SFM(FS(SharedFlashText::textVersion1), romVersion);
 
-  print_Msg(FS(FSTRING_CHECKSUM));
-  println_Msg(checksumStr);
+  printLabelText_SFM(FS(FSTRING_CHECKSUM), checksumStr);
 
   print_Msg(FS(FSTRING_SIZE));
-  print_Msg(romSize);
-  println_Msg(F("Mbit "));
+  printNumberUnit_SFM(romSize, F("Mbit "));
 
   print_Msg(FS(SharedFlashText::textType));
   if (romType == 1)
@@ -714,8 +722,7 @@ void getCartInfo_SFM() {
   println_Msg(numBanks);
 
   print_Msg(FS(SharedFlashText::textSram));
-  print_Msg(sramSize);
-  println_Msg(F("Kbit"));
+  printNumberUnit_SFM(sramSize, F("Kbit"));
   // Prints string out of the common strings array either with or without newline
   printPressButtonPrompt();
   display_Update();
