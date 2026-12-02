@@ -530,8 +530,7 @@ static void readProtectedTennokoeBlock_PCE(int bank_index, int block_index) {
 
 static void finishRamMenuP30_PCE() __attribute__((noinline));
 static void finishRamMenuP30_PCE() {
-  printBlankLine();
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
 }
 
 void read_tennokoe_bank_PCE(int bank_index) {
@@ -745,8 +744,7 @@ void read_rom_PCE(void) {
   //CRC search and rename ROM
   compareCRC("pce.txt", 0, 1, 0);
 
-  printBlankLine();
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
 }
 
 #ifdef ENABLE_FLASH

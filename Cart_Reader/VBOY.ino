@@ -495,11 +495,7 @@ void readSRAM_VB() {
     }
     writeSdBufferBlock();
   }
-  closeCurrentFile();
-  print_Msg(FS(SharedFlashText::textSavedTo));
-  print_Msg(folder);
-  println_Msg(FS(SharedFlashText::pathSeparator));
-  display_Update();
+  closeAndShowSaveFolder();
 }
 
 unsigned long verifySRAM_VB() {
