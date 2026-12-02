@@ -3,8 +3,8 @@ import argparse
 import json
 import re
 import subprocess
-from collections import Counter, defaultdict
-from dataclasses import dataclass
+import sys
+from collections import defaultdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import shorten
@@ -16,113 +16,6 @@ def read_json(path):
 
 def git(repo, *args):
     return subprocess.check_output(["git", "-C", str(repo), *args], encoding="utf-8").strip()
-
-
-def elf_functions(artifact, prefix):
-    sizes = {}
-    for line in (artifact / f"{prefix}-nm.txt").read_text().splitlines():
-        fields = line.rsplit(None, 3)
-        if len(fields) == 4 and fields[1] in ("t", "T", "W", "w") and fields[2].isdecimal() and fields[3].isdecimal():
-            sizes[int(fields[2])] = max(int(fields[3]), sizes.get(int(fields[2]), 0))
-    functions = defaultdict(dict)
-    for line in (artifact / f"{prefix}-disassembly.txt").read_text(encoding="utf-8", errors="replace").splitlines():
-        label = re.fullmatch(r"([0-9a-fA-F]+) <([^<(]+)\((.*?)\)(.*?)>:", line)
-        if not label:
-            continue
-        addr, name, _, tail = label.groups()
-        refs = functions[name]
-        if tail.startswith("::"):
-            refs["local"] = True
-        elif (not tail or tail.startswith(" [clone ")) and int(addr, 16) in sizes:
-            refs.setdefault("sizes", set()).add(sizes[int(addr, 16)])
-    return functions
-
-
-@dataclass(frozen=True)
-class Site:
-    path: str
-    name: str
-    line: int
-    excerpt: str
-
-
-SIGNATURE = re.compile(r"^(?:[\w:*&]+\s+)+(?:__attribute__\(\(\w+\)\)\s+)?([\w:]+)\([^;{}]*\)\s*(?:const\s*)?\{")
-CALL = re.compile(r"^([\w.:>\-]+)\s*\(.*\)\s*;$")
-SELECT = re.compile(r"^(?:\}\s*)?(?:else\s+)?if\s*\(\s*(\w+)\s*==\s*(\d+|0x[\da-fA-F]+)\s*\)")
-BUS = re.compile(r"\b(?:PORT[A-L]|DDR[A-L]|PIN[A-L]|NOP|asm|delayMicroseconds|digitalWrite|digitalRead)\b")
-COMMENTS = re.compile(r'''("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|//[^\n]*|/\*[\s\S]*?\*/''')
-
-
-def bodies(root, linked):
-    for path in sorted(root.iterdir()):
-        if path.suffix not in {".ino", ".cpp", ".c"}:
-            continue
-        raw = path.read_text(encoding="utf-8-sig", errors="replace")
-        source = COMMENTS.sub(lambda m: m[1] if m[1] else " " + "\n" * m[0].count("\n"), raw)
-        name = None
-        lines = []
-        for n, line in enumerate(source.splitlines(), 1):
-            match = SIGNATURE.match(line)
-            if match:
-                name = match[1]
-                if name not in linked or line.rstrip().endswith("}"):
-                    name = None
-                lines = []
-            elif name and line.startswith("}"):
-                yield name, lines
-                name = None
-            elif name and line.strip():
-                lines.append(Site("Cart_Reader/" + path.name, name, n, line.strip()))
-
-
-def compact_sites(sites):
-    """Keep disjoint call windows so two overlapping pairs cannot make a lead."""
-    result = []
-    for start, end in sites:
-        if not result or (result[-1][1].path, result[-1][1].line) < (start.path, start.line):
-            result.append((start, end))
-    return result
-
-
-def find_leads(root, linked):
-    selectors = []
-    pairs = defaultdict(list)
-    for name, rows in bodies(root, linked):
-        arms = defaultdict(lambda: defaultdict(list))
-        last = None
-        for row in rows:
-            selector = SELECT.search(row.excerpt)
-            if selector:
-                arms[selector[1]][selector[2]].append(row)
-            call = CALL.match(row.excerpt)
-            if call and not BUS.search(row.excerpt):
-                callee = call[1]
-                if last and last[0] != callee:
-                    pairs[last[0], callee].append((last[1], row))
-                last = (callee, row)
-            else:
-                last = None
-        for var, values in arms.items():
-            repeated = [group for group in values.values() if len(group) >= 2]
-            if len(repeated) >= 3:
-                samples = sorted([row for group in repeated for row in group], key=lambda row: row.line)
-                selectors.append((len(repeated) * min(map(len, repeated)), f"`{var}` の値別分岐が{len(repeated)}種類、それぞれ2回以上", samples))
-    local_pairs, shared = [], []
-    for (first, second), windows in pairs.items():
-        windows = compact_sites(windows)
-        if len(windows) < 2:
-            continue
-        samples = [Site(a.path, a.name, a.line, a.excerpt + " " + b.excerpt) for a, b in windows]
-        groups = defaultdict(list)
-        for s in samples:
-            groups[s.path, s.name].append(s)
-        for group in groups.values():
-            if len(group) >= 3 and len({s.excerpt for s in group}) >= 3:
-                local_pairs.append((len(group), f"同じ関数で引数を変えて `{first} → {second}` を反復", group))
-        if len(groups) >= 2:
-            one_per_function = [group[0] for group in groups.values()]
-            shared.append((len(groups), f"{len(groups)}関数で `{first} → {second}` が連続", one_per_function))
-    return [sorted(group, key=lambda x: (-x[0], x[1], x[2][0].path)) for group in (selectors, local_pairs, shared)]
 
 
 def history_index(entries, integration):
@@ -138,33 +31,74 @@ def history_index(entries, integration):
     return index
 
 
-def select_leads(groups, limit=15):
-    selected, used, file_counts = [], set(), Counter()
-    groups = [iter(group) for group in groups]
-    while len(selected) < limit:
-        before = len(selected)
-        for group in groups:
-            for _, reason, sites in group:
-                first = sites[0]
-                key = (first.path, first.name)
-                if key in used or file_counts[first.path] >= 3:
-                    continue
-                selected.append((reason, sites))
-                used.add(key)
-                file_counts[first.path] += 1
-                break
-            if len(selected) == limit:
-                break
-        if len(selected) == before:
-            break
-    return selected
-
-
 def delta(value):
     return "未計測" if value is None else f"{value:+d}"
 
 
+# Explanatory analogues are shown only if they exist in the time-filtered ledger.
+# Selection and scoring have no access to these IDs, outcomes or future patches.
+ANALOGUES = {
+    "ループ内の静的状態": "r120-nes-local-header-crcs", "反復分岐": "r119-nes-indexed-digit-editor",
+    "整数の幅・単位": "r120-pce-capacity-in-sixteens", "4バイト演算": "r117-pc-wire-word-unroll",
+    "通信ヘッダーとCRC": "r117-pc-frame-header",
+    "既存関数の再利用": "r120-save-verify-error-count", "レジスタ退避": "r116-ngp-status-suffix",
+    "定数テーブル": "r119-md-packed-size-fix-groups", "一時文字列の除去": "r115-ngp-chip-id-fields",
+    "文字列末尾の共有": "r116-ngp-status-suffix",
+}
+
+
+def recent_outcomes(repo, result):
+    trials = result.get("candidates") or []
+    if not trials or not result.get("id"):
+        return []
+    measured = [c for c in trials if c.get("independent_delta") is not None]
+    rows = ["## 直前の計測から", "",
+            f"採用 {sum(c.get('decision') == 'adopted' for c in trials)}/{len(trials)}。"
+            f"単独でFlash増 {sum(c['independent_delta'] > 0 for c in measured)}件、"
+            f"Flash・RAM同値 {sum(c['independent_delta'] == c.get('independent_ram_delta') == 0 for c in measured)}件、"
+            f"単独差分を確定できなかった候補 {len(trials)-len(measured)}件。", ""]
+    # Some archives/standalone checkouts do not include the independent reports.
+    # Never substitute symbol data from another run, attempt, candidate or firmware.
+    run, attempt, ident = (str(result[k]) for k in ("run_id", "run_attempt", "id"))
+    rel = f"size-measurements/{ident}-{run}-{attempt}.json"
+    report = {}
+    for ref in ("refs/remotes/origin/experiment/size-measurement-results", "FETCH_HEAD"):
+        p = subprocess.run(["git", "-C", str(repo), "show", f"{ref}:{rel}"],
+                           capture_output=True, encoding="utf-8")
+        if p.returncode == 0:
+            data = json.loads(p.stdout)
+            if (str(data.get("run_id")), str(data.get("run_attempt")), data.get("workflow_commit")) == (run, attempt, result.get("start")):
+                report = {c["request"]["head"]: c for c in data.get("candidates", []) if c.get("request", {}).get("head")}
+                break
+    accepted = [c for c in measured if c.get("decision") == "adopted"]
+    if accepted:
+        c = min(accepted, key=lambda v: v["incremental_delta"])
+        rows.append(f"- 最大の採用差分 `{c['id']}`。Flashは単独 {delta(c['independent_delta'])} B、累積時 {delta(c['incremental_delta'])} B。")
+    failures = sorted((c for c in measured if c.get("decision") == "rejected" and c["independent_delta"] > 0),
+                      key=lambda c: -c["independent_delta"])
+    for c in failures[:3]:
+        summary = f"- `{c['id']}` 単独Flash {delta(c['independent_delta'])} B。"
+        matches = [b for b in report.get(c["head"], {}).get("results", []) if b.get("commit") == c["head"] and b.get("status") == "ok"]
+        if matches:
+            elf = matches[0].get("elf_analysis") or {}
+            new = [s for s in elf.get("largest_increases", []) if s["before"] == 0 and s["kind"] in ("t", "T", "w", "W")]
+            shrunk = elf.get("largest_decreases") or []
+            if new:
+                summary += " 新しく出現したコードシンボル " + "、".join(f"`{s['name']}` {s['after']} B" for s in new[:3]) + "。"
+            if shrunk:
+                s = shrunk[0]
+                summary += f" 縮小側の最大シンボル `{s['name']}` {s['delta']} B。"
+        rows.append(summary)
+    rows += ["", "リンクの重なりや特殊化があるため、シンボル差は関数別の手掛かりとして読む。[高成績回との比較と再検証](README-next-round.md)。", ""]
+    return rows
+
+
 def render(repo, artifact, prefix, ledger, integration):
+    # Older instructions copy this entry point alone and pass the full checkout as --repo.
+    if not Path(__file__).with_name("size_opportunities.py").is_file():
+        sys.path.append(str(repo.resolve() / ".github/scripts"))
+    from size_opportunities import discover, shortlist
+
     is_base = prefix == "auto-base"
     sha = integration["base" if is_base else "firmware_commit"]
     tree = git(repo, "rev-parse", f"{sha}:Cart_Reader")
@@ -172,10 +106,10 @@ def render(repo, artifact, prefix, ledger, integration):
         raise ValueError("Selected source and measured firmware tree differ")
     if integration.get("status") != "measured":
         raise ValueError("Expected measured integration result")
-    linked = elf_functions(artifact, prefix)
     analysis = read_json(artifact / f"{prefix}-elf-analysis.json")
     duplicates = read_json(artifact / f"{prefix}-duplicates.json")
-    leads = select_leads(find_leads(repo / "Cart_Reader", linked))
+    candidates = discover(repo, artifact, prefix)
+    leads = shortlist(candidates)
     entries = ledger["entries"]
     # Historical replays may use a modern ledger. Keep only earlier runs when replaying the baseline.
     key = (int(integration["run_id"]), int(integration["run_attempt"]))
@@ -184,6 +118,7 @@ def render(repo, artifact, prefix, ledger, integration):
 
     prior = [e for e in entries if run_key(e) < key or (not is_base and run_key(e) == key)]
     history = history_index(prior, integration)
+    by_id = {e.get("candidate_id"): e for e in prior}
     url = "https://github.com/fakkuyuu/cartreaderPC"
     measured = integration["baseline" if is_base else "final"]
     rows = ["# 次回のファーム容量調査", "",
@@ -191,19 +126,29 @@ def render(repo, artifact, prefix, ledger, integration):
             f"測定した[ソース]({url}/tree/{sha}/Cart_Reader) の `Cart_Reader` ツリーは `{tree}`。次回の共通親には作業ブランチの統合確定コミットを確認して使う。", "",
             "## チャットに渡す依頼", "",
             "> CartReaderPCの次回を担当してください。開始前に作業ブランチ experiment/size-reduction-phase2 の先端、現在の依頼とActionsを確認し、先約があればそのRunを報告してください。この資料と候補台帳を出発点に、HW3で実行される箇所をレビューし、16案を同じ確定版から各1ブランチ・1ソースコミットで実装してください。旧案との差と機能維持の根拠を記録し、台帳照合後、完全SHAと実測基準を登録してpush・Actions投入まで1回でお願いします。プロファイルは hw3-flash-off、auto_integrate は true、dry_run は false。Flash・静的RAMがともに増えず一方が減れば採用。Flash増が1〜32 BでRAM減がその2倍以上でも採用。エラー・CRC・ファイル名・SD/PC保存・単体操作・2M転送・GPIO順序・NOPを維持し、機種やビルド設定は変えません。累積Flashは3桁削減を目標にし、実測と区別してください。master反映・実機書込は行わず、計測Runのリンクを返してください。", "",
-            "## ソースで比較する箇所", "",
-            "リンク先で引数・分岐・エラー処理・I/O順を比較する。関数がELFに現れていても個々の行はビルド条件を確認する。以下の回数はソース上の回数。削減バイト数は実装後の計測で決まる。", ""]
-    for n, (reason, sites) in enumerate(leads, 1):
-        rows.append(f"### {n}. {reason}")
-        rows.append("")
-        display_sites = [sites[i] for i in sorted({0, len(sites) // 2, len(sites) - 1})]
+            *(recent_outcomes(repo, integration) if not is_base else []),
+            "## 実装を検討する候補", "",
+            f"検出{len(candidates)}件から{len(leads)}件を表示。数値モデルは命令・データの一部を対象とした仮計算で、採用には独立・累積ビルドの両方が必要。ソース行は各プロファイルの条件分岐を確認する。", ""]
+    for n, lead in enumerate(leads, 1):
+        rows.extend([f"### {n}. {lead.kind} — {lead.title}", "",
+                     f"- 根拠　{lead.evidence}", f"- 変更案　{lead.change}",
+                     f"- 容量の見込み　{lead.estimate}", f"- 確認事項　{lead.guard}"])
+        sites = list(dict.fromkeys(lead.sites))
+        display_sites = sites[:4]
         for site in display_sites:
-            size = linked[site.name].get("sizes", set())
-            size_text = " / ".join(str(s) for s in sorted(size)) + " B" if size else "関数内シンボルあり、関数単体サイズ不明"
             excerpt = site.excerpt.replace("`", "'")
-            rows.append(f"- [`{site.path}:{site.line}`]({url}/blob/{sha}/{site.path}#L{site.line}) `{site.name}`（{size_text}） `{excerpt[:150]}`")
+            rows.append(f"- [`{site.path}:{site.line}`]({url}/blob/{sha}/{site.path}#L{site.line}) `{site.name}`　`{excerpt[:140]}`")
+        analog_id = ANALOGUES.get(lead.kind)
+        if "XOR分解" in lead.title and lead.sites[0].name == "crc_32_tab" and "r91-crc32-nibble-table-clean" in by_id:
+            analog_id = "r91-crc32-nibble-table-clean"
+            rows.append("- 旧4ビットCRC案との差　今回の2表は同じ入力添字を分解する。バイトごとのCRC状態遷移は1回。")
+        analog = by_id.get(analog_id)
+        if analog and analog.get("head_sha"):
+            ind = delta(analog.get("independent_flash_delta"))
+            cumulative = delta(analog.get("integration_flash_delta"))
+            rows.append(f"- 類似の過去差分 [`{analog_id}`]({url}/commit/{analog['head_sha']})。Flash実測は単独 {ind} B、累積時 {cumulative} B。この候補の予測値には加算しない。")
         related = {}
-        for site in display_sites:
+        for site in sites:
             for e in history.get((site.path, site.name), []):
                 related[e.get("head_sha") or e["candidate_id"]] = e
         recent = sorted(related.values(), key=run_key, reverse=True)
