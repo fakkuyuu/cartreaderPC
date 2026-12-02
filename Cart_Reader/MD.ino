@@ -1474,6 +1474,17 @@ static void readMdBufferBlockR83_MD(unsigned long addressBase, uint16_t* checksu
   }
 }
 
+static void __attribute__((noinline)) readMdAdditionalRom(uint16_t* checksum, bool sonic2, uint32_t& processed, uint32_t total) {
+  for (unsigned long currBuffer = 0;
+       currBuffer < (sonic2 ? cartSizeSonic2 : cartSizeLockon) / 2; currBuffer += 512) {
+    if (currBuffer % 16384 == 0) blinkLED();
+    const unsigned long base = sonic2 ? (cartSize + cartSizeLockon) / 2 : cartSize / 2;
+    readMdBufferBlockR83_MD(currBuffer + base, checksum, !sonic2 && currBuffer == 0, sonic2);
+    processed += 1024;
+    draw_progressbar(processed, total);
+  }
+}
+
 void readROM_MD() {
   // Checksum
   uint16_t calcCKS = 0;
@@ -1610,34 +1621,10 @@ void readROM_MD() {
     processedProgressBar += 1024;
     draw_progressbar(processedProgressBar, totalProgressBar);
   }
-  if (SnKmode >= 2) {
-    for (unsigned long currBuffer = 0; currBuffer < cartSizeLockon / 2; currBuffer += 512) {
-      // Blink led
-      if (currBuffer % 16384 == 0)
-        blinkLED();
-
-
-      readMdBufferBlockR83_MD(currBuffer + cartSize / 2, &calcCKSLockon, currBuffer == 0, false);
-
-      // update progress bar
-      processedProgressBar += 1024;
-      draw_progressbar(processedProgressBar, totalProgressBar);
-    }
-  }
-  if (SnKmode == 3) {
-    for (unsigned long currBuffer = 0; currBuffer < cartSizeSonic2 / 2; currBuffer += 512) {
-      // Blink led
-      if (currBuffer % 16384 == 0)
-        blinkLED();
-
-
-      readMdBufferBlockR83_MD(currBuffer + (cartSize + cartSizeLockon) / 2, &calcCKSSonic2, false, true);
-
-      // update progress bar
-      processedProgressBar += 1024;
-      draw_progressbar(processedProgressBar, totalProgressBar);
-    }
-  }
+  if (SnKmode >= 2)
+    readMdAdditionalRom(&calcCKSLockon, false, processedProgressBar, totalProgressBar);
+  if (SnKmode == 3)
+    readMdAdditionalRom(&calcCKSSonic2, true, processedProgressBar, totalProgressBar);
   } // End of the original reader path when the MD 2 Mbps profile is unavailable.
   if (md2mTransferred) {
     processedProgressBar = totalProgressBar;
