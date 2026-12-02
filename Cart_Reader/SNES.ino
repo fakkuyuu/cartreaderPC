@@ -711,8 +711,8 @@ static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi
   uint16_t c = 0;
   uint16_t currByte = initialAddress;
 
-  //Initialize progress bar
-  uint32_t processedProgressBar = 0;
+  //Initialize progress bar; the completed bank count fits in an unsigned word.
+  uint16_t processedBanks = 0;
   uint32_t totalProgressBar = (uint32_t)(total - start) * 1024;
   startProgressBar(totalProgressBar);
 
@@ -752,8 +752,7 @@ static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi
     }
 
     // update progress bar
-    processedProgressBar += 1024;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    draw_progressbar((uint32_t)(++processedBanks) * 1024, totalProgressBar);
   }
 }
 
