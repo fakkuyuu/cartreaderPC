@@ -3259,6 +3259,14 @@ void __attribute__((noinline)) clearAndRootDirectory() {
   changeToStorageRoot();
 }
 
+static void showHeaderRetryPrompt() __attribute__((noinline));
+static void showHeaderRetryPrompt() {
+  printBlankLine();
+  printBlankLine();
+  printBlankLine();
+  println_Msg(FS(SharedFlashText::textPressButtonTo));
+}
+
 void __attribute__((noinline)) showRomRevision() {
   print_Msg(FS(FSTRING_REVISION));
   println_Msg(romVersion);
