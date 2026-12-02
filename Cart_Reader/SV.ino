@@ -255,7 +255,7 @@ void writeSRAM_SV() {
   changeToStorageRoot();
   fileBrowser(FS(SharedFlashText::textSelectSrmFile));
   // Create filepath
-  sprintf(filePath, "%s/%s", filePath, fileName);
+  appendSelectedFilePath();
   //clear the screen
   display_Clear();
 
@@ -378,7 +378,7 @@ void writeROM_SV(void) {
   changeToStorageRoot();
   fileBrowser(F("Select BS file"));
   // Create filepath
-  sprintf(filePath, "%s/%s", filePath, fileName);
+  appendSelectedFilePath();
   display_Clear();
 
   //open file on sd card
