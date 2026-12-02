@@ -1635,9 +1635,7 @@ void readMPK() {
   blinkLED();
 
   //Initialize progress bar
-  uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(0x7FFF);
-  startProgressBar(totalProgressBar);
+  startProgressBar(0x7FFF);
 
   // Controller paks, which all have 32kB of space, are mapped between 0x0000 – 0x7FFF
   for (word currSdBuffer = 0x0000; currSdBuffer < 0x8000; currSdBuffer += 512) {
@@ -1656,8 +1654,7 @@ void readMPK() {
     // Blink led
     blinkLED();
     // Update progress bar
-    processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    draw_progressbar(uint32_t(currSdBuffer) + 512, 0x7FFF);
   }
   // Close the file:
   closeCurrentFile();
@@ -1682,9 +1679,7 @@ void verifyCRC() {
   }
 
   //Initialize progress bar
-  uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(0x7FFF);
-  startProgressBar(totalProgressBar);
+  startProgressBar(0x7FFF);
 
   // Controller paks, which all have 32kB of space, are mapped between 0x0000 – 0x7FFF
   for (word currSdBuffer = 0x0000; currSdBuffer < 0x8000; currSdBuffer += 512) {
@@ -1701,8 +1696,7 @@ void verifyCRC() {
     // Blink led
     blinkLED();
     // Update progress bar
-    processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    draw_progressbar(uint32_t(currSdBuffer) + 512, 0x7FFF);
   }
   // Close the file:
   closeCurrentFile();
@@ -1816,9 +1810,7 @@ void writeMPK() {
   if (openSelectedFileForRead()) {
 
     //Initialize progress bar
-    uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)(0x7FFF);
-    startProgressBar(totalProgressBar);
+    startProgressBar(0x7FFF);
 
     for (word address = 0x0000; address < 0x8000; address += 32) {
       myFile.read(command + 3, sizeof(command) - 3);
@@ -1840,8 +1832,7 @@ void writeMPK() {
         // Blink led
         blinkLED();
         // Update progress bar
-        processedProgressBar += 512;
-        draw_progressbar(processedProgressBar, totalProgressBar);
+        draw_progressbar(uint32_t(address) + 512, 0x7FFF);
       }
     }
     // Close the file:
@@ -1864,9 +1855,7 @@ void verifyMPK() {
   }
 
   //Initialize progress bar
-  uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(0x7FFF);
-  startProgressBar(totalProgressBar);
+  startProgressBar(0x7FFF);
 
   // Controller paks, which all have 32kB of space, are mapped between 0x0000 – 0x7FFF
   for (word currSdBuffer = 0x0000; currSdBuffer < 0x8000; currSdBuffer += sizeof(sdBuffer)) {
@@ -1892,8 +1881,7 @@ void verifyMPK() {
     // Blink led
     blinkLED();
     // Update progress bar
-    processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    draw_progressbar(uint32_t(currSdBuffer) + 512, 0x7FFF);
   }
 
   // Close the file:
