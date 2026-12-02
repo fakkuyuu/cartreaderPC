@@ -533,10 +533,7 @@ static void readSRAM_WS() {
     }
   } while (++bank < end_bank);
 
-  closeCurrentFile();
-
-  printDoneLine();
-  display_Update();
+  closeAndShowDone();
 }
 
 static void showVerifyStartP17_WS() __attribute__((noinline));

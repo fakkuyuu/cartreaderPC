@@ -476,9 +476,7 @@ void writeSRAM_VB() {
       //        writeWord_VB(currByte, ((myFile.read() << 8 ) & 0xFF));
       writeByte_VB(currByte, (myFile.read()));
     }
-    closeCurrentFile();
-    printDoneLine();
-    display_Update();
+    closeAndShowDone();
   } else {
     fatalSdError();
   }
