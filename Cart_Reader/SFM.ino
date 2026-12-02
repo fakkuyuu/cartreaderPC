@@ -1362,8 +1362,7 @@ void readMapping() {
 
   // Signal end of process
   print_Msg(FS(SharedFlashText::textSavedToNP));
-  println_Msg(fileName);
-  display_Update();
+  showFileNameAndUpdate();
 }
 
 void eraseMapping(byte startBank) {
