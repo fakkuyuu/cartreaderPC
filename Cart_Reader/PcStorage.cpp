@@ -377,13 +377,20 @@ static bool dumpPathTest(uint8_t pattern) {
   uint16_t n=call(24,512);
   return n==1 && data[0]==0;
 }
+static void __attribute__((noinline)) changeBaudWithDelaysR128(uint32_t target, uint16_t before, uint16_t after) {
+  Serial.flush();
+  delay(before);
+  Serial.end();
+  Serial.begin(target);
+  delay(after);
+}
 static bool switchRuntimeBaud(uint32_t target) {
   if (target == activeBaud) return true;
   put32(data,target);
   data[4]=1; // Runtime switch: host must not start benchmark recovery logic.
   uint16_t got=call(17,5);
   if(got!=1 || data[0]) return false;
-  Serial.flush(); delay(80); Serial.end(); Serial.begin(target); delay(80);
+  changeBaudWithDelaysR128(target, 80, 80);
   activeBaud=target;
   return true;
 }
@@ -632,7 +639,7 @@ bool tryStart(uint16_t timeoutMs) {
       put32(data,preferred);
       call(17,4);
       if(!data[0]) {
-        Serial.flush(); delay(200); Serial.end(); Serial.begin(preferred); delay(100);
+        changeBaudWithDelaysR128(preferred, 200, 100);
         bool verified=true;
         for(uint8_t round=0;round<4;round++) if(!echoTest(512,round)) { verified=false; break; }
         if(verified) activeBaud=safeBaud=preferred;
@@ -678,11 +685,7 @@ static bool startBenchmarkRate(uint32_t candidate) {
   put32(data, candidate);
   call(17, 4); // Host acknowledges at the old baud before either side switches.
   if (data[0]) return false;
-  Serial.flush();
-  delay(200);
-  Serial.end();
-  Serial.begin(candidate);
-  delay(100);
+  changeBaudWithDelaysR128(candidate, 200, 100);
   return true;
 }
 
