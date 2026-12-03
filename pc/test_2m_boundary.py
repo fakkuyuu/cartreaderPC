@@ -188,7 +188,34 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(result[1], 1)
         self.assertEqual(store.contents, {0: payload})
         self.assertIn("ready_timeouts=0 reply_rounds=2 end_timeouts=1", log)
+        self.assertIn("timeout_missing_blocks=1 idle_timeout_nominal_ms=100", log)
+        self.assertIn("short_idle_timeouts=1 data_idle_ms=100", log)
+
+    def test_silent_gba_round_keeps_long_idle_timeout(self):
+        payload = collision_payload(0)
+        good_round = frame(0, 1, payload) + frame(0, 1)
+        wire, store, result, log = self.run_transfer([b"", good_round])
+        self.assertEqual(result[1], 1)
+        self.assertEqual(store.contents, {0: payload})
         self.assertIn("timeout_missing_blocks=1 idle_timeout_nominal_ms=450", log)
+        self.assertIn("short_idle_timeouts=0 data_idle_ms=100", log)
+
+    def test_data_idle_override_shortens_only_post_receive_deadline(self):
+        for raw, idle_ms, expected in (
+                (b"", 100, 0.45),
+                (frame(BLOCK, 0, collision_payload()), 100, 0.10),
+                (frame(BLOCK, 0, collision_payload()), 450, 0.45)):
+            with self.subTest(received=len(raw), idle_ms=idle_ms):
+                clock = Clock()
+                blocks = {}
+                with patch("gba_retry.time.monotonic", clock.monotonic):
+                    received, ended = receive_window(
+                        Wire(raw), BLOCK, 1, 0, blocks, Event(), None, 512,
+                        data_idle_ms=idle_ms)
+                self.assertFalse(ended)
+                self.assertEqual(received, len(raw))
+                self.assertEqual(blocks, {})
+                self.assertAlmostEqual(clock.value, expected, delta=0.01)
 
     def test_host_profile_distinguishes_retry_from_end_timeout(self):
         bad_round = damaged_frame(0) + frame(0, 0)

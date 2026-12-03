@@ -8,6 +8,8 @@ from protocol import ProtocolError
 MAGIC = b"GB2M"
 HEADER = struct.Struct("<IBB")
 MAX_ROUNDS = 10
+DEFAULT_IDLE_MS = 450
+GBA_DATA_IDLE_MS = 100
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
 
@@ -37,10 +39,10 @@ def complete_n64_handoff(wire, stop, cancel):
     wire.flush()
 
 
-def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA"):
+def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS):
     buffer = bytearray()
     received = 0
-    deadline = time.monotonic() + 0.45
+    deadline = time.monotonic() + DEFAULT_IDLE_MS / 1000
     while time.monotonic() < deadline:
         if stop.is_set() or (cancel is not None and cancel.is_set()):
             raise ProtocolError(f"{label} 2M transfer cancelled")
@@ -49,7 +51,7 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             continue
         received += len(chunk)
         buffer.extend(chunk)
-        deadline = time.monotonic() + 0.45
+        deadline = time.monotonic() + data_idle_ms / 1000
         while True:
             start = buffer.find(MAGIC)
             if start < 0:
@@ -117,6 +119,10 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     resends = 0
     ready_timeouts = reply_rounds = end_timeouts = 0
     timeout_missing_blocks = 0
+    short_idle_timeouts = idle_timeout_nominal_ms = 0
+    # Keep initial silence and ready negotiation at 450 ms. Shorten only
+    # idle gaps after receiving data in GBA payload rounds.
+    data_idle_ms = GBA_DATA_IDLE_MS if label == "GBA" else DEFAULT_IDLE_MS
     commit_us = reply_write_us = 0
     first = round_number = received = committed = 0
     ended = False
@@ -156,12 +162,18 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 phase = "receiving frames"
                 received = 0
                 ended = False
-                received, ended = receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label)
+                received, ended = receive_window(
+                    wire, first, count, round_number, blocks, stop, cancel,
+                    block_size, label, data_idle_ms=data_idle_ms)
                 mask = sum(1 << i for i in range(count) if first + i not in blocks)
                 reply_rounds += 1
                 if not ended:
                     end_timeouts += 1
                     timeout_missing_blocks += mask.bit_count()
+                    idle_ms = data_idle_ms if received else DEFAULT_IDLE_MS
+                    idle_timeout_nominal_ms += idle_ms
+                    if idle_ms < DEFAULT_IDLE_MS:
+                        short_idle_timeouts += 1
                 if mask and round_number == MAX_ROUNDS - 1:
                     raise ProtocolError(f"{label} 2M retry limit at block {first}")
                 if not mask:
@@ -216,7 +228,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     log(f"[{label} 2M host profile] ready_timeouts={ready_timeouts} "
         f"reply_rounds={reply_rounds} end_timeouts={end_timeouts} "
         f"timeout_missing_blocks={timeout_missing_blocks} "
-        f"idle_timeout_nominal_ms={450 * end_timeouts} "
+        f"idle_timeout_nominal_ms={idle_timeout_nominal_ms} "
+        f"short_idle_timeouts={short_idle_timeouts} data_idle_ms={data_idle_ms} "
         f"commit_us={commit_us} reply_write_us={reply_write_us}\n")
     log(f"[{label} 2M] Validated {length} bytes, retransmitted {resends} blocks, "
         f"{elapsed:.3f} s\n")
