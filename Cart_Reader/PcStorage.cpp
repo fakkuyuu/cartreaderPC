@@ -406,6 +406,16 @@ static inline void gbaWriteByte(uint8_t byte) {
 static inline void gbaFlushTx() {
   while (!(UCSR0A & _BV(TXC0))) {}
 }
+// CRC16-CCITT-FALSE, expressed in separate bytes for the AVR hot path.
+// Keep the general noinline crc() for the rest of CRPC. No lookup table,
+// no additional SRAM, and no changed frame or retry semantics.
+static inline __attribute__((always_inline)) uint16_t retryCrc16FastR129(uint16_t c, uint8_t b) {
+  uint8_t x = (uint8_t)(c >> 8) ^ b;
+  x ^= x >> 4;
+  const uint8_t high = (uint8_t)c ^ (uint8_t)(x << 4) ^ (x >> 3);
+  const uint8_t low = (uint8_t)(x << 5) ^ x;
+  return ((uint16_t)high << 8) | low;
+}
 static void __attribute__((noinline)) sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
                               void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*),
                               uint8_t frameShift) {
@@ -417,23 +427,25 @@ static void __attribute__((noinline)) sendGbaRetryFrame(uint32_t block, uint8_t 
   gbaWriteByte('G'); gbaWriteByte('B'); gbaWriteByte('2'); gbaWriteByte('M');
   for (uint8_t byte : header) {
     gbaWriteByte(byte);
-    check = crc(check, byte);
+    check = retryCrc16FastR129(check, byte);
   }
   if (!end) {
     const uint32_t address = block << frameShift;
     const uint16_t frameSize = uint16_t(1) << frameShift;
-    const uint16_t wordCount = frameShift == 8 ? 128 : 256;
+    // An 8-bit counter wraps after 256 words; 256-byte frames stop at 128.
+    const uint8_t wordLimit = frameShift == 8 ? 128 : 0;
     const uint32_t payloadStart = micros();
     for (uint16_t offset = 0; offset < frameSize; offset += 512) {
       beginBlock(address + offset);
-      for (uint16_t wordIndex = 0; wordIndex < wordCount; ++wordIndex) {
+      uint8_t wordIndex = 0;
+      do {
         uint8_t word[2];
         readWord(word);
-        for (uint8_t byte : word) {
-          gbaWriteByte(byte);
-          check = crc(check, byte);
-        }
-      }
+        gbaWriteByte(word[0]);
+        check = retryCrc16FastR129(check, word[0]);
+        gbaWriteByte(word[1]);
+        check = retryCrc16FastR129(check, word[1]);
+      } while (++wordIndex != wordLimit);
     }
     gbaPayloadUs += micros() - payloadStart;
   }
