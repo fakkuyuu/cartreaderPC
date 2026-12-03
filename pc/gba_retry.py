@@ -11,14 +11,19 @@ MAX_ROUNDS = 10
 DEFAULT_IDLE_MS = 450
 GBA_DATA_IDLE_MS = 100
 GBA_WIDE_WINDOW_MODE = 16
+GBA_64BLOCK_WINDOW_MODE = 17
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
 
 
-def retry_window_bytes(mode, block_size, configured_window=16384):
-    """Mode 16 is an explicit opt-in, never expand legacy mode 0."""
-    if mode == GBA_WIDE_WINDOW_MODE:
-        return 16384 if block_size == 512 and type(configured_window) is int and configured_window == 16384 else 0
+def retry_window_bytes(mode, block_size, configured_window=32768):
+    """Wide windows require explicit firmware opt-in; mode 0 stays at 8 KiB."""
+    if mode in (GBA_WIDE_WINDOW_MODE, GBA_64BLOCK_WINDOW_MODE):
+        if block_size != 512 or type(configured_window) is not int:
+            return 0
+        if mode == GBA_64BLOCK_WINDOW_MODE:
+            return 32768 if configured_window == 32768 else 0
+        return 16384 if configured_window in (16384, 32768) else 0
     return 8192
 
 
@@ -120,6 +125,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
 
 
 def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False):
+    if not 1 <= window <= 64:
+        raise ValueError("2M window must contain 1 to 64 blocks")
     if expected_block is not None and len(expected_block) != block_size:
         raise ValueError("benchmark pattern must match the frame size")
     previous_baud, previous_timeout = wire.baudrate, wire.timeout
@@ -135,7 +142,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     first = round_number = received = committed = 0
     ended = False
     stars = -1
-    mask_format = "<BBI" if window > 16 else "<BBH"
+    mask_format = "<BBQ" if window > 32 else "<BBI" if window > 16 else "<BBH"
     phase = "setting 2000000 baud"
     try:
         wire.baudrate = 2_000_000

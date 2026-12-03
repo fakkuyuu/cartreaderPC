@@ -10,7 +10,8 @@ import struct
 import unittest
 from unittest.mock import patch
 
-from gba_retry import HEADER, MAGIC, GBA_WIDE_WINDOW_MODE, receive_dump, receive_window, retry_window_bytes
+from gba_retry import (HEADER, MAGIC, GBA_WIDE_WINDOW_MODE, GBA_64BLOCK_WINDOW_MODE,
+                       receive_dump, receive_window, retry_window_bytes)
 from protocol import ProtocolError
 
 
@@ -240,8 +241,14 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(retry_window_bytes(GBA_WIDE_WINDOW_MODE, 512), 16384)
         for size in (256, 1024):
             self.assertEqual(retry_window_bytes(GBA_WIDE_WINDOW_MODE, size), 0)
-        for configured in (8192, "16384", 0, None, 32768):
+        for configured in (8192, "16384", 0, None, 65536):
             self.assertEqual(retry_window_bytes(GBA_WIDE_WINDOW_MODE, 512, configured), 0)
+        self.assertEqual(retry_window_bytes(GBA_WIDE_WINDOW_MODE, 512, 32768), 16384)
+        self.assertEqual(retry_window_bytes(GBA_64BLOCK_WINDOW_MODE, 512), 32768)
+        for configured in (8192, 16384, "32768", 0, None, 65536):
+            self.assertEqual(retry_window_bytes(GBA_64BLOCK_WINDOW_MODE, 512, configured), 0)
+        for size in (256, 1024):
+            self.assertEqual(retry_window_bytes(GBA_64BLOCK_WINDOW_MODE, size), 0)
 
     def test_wide_window_retransmits_high_mask_bits_and_partial_last_window(self):
         payloads = [bytes([i]) * 512 for i in range(35)]
@@ -264,6 +271,39 @@ class BoundaryTests(unittest.TestCase):
             self.assertEqual(int.from_bytes(reply[6:], "little"),
                              binascii.crc_hqx(reply[:6], 0xffff))
         self.assertIn("reply_rounds=3 end_timeouts=0", log)
+
+    def test_64block_window_high_mask_bits_and_partial_tail(self):
+        payloads = [bytes([i]) * 512 for i in range(99)]
+        missing = {31, 32, 63}
+        initial = b"".join(frame(i, 0, payloads[i])
+                           for i in range(64) if i not in missing) + frame(0, 0)
+        retry = b"".join(frame(i, 1, payloads[i])
+                         for i in sorted(missing)) + frame(0, 1)
+        tail = b"".join(frame(i, 0, payloads[i])
+                        for i in range(64, 98)) + frame(64, 0)
+        tail_retry = frame(98, 1, payloads[98]) + frame(64, 1)
+        wire, store, result, log = self.run_transfer(
+            [initial, retry, tail, tail_retry], length=99 * 512, window=64)
+        self.assertEqual(result[1], 4)
+        self.assertEqual(store.contents, {i * 512: data for i, data in enumerate(payloads)})
+        self.assertEqual([len(reply) for reply in wire.writes], [12] * 5)
+        self.assertEqual([struct.unpack("<BBQ", reply[:10]) for reply in wire.writes],
+                         [(0xa7, 0xff, 0), (0xa7, 0, (1 << 31) | (1 << 32) | (1 << 63)),
+                          (0xa7, 1, 0), (0xa7, 0, 1 << 34), (0xa7, 1, 0)])
+        for reply in wire.writes:
+            self.assertEqual(int.from_bytes(reply[10:], "little"),
+                             binascii.crc_hqx(reply[:10], 0xffff))
+        self.assertIn("reply_rounds=4 end_timeouts=0", log)
+
+    def test_64block_window_requests_all_missing_bits_after_empty_round(self):
+        payloads = [bytes([i]) * 512 for i in range(64)]
+        retry = b"".join(frame(i, 1, data) for i, data in enumerate(payloads)) + frame(0, 1)
+        wire, store, result, log = self.run_transfer(
+            [frame(0, 0), retry], length=64 * 512, window=64)
+        self.assertEqual(result[1], 64)
+        self.assertEqual(store.contents, {i * 512: data for i, data in enumerate(payloads)})
+        self.assertEqual(struct.unpack("<BBQ", wire.writes[1][:10]), (0xa7, 0, (1 << 64) - 1))
+        self.assertIn("reply_rounds=2 end_timeouts=0", log)
 
     def test_retry_limit_fails_closed_without_saving_rom(self):
         rounds = [frame(0, n, bytes([0x42]) * 512) for n in range(10)]

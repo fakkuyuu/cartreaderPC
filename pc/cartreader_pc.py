@@ -453,7 +453,8 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     elif op == 3:
                         tx2m["phase"] = "file close / pattern verification"
                 if op == 30:
-                    from gba_retry import GBA_WIDE_WINDOW_MODE, receive_dump, retry_window_bytes
+                    from gba_retry import (GBA_64BLOCK_WINDOW_MODE, GBA_WIDE_WINDOW_MODE,
+                                           receive_dump, retry_window_bytes)
                     snes = len(payload) == 6 and payload[5] in (11, 13)
                     experimental = snes and payload[5] == 13
                     probe = len(payload) == 6 and payload[5] == 12
@@ -461,10 +462,10 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     n64 = len(payload) == 6 and payload[5] == 15
                     enabled = not experimental and retry_benchmark_preferred(identity)
                     block_size = 512
-                    configured_window = 16384
+                    configured_window = 32768
                     try:
                         settings = json.loads(TRANSFER_SETTINGS_FILE.read_text(encoding="utf-8"))
-                        configured_window = settings.get("gba_2m_window_size", 16384)
+                        configured_window = settings.get("gba_2m_window_size", 32768)
                         if n64:
                             # N64 may be disabled locally, but it never bypasses
                             # the adapter-specific retry benchmark decision.
@@ -484,7 +485,8 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                             log("[GBA 2M] Invalid gba_2m_frame_size; using 512 B\n")
                     except (OSError, ValueError, AttributeError):
                         pass
-                    selectable = len(payload) == 6 and payload[5] in (0, GBA_WIDE_WINDOW_MODE)
+                    selectable = len(payload) == 6 and payload[5] in (
+                        0, GBA_WIDE_WINDOW_MODE, GBA_64BLOCK_WINDOW_MODE)
                     legacy = len(payload) == 6 and payload[5] == 9
                     if legacy or snes or probe or md or n64:
                         # SNES, MD and N64 use the established 512-byte frame.

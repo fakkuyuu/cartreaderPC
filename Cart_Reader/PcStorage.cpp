@@ -489,6 +489,50 @@ static uint32_t gbaRetryMask(uint8_t round, bool wide) {
   return (uint16_t)(reply[2] | ((uint16_t)reply[3] << 8));
 }
 
+// A 64-block window carries an eight-byte mask, little endian. Keep two
+// 32-bit halves on AVR instead of shifting a uint64_t for every frame.
+static void __attribute__((noinline)) gbaRetryMask64(uint8_t round, uint32_t* mask) {
+  uint8_t reply[12];
+  uint8_t received = 0;
+  const uint32_t started = millis();
+  while (received < sizeof(reply) && millis() - started < 3000UL) {
+    int value = Serial.read();
+    if (value >= 0) reply[received++] = (uint8_t)value;
+  }
+  if (received != sizeof(reply) || reply[0] != 0xA7 || reply[1] != round) stop();
+  uint16_t check = 0xffff;
+  for (uint8_t i = 0; i < sizeof(reply) - 2; ++i) check = crc(check, reply[i]);
+  if (check != (uint16_t)(reply[10] | ((uint16_t)reply[11] << 8))) stop();
+  mask[0] = get32(reply + 2);
+  mask[1] = get32(reply + 6);
+}
+
+// Separate the experimental window loop so the established <=32-block
+// transfer still uses its original 16/32-bit mask logic.
+static void __attribute__((noinline)) gbaRetryWindow64(
+    uint32_t first, uint8_t count, decltype(&sendGbaRetryFrame<512>) sendFrame,
+    void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), uint32_t& replyUs) {
+  const uint32_t validLo = count >= 32 ? 0xffffffffUL : 0xffffffffUL >> (32 - count);
+  const uint32_t validHi = count > 32 ? 0xffffffffUL >> (64 - count) : 0;
+  uint32_t mask[2] = {validLo, validHi};
+  for (uint8_t round = 0; mask[0] || mask[1]; ++round) {
+    if (round >= 10) stop();
+    for (uint8_t half = 0; half < 2; ++half) {
+      uint32_t pending = mask[half];
+      const uint32_t halfFirst = first + (half ? 32 : 0);
+      for (uint8_t bit = 0; pending; ++bit, pending >>= 1) {
+        if (pending & 1UL) sendFrame(halfFirst + bit, round, false, beginBlock, readWord);
+      }
+    }
+    sendFrame(first, round, true, beginBlock, readWord);
+    gbaFlushTx();
+    const uint32_t replyStart = micros();
+    gbaRetryMask64(round, mask);
+    replyUs += micros() - replyStart;
+    if ((mask[0] & ~validLo) || (mask[1] & ~validHi)) stop();
+  }
+}
+
 static void gbaN64Handoff() {
   // Fixed N64D/N64A packets, including their original little-endian CRC16.
   static const uint8_t marker[] PROGMEM = {0x4e, 0x36, 0x34, 0x44, 0x12, 0xfe};
@@ -515,28 +559,28 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                              void (*roundStarted)(uint8_t) = nullptr,
                              bool fallbackBeforePayload = false,
                              void (*progress)(uint32_t) = nullptr) {
-  // Mode 16 explicitly requests GBA 512 B frames with a 32-block window.
-  // Old hosts reject the unknown mode before switching to raw 2M.
-  const bool requestWide = mode == RETRY_PROFILE_GBA;
-  data[0] = handle;
-  put32(data + 1, length);
-  data[5] = requestWide ? 16 : mode;
-  uint16_t replyLength = call(30, 6);
-  const bool wideGbaWindow = requestWide && replyLength == 2 && !data[0];
-  if (requestWide && !wideGbaWindow) {
-    // Only an explicit rejection allows a second negotiation.
-    if (replyLength != 1 || data[0] != 1) stop();
+  // GBA mode 17 requests 64 blocks, mode 16 requests 32. Fall back
+  // only on an explicit refusal while still using the normal CRPC baud.
+  uint8_t requestedMode = mode == RETRY_PROFILE_GBA ? 17 : mode;
+  uint16_t replyLength;
+  for (;;) {
     data[0] = handle;
     put32(data + 1, length);
-    data[5] = mode;
+    data[5] = requestedMode;
     replyLength = call(30, 6);
+    if (mode != RETRY_PROFILE_GBA || requestedMode == mode ||
+        (replyLength == 2 && !data[0])) break;
+    if (replyLength != 1 || data[0] != 1) stop();
+    requestedMode = requestedMode == 17 ? 16 : mode;
   }
   if (replyLength != 2 || data[0]) return false;
+  const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
+  const bool wide64 = wideGbaWindow && requestedMode == 17;
   const uint8_t frameShift = data[1];
   if (frameShift < 8 || frameShift > 10 || (wideGbaWindow && frameShift != 9)) stop();
   const auto sendFrame = frameShift == 8 ? sendGbaRetryFrame<256> :
                          frameShift == 9 ? sendGbaRetryFrame<512> : sendGbaRetryFrame<1024>;
-  const uint8_t window = wideGbaWindow ? 32 : 8192U >> frameShift;
+  const uint8_t window = wide64 ? 64 : wideGbaWindow ? 32 : 8192U >> frameShift;
   const bool wide = window > 16;
 
   Serial.flush();
@@ -569,13 +613,24 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     const uint32_t sent = millis();
     while (!Serial.available() && millis() - sent < 100UL) {}
   }
-  if (gbaRetryMask(0xff, wide) != 0) stop();
+  if (wide64) {
+    uint32_t readyMask[2];
+    gbaRetryMask64(0xff, readyMask);
+    if (readyMask[0] || readyMask[1]) stop();
+  } else if (gbaRetryMask(0xff, wide) != 0) stop();
   gbaPayloadUs = 0;
   uint32_t replyUs = 0;
   const uint32_t streamStart = micros();
   const uint32_t blocks = length >> frameShift;
   for (uint32_t first = 0; first < blocks; first += window) {
     uint8_t count = min((uint32_t)window, blocks - first);
+    if (wide64) {
+      // Mode 17 is restricted to the GBA 512-byte profile, with no
+      // N64 round-start or progress callbacks.
+      gbaRetryWindow64(first, count, sendFrame, beginBlock, readWord, replyUs);
+      if (progress) progress((first + count) << frameShift);
+      continue;
+    }
     const uint32_t validMask = 0xffffffffUL >> (32 - count);
     uint32_t mask = validMask;
     for (uint8_t round = 0; mask; ++round) {
