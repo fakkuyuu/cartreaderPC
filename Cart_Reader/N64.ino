@@ -2832,27 +2832,15 @@ uint32_t readRom_N64() {
     if (currByte % 16384 == 0)
       blinkLED();
 
-    uint32_t readStart=PcLink::profileReadStart();
-    // Set the address for the first 512 bytes to dump
-    setAddress_N64(currByte);
-    // Wait 62.5ns (safety)
-    NOP;
-
-    readRomBlockR38_N64(oldcrc32, calculateOnReader);
-
-    PcLink::profileReadEnd(readStart);
-    writeSdBufferBlock();
-
-    // Set the address for the next 512 bytes to dump
-    readStart=PcLink::profileReadStart();
-    setAddress_N64(currByte + 512);
-    // Wait 62.5ns (safety)
-    NOP;
-
-    readRomBlockR38_N64(oldcrc32, calculateOnReader);
-
-    PcLink::profileReadEnd(readStart);
-    writeSdBufferBlock();
+    // Keep both 512-byte transfers, their safety NOPs and profiling order.
+    for (uint16_t offset = 0; offset < 1024; offset += 512) {
+      uint32_t readStart=PcLink::profileReadStart();
+      setAddress_N64(currByte + offset);
+      NOP;
+      readRomBlockR38_N64(oldcrc32, calculateOnReader);
+      PcLink::profileReadEnd(readStart);
+      writeSdBufferBlock();
+    }
 
     processedProgressBar += 1024;
     draw_progressbar(processedProgressBar, totalProgressBar);
