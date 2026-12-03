@@ -841,13 +841,18 @@ static void readRomBlock_GBA(uint32_t byteAddress) {
   const uint8_t* addressBytes=(const uint8_t*)&wordAddress;
   const uint8_t mid=addressBytes[1], high=addressBytes[2];
   uint8_t* output=sdBuffer;
-  for(uint16_t low=0;low<256;low++) {
+  // AD16..23 stay driven throughout the entire aligned 512-byte block.
+  // CS/RD are released on entry and between words. Retain an address
+  // setup cycle in place of the per-word PORTC write before asserting CS.
+  DDRC=0xFF;
+  PORTC=high;
+  uint8_t low=0;
+  do {
     DDRF=0xFF;
     DDRK=0xFF;
-    DDRC=0xFF;
-    PORTF=(uint8_t)low;
+    PORTF=low;
     PORTK=mid;
-    PORTC=high;
+    __asm__ __volatile__("nop\n\t");
     PORTH &= ~(1 << 3);
     PORTF=0;
     PORTK=0;
@@ -861,7 +866,7 @@ static void readRomBlock_GBA(uint32_t byteAddress) {
     PORTH |= (1 << 3);
     *output++=lower;
     *output++=upper;
-  }
+  } while (++low != 0);
 }
 
 // Cooperative prefetch: one complete transaction, with CS/RD released on return.

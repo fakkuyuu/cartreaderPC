@@ -2748,11 +2748,28 @@ void readRom_N64() {
   closeCurrentFile();
 }
 #else
+// Speed experiment: split the reflected byte table into two independent
+// 16-entry contributions. The upper contribution is the existing shared
+// crc32Nibble table; only 64 extra flash bytes are needed, not a 1 KiB table.
+// T[i] = T[i & 15] XOR T[i & 240] for polynomial 0xEDB88320.
+static const uint32_t n64SdCrcByteLowR129[] PROGMEM = {
+  0x00000000UL, 0x77073096UL, 0xee0e612cUL, 0x990951baUL,
+  0x076dc419UL, 0x706af48fUL, 0xe963a535UL, 0x9e6495a3UL,
+  0x0edb8832UL, 0x79dcb8a4UL, 0xe0d5e91eUL, 0x97d2d988UL,
+  0x09b64c2bUL, 0x7eb17cbdUL, 0xe7b82d07UL, 0x90bf1d91UL
+};
+static inline __attribute__((always_inline)) uint32_t crc32UpdateSdSpeed_N64(uint32_t crc, uint8_t value) {
+  const uint8_t index = (uint8_t)(crc ^ value);
+  const uint32_t low = pgm_read_dword(n64SdCrcByteLowR129 + (index & 15));
+  const uint32_t high = pgm_read_dword(crc32Nibble + (index >> 4));
+  return (crc >> 8) ^ low ^ high;
+}
+
 static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) __attribute__((noinline));
 static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {
   uint32_t crc = oldcrc32;
   const auto update = [&](uint8_t byte) __attribute__((always_inline)) {
-    crc = crc32UpdateByte(crc, byte);
+    crc = crc32UpdateSdSpeed_N64(crc, byte);
   };
   for (int c = 0; c < 512; c += 2) {
     // Pull read(PH6) low

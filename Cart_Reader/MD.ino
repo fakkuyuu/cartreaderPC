@@ -1367,10 +1367,15 @@ static void readMd2mWord(uint8_t* output) {
 // Read a 256-word block for ordinary standalone MD ROMs.
 // Keep the cartridge control-signal order and access NOPs unchanged.
 static uint16_t __attribute__((noinline)) readMdSdBlock_MD(uint32_t address, uint16_t checksum, byte* buffer) {
-  for (uint16_t wordIndex = 0; wordIndex < 256; ++wordIndex, ++address) {
-    PORTF = address & 0xFF;
-    PORTK = (address >> 8) & 0xFF;
-    PORTL = (address >> 16) & 0xFF;
+  // Every caller starts at a 256-word boundary. Keep upper address
+  // bytes in registers rather than incrementing a 32-bit address per word.
+  const uint8_t mid = (uint8_t)(address >> 8);
+  const uint8_t high = (uint8_t)(address >> 16);
+  uint8_t low = 0;
+  do {
+    PORTF = low;
+    PORTK = mid;
+    PORTL = high;
 
     NOP;
     PORTH &= ~(1 << 3);
@@ -1385,16 +1390,18 @@ static uint16_t __attribute__((noinline)) readMdSdBlock_MD(uint32_t address, uin
     NOP;
     NOP;
 
-    *buffer++ = PINA;
-    *buffer++ = PINC;
+    const uint8_t upper = PINA;
+    *buffer++ = upper;
+    const uint8_t lower = PINC;
+    *buffer++ = lower;
 
     PORTH |= (1 << 3);
     PORTH |= (1 << 6);
     PORTJ |= (1 << 1);
     PORTG |= (1 << 5);
 
-    checksum += ((uint16_t)buffer[-2] << 8) | (uint16_t)buffer[-1];
-  }
+    checksum += ((uint16_t)upper << 8) | lower;
+  } while (++low != 0);
   return checksum;
 }
 
