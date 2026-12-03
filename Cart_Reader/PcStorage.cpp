@@ -450,17 +450,13 @@ static uint32_t gbaRetryMask(uint8_t round, bool wide) {
 }
 
 static void gbaN64Handoff() {
-  const uint8_t marker[] = {'N', '6', '4', 'D'};
-  uint16_t check = 0xffff;
-  for (uint8_t value : marker) {
-    gbaWriteByte(value);
-    check = crc(check, value);
-  }
-  gbaWriteByte((uint8_t)check);
-  gbaWriteByte((uint8_t)(check >> 8));
+  // Fixed N64D/N64A packets, including their original little-endian CRC16.
+  static const uint8_t marker[] PROGMEM = {0x4e, 0x36, 0x34, 0x44, 0x12, 0xfe};
+  for (uint8_t i = 0; i < sizeof(marker); ++i)
+    gbaWriteByte(pgm_read_byte(marker + i));
   gbaFlushTx();
 
-  const uint8_t expected[] = {'N', '6', '4', 'A'};
+  static const uint8_t expected[] PROGMEM = {0x4e, 0x36, 0x34, 0x41, 0xb7, 0xae};
   uint8_t reply[6];
   uint8_t received = 0;
   const uint32_t started = millis();
@@ -470,14 +466,7 @@ static void gbaN64Handoff() {
   }
   if (received != sizeof(reply))
     stop();
-  check = 0xffff;
-  for (uint8_t i = 0; i < sizeof(expected); ++i) {
-    if (reply[i] != expected[i])
-      stop();
-    check = crc(check, reply[i]);
-  }
-  if (check != (uint16_t)(reply[4] | ((uint16_t)reply[5] << 8)))
-    stop();
+  if (memcmp_P(reply, expected, sizeof(reply)) != 0) stop();
 }
 
 static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
