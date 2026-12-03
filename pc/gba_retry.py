@@ -12,19 +12,25 @@ DEFAULT_IDLE_MS = 450
 GBA_DATA_IDLE_MS = 100
 GBA_WIDE_WINDOW_MODE = 16
 GBA_64BLOCK_WINDOW_MODE = 17
+GBA_128BLOCK_WINDOW_MODE = 18
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
 
 
-def retry_window_bytes(mode, block_size, configured_window=32768):
-    """Wide windows require explicit firmware opt-in; mode 0 stays at 8 KiB."""
-    if mode in (GBA_WIDE_WINDOW_MODE, GBA_64BLOCK_WINDOW_MODE):
+def retry_window_bytes(mode, block_size, configured_window=65536):
+    """Negotiate explicit wider GBA modes, never expand legacy mode 0."""
+    if mode in (GBA_WIDE_WINDOW_MODE, GBA_64BLOCK_WINDOW_MODE,
+                GBA_128BLOCK_WINDOW_MODE):
         if block_size != 512 or type(configured_window) is not int:
             return 0
-        if mode == GBA_64BLOCK_WINDOW_MODE:
-            return 32768 if configured_window == 32768 else 0
-        return 16384 if configured_window in (16384, 32768) else 0
+        requested = 16384 << (mode - GBA_WIDE_WINDOW_MODE)
+        return requested if configured_window in (16384, 32768, 65536) and requested <= configured_window else 0
     return 8192
+
+
+def retry_reply(round_number, mask, mask_bytes):
+    body = bytes((0xA7, round_number)) + mask.to_bytes(mask_bytes, "little")
+    return body + struct.pack("<H", binascii.crc_hqx(body, 0xffff))
 
 
 def complete_n64_handoff(wire, stop, cancel):
@@ -125,8 +131,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
 
 
 def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False):
-    if not 1 <= window <= 64:
-        raise ValueError("2M window must contain 1 to 64 blocks")
+    if not 1 <= window <= 128:
+        raise ValueError("2M window must contain 1 to 128 blocks")
     if expected_block is not None and len(expected_block) != block_size:
         raise ValueError("benchmark pattern must match the frame size")
     previous_baud, previous_timeout = wire.baudrate, wire.timeout
@@ -142,7 +148,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     first = round_number = received = committed = 0
     ended = False
     stars = -1
-    mask_format = "<BBQ" if window > 32 else "<BBI" if window > 16 else "<BBH"
+    mask_bytes = 16 if window > 64 else 8 if window > 32 else 4 if window > 16 else 2
     phase = "setting 2000000 baud"
     try:
         wire.baudrate = 2_000_000
@@ -161,8 +167,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 return None
             raise ProtocolError("reader did not confirm the switch to 2M")
         phase = "sending the 2M ready acknowledgement"
-        ready = struct.pack(mask_format, 0xA7, 0xff, 0)
-        ready += struct.pack("<H", binascii.crc_hqx(ready, 0xffff))
+        ready = retry_reply(0xff, 0, mask_bytes)
         if wire.write(ready) != len(ready):
             raise ProtocolError(f"{label} 2M ready acknowledgement was not sent")
         log(f"[{label} 2M] Reader confirmed at 2000000 baud\n")
@@ -203,8 +208,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                             raise ProtocolError(f"{label} 2M file write failed at block {index}")
                         committed += block_size
                     commit_us += (time.perf_counter_ns() - commit_started) // 1000
-                request = struct.pack(mask_format, 0xA7, round_number, mask)
-                request += struct.pack("<H", binascii.crc_hqx(request, 0xffff))
+                request = retry_reply(round_number, mask, mask_bytes)
                 phase = f"sending reply (mask=0x{mask:04X})"
                 reply_started = time.perf_counter_ns()
                 if wire.write(request) != len(request):
