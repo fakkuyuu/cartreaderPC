@@ -1668,17 +1668,16 @@ void writeSram_MD() {
   if (openSelectedFileForRead()) {
     if (saveType == 1 || saveType == 2 || saveType == 3) {
       for (unsigned long currByte = sramBase; currByte < sramBase + sramSize; currByte++) {
-        word data;
-        if (saveType == 1) {
-          if (segaSram16bit > 0) myFile.read();  // skip high byte
-          data = myFile.read() & 0xFF;
-        } else if (saveType == 2) {
-          data = (myFile.read() << 8) & 0xFF00;
-          if (segaSram16bit > 0) myFile.read();  // skip low byte
-        } else {
-          data = (myFile.read() << 8) & 0xFF00;
-          data |= (myFile.read() & 0xFF);
-        }
+        word data = 0;
+        // Consume the high byte first, including optional padding.
+        if (saveType != 1)
+          data = word(byte(myFile.read())) << 8;
+        else if (segaSram16bit > 0)
+          myFile.read();
+        if (saveType != 2)
+          data |= byte(myFile.read());
+        else if (segaSram16bit > 0)
+          myFile.read();
         writeWord_MD(currByte, data);
       }
     } else {
