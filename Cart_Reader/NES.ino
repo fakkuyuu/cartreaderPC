@@ -1494,13 +1494,7 @@ chooseMapper:
       if (PcConsole.available() && PcConsole.peek() == 'M') {
         PcConsole.read();
         char encoded[4];
-        for (uint8_t i = 0; i < 3; i++) {
-          unsigned long deadline = millis() + 3000UL;
-          while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);
-          int value = PcConsole.read();
-          encoded[i] = value < 0 ? '0' : (char)value;
-        }
-        encoded[3] = 0;
+        readDirectMenuDigitsR128(encoded, 3);
         newmapper = (uint16_t)atoi(encoded);
         pcMapperDirect = true;
         digit = 3;

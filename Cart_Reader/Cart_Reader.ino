@@ -1247,8 +1247,7 @@ void printInstructions() {
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
 #ifdef PC_MENU
-static unsigned long readDirectMenuHex(uint8_t digits) {
-  char encoded[9]; // The two commands carry 2 and 8 hex characters.
+static void __attribute__((noinline)) readDirectMenuDigitsR128(char* encoded, uint8_t digits) {
   for (uint8_t i = 0; i < digits; ++i) {
     unsigned long deadline = millis() + 3000UL;
     while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);
@@ -1256,6 +1255,11 @@ static unsigned long readDirectMenuHex(uint8_t digits) {
     encoded[i] = value < 0 ? '0' : (char)value;
   }
   encoded[digits] = 0;
+}
+
+static unsigned long readDirectMenuHex(uint8_t digits) {
+  char encoded[9]; // The two commands carry 2 and 8 hex characters.
+  readDirectMenuDigitsR128(encoded, digits);
   return strtoul(encoded, NULL, 16);
 }
 #endif
