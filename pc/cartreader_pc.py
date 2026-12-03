@@ -55,7 +55,7 @@ def append_oscr_log(output_directory, message):
         stamp = time.strftime("%Y-%m-%d %H:%M:%S")
         target.write(re.sub(
             r"(?m)^(?=\[\+\] Read (?:ROM|Cart|iNES Rom|PRG/CHR|Save|SRAM)\b|"
-            r"\[Transfer complete\]|\[VERIFY\]|\[Connection\]|\[ERROR\b|Saved to )",
+            r"\[Transfer complete\]|\[SD dump time\]|\[VERIFY\]|\[Connection\]|\[ERROR\b|Saved to )",
             f"[{stamp}] ", message))
 
 
@@ -1588,6 +1588,8 @@ def gui(args):
                 r"\[Baud\] runtime \d+ failed; auto-demoted to (\d+)", line)
             transfer_match = re.match(r"\[Transfer\]\t(\d+)\t([0-9.]+)\t([0-9.]+)", line)
             transfer_done = re.match(r"\[Transfer complete\]\t(\d+)\t([0-9.]+)\t([0-9.]+)", line)
+            sd_dump_time = re.fullmatch(
+                r"\[SD dump time\] (\d+\.\d{3}) s \(progress interval; host clock\)", line)
             storage_match = re.search(r"\[Storage Mode\] (PC|SD)$", line)
             version_match = re.match(r"OSCR\s+(HW\d+)\s+(V\S+)", line)
             led_match = re.match(r"\[LED\]\t(\w+)", line)
@@ -1663,6 +1665,8 @@ def gui(args):
                 transfer_speed.set(
                     f"完了: 平均 {float(transfer_done.group(3)):.1f} KiB/s / "
                     f"{copied:.2f} MiB / {float(transfer_done.group(2)):.1f}秒")
+            if sd_dump_time:
+                transfer_speed.set(f"SD吸出し: {sd_dump_time.group(1)}秒（進捗区間）")
             if storage_match:
                 reported = storage_match.group(1)
                 pending = storage_current["pending"]
