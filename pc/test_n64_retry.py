@@ -1,4 +1,5 @@
 import binascii
+import re
 import struct
 import unittest
 from pathlib import Path
@@ -254,7 +255,23 @@ class N64RetryTests(unittest.TestCase):
         storage = (Path(__file__).resolve().parents[1] / "Cart_Reader" / "PcStorage.cpp").read_text(encoding="utf-8")
         self.assertIn("if (mode == PcLink::RETRY_PROFILE_N64) gbaN64Handoff();", storage)
         self.assertIn("static void gbaN64Handoff()", storage)
-        self.assertIn("const uint8_t marker[] = {'N', '6', '4', 'D'};", storage)
+        # The fixed handoff packets include the same CRC16 bytes the host
+        # validates and sends. Verify the bytes, not the old array spelling.
+        handoff = storage.split("static void gbaN64Handoff() {", 1)[1].split("\n}", 1)[0]
+        for name, payload in (("marker", b"N64D"), ("expected", b"N64A")):
+            with self.subTest(packet=name):
+                match = re.search(r"\b" + name + r"\[\]\s+PROGMEM\s*=\s*\{([^}]+)\};", handoff)
+                self.assertIsNotNone(match)
+                packet = bytes(int(value.strip(), 0) for value in match.group(1).split(","))
+                self.assertEqual(packet, payload + struct.pack(
+                    "<H", binascii.crc_hqx(payload, 0xffff)))
+        self.assertIn("for (uint8_t i = 0; i < sizeof(marker); ++i)", handoff)
+        self.assertIn("gbaWriteByte(pgm_read_byte(marker + i));", handoff)
+        self.assertLess(handoff.index("gbaWriteByte(pgm_read_byte(marker + i));"),
+                        handoff.index("gbaFlushTx();"))
+        self.assertIn("uint8_t reply[6];", handoff)
+        self.assertIn("if (received != sizeof(reply))\n    stop();", handoff)
+        self.assertIn("if (memcmp_P(reply, expected, sizeof(reply)) != 0) stop();", handoff)
 
 
 if __name__ == "__main__":
