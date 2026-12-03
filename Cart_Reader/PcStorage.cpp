@@ -515,15 +515,28 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                              void (*roundStarted)(uint8_t) = nullptr,
                              bool fallbackBeforePayload = false,
                              void (*progress)(uint32_t) = nullptr) {
+  // Mode 16 explicitly requests GBA 512 B frames with a 32-block window.
+  // Old hosts reject the unknown mode before switching to raw 2M.
+  const bool requestWide = mode == RETRY_PROFILE_GBA;
   data[0] = handle;
   put32(data + 1, length);
-  data[5] = mode;
-  if (call(30, 6) != 2 || data[0]) return false;
+  data[5] = requestWide ? 16 : mode;
+  uint16_t replyLength = call(30, 6);
+  const bool wideGbaWindow = requestWide && replyLength == 2 && !data[0];
+  if (requestWide && !wideGbaWindow) {
+    // Only an explicit rejection allows a second negotiation.
+    if (replyLength != 1 || data[0] != 1) stop();
+    data[0] = handle;
+    put32(data + 1, length);
+    data[5] = mode;
+    replyLength = call(30, 6);
+  }
+  if (replyLength != 2 || data[0]) return false;
   const uint8_t frameShift = data[1];
-  if (frameShift < 8 || frameShift > 10) stop();
+  if (frameShift < 8 || frameShift > 10 || (wideGbaWindow && frameShift != 9)) stop();
   const auto sendFrame = frameShift == 8 ? sendGbaRetryFrame<256> :
                          frameShift == 9 ? sendGbaRetryFrame<512> : sendGbaRetryFrame<1024>;
-  const uint8_t window = 8192U >> frameShift;
+  const uint8_t window = wideGbaWindow ? 32 : 8192U >> frameShift;
   const bool wide = window > 16;
 
   Serial.flush();

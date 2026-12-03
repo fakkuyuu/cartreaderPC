@@ -55,7 +55,7 @@ def append_oscr_log(output_directory, message):
         stamp = time.strftime("%Y-%m-%d %H:%M:%S")
         target.write(re.sub(
             r"(?m)^(?=\[\+\] Read (?:ROM|Cart|iNES Rom|PRG/CHR|Save|SRAM)\b|"
-            r"\[Transfer complete\]|\[VERIFY\]|\[Connection\]|\[ERROR\b|Saved to )",
+            r"\[Transfer complete\]|\[SD dump time\]|\[VERIFY\]|\[Connection\]|\[ERROR\b|Saved to )",
             f"[{stamp}] ", message))
 
 
@@ -453,7 +453,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     elif op == 3:
                         tx2m["phase"] = "file close / pattern verification"
                 if op == 30:
-                    from gba_retry import receive_dump
+                    from gba_retry import GBA_WIDE_WINDOW_MODE, receive_dump, retry_window_bytes
                     snes = len(payload) == 6 and payload[5] in (11, 13)
                     experimental = snes and payload[5] == 13
                     probe = len(payload) == 6 and payload[5] == 12
@@ -461,8 +461,10 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     n64 = len(payload) == 6 and payload[5] == 15
                     enabled = not experimental and retry_benchmark_preferred(identity)
                     block_size = 512
+                    configured_window = 16384
                     try:
                         settings = json.loads(TRANSFER_SETTINGS_FILE.read_text(encoding="utf-8"))
+                        configured_window = settings.get("gba_2m_window_size", 16384)
                         if n64:
                             # N64 may be disabled locally, but it never bypasses
                             # the adapter-specific retry benchmark decision.
@@ -482,7 +484,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                             log("[GBA 2M] Invalid gba_2m_frame_size; using 512 B\n")
                     except (OSError, ValueError, AttributeError):
                         pass
-                    selectable = len(payload) == 6 and payload[5] == 0
+                    selectable = len(payload) == 6 and payload[5] in (0, GBA_WIDE_WINDOW_MODE)
                     legacy = len(payload) == 6 and payload[5] == 9
                     if legacy or snes or probe or md or n64:
                         # SNES, MD and N64 use the established 512-byte frame.
@@ -495,7 +497,9 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                                        and entry["path"].relative_to(store.root).as_posix()
                                        == "__diagnostics__/tx-test.crpctest" and length == 1048576)
                     max_length = 128 * 1024**2 if n64 else 32 * 1024**2
-                    allowed = bool(enabled and entry and entry["write"]
+                    window_bytes = retry_window_bytes(payload[5] if len(payload) == 6 else -1,
+                                                      block_size, configured_window)
+                    allowed = bool(enabled and window_bytes and entry and entry["write"]
                                    and 0 < length <= max_length and length % block_size == 0)
                     answer = bytes([not allowed])
                     if allowed and (selectable or snes or probe or md or n64):
@@ -509,9 +513,9 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                         time.sleep(.05)
                         label = "Benchmark" if probe else "N64" if n64 else "MD" if md else "SNES" if snes else "GBA"
                         log(f"[{label} 2M] Starting CRC16 transfer with selective retransmission\n")
-                        log(f"[{label} 2M] Frame size {block_size} B, reply window 8192 B\n")
+                        log(f"[{label} 2M] Frame size {block_size} B, reply window {window_bytes} B\n")
                         result = receive_dump(wire, store, handle, length, log, stop, cancel_event,
-                                              block_size, 8192 // block_size, label,
+                                              block_size, window_bytes // block_size, label,
                                               expected_block=bytes(range(256)) * 2 if probe else None,
                                               fallback_before_payload=n64,
                                               completion_handshake=n64)
@@ -1588,6 +1592,8 @@ def gui(args):
                 r"\[Baud\] runtime \d+ failed; auto-demoted to (\d+)", line)
             transfer_match = re.match(r"\[Transfer\]\t(\d+)\t([0-9.]+)\t([0-9.]+)", line)
             transfer_done = re.match(r"\[Transfer complete\]\t(\d+)\t([0-9.]+)\t([0-9.]+)", line)
+            sd_dump_time = re.fullmatch(
+                r"\[SD dump time\] (\d+\.\d{3}) s \(progress interval; host clock\)", line)
             storage_match = re.search(r"\[Storage Mode\] (PC|SD)$", line)
             version_match = re.match(r"OSCR\s+(HW\d+)\s+(V\S+)", line)
             led_match = re.match(r"\[LED\]\t(\w+)", line)
@@ -1663,6 +1669,8 @@ def gui(args):
                 transfer_speed.set(
                     f"完了: 平均 {float(transfer_done.group(3)):.1f} KiB/s / "
                     f"{copied:.2f} MiB / {float(transfer_done.group(2)):.1f}秒")
+            if sd_dump_time:
+                transfer_speed.set(f"SD吸出し: {sd_dump_time.group(1)}秒（進捗区間）")
             if storage_match:
                 reported = storage_match.group(1)
                 pending = storage_current["pending"]

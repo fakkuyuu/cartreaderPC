@@ -10,7 +10,7 @@ import struct
 import unittest
 from unittest.mock import patch
 
-from gba_retry import HEADER, MAGIC, receive_dump, receive_window
+from gba_retry import HEADER, MAGIC, GBA_WIDE_WINDOW_MODE, receive_dump, receive_window, retry_window_bytes
 from protocol import ProtocolError
 
 
@@ -158,7 +158,7 @@ class BoundaryTests(unittest.TestCase):
         self.assertFalse(ended)
         self.assertNotIn(BLOCK, blocks)
 
-    def run_transfer(self, rounds, store=None):
+    def run_transfer(self, rounds, store=None, *, length=512, window=1):
         wire = Wire(frame(0xffffffff, 0xff), rounds=rounds)
         if store is None:
             store = Store()
@@ -166,8 +166,8 @@ class BoundaryTests(unittest.TestCase):
         with patch("gba_retry.time.monotonic", Clock().monotonic), patch(
                 "gba_retry.time.sleep", lambda _: None):
             result = receive_dump(
-                wire, store, 1, 512, log.append, Event(), None,
-                block_size=512, window=1, label="GBA")
+                wire, store, 1, length, log.append, Event(), None,
+                block_size=512, window=window, label="GBA")
         return wire, store, result, "".join(log)
 
     def test_selective_retry_repairs_crc16_valid_dropped_byte(self):
@@ -179,6 +179,91 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(result[1], 1)
         self.assertEqual(store.contents, {0: collision_payload(0)})
         self.assertIn("retransmitted 1 blocks", log)
+
+    def test_host_profile_counts_missing_end_marker(self):
+        payload = collision_payload(0)
+        bad_round = frame(0, 0, payload)
+        good_round = frame(0, 1, payload) + frame(0, 1)
+        wire, store, result, log = self.run_transfer([bad_round, good_round])
+        self.assertEqual(result[1], 1)
+        self.assertEqual(store.contents, {0: payload})
+        self.assertIn("ready_timeouts=0 reply_rounds=2 end_timeouts=1", log)
+        self.assertIn("timeout_missing_blocks=1 idle_timeout_nominal_ms=100", log)
+        self.assertIn("short_idle_timeouts=1 data_idle_ms=100", log)
+
+    def test_silent_gba_round_keeps_long_idle_timeout(self):
+        payload = collision_payload(0)
+        good_round = frame(0, 1, payload) + frame(0, 1)
+        wire, store, result, log = self.run_transfer([b"", good_round])
+        self.assertEqual(result[1], 1)
+        self.assertEqual(store.contents, {0: payload})
+        self.assertIn("timeout_missing_blocks=1 idle_timeout_nominal_ms=450", log)
+        self.assertIn("short_idle_timeouts=0 data_idle_ms=100", log)
+
+    def test_data_idle_override_shortens_only_post_receive_deadline(self):
+        for raw, idle_ms, expected in (
+                (b"", 100, 0.45),
+                (frame(BLOCK, 0, collision_payload()), 100, 0.10),
+                (frame(BLOCK, 0, collision_payload()), 450, 0.45)):
+            with self.subTest(received=len(raw), idle_ms=idle_ms):
+                clock = Clock()
+                blocks = {}
+                with patch("gba_retry.time.monotonic", clock.monotonic):
+                    received, ended = receive_window(
+                        Wire(raw), BLOCK, 1, 0, blocks, Event(), None, 512,
+                        data_idle_ms=idle_ms)
+                self.assertFalse(ended)
+                self.assertEqual(received, len(raw))
+                self.assertEqual(blocks, {})
+                self.assertAlmostEqual(clock.value, expected, delta=0.01)
+
+    def test_host_profile_distinguishes_retry_from_end_timeout(self):
+        bad_round = damaged_frame(0) + frame(0, 0)
+        good_round = frame(0, 1, collision_payload(0)) + frame(0, 1)
+        wire, store, result, log = self.run_transfer([bad_round, good_round])
+        self.assertEqual(result[1], 1)
+        self.assertIn("ready_timeouts=0 reply_rounds=2 end_timeouts=0", log)
+        self.assertIn("timeout_missing_blocks=0 idle_timeout_nominal_ms=0", log)
+
+    def test_host_profile_clean_transfer_has_no_timeout(self):
+        payload = collision_payload(0)
+        wire, store, result, log = self.run_transfer(
+            [frame(0, 0, payload) + frame(0, 0)])
+        self.assertEqual(result[1], 0)
+        self.assertEqual(store.contents, {0: payload})
+        self.assertIn("ready_timeouts=0 reply_rounds=1 end_timeouts=0", log)
+        self.assertIn("timeout_missing_blocks=0 idle_timeout_nominal_ms=0", log)
+
+    def test_wide_window_requires_explicit_compatible_mode(self):
+        for mode in (0, 9, 11, 12, 13, 14, 15):
+            self.assertEqual(retry_window_bytes(mode, 512), 8192)
+        self.assertEqual(retry_window_bytes(GBA_WIDE_WINDOW_MODE, 512), 16384)
+        for size in (256, 1024):
+            self.assertEqual(retry_window_bytes(GBA_WIDE_WINDOW_MODE, size), 0)
+        for configured in (8192, "16384", 0, None, 32768):
+            self.assertEqual(retry_window_bytes(GBA_WIDE_WINDOW_MODE, 512, configured), 0)
+
+    def test_wide_window_retransmits_high_mask_bits_and_partial_last_window(self):
+        payloads = [bytes([i]) * 512 for i in range(35)]
+        missing = {17, 31}
+        initial = b"".join(frame(i, 0, payloads[i])
+                           for i in range(32) if i not in missing) + frame(0, 0)
+        retry = b"".join(frame(i, 1, payloads[i])
+                         for i in sorted(missing)) + frame(0, 1)
+        tail = b"".join(frame(i, 0, payloads[i])
+                        for i in range(32, 35)) + frame(32, 0)
+        wire, store, result, log = self.run_transfer(
+            [initial, retry, tail], length=35 * 512, window=32)
+        self.assertEqual(result[1], 2)
+        self.assertEqual(store.contents, {i * 512: data for i, data in enumerate(payloads)})
+        self.assertEqual([len(reply) for reply in wire.writes], [8, 8, 8, 8])
+        self.assertEqual([struct.unpack("<BBI", reply[:6]) for reply in wire.writes],
+                         [(0xa7, 0xff, 0), (0xa7, 0, (1 << 17) | (1 << 31)),
+                          (0xa7, 1, 0), (0xa7, 0, 0)])
+        for reply in wire.writes:
+            self.assertEqual(int.from_bytes(reply[6:], "little"),
+                             binascii.crc_hqx(reply[:6], 0xffff))
+        self.assertIn("reply_rounds=3 end_timeouts=0", log)
 
     def test_retry_limit_fails_closed_without_saving_rom(self):
         rounds = [frame(0, n, bytes([0x42]) * 512) for n in range(10)]

@@ -8,8 +8,18 @@ from protocol import ProtocolError
 MAGIC = b"GB2M"
 HEADER = struct.Struct("<IBB")
 MAX_ROUNDS = 10
+DEFAULT_IDLE_MS = 450
+GBA_DATA_IDLE_MS = 100
+GBA_WIDE_WINDOW_MODE = 16
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
+
+
+def retry_window_bytes(mode, block_size, configured_window=16384):
+    """Mode 16 is an explicit opt-in, never expand legacy mode 0."""
+    if mode == GBA_WIDE_WINDOW_MODE:
+        return 16384 if block_size == 512 and type(configured_window) is int and configured_window == 16384 else 0
+    return 8192
 
 
 def complete_n64_handoff(wire, stop, cancel):
@@ -37,10 +47,10 @@ def complete_n64_handoff(wire, stop, cancel):
     wire.flush()
 
 
-def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA"):
+def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS):
     buffer = bytearray()
     received = 0
-    deadline = time.monotonic() + 0.45
+    deadline = time.monotonic() + DEFAULT_IDLE_MS / 1000
     while time.monotonic() < deadline:
         if stop.is_set() or (cancel is not None and cancel.is_set()):
             raise ProtocolError(f"{label} 2M transfer cancelled")
@@ -49,7 +59,7 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             continue
         received += len(chunk)
         buffer.extend(chunk)
-        deadline = time.monotonic() + 0.45
+        deadline = time.monotonic() + data_idle_ms / 1000
         while True:
             start = buffer.find(MAGIC)
             if start < 0:
@@ -115,6 +125,13 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     previous_baud, previous_timeout = wire.baudrate, wire.timeout
     started = time.perf_counter()
     resends = 0
+    ready_timeouts = reply_rounds = end_timeouts = 0
+    timeout_missing_blocks = 0
+    short_idle_timeouts = idle_timeout_nominal_ms = 0
+    # Keep initial silence and ready negotiation at 450 ms. Shorten only
+    # idle gaps after receiving data in GBA payload rounds.
+    data_idle_ms = GBA_DATA_IDLE_MS if label == "GBA" else DEFAULT_IDLE_MS
+    commit_us = reply_write_us = 0
     first = round_number = received = committed = 0
     ended = False
     stars = -1
@@ -129,6 +146,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         while not ended and time.monotonic() < deadline:
             count, ended = receive_window(wire, 0xffffffff, 1, 0xff, {}, stop, cancel, block_size, label)
             received += count
+            if not ended:
+                ready_timeouts += 1
         if not ended:
             if fallback_before_payload:
                 log(f"[{label} 2M] no ready marker; no ROM payload sent, returning to normal transfer\n")
@@ -151,12 +170,23 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 phase = "receiving frames"
                 received = 0
                 ended = False
-                received, ended = receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label)
+                received, ended = receive_window(
+                    wire, first, count, round_number, blocks, stop, cancel,
+                    block_size, label, data_idle_ms=data_idle_ms)
                 mask = sum(1 << i for i in range(count) if first + i not in blocks)
+                reply_rounds += 1
+                if not ended:
+                    end_timeouts += 1
+                    timeout_missing_blocks += mask.bit_count()
+                    idle_ms = data_idle_ms if received else DEFAULT_IDLE_MS
+                    idle_timeout_nominal_ms += idle_ms
+                    if idle_ms < DEFAULT_IDLE_MS:
+                        short_idle_timeouts += 1
                 if mask and round_number == MAX_ROUNDS - 1:
                     raise ProtocolError(f"{label} 2M retry limit at block {first}")
                 if not mask:
                     phase = "writing validated blocks"
+                    commit_started = time.perf_counter_ns()
                     for index in range(first, first + count):
                         block = blocks[index]
                         if expected_block is not None and block != expected_block:
@@ -165,11 +195,14 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                         if store.dispatch(22, payload) != struct.pack("<BH", 0, block_size):
                             raise ProtocolError(f"{label} 2M file write failed at block {index}")
                         committed += block_size
+                    commit_us += (time.perf_counter_ns() - commit_started) // 1000
                 request = struct.pack(mask_format, 0xA7, round_number, mask)
                 request += struct.pack("<H", binascii.crc_hqx(request, 0xffff))
                 phase = f"sending reply (mask=0x{mask:04X})"
+                reply_started = time.perf_counter_ns()
                 if wire.write(request) != len(request):
                     raise ProtocolError(f"{label} 2M retry request was not sent")
+                reply_write_us += (time.perf_counter_ns() - reply_started) // 1000
                 if not mask:
                     if expected_block is None:
                         completed_stars = committed * 19 // length
@@ -198,6 +231,14 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     elapsed = time.perf_counter() - started
     if expected_block is None:
         log("]\n")
+    # Aggregate once, after the transfer. A receive_window False return
+    # denotes its existing idle deadline, not necessarily a corrupt marker.
+    log(f"[{label} 2M host profile] ready_timeouts={ready_timeouts} "
+        f"reply_rounds={reply_rounds} end_timeouts={end_timeouts} "
+        f"timeout_missing_blocks={timeout_missing_blocks} "
+        f"idle_timeout_nominal_ms={idle_timeout_nominal_ms} "
+        f"short_idle_timeouts={short_idle_timeouts} data_idle_ms={data_idle_ms} "
+        f"commit_us={commit_us} reply_write_us={reply_write_us}\n")
     log(f"[{label} 2M] Validated {length} bytes, retransmitted {resends} blocks, "
         f"{elapsed:.3f} s\n")
     return elapsed, resends

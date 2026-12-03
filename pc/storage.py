@@ -10,6 +10,7 @@ import struct
 import time
 import zlib
 from ram_status import decode_ram
+from sd_dump_timer import SdDumpTimer
 from browser_request import TOKEN, response as browser_response
 
 ROM_DATABASES = {
@@ -53,6 +54,7 @@ class Storage:
         self.last_rom_path = None
         self.host_state = host_state if host_state is not None else {}
         self.console_pending = ""
+        self.sd_dump_timer = SdDumpTimer()
         self.companion_boot = ""
         self.companion_devices = []
         self.companion_card = {}
@@ -608,6 +610,7 @@ class Storage:
             return b""
         if op == 13:
             text = p.decode("utf-8", errors="replace")
+            elapsed = self.sd_dump_timer.feed(text)
             request=self.host_state.get('browser_request')
             if request:
                 text=text.replace(TOKEN.decode(),request['path'])
@@ -616,6 +619,8 @@ class Storage:
                         text=text.replace(marker+ending,marker[:-1]+request['path']+ending)
             self.append_console_log(text)
             self.log(text)
+            if elapsed is not None:
+                self.log(f"[SD dump time] {elapsed:.3f} s (progress interval; host clock)\n")
             return b""
         if op == 14:
             if self.pending_input:
@@ -641,9 +646,11 @@ class Storage:
                 self.log(f"[Input] acknowledged by reader: {shown}\n")
             return b""
         if op == 20:
+            self.sd_dump_timer.reset_operation()
             self.log("[Reader] input ready\n")
             return b""
         if op == 23:
+            self.sd_dump_timer.reset_operation()
             self.log("[Reader] press button ready\n")
             return b""
         if op == 21:
@@ -785,6 +792,7 @@ class Storage:
         return b""
 
     def shutdown(self):
+        self.sd_dump_timer.reset_operation()
         had_incomplete = any(entry.get("write") for entry in self.handles.values())
         for handle in list(self.handles):
             try:
