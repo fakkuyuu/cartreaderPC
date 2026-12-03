@@ -2600,19 +2600,15 @@ void readPRG(bool readrom) {
       case 45:                                    // MMC3 Clone with Outer Registers
         banks = ((prgBanks16K * 2)) - 2;  // Set Number of Banks
         for (size_t i = 0; i < banks; i += 2) {   // 128K/256K/512K/1024K
-          for (word address = 0x0; address < 0x2000; address += 512) {
-            // set outer bank registers
-            setOuterPrg45R67_NES(i & 0xC0, (i >> 2) & 0xC0);
-            // set inner bank registers
-            writeMmc3PairR59_NES(6, i);
-            dumpPRG(base, address);
-          }
-          for (word address = 0x2000; address < 0x4000; address += 512) {
-            // set outer bank registers
-            setOuterPrg45R67_NES((i + 1) & 0xC0, ((i + 1) >> 2) & 0xC0);
-            // set inner bank registers
-            writeMmc3PairR59_NES(7, i + 1);
-            dumpPRG(base, address);
+          // Retain the per-512-byte outer and inner register writes.
+          for (byte half = 0; half < 2; ++half) {
+            const word bank = i + half;
+            const word start = word(half) << 13;
+            for (word address = start; address < start + 0x2000; address += 512) {
+              setOuterPrg45R67_NES(bank & 0xC0, (bank >> 2) & 0xC0);
+              writeMmc3PairR59_NES(6 + half, bank);
+              dumpPRG(base, address);
+            }
           }
         }
         for (word address = 0x4000; address < 0x8000; address += 512) {  // Final 2 Banks ($C000-$FFFF)
