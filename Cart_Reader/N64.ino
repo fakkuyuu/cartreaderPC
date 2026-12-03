@@ -625,18 +625,13 @@ static word addrCRC(word address) {
 }
 
 static uint8_t dataCRC(uint8_t* data) {
+  // XOR each byte into the state before its eight polynomial steps.
+  // This includes the original final eight zero-input steps algebraically.
   uint8_t ret = 0;
-  for (uint8_t i = 0; i <= 32; i++) {
-    for (uint8_t mask = 0x80; mask; mask >>= 1) {
-      uint8_t tmp = ret & 0x80 ? 0x85 : 0;
-      ret <<= 1;
-      if (i < 32) {
-        if (data[i] & mask) {
-          ret |= 0x1;
-        }
-      }
-      ret ^= tmp;
-    }
+  for (uint8_t i = 0; i < 32; ++i) {
+    ret ^= data[i];
+    for (uint8_t bits = 8; bits; --bits)
+      ret = (ret << 1) ^ (ret & 0x80 ? 0x85 : 0);
   }
   return ret;
 }
