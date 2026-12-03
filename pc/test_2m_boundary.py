@@ -180,6 +180,33 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(store.contents, {0: collision_payload(0)})
         self.assertIn("retransmitted 1 blocks", log)
 
+    def test_host_profile_counts_missing_end_marker(self):
+        payload = collision_payload(0)
+        bad_round = frame(0, 0, payload)
+        good_round = frame(0, 1, payload) + frame(0, 1)
+        wire, store, result, log = self.run_transfer([bad_round, good_round])
+        self.assertEqual(result[1], 1)
+        self.assertEqual(store.contents, {0: payload})
+        self.assertIn("ready_timeouts=0 reply_rounds=2 end_timeouts=1", log)
+        self.assertIn("timeout_missing_blocks=1 idle_timeout_nominal_ms=450", log)
+
+    def test_host_profile_distinguishes_retry_from_end_timeout(self):
+        bad_round = damaged_frame(0) + frame(0, 0)
+        good_round = frame(0, 1, collision_payload(0)) + frame(0, 1)
+        wire, store, result, log = self.run_transfer([bad_round, good_round])
+        self.assertEqual(result[1], 1)
+        self.assertIn("ready_timeouts=0 reply_rounds=2 end_timeouts=0", log)
+        self.assertIn("timeout_missing_blocks=0 idle_timeout_nominal_ms=0", log)
+
+    def test_host_profile_clean_transfer_has_no_timeout(self):
+        payload = collision_payload(0)
+        wire, store, result, log = self.run_transfer(
+            [frame(0, 0, payload) + frame(0, 0)])
+        self.assertEqual(result[1], 0)
+        self.assertEqual(store.contents, {0: payload})
+        self.assertIn("ready_timeouts=0 reply_rounds=1 end_timeouts=0", log)
+        self.assertIn("timeout_missing_blocks=0 idle_timeout_nominal_ms=0", log)
+
     def test_retry_limit_fails_closed_without_saving_rom(self):
         rounds = [frame(0, n, bytes([0x42]) * 512) for n in range(10)]
         store = Store()

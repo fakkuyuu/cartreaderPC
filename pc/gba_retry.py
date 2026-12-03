@@ -115,6 +115,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     previous_baud, previous_timeout = wire.baudrate, wire.timeout
     started = time.perf_counter()
     resends = 0
+    ready_timeouts = reply_rounds = end_timeouts = 0
+    timeout_missing_blocks = 0
+    commit_us = reply_write_us = 0
     first = round_number = received = committed = 0
     ended = False
     stars = -1
@@ -129,6 +132,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         while not ended and time.monotonic() < deadline:
             count, ended = receive_window(wire, 0xffffffff, 1, 0xff, {}, stop, cancel, block_size, label)
             received += count
+            if not ended:
+                ready_timeouts += 1
         if not ended:
             if fallback_before_payload:
                 log(f"[{label} 2M] no ready marker; no ROM payload sent, returning to normal transfer\n")
@@ -153,10 +158,15 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 ended = False
                 received, ended = receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label)
                 mask = sum(1 << i for i in range(count) if first + i not in blocks)
+                reply_rounds += 1
+                if not ended:
+                    end_timeouts += 1
+                    timeout_missing_blocks += mask.bit_count()
                 if mask and round_number == MAX_ROUNDS - 1:
                     raise ProtocolError(f"{label} 2M retry limit at block {first}")
                 if not mask:
                     phase = "writing validated blocks"
+                    commit_started = time.perf_counter_ns()
                     for index in range(first, first + count):
                         block = blocks[index]
                         if expected_block is not None and block != expected_block:
@@ -165,11 +175,14 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                         if store.dispatch(22, payload) != struct.pack("<BH", 0, block_size):
                             raise ProtocolError(f"{label} 2M file write failed at block {index}")
                         committed += block_size
+                    commit_us += (time.perf_counter_ns() - commit_started) // 1000
                 request = struct.pack(mask_format, 0xA7, round_number, mask)
                 request += struct.pack("<H", binascii.crc_hqx(request, 0xffff))
                 phase = f"sending reply (mask=0x{mask:04X})"
+                reply_started = time.perf_counter_ns()
                 if wire.write(request) != len(request):
                     raise ProtocolError(f"{label} 2M retry request was not sent")
+                reply_write_us += (time.perf_counter_ns() - reply_started) // 1000
                 if not mask:
                     if expected_block is None:
                         completed_stars = committed * 19 // length
@@ -198,6 +211,13 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     elapsed = time.perf_counter() - started
     if expected_block is None:
         log("]\n")
+    # Aggregate once, after the transfer. A receive_window False return
+    # denotes its existing idle deadline, not necessarily a corrupt marker.
+    log(f"[{label} 2M host profile] ready_timeouts={ready_timeouts} "
+        f"reply_rounds={reply_rounds} end_timeouts={end_timeouts} "
+        f"timeout_missing_blocks={timeout_missing_blocks} "
+        f"idle_timeout_nominal_ms={450 * end_timeouts} "
+        f"commit_us={commit_us} reply_write_us={reply_write_us}\n")
     log(f"[{label} 2M] Validated {length} bytes, retransmitted {resends} blocks, "
         f"{elapsed:.3f} s\n")
     return elapsed, resends
