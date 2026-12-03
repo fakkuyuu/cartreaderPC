@@ -1366,8 +1366,7 @@ static void readMd2mWord(uint8_t* output) {
 
 // Read a 256-word block for ordinary standalone MD ROMs.
 // Keep the cartridge control-signal order and access NOPs unchanged.
-template <bool AccumulateChecksum>
-static inline __attribute__((always_inline)) uint16_t readMdSdBlock_MD(uint32_t address, uint16_t checksum, byte* buffer) {
+static uint16_t __attribute__((noinline)) readMdSdBlock_MD(uint32_t address, uint16_t checksum, byte* buffer) {
   for (uint16_t wordIndex = 0; wordIndex < 256; ++wordIndex, ++address) {
     PORTF = address & 0xFF;
     PORTK = (address >> 8) & 0xFF;
@@ -1394,9 +1393,7 @@ static inline __attribute__((always_inline)) uint16_t readMdSdBlock_MD(uint32_t 
     PORTJ |= (1 << 1);
     PORTG |= (1 << 5);
 
-    if (AccumulateChecksum) {
-      checksum += ((uint16_t)buffer[-2] << 8) | (uint16_t)buffer[-1];
-    }
+    checksum += ((uint16_t)buffer[-2] << 8) | (uint16_t)buffer[-1];
   }
   return checksum;
 }
@@ -1528,12 +1525,9 @@ void readROM_MD() {
       for (uint8_t half = 0; half < 2; ++half) {
         const uint32_t blockAddress = currBuffer + ((uint32_t)half * 256UL);
         byte* blockBuffer = mdBatchBuffer ? mdBatchBuffer + ((uint16_t)half * 512U) : sdBuffer;
-        if (currBuffer == 0 && half == 0) {
-          // Preserve the legacy rule: omit the first 256 header words.
-          readMdSdBlock_MD<false>(blockAddress, calcCKS, blockBuffer);
-        } else {
-          calcCKS = readMdSdBlock_MD<true>(blockAddress, calcCKS, blockBuffer);
-        }
+        const uint16_t nextChecksum = readMdSdBlock_MD(blockAddress, calcCKS, blockBuffer);
+        // Preserve the legacy rule: omit the first 256 header words.
+        if (currBuffer != 0 || half != 0) calcCKS = nextChecksum;
 
         if (!mdBatchBuffer) {
           writeSdBufferBlock();
