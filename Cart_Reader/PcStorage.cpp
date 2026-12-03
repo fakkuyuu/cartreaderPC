@@ -462,10 +462,12 @@ static void __attribute__((noinline)) sendGbaRetryFrame(uint32_t block, uint8_t 
       for (uint16_t wordIndex = 0; wordIndex < wordCount; ++wordIndex) {
         uint8_t word[2];
         readWord(word);
-        for (uint8_t byte : word) {
-          gbaWriteByte(byte);
-          check = crc(check, byte);
-        }
+        const uint8_t low = word[0];
+        gbaWriteByte(low);
+        check = crc(check, low);
+        const uint8_t high = word[1];
+        gbaWriteByte(high);
+        check = crc(check, high);
       }
     }
     gbaPayloadUs += micros() - payloadStart;
