@@ -1043,10 +1043,9 @@ int PcSerial::available() {
   count=n-1; at=0; memcpy(input,PcLink::data+1,count);
   // Acknowledge the complete poll response once. The old per-character ACK
   // could flood the link and freeze after copying a file with a long path.
-  if(count) {
-    memcpy(PcLink::data,input,count);
-    PcLink::notify(19,count);
-  }
+  // The received input is already in our private buffer. Send it directly;
+  // notifyPayload does not require the shared request buffer.
+  if(count) PcLink::notifyPayload(19,input,count);
   if(!count) delay(10);
   return count;
 }
