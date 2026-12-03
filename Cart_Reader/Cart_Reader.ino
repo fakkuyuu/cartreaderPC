@@ -517,16 +517,21 @@ byte iNES_HEADER[16];
 //******************************************
 // CRC32
 //******************************************
-// One 16-entry reflected CRC32 nibble table, used twice for the full byte contribution.
+// The upper eight nibble entries are the lower eight XOR 0xEDB88320.
 static const uint32_t crc32Nibble[] PROGMEM = {
-  0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C,
-  0xEDB88320, 0xF00F9344, 0xD6D6A3E8, 0xCB61B38C, 0x9B64C2B0, 0x86D3D2D4, 0xA00AE278, 0xBDBDF21C
+  0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C
 };
 
 static uint32_t __attribute__((noinline)) crc32UpdateByte(uint32_t crc, uint8_t value) {
   const uint8_t index = uint8_t(crc ^ value);
-  const uint32_t low = pgm_read_dword(crc32Nibble + (index & 15));
-  return (crc >> 8) ^ (low >> 4) ^ pgm_read_dword(crc32Nibble + ((uint8_t(low) ^ (index >> 4)) & 15));
+  const uint32_t low = pgm_read_dword(crc32Nibble + (index & 7));
+  // The missing polynomial contribution has a zero low nibble, so
+  // the second lookup index does not depend on the first correction.
+  const uint8_t highIndex = (uint8_t(low) ^ (index >> 4)) & 15;
+  uint32_t result = (crc >> 8) ^ (low >> 4) ^ pgm_read_dword(crc32Nibble + (highIndex & 7));
+  if (index & 8) result ^= 0x0EDB8832UL;
+  if (highIndex & 8) result ^= 0xEDB88320UL;
+  return result;
 }
 
 // Defined as a macros, as compiler disregards inlining requests and these are
