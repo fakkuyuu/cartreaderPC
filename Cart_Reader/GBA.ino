@@ -37,6 +37,33 @@ static uint32_t flashBankSizeP30_GBA(bool skip) {
   return 65536UL;
 }
 
+static void printFlashTypeAndWait(const __FlashStringHelper* caption);
+static void __attribute__((noinline)) printSaveFlashTypeR128_GBA(bool large) {
+  static const char label0[] PROGMEM = "Atmel AT29LV512";
+  static const char label1[] PROGMEM = "SST 39VF512";
+  static const char label2[] PROGMEM = "Macronix MX29L512";
+  static const char label3[] PROGMEM = "Panasonic MN63F805MNP";
+  static const char label4[] PROGMEM = "Macronix MX29L010";
+  static const char label5[] PROGMEM = "SANYO LE26FV10N1TS";
+  struct FlashLabel { uint16_t id; const char* text; };
+  static const FlashLabel labels[] PROGMEM = {
+    {0x1F3D, label0},
+    {0xBFD4, label1},
+    {0xC21C, label2},
+    {0x321B, label3},
+    {0xC209, label4},
+    {0x6213, label5}
+  };
+  const uint8_t end = large ? 6 : 4;
+  for (uint8_t i = large ? 4 : 0; i < end; ++i) {
+    if (flashid == pgm_read_word(&labels[i].id)) {
+      printFlashTypeAndWait(FS((const char*)pgm_read_ptr(&labels[i].text)));
+      return;
+    }
+  }
+  printFlashTypeAndWait(FS(SharedFlashText::textUnknown));
+}
+
 void gbaMenu() {
   // create menu with title and 5 options to choose from
   unsigned char mainMenu;
@@ -145,18 +172,7 @@ void gbaMenu() {
         case 4:
           // 512K FLASH
 
-          if (flashid == 0x1F3D) {
-            printFlashTypeAndWait(F("Atmel AT29LV512"));
-          } else if (flashid == 0xBFD4) {
-            printFlashTypeAndWait(F("SST 39VF512"));
-          } else if (flashid == 0xC21C) {
-            printFlashTypeAndWait(F("Macronix MX29L512"));
-          } else if (flashid == 0x321B) {
-            printFlashTypeAndWait(F("Panasonic MN63F805MNP"));
-          } else {
-            printFlashTypeAndWait(FS(SharedFlashText::textUnknown));
-            //print_FatalError(FSTRING_EMPTY);
-          }
+          printSaveFlashTypeR128_GBA(false);
 
           if (flashid == 0x1F3D) {  // Atmel
             writeFLASH_GBA(1, 65536, 0, 1);
@@ -174,14 +190,7 @@ void gbaMenu() {
         case 5:
           // 1M FLASH
 
-          if (flashid == 0xC209) {
-            printFlashTypeAndWait(F("Macronix MX29L010"));
-          } else if (flashid == 0x6213) {
-            printFlashTypeAndWait(F("SANYO LE26FV10N1TS"));
-          } else {
-            printFlashTypeAndWait(FS(SharedFlashText::textUnknown));
-            //print_FatalError(FSTRING_EMPTY);
-          }
+          printSaveFlashTypeR128_GBA(true);
 
           eraseFLASH_GBA();
           // 131072 bytes are divided into two 65536 byte banks
