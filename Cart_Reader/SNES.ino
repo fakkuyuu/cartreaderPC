@@ -1786,34 +1786,21 @@ static void visitSramMapping_SNES(void (*visit)(byte, long, long, byte), byte va
     if ((romChips == 19) || (romChips == 20) || (romChips == 21) || (romChips == 26)) {  // SuperFX
       visitSramBanks_SNES(0x70, 0x0000, 0x10000L, lastByte, visit, value);
     } else visitSramBanks_SNES(0x70, 0x0000, 0x8000L, lastByte, visit, value);
-  } else if (romType == HI) {
-    if ((romChips == 245) || (romChips == 249)) {  // SPC7110 SRAM
-      // Configure SPC7110 SRAM Register
-      if (writing) writeBank_SNES(0, 0x4830, 0x80);
-      else setSpc7110SramAccess_SNES(0x80);
-      // Sram size
-      long lastByte = (long(sramSize) * 128) + 0x6000;
-      visit(0x30, 0x6000, lastByte, value);
-      setSpc7110SramAccess_SNES(0);
-    } else {
-      // Dumping SRAM on HiRom needs CS(PH3) to be high
-      PORTH |= (1 << 3);
-      // Sram size
-      long lastByte = (long(sramSize) * 128);
-      visitSramBanks_SNES(0x30, 0x6000, 0x2000L, lastByte, visit, value);
-    }
-  } else if (romType == EX) {
-    // Dumping SRAM on HiRom needs CS(PH3) to be high
+  } else if (romType == HI && (romChips == 245 || romChips == 249)) {
+    // Configure SPC7110 SRAM Register.
+    if (writing) writeBank_SNES(0, 0x4830, 0x80);
+    else setSpc7110SramAccess_SNES(0x80);
+    long lastByte = (long(sramSize) * 128) + 0x6000;
+    visit(0x30, 0x6000, lastByte, value);
+    setSpc7110SramAccess_SNES(0);
+  } else if (romType == HI || romType == EX || (romType == SA && !writing)) {
+    // All three mappings require CS(PH3) high.
     PORTH |= (1 << 3);
-    // Sram size
     long lastByte = (long(sramSize) * 128);
-    visitSramBanks_SNES(0xB0, 0x6000, 0x2000L, lastByte, visit, value);
-  } else if (romType == SA && !writing) {
-    // Dumping SRAM on HiRom needs CS(PH3) to be high
-    PORTH |= (1 << 3);
-    // Sram size
-    long lastByte = (long(sramSize) * 128);
-    visitSramBanks_SNES(0x40, 0, 0x10000L, lastByte, visit, value);
+    if (romType == SA)
+      visitSramBanks_SNES(0x40, 0, 0x10000L, lastByte, visit, value);
+    else
+      visitSramBanks_SNES(romType == EX ? 0xB0 : 0x30, 0x6000, 0x2000L, lastByte, visit, value);
   }
 }
 
