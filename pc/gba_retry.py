@@ -13,18 +13,19 @@ GBA_DATA_IDLE_MS = 100
 GBA_WIDE_WINDOW_MODE = 16
 GBA_64BLOCK_WINDOW_MODE = 17
 GBA_128BLOCK_WINDOW_MODE = 18
+GBA_256BLOCK_WINDOW_MODE = 19
+GBA_512BLOCK_WINDOW_MODE = 20
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
 
 
 def retry_window_bytes(mode, block_size, configured_window=65536):
     """Negotiate explicit wider GBA modes, never expand legacy mode 0."""
-    if mode in (GBA_WIDE_WINDOW_MODE, GBA_64BLOCK_WINDOW_MODE,
-                GBA_128BLOCK_WINDOW_MODE):
+    if GBA_WIDE_WINDOW_MODE <= mode <= GBA_512BLOCK_WINDOW_MODE:
         if block_size != 512 or type(configured_window) is not int:
             return 0
         requested = 16384 << (mode - GBA_WIDE_WINDOW_MODE)
-        return requested if configured_window in (16384, 32768, 65536) and requested <= configured_window else 0
+        return requested if configured_window in (16384, 32768, 65536, 131072, 262144) and requested <= configured_window else 0
     return 8192
 
 
@@ -131,8 +132,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
 
 
 def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False):
-    if not 1 <= window <= 128:
-        raise ValueError("2M window must contain 1 to 128 blocks")
+    if not 1 <= window <= 512:
+        raise ValueError("2M window must contain 1 to 512 blocks")
     if expected_block is not None and len(expected_block) != block_size:
         raise ValueError("benchmark pattern must match the frame size")
     previous_baud, previous_timeout = wire.baudrate, wire.timeout
@@ -148,7 +149,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     first = round_number = received = committed = 0
     ended = False
     stars = -1
-    mask_bytes = 16 if window > 64 else 8 if window > 32 else 4 if window > 16 else 2
+    mask_bytes = 2
+    while mask_bytes * 8 < window:
+        mask_bytes *= 2
     phase = "setting 2000000 baud"
     try:
         wire.baudrate = 2_000_000
