@@ -399,9 +399,9 @@ static inline void gbaWriteByte(uint8_t byte) {
 static inline void gbaFlushTx() {
   while (!(UCSR0A & _BV(TXC0))) {}
 }
-template <uint16_t FrameSize>
-static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
-                              void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
+static void __attribute__((noinline)) sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
+                              void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*),
+                              uint8_t frameShift) {
   uint8_t header[6];
   put32(header, block);
   header[4] = round;
@@ -413,11 +413,13 @@ static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
     check = crc(check, byte);
   }
   if (!end) {
-    const uint32_t address = block * FrameSize;
+    const uint32_t address = block << frameShift;
+    const uint16_t frameSize = uint16_t(1) << frameShift;
+    const uint16_t wordCount = frameShift == 8 ? 128 : 256;
     const uint32_t payloadStart = micros();
-    for (uint16_t offset = 0; offset < FrameSize; offset += 512) {
+    for (uint16_t offset = 0; offset < frameSize; offset += 512) {
       beginBlock(address + offset);
-      for (uint16_t wordIndex = 0; wordIndex < (FrameSize < 512 ? FrameSize : 512) / 2; ++wordIndex) {
+      for (uint16_t wordIndex = 0; wordIndex < wordCount; ++wordIndex) {
         uint8_t word[2];
         readWord(word);
         for (uint8_t byte : word) {
@@ -492,8 +494,6 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   if (call(30, 6) != 2 || data[0]) return false;
   const uint8_t frameShift = data[1];
   if (frameShift < 8 || frameShift > 10) stop();
-  const auto sendFrame = frameShift == 8 ? sendGbaRetryFrame<256> :
-                         frameShift == 9 ? sendGbaRetryFrame<512> : sendGbaRetryFrame<1024>;
   const uint8_t window = 8192U >> frameShift;
   const bool wide = window > 16;
 
@@ -522,7 +522,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       }
       stop();
     }
-    sendFrame(0xffffffffUL, 0xff, true, beginBlock, readWord);
+    sendGbaRetryFrame(0xffffffffUL, 0xff, true, beginBlock, readWord, frameShift);
     gbaFlushTx();
     const uint32_t sent = millis();
     while (!Serial.available() && millis() - sent < 100UL) {}
@@ -540,9 +540,9 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       if (round >= 10) stop();
       if (roundStarted) roundStarted(round);
       for (uint8_t i = 0; i < count; ++i) {
-        if (mask & (1UL << i)) sendFrame(first + i, round, false, beginBlock, readWord);
+        if (mask & (1UL << i)) sendGbaRetryFrame(first + i, round, false, beginBlock, readWord, frameShift);
       }
-      sendFrame(first, round, true, beginBlock, readWord);
+      sendGbaRetryFrame(first, round, true, beginBlock, readWord, frameShift);
       gbaFlushTx();
       const uint32_t replyStart = micros();
       mask = gbaRetryMask(round, wide);
