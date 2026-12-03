@@ -13,7 +13,7 @@ from unittest.mock import patch
 from gba_retry import (HEADER, MAGIC, GBA_WIDE_WINDOW_MODE, GBA_64BLOCK_WINDOW_MODE,
                        GBA_128BLOCK_WINDOW_MODE, GBA_256BLOCK_WINDOW_MODE,
                        GBA_512BLOCK_WINDOW_MODE, receive_dump, receive_window,
-                       retry_reply, retry_window_bytes)
+                       retry_reply, retry_window_bytes, RX_PROFILE_KEYS)
 from protocol import ProtocolError
 
 
@@ -98,12 +98,13 @@ class Store:
 
 
 class BoundaryTests(unittest.TestCase):
-    def read_round(self, raw, first=BLOCK, count=1, block_size=512):
+    def read_round(self, raw, first=BLOCK, count=1, block_size=512, rx_profile=None):
         wire = Wire(raw)
         blocks = {}
         with patch("gba_retry.time.monotonic", Clock().monotonic):
             _, ended = receive_window(
-                wire, first, count, 0, blocks, Event(), None, block_size)
+                wire, first, count, 0, blocks, Event(), None, block_size,
+                rx_profile=rx_profile)
         return blocks, ended
 
     def test_exact_dropped_byte_collision_must_not_be_accepted(self):
@@ -394,6 +395,64 @@ class BoundaryTests(unittest.TestCase):
                 self.assertEqual(store.contents, {i * 512: data for i, data in enumerate(payloads)})
                 self.assertEqual(wire.writes[1][2:-2], bytes([255]) * (window // 8))
                 self.assertIn("reply_rounds=2 end_timeouts=0", log)
+
+    def test_rx_profile_distinguishes_crc_failure_and_boundary_collision(self):
+        payload = collision_payload()
+        bad_crc = bytearray(frame(BLOCK, 0, payload))
+        bad_crc[-2] ^= 1
+        for raw, key in ((bytes(bad_crc), "data_crc_reject"),
+                         (damaged_frame(), "boundary_magic_reject")):
+            with self.subTest(key=key):
+                profile = dict.fromkeys(RX_PROFILE_KEYS, 0)
+                blocks, ended = self.read_round(
+                    raw + frame(BLOCK, 0), rx_profile=profile)
+                self.assertEqual(blocks, {})
+                self.assertTrue(ended)
+                self.assertEqual(profile[key], 1)
+                other = "boundary_magic_reject" if key == "data_crc_reject" else "data_crc_reject"
+                self.assertEqual(profile[other], 0)
+
+    def test_rx_profile_records_bad_end_and_uncommitted_tail(self):
+        payload = collision_payload()
+        bad_end = bytearray(frame(BLOCK, 0))
+        bad_end[-1] ^= 1
+        profile = dict.fromkeys(RX_PROFILE_KEYS, 0)
+        blocks, ended = self.read_round(
+            frame(BLOCK, 0, payload) + bad_end, rx_profile=profile)
+        self.assertEqual(blocks, {})
+        self.assertFalse(ended)
+        self.assertEqual(profile["boundary_end_crc_reject"], 1)
+        self.assertEqual(profile["end_crc_reject"], 1)
+        profile = dict.fromkeys(RX_PROFILE_KEYS, 0)
+        blocks, ended = self.read_round(
+            frame(BLOCK, 0, payload), rx_profile=profile)
+        self.assertEqual(blocks, {})
+        self.assertFalse(ended)
+        self.assertEqual(profile["timeout_tail_bytes"], 524)
+
+    def test_rx_profile_round_byte_accounting(self):
+        payload = collision_payload(0)
+        clean_retry = frame(0, 1, payload) + frame(0, 1)
+        for bad_round, end_deficit, timeout_deficit in (
+                (damaged_frame(0) + frame(0, 0), 1, 0),
+                (frame(0, 0, payload), 0, 12),
+                (frame(0, 0), 524, 0)):
+            with self.subTest(end_deficit=end_deficit, timeout_deficit=timeout_deficit):
+                wire, store, result, log = self.run_transfer([bad_round, clean_retry])
+                self.assertEqual(result[1], 1)
+                self.assertEqual(store.contents, {0: payload})
+                line = next(line for line in log.splitlines() if "[GBA 2M RX profile]" in line)
+                profile = dict((key, int(value)) for key, value in
+                               (field.split("=") for field in line.split("] ", 1)[1].split()))
+                self.assertEqual(profile["expected_wire_bytes"], 1072)
+                self.assertEqual(profile["received_wire_bytes"], 1072 - end_deficit - timeout_deficit)
+                self.assertEqual(profile["ended_deficit_bytes"], end_deficit)
+                self.assertEqual(profile["timeout_deficit_bytes"], timeout_deficit)
+                self.assertEqual(profile["surplus_bytes"], 0)
+                self.assertEqual(profile["round0_sent"], 1)
+                self.assertEqual(profile["round0_missing"], 1)
+                self.assertEqual(profile["retry_sent"], 1)
+                self.assertEqual(profile["retry_missing"], 0)
 
     def test_retry_limit_fails_closed_without_saving_rom(self):
         rounds = [frame(0, n, bytes([0x42]) * 512) for n in range(10)]

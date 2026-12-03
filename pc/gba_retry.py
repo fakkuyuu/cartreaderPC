@@ -59,7 +59,38 @@ def complete_n64_handoff(wire, stop, cancel):
     wire.flush()
 
 
-def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS):
+# Diagnostic counters are candidate rejection events, not unique lost
+# frames or physical UART error counts. Keep them off the ready/handoff path.
+RX_PROFILE_KEYS = (
+    "header_reject", "data_crc_reject", "end_crc_reject", 
+    "boundary_magic_reject", "boundary_header_reject", "boundary_end_crc_reject", 
+    "timeout_tail_bytes", "read_chunks", "max_read_bytes", 
+    "expected_wire_bytes", "received_wire_bytes", "ended_deficit_bytes", 
+    "timeout_deficit_bytes", "surplus_bytes", "ended_deficit_rounds", 
+    "timeout_deficit_rounds", "round0_sent", "round0_missing", 
+    "retry_sent", "retry_missing",
+)
+
+
+def record_rx_round(profile, requested, missing, block_size, received, ended, round_number):
+    # Every round sends requested data frames and a 12-byte end marker.
+    # A deficit is bytes not observed in this round, not proof of where they
+    # disappeared. A surplus may include delayed/duplicate bytes.
+    expected = requested * (block_size + 12) + 12
+    profile["expected_wire_bytes"] += expected
+    profile["received_wire_bytes"] += received
+    if received < expected:
+        kind = "ended" if ended else "timeout"
+        profile[kind + "_deficit_bytes"] += expected - received
+        profile[kind + "_deficit_rounds"] += 1
+    elif received > expected:
+        profile["surplus_bytes"] += received - expected
+    kind = "round0" if round_number == 0 else "retry"
+    profile[kind + "_sent"] += requested
+    profile[kind + "_missing"] += missing
+
+
+def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None):
     buffer = bytearray()
     received = 0
     deadline = time.monotonic() + DEFAULT_IDLE_MS / 1000
@@ -70,6 +101,10 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
         if not chunk:
             continue
         received += len(chunk)
+        if rx_profile is not None:
+            rx_profile["read_chunks"] += 1
+            if len(chunk) > rx_profile["max_read_bytes"]:
+                rx_profile["max_read_bytes"] = len(chunk)
         buffer.extend(chunk)
         deadline = time.monotonic() + data_idle_ms / 1000
         while True:
@@ -84,6 +119,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             index, frame_round, end = HEADER.unpack_from(buffer, 4)
             if (frame_round != round_number or end not in (0, 1)
                     or not first <= index < first + count or (end and index != first)):
+                if rx_profile is not None:
+                    rx_profile["header_reject"] += 1
                 del buffer[0]
                 continue
             length = 12 if end else 12 + block_size
@@ -92,6 +129,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             body = buffer[4:length - 2]
             checksum = int.from_bytes(buffer[length - 2:length], "little")
             if binascii.crc_hqx(body, 0xffff) != checksum:
+                if rx_profile is not None:
+                    rx_profile["end_crc_reject" if end else "data_crc_reject"] += 1
                 del buffer[0]
                 continue
             if end:
@@ -108,6 +147,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             if buffer[next_at:next_at + len(MAGIC)] != MAGIC:
                 # The candidate frame swallowed or skipped a byte. Discard
                 # the candidate and resynchronize, then request retransmit.
+                if rx_profile is not None:
+                    rx_profile["boundary_magic_reject"] += 1
                 del buffer[0]
                 continue
             if len(buffer) < next_at + 12:
@@ -116,6 +157,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             if (next_round != round_number or next_end not in (0, 1)
                     or not first <= next_index < first + count
                     or (next_end and next_index != first)):
+                if rx_profile is not None:
+                    rx_profile["boundary_header_reject"] += 1
                 del buffer[0]
                 continue
             if next_end:
@@ -124,10 +167,14 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
                 next_body = buffer[next_at + 4:next_at + 10]
                 next_crc = int.from_bytes(buffer[next_at + 10:next_at + 12], "little")
                 if binascii.crc_hqx(next_body, 0xffff) != next_crc:
+                    if rx_profile is not None:
+                        rx_profile["boundary_end_crc_reject"] += 1
                     del buffer[0]
                     continue
             blocks[index] = bytes(body[HEADER.size:])
             del buffer[:length]
+    if rx_profile is not None:
+        rx_profile["timeout_tail_bytes"] += len(buffer)
     return received, False
 
 
@@ -145,6 +192,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     # Keep initial silence and ready negotiation at 450 ms. Shorten only
     # idle gaps after receiving data in GBA payload rounds.
     data_idle_ms = GBA_DATA_IDLE_MS if label == "GBA" else DEFAULT_IDLE_MS
+    rx_profile = dict.fromkeys(RX_PROFILE_KEYS, 0) if label == "GBA" else None
     commit_us = reply_write_us = 0
     first = round_number = received = committed = 0
     ended = False
@@ -181,18 +229,24 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         for first in range(0, total, window):
             count = min(window, total - first)
             blocks = {}
+            requested = count
             for round_number in range(MAX_ROUNDS):
                 phase = "receiving frames"
                 received = 0
                 ended = False
                 received, ended = receive_window(
                     wire, first, count, round_number, blocks, stop, cancel,
-                    block_size, label, data_idle_ms=data_idle_ms)
+                    block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile)
                 mask = sum(1 << i for i in range(count) if first + i not in blocks)
+                missing = mask.bit_count()
+                if rx_profile is not None:
+                    record_rx_round(rx_profile, requested, missing, block_size,
+                                    received, ended, round_number)
+                requested = missing
                 reply_rounds += 1
                 if not ended:
                     end_timeouts += 1
-                    timeout_missing_blocks += mask.bit_count()
+                    timeout_missing_blocks += missing
                     idle_ms = data_idle_ms if received else DEFAULT_IDLE_MS
                     idle_timeout_nominal_ms += idle_ms
                     if idle_ms < DEFAULT_IDLE_MS:
@@ -224,7 +278,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                             log("*" * (completed_stars - stars))
                             stars = completed_stars
                     break
-                resends += mask.bit_count()
+                resends += missing
         if completion_handshake:
             phase = "waiting for final N64 2M handoff marker"
             complete_n64_handoff(wire, stop, cancel)
@@ -253,6 +307,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         f"idle_timeout_nominal_ms={idle_timeout_nominal_ms} "
         f"short_idle_timeouts={short_idle_timeouts} data_idle_ms={data_idle_ms} "
         f"commit_us={commit_us} reply_write_us={reply_write_us}\n")
+    if rx_profile is not None:
+        log(f"[{label} 2M RX profile] " +
+            " ".join(f"{key}={value}" for key, value in rx_profile.items()) + "\n")
     log(f"[{label} 2M] Validated {length} bytes, retransmitted {resends} blocks, "
         f"{elapsed:.3f} s\n")
     return elapsed, resends
