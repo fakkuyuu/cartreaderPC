@@ -481,6 +481,13 @@ static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
   }
   gbaWriteByte((uint8_t)check);
   gbaWriteByte((uint8_t)(check >> 8));
+  // A/B: wait until the final CRC byte is physically transmitted, then
+  // leave an 8 us idle gap. Only the GBA RAM-table data sender is affected;
+  // ready/end markers, other profiles and the ACK path are unchanged.
+  if (RamTable && !end) {
+    gbaFlushTx();
+    delayMicroseconds(8);
+  }
 }
 
 // With a 128-byte bitmap the 132-byte response can overrun the normal
@@ -697,7 +704,8 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     PcConsole.print(ramCrc ? 1 : 0);
     if (ramCrc) {
       PcConsole.print(F(" reused_bytes=512 min_window_gap="));
-      PcConsole.println(ramCrcMinGap);
+      PcConsole.print(ramCrcMinGap);
+      PcConsole.println(F(" frame_gap_us=8"));
     } else PcConsole.println();
   }
   return true;
