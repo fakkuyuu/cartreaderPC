@@ -909,6 +909,54 @@ static void beginRetryBlock_GBA(uint32_t byteAddress) {
   retryPaddingBlockGBA = retryPaddingGBA && byteAddress >= 0x1FFFE00UL;
 }
 
+// Mode 33 repair only: one callback per 256-byte block, instead of 128
+// indirect word calls. The original GPIO sequence and four RD wait NOPs
+// are retained. CRC32 is over exactly the normal sender's corrected data.
+static inline __attribute__((always_inline)) uint32_t repairCrc32Byte_GBA(
+    uint32_t digest, uint8_t value, const uint32_t* table) {
+  return (digest >> 8) ^ table[uint8_t(digest) ^ value];
+}
+static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint32_t* table) {
+  uint32_t digest = 0xffffffffUL;
+  // With 256-byte aligned mode-33 blocks the only padded block is
+  // 0x1FFFF00..0x1FFFFFF. Its original sender replaces both word bytes.
+  if (retryPaddingGBA && byteAddress == 0x1FFFF00UL) {
+    const uint8_t value = retryPaddingByteGBA;
+    uint8_t wordsLeft = 128;
+    do {
+      digest = repairCrc32Byte_GBA(digest, value, table);
+      digest = repairCrc32Byte_GBA(digest, value, table);
+    } while (--wordsLeft);
+    return ~digest;
+  }
+  const uint32_t wordAddress = byteAddress >> 1;
+  uint8_t low = uint8_t(wordAddress);
+  const uint8_t mid = uint8_t(wordAddress >> 8), high = uint8_t(wordAddress >> 16);
+  uint8_t wordsLeft = 128;
+  do {
+    DDRF=0xFF;
+    DDRK=0xFF;
+    DDRC=0xFF;
+    PORTF=low++;
+    PORTK=mid;
+    PORTC=high;
+    PORTH &= ~(1 << 3);
+    PORTF=0;
+    PORTK=0;
+    DDRF=0;
+    DDRK=0;
+    PORTH &= ~(1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    const uint8_t upper=PINK;
+    const uint8_t lower=PINF;
+    PORTH |= (1 << 6);
+    PORTH |= (1 << 3);
+    digest = repairCrc32Byte_GBA(digest, lower, table);
+    digest = repairCrc32Byte_GBA(digest, upper, table);
+  } while (--wordsLeft);
+  return ~digest;
+}
+
 // GBA ROM-only folder handling. Keep the global log timestamp from
 // createFolder(), but stop before opening a ROM if mkdir/chdir fails.
 static void createRomFile_GBA() {
@@ -956,7 +1004,8 @@ void readROM_GBA() {
     retryPaddingByteGBA=sample[1];
     retryPaddingGBA=true;
   }
-  const bool retrySucceeded=myFile.romRetry2M(cartSize, beginRetryBlock_GBA, prefetchWordGBA);
+  const bool retrySucceeded=myFile.romRetry2M(cartSize, beginRetryBlock_GBA, prefetchWordGBA,
+                                             false, false, repairDigestBlock_GBA);
   retryPaddingGBA=false;
   retryPaddingBlockGBA=false;
   if (retrySucceeded) {
