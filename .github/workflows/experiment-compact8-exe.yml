@@ -43,6 +43,7 @@ jobs:
           $out = Join-Path $temp 'hw3-build'
           New-Item -ItemType Directory $out | Out-Null
           & "$ide/arduino-builder.exe" -compile -hardware "$ide/hardware" -tools "$ide/tools-builder" -tools "$ide/hardware/tools/avr" -built-in-libraries "$ide/libraries" -libraries "$ide/portable/sketchbook/libraries" -fqbn 'arduino:avr:mega:cpu=atmega2560' -ide-version 10600 -prefs 'compiler.c.elf.extra_flags=-Wl,--relax -flto-partition=none' -build-path $out (Resolve-Path Cart_Reader/Cart_Reader.ino).Path
+          python .github/scripts/check-gba-repair-table.py "$ide/hardware/tools/avr/bin" "$out/Cart_Reader.ino.elf"
           Copy-Item -LiteralPath "$out/Cart_Reader.ino.hex" -Destination 'CartReaderPC-HW3.hex'
       - uses: actions/upload-artifact@v4
         with:
