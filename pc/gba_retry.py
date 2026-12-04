@@ -3,6 +3,7 @@ import binascii
 import struct
 import time
 
+import gba_crc_repair as repair
 from gba_rx_trace import new_round, note_reject, finish_round, write_trace
 
 from protocol import ProtocolError
@@ -23,6 +24,7 @@ GBA_128B_WIDE_WINDOW_MODE = 25
 GBA_128B_1024BLOCK_WINDOW_MODE = 29
 GBA_256B_1024BLOCK_WINDOW_MODE = 30
 GBA_COMPACT_MODE = 31
+GBA_REPAIR_MODE = 32
 COMPACT_HEADER = struct.Struct("<H")
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
@@ -30,7 +32,7 @@ N64_HANDOFF_ACK = b"N64A"
 
 def retry_window_bytes(mode, block_size, configured_window=65536):
     """Negotiate explicit wider GBA modes, never expand legacy mode 0."""
-    if mode in (GBA_256B_1024BLOCK_WINDOW_MODE, GBA_COMPACT_MODE):
+    if mode in (GBA_256B_1024BLOCK_WINDOW_MODE, GBA_COMPACT_MODE, GBA_REPAIR_MODE):
         if block_size != 256:
             return 0
         requested = 262144
@@ -119,13 +121,18 @@ def record_rx_round(profile, requested, missing, block_size, received, ended, ro
     profile[kind + "_missing"] += missing
 
 
-def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None, compact=False, requested_mask=0):
+def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None, compact=False, requested_mask=0, short_frames=None):
     overhead = 8 if compact else 12
     header_end = overhead - 2
     buffer = bytearray()
     received = 0
     chunk_ends = trace_round["chunk_ends"] if trace_round is not None else None
     anchors = trace_round["anchors"] if trace_round is not None else None
+    if short_frames is not None:
+        if anchors is not None:
+            short_frames.anchors = anchors
+        else:
+            anchors = short_frames.anchors
     deadline = time.monotonic() + DEFAULT_IDLE_MS / 1000
     while time.monotonic() < deadline:
         if stop.is_set() or (cancel is not None and cancel.is_set()):
@@ -141,6 +148,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             if len(chunk) > rx_profile["max_read_bytes"]:
                 rx_profile["max_read_bytes"] = len(chunk)
         buffer.extend(chunk)
+        if short_frames is not None:
+            short_frames.append(chunk)
         deadline = time.monotonic() + data_idle_ms / 1000
         while True:
             start = buffer.find(MAGIC)
@@ -241,7 +250,9 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False):
+    if crc_repair and not compact:
+        raise ValueError("CRC32 repair requires compact GBA frames")
     if compact and (label != "GBA" or block_size != 256 or window != 1024):
         raise ValueError("Compact GBA requires 256 B frames and a 1024-block window")
     overhead = 8 if compact else 12
@@ -253,6 +264,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     previous_baud, previous_timeout = wire.baudrate, wire.timeout
     started = time.perf_counter()
     resends = 0
+    queries = recovered = rejected_batches = 0
     ready_timeouts = reply_rounds = end_timeouts = 0
     timeout_missing_blocks = 0
     short_idle_timeouts = idle_timeout_nominal_ms = 0
@@ -305,10 +317,11 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 received = 0
                 ended = False
                 trace_round = new_round(first, count, round_number, requested_mask, trace_epoch) if trace is not None else None
+                short_frames = repair.ShortFrames(count) if crc_repair and round_number == 0 else None
                 received, ended = receive_window(
                     wire, first, count, round_number, blocks, stop, cancel,
                     block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile,
-                    trace_round=trace_round, compact=compact, requested_mask=requested_mask)
+                    trace_round=trace_round, compact=compact, requested_mask=requested_mask, short_frames=short_frames)
                 mask = sum(1 << i for i in range(count) if first + i not in blocks)
                 missing = mask.bit_count()
                 if rx_profile is not None:
@@ -317,6 +330,17 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 if trace_round is not None:
                     finish_round(trace_round, mask, received, ended)
                     trace.append(trace_round)
+                if short_frames is not None:
+                    options = short_frames.candidates(first, blocks) if ended else {}
+                    query_mask = sum(1 << (index - first) for index in options)
+                    query = retry_reply(repair.QUERY_ROUND, query_mask, mask_bytes)
+                    phase = "checking repair CRC32 batch"
+                    fixed, bad = repair.confirm(wire, first, options, query, blocks, stop, cancel)
+                    queries += len(options)
+                    recovered += fixed
+                    rejected_batches += bad
+                    mask = sum(1 << i for i in range(count) if first + i not in blocks)
+                    missing = mask.bit_count()
                 requested_mask = mask
                 requested = missing
                 reply_rounds += 1
@@ -388,6 +412,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             " ".join(f"{key}={value}" for key, value in rx_profile.items()) + "\n")
     log(f"[{label} 2M] Validated {length} bytes, retransmitted {resends} blocks, "
         f"{elapsed:.3f} s\n")
+    if crc_repair:
+        log(f"[GBA 2M CRC32 repair] queried={queries} recovered={recovered} "
+            f"fallback={queries - recovered} rejected_batches={rejected_batches}\n")
     if trace is not None:
         # Analysis and disk I/O happen after the last ACK and outside elapsed.
         # A diagnostic write failure must not invalidate a verified dump.

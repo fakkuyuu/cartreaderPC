@@ -12,6 +12,7 @@ extern "C" {
   extern char __heap_start;
   extern char* __brkval;
 }
+extern uint32_t updateCRC(const uint8_t* buffer, size_t length, uint32_t crc);
 extern void pcVerificationResult(uint8_t code);
 extern HybridSdFs sd;
 extern uint8_t sdBuffer[512];
@@ -596,6 +597,55 @@ static bool __attribute__((noinline)) gbaRetryMask(uint8_t round, uint8_t maskBy
   return pending != 0;
 }
 
+// Mode 32 only. Send digests in ascending mask order. A single CRC16 binds
+// the entire batch to the query bitmap, absolute window and digest order.
+static void __attribute__((noinline)) sendGbaRepairDigests(
+    uint32_t first, const uint8_t* mask, void (*beginBlock)(uint32_t),
+    void (*readWord)(uint8_t*)) {
+  uint16_t check = 0xffff;
+  for (uint8_t i = 0; i < 128; ++i) check = crc(check, mask[i]);
+  auto emit = [&](uint8_t b) {
+    gbaWriteByteFast(b);
+    check = crc(check, b);
+  };
+  emit('G'); emit('C'); emit('R'); emit('1');
+  for (uint8_t i = 0; i < 4; ++i) emit(uint8_t(first >> (8 * i)));
+
+  // Two 16-entry tables on the stack only while servicing a query.
+  // Seed them using the same reflected CRC32 as the rest of the firmware.
+  uint32_t low[16], high[16];
+  for (uint8_t i = 0; i < 16; ++i) {
+    uint8_t upper = i << 4;
+    low[i] = updateCRC(&i, 1, 0);
+    high[i] = updateCRC(&upper, 1, 0);
+  }
+  for (uint8_t group = 0; group < 128; ++group) {
+    uint8_t bits = mask[group];
+    uint32_t block = first + (uint16_t(group) << 3);
+    while (bits) {
+      if (bits & 1) {
+        beginBlock(block << 8);
+        uint32_t digest = 0xffffffffUL;
+        for (uint8_t w = 0; w < 128; ++w) {
+          uint8_t word[2];
+          readWord(word);
+          for (uint8_t b : word) {
+            uint8_t idx = uint8_t(digest) ^ b;
+            digest = (digest >> 8) ^ low[idx & 15] ^ high[idx >> 4];
+          }
+        }
+        digest = ~digest;
+        for (uint8_t i = 0; i < 4; ++i) emit(uint8_t(digest >> (8 * i)));
+      }
+      ++block;
+      bits >>= 1;
+    }
+  }
+  gbaWriteByteFast(uint8_t(check));
+  gbaWriteFinalByte(uint8_t(check >> 8));
+  gbaFlushTx();
+}
+
 static void gbaN64Handoff() {
   // Fixed N64D/N64A packets, including their original little-endian CRC16.
   static const uint8_t marker[] PROGMEM = {0x4e, 0x36, 0x34, 0x44, 0x12, 0xfe};
@@ -624,13 +674,14 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                              void (*progress)(uint32_t) = nullptr) {
   constexpr uint8_t gba256LargeWindowMode = 30;  // 1024 blocks of 256 bytes
   constexpr uint8_t gbaCompactMode = 31;        // same window, compact payload/end frames
+  constexpr uint8_t gbaRepairMode = 32;         // compact8 with a round-zero digest query
   const bool ramEligible = mode == RETRY_PROFILE_GBA && !roundStarted &&
                            !progress && !fallbackBeforePayload && !prefetchReader;
   // GBA modes 29..25 request 1024/512/256/128/64 blocks of 128 bytes.
   // GBA modes 24..21 request 512/256/128/64 blocks of 256 bytes.
   // Existing modes 20..16 still request 512/256/128/64/32 blocks of 512 bytes.
   // Fall back only after an explicit refusal at normal CRPC baud.
-  uint8_t requestedMode = ramEligible ? gbaCompactMode :
+  uint8_t requestedMode = ramEligible ? gbaRepairMode :
                           mode == RETRY_PROFILE_GBA ? gba256LargeWindowMode : mode;
   uint16_t replyLength;
   for (;;) {
@@ -645,7 +696,8 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   }
   if (replyLength != 2 || data[0]) return false;
   const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
-  const bool compact = wideGbaWindow && requestedMode == gbaCompactMode;
+  const bool repair = wideGbaWindow && requestedMode == gbaRepairMode;
+  const bool compact = repair || (wideGbaWindow && requestedMode == gbaCompactMode);
   const bool large256GbaWindow = wideGbaWindow && (requestedMode == gba256LargeWindowMode || compact);
   const bool tinyGbaWindow = wideGbaWindow && !large256GbaWindow && requestedMode >= 25;
   const bool smallGbaWindow = wideGbaWindow && requestedMode >= 21;
@@ -711,6 +763,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   }
   gbaPayloadUs = 0;
   uint32_t replyUs = 0;
+  uint32_t repairUs = 0;
   const uint32_t streamStart = micros();
   const uint32_t blocks = length >> frameShift;
   for (uint32_t first = 0; first < blocks; first += window) {
@@ -734,6 +787,11 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       sendFrame(first, round, true, beginBlock, readWord);
       gbaFlushTx();
       const uint32_t replyStart = micros();
+      if (repair && round == 0 && gbaRetryMask(0x80, maskBytes, count, mask)) {
+        const uint32_t digestStart = micros();
+        sendGbaRepairDigests(first, mask, beginBlock, readWord);
+        repairUs += micros() - digestStart;
+      }
       pending = gbaRetryMask(round, maskBytes, count, mask);
       replyUs += micros() - replyStart;
     }
@@ -760,6 +818,10 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   PcConsole.print(replyUs);
   PcConsole.print(F(" stream_us="));
   PcConsole.println(streamUs);
+  if (repair) {
+    PcConsole.print(F("[GBA 2M CRC32 repair] digest_send_us="));
+    PcConsole.println(repairUs);
+  }
   if (mode == RETRY_PROFILE_GBA && frameShift == 8) {
     PcConsole.print(F("[GBA 2M RAM CRC] active="));
     PcConsole.print(ramCrc ? 1 : 0);

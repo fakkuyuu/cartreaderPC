@@ -453,7 +453,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     elif op == 3:
                         tx2m["phase"] = "file close / pattern verification"
                 if op == 30:
-                    from gba_retry import (GBA_COMPACT_MODE, GBA_WIDE_WINDOW_MODE,
+                    from gba_retry import (GBA_COMPACT_MODE, GBA_REPAIR_MODE, GBA_WIDE_WINDOW_MODE,
                                            receive_dump, retry_window_bytes)
                     snes = len(payload) == 6 and payload[5] in (11, 13)
                     experimental = snes and payload[5] == 13
@@ -464,11 +464,13 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     block_size = 512
                     configured_window = 65536
                     rx_trace_enabled = True  # Experimental EXE; GBA only.
+                    repair_enabled = True
                     compact_enabled = True
                     try:
                         settings = json.loads(TRANSFER_SETTINGS_FILE.read_text(encoding="utf-8"))
                         configured_window = settings.get("gba_2m_window_size", 65536)
                         rx_trace_enabled = settings.get("gba_2m_rx_trace", True) is True
+                        repair_enabled = settings.get("gba_2m_crc32_repair", True) is True
                         compact_enabled = settings.get("gba_2m_compact_header", True) is True
                         if n64:
                             # N64 may be disabled locally, but it never bypasses
@@ -490,8 +492,9 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     except (OSError, ValueError, AttributeError):
                         pass
                     selectable = len(payload) == 6 and (
-                        payload[5] == 0 or GBA_WIDE_WINDOW_MODE <= payload[5] <= GBA_COMPACT_MODE)
-                    compact = selectable and payload[5] == GBA_COMPACT_MODE
+                        payload[5] == 0 or GBA_WIDE_WINDOW_MODE <= payload[5] <= GBA_REPAIR_MODE)
+                    crc_repair = selectable and payload[5] == GBA_REPAIR_MODE
+                    compact = selectable and payload[5] in (GBA_COMPACT_MODE, GBA_REPAIR_MODE)
                     legacy = len(payload) == 6 and payload[5] == 9
                     if legacy or snes or probe or md or n64:
                         # SNES, MD and N64 use the established 512-byte frame.
@@ -506,7 +509,8 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     max_length = 128 * 1024**2 if n64 else 32 * 1024**2
                     window_bytes = retry_window_bytes(payload[5] if len(payload) == 6 else -1,
                                                       block_size, configured_window)
-                    allowed = bool(enabled and (not compact or compact_enabled) and window_bytes and entry and entry["write"]
+                    allowed = bool(enabled and (not compact or compact_enabled)
+                                   and (not crc_repair or repair_enabled) and window_bytes and entry and entry["write"]
                                    and 0 < length <= max_length and length % block_size == 0)
                     answer = bytes([not allowed])
                     if allowed and (selectable or snes or probe or md or n64):
@@ -527,7 +531,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                                               block_size, window_bytes // block_size, label,
                                               expected_block=bytes(range(256)) * 2 if probe else None,
                                               fallback_before_payload=n64,
-                                              completion_handshake=n64, compact=compact,
+                                              completion_handshake=n64, compact=compact, crc_repair=crc_repair,
                                               rx_trace_path=(entry["path"].with_suffix(".rxtrace.json")
                                                              if label == "GBA" and rx_trace_enabled else None))
                         if n64 and result is None:

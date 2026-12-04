@@ -1271,3 +1271,4 @@ Verify all affected shared and console-specific callers (including GB/GBC, NES, 
 2026-11-23 | PC134 firmware size reduction (base fe33183, companion PC133). Shared flash strings and compact NES mapper logic. HW3 candidate: MOTHER, mapper 4, CRC32 20CC079D matched. Other mappers unverified.
 
 2026-11-24 | PC135 firmware: compact shared display, menu and storage calls, NES bank operations, SNES SRAM traversal and MD cartridge corrections. Companion PC tool: PC133. HW3 size-test build: 224844 bytes flash and 6267 bytes static RAM. All 58 MD correction records checked against the earlier source. PC135 hardware validation pending.
+2026-12-04 | GBA compact8 mode 32, based on 7c105aa9. Per-window CRC32 repair checks isolated one-byte-short 256 B payloads. Count queried/recovered/fallback and rejected batches. Set gba_2m_crc32_repair to false for a mode 31 comparison. HW3 and PC hardware performance pending.
