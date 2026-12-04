@@ -666,7 +666,8 @@ static const uint32_t gbaRepairCrc32Table[256] PROGMEM = {
 // the entire batch to the query bitmap, absolute window and digest order.
 static void __attribute__((noinline)) sendGbaRepairDigests(
     uint32_t first, const uint8_t* mask, void (*beginBlock)(uint32_t),
-    void (*readWord)(uint8_t*)) {
+    void (*readWord)(uint8_t*), GbaRepairDigest repairDigest = nullptr,
+    const uint32_t* ramTable = nullptr) {
   uint16_t check = 0xffff;
   for (uint8_t i = 0; i < 128; ++i) check = crc(check, mask[i]);
   auto emit = [&](uint8_t b) {
@@ -681,17 +682,23 @@ static void __attribute__((noinline)) sendGbaRepairDigests(
     uint32_t block = first + (uint16_t(group) << 3);
     while (bits) {
       if (bits & 1) {
-        beginBlock(block << 8);
-        uint32_t digest = 0xffffffffUL;
-        for (uint8_t w = 0; w < 128; ++w) {
-          uint8_t word[2];
-          readWord(word);
-          for (uint8_t b : word) {
-            uint8_t idx = uint8_t(digest) ^ b;
-            digest = (digest >> 8) ^ pgm_read_dword(&gbaRepairCrc32Table[idx]);
+        uint32_t digest;
+        if (repairDigest) {
+          digest = repairDigest(block << 8, ramTable);
+        } else {
+          // Original mode-33 Flash path, including padding via readWord.
+          beginBlock(block << 8);
+          digest = 0xffffffffUL;
+          for (uint8_t w = 0; w < 128; ++w) {
+            uint8_t word[2];
+            readWord(word);
+            for (uint8_t b : word) {
+              uint8_t idx = uint8_t(digest) ^ b;
+              digest = (digest >> 8) ^ pgm_read_dword(&gbaRepairCrc32Table[idx]);
+            }
           }
+          digest = ~digest;
         }
-        digest = ~digest;
         for (uint8_t i = 0; i < 4; ++i) emit(uint8_t(digest >> (8 * i)));
       }
       ++block;
@@ -701,6 +708,20 @@ static void __attribute__((noinline)) sendGbaRepairDigests(
   gbaWriteByteFast(uint8_t(check));
   gbaWriteFinalByte(uint8_t(check >> 8));
   gbaFlushTx();
+}
+
+// Scope the extra 1024 bytes to a repair batch. Keep the normal sender's
+// CRC16 table intact, and never allocate this frame on the low-RAM path.
+// Call only after a stack/heap gap check of at least 2048 bytes.
+static int16_t __attribute__((noinline)) sendGbaRepairDigestsRam(
+    uint32_t first, const uint8_t* mask, void (*beginBlock)(uint32_t),
+    void (*readWord)(uint8_t*), GbaRepairDigest repairDigest) {
+  uint32_t table[256];
+  static_assert(sizeof(table) == sizeof(gbaRepairCrc32Table), "CRC32 table size");
+  memcpy_P(table, gbaRepairCrc32Table, sizeof(table));
+  const int16_t gap = sampleRam(RAM_TRANSFER);
+  sendGbaRepairDigests(first, mask, beginBlock, readWord, repairDigest, table);
+  return gap;
 }
 
 static void gbaN64Handoff() {
@@ -728,7 +749,8 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                              uint8_t mode, uint32_t* measuredUs = nullptr,
                              void (*roundStarted)(uint8_t) = nullptr,
                              bool fallbackBeforePayload = false,
-                             void (*progress)(uint32_t) = nullptr) {
+                             void (*progress)(uint32_t) = nullptr,
+                             GbaRepairDigest repairDigest = nullptr) {
   constexpr uint8_t gba256LargeWindowMode = 30;  // 1024 blocks of 256 bytes
   constexpr uint8_t gbaCompactMode = 31;        // same window, compact payload/end frames
   constexpr uint8_t gbaRepairMode = 33;         // compact8 with an optional digest query
@@ -823,6 +845,8 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   gbaPayloadUs = 0;
   uint32_t replyUs = 0;
   uint32_t repairUs = 0;
+  uint16_t repairRamBatches = 0, repairFlashBatches = 0;
+  int16_t repairRamGap = INT16_MAX;
   const uint32_t streamStart = micros();
   const uint32_t blocks = length >> frameShift;
   for (uint32_t first = 0; first < blocks; first += window) {
@@ -850,7 +874,14 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       pending = gbaRetryMask(round, maskBytes, count, mask, repair, repair && round == 0 ? &query : nullptr);
       if (query) {
         const uint32_t digestStart = micros();
-        sendGbaRepairDigests(first, mask, beginBlock, readWord);
+        if (repairDigest && sampleRam(RAM_TRANSFER) >= 2048) {
+          const int16_t gap = sendGbaRepairDigestsRam(first, mask, beginBlock, readWord, repairDigest);
+          if (gap < repairRamGap) repairRamGap = gap;
+          ++repairRamBatches;
+        } else {
+          sendGbaRepairDigests(first, mask, beginBlock, readWord);
+          ++repairFlashBatches;
+        }
         repairUs += micros() - digestStart;
         pending = gbaRetryMask(round, maskBytes, count, mask, repair);
       }
@@ -882,6 +913,12 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   if (repair) {
     PcConsole.print(F("[GBA 2M CRC32 repair] digest_send_us="));
     PcConsole.println(repairUs);
+    PcConsole.print(F("[GBA 2M CRC32 repair] ram_batches="));
+    PcConsole.print(repairRamBatches);
+    PcConsole.print(F(" flash_batches="));
+    PcConsole.print(repairFlashBatches);
+    PcConsole.print(F(" ram_wrapper_gap="));
+    PcConsole.println(repairRamBatches ? repairRamGap : -1);
   }
   if (mode == RETRY_PROFILE_GBA && frameShift == 8) {
     PcConsole.print(F("[GBA 2M RAM CRC] active="));
@@ -1217,9 +1254,10 @@ void PcFsFile::checkpointFrame(uint32_t expectedEnd) {
     finishCheckpoint(expectedEnd);
   }
 }
-bool PcFsFile::romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes, bool experimental) {
+bool PcFsFile::romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes, bool experimental, PcLink::GbaRepairDigest repairDigest) {
   if (!writable || !handle || pos || !length || length % 512) return false;
-  if (!PcLink::gbaRetryTransfer(handle, length, beginBlock, readWord, experimental ? 13 : snes ? 11 : 0)) return false;
+  if (!PcLink::gbaRetryTransfer(handle, length, beginBlock, readWord, experimental ? 13 : snes ? 11 : 0,
+                                nullptr, nullptr, false, nullptr, repairDigest)) return false;
   pos = size = length;
   return true;
 }
