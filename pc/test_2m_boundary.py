@@ -20,7 +20,7 @@ from gba_retry import (HEADER, MAGIC, GBA_WIDE_WINDOW_MODE, GBA_64BLOCK_WINDOW_M
                        GBA_512BLOCK_WINDOW_MODE, GBA_256B_WIDE_WINDOW_MODE,
                        GBA_256B_512BLOCK_WINDOW_MODE, GBA_128B_WIDE_WINDOW_MODE,
                        GBA_128B_1024BLOCK_WINDOW_MODE, GBA_256B_1024BLOCK_WINDOW_MODE, receive_dump, receive_window,
-                       retry_reply, retry_window_bytes, RX_PROFILE_KEYS)
+                       retry_reply, retry_window_bytes, RX_PROFILE_KEYS, GBA_COMPACT_MODE)
 from protocol import ProtocolError
 
 
@@ -47,6 +47,13 @@ def damaged_frame(index=BLOCK):
     assert original[-2:] == b"\x76\x61"
     # One payload byte is missing, including when the CRC16 happens to match.
     return original[:10 + DROP_OFFSET] + original[11 + DROP_OFFSET:]
+
+
+def compact_frame(index, round_number, payload=None):
+    end = int(payload is None)
+    packed = (index & 1023) | (round_number << 10) | (end << 14)
+    body = HEADER.pack(index, round_number, end) + (payload or b"")
+    return MAGIC + struct.pack("<H", packed) + (payload or b"") + struct.pack("<H", binascii.crc_hqx(body, 0xffff))
 
 
 class Event:
@@ -169,7 +176,7 @@ class BoundaryTests(unittest.TestCase):
         self.assertFalse(ended)
         self.assertNotIn(BLOCK, blocks)
 
-    def run_transfer(self, rounds, store=None, *, length=512, window=1, block_size=512, rx_trace_path=None):
+    def run_transfer(self, rounds, store=None, *, length=512, window=1, block_size=512, rx_trace_path=None, compact=False):
         wire = Wire(frame(0xffffffff, 0xff), rounds=rounds)
         if store is None:
             store = Store()
@@ -178,7 +185,7 @@ class BoundaryTests(unittest.TestCase):
                 "gba_retry.time.sleep", lambda _: None):
             result = receive_dump(
                 wire, store, 1, length, log.append, Event(), None,
-                block_size=block_size, window=window, label="GBA", rx_trace_path=rx_trace_path)
+                block_size=block_size, window=window, label="GBA", rx_trace_path=rx_trace_path, compact=compact)
         return wire, store, result, "".join(log)
 
     def test_rx_trace_keeps_missing_mask_chunk_boundaries_and_deficit_spans(self):
@@ -372,6 +379,65 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(result[1], 1024)
         self.assertEqual(store.contents, {i * 128: p for i, p in enumerate(payloads)})
         self.assertEqual(wire.writes[1], retry_reply(0, (1 << 1024) - 1, 128))
+
+    def test_compact_negotiation_and_legacy_ready(self):
+        self.assertEqual(retry_window_bytes(GBA_COMPACT_MODE, 256, 262144), 262144)
+        self.assertEqual(retry_window_bytes(GBA_COMPACT_MODE, 256, 131072), 0)
+        for size in (128, 512, 1024):
+            self.assertEqual(retry_window_bytes(GBA_COMPACT_MODE, size, 262144), 0)
+        payloads = [struct.pack("<I", i) * 64 for i in range(1026)]
+        missing = {7, 511, 1023}
+        def raw(i):
+            data = compact_frame(i, 0, payloads[i])
+            return data[:35] + data[36:] if i in missing else data
+        initial = b"".join(raw(i) for i in range(1024)) + compact_frame(0, 0)
+        retry = b"".join(compact_frame(i, 1, payloads[i]) for i in sorted(missing)) + compact_frame(0, 1)
+        tail = compact_frame(1024, 0, payloads[1024]) + compact_frame(1025, 0, payloads[1025]) + compact_frame(1024, 0)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "compact.json"
+            wire, store, result, log = self.run_transfer([initial, retry, tail],
+                length=1026 * 256, block_size=256, window=1024, compact=True, rx_trace_path=path)
+            report = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(store.contents, {i * 256: p for i, p in enumerate(payloads)})
+        self.assertEqual(result[1], len(missing))
+        self.assertEqual(wire.writes, [retry_reply(0xff, 0, 128),
+            retry_reply(0, sum(1 << i for i in missing), 128), retry_reply(1, 0, 128), retry_reply(0, 0, 128)])
+        self.assertEqual(report["frame_overhead"], 8)
+        self.assertIn("ended_deficit_bytes=3", log)
+
+    def test_compact_wrong_window_and_reserved_bit_rejected(self):
+        payload = bytes(256)
+        bad = bytearray(compact_frame(1024, 0, payload))
+        bad[5] |= 0x80
+        raw = compact_frame(0, 0, payload) + bad + compact_frame(1024, 0)
+        blocks = {}
+        with patch("gba_retry.time.monotonic", Clock().monotonic):
+            _, ended = receive_window(Wire(raw), 1024, 1, 0, blocks, Event(), None, 256,
+                                      compact=True, requested_mask=1)
+        self.assertTrue(ended)
+        self.assertEqual(blocks, {})
+
+    def test_compact_dropped_byte_crc_collision_rejected(self):
+        # Construct a real CRC16 collision with the shifted trailer, then
+        # require that exact next-marker boundary verification still rejects it.
+        payload = bytearray(256)
+        canonical = HEADER.pack(0, 0, 0)
+        for value in range(65536):
+            payload[-2:] = struct.pack("<H", value)
+            check = binascii.crc_hqx(canonical + payload, 0xffff)
+            shifted = payload[:20] + payload[21:] + bytes((check & 255,))
+            if binascii.crc_hqx(canonical + shifted, 0xffff) == ((check >> 8) | (MAGIC[0] << 8)):
+                break
+        else:
+            self.fail("No collision generated")
+        raw = compact_frame(0, 0, payload)
+        raw = raw[:26] + raw[27:] + compact_frame(0, 0)
+        blocks = {}
+        with patch("gba_retry.time.monotonic", Clock().monotonic):
+            _, ended = receive_window(Wire(raw), 0, 1, 0, blocks, Event(), None, 256,
+                                      compact=True, requested_mask=1)
+        self.assertTrue(ended)
+        self.assertEqual(blocks, {})
 
     def test_256b_1024block_window_negotiation(self):
         mode = GBA_256B_1024BLOCK_WINDOW_MODE
