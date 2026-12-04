@@ -15,6 +15,8 @@ GBA_64BLOCK_WINDOW_MODE = 17
 GBA_128BLOCK_WINDOW_MODE = 18
 GBA_256BLOCK_WINDOW_MODE = 19
 GBA_512BLOCK_WINDOW_MODE = 20
+GBA_256B_WIDE_WINDOW_MODE = 21
+GBA_256B_512BLOCK_WINDOW_MODE = 24
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
 
@@ -22,11 +24,16 @@ N64_HANDOFF_ACK = b"N64A"
 def retry_window_bytes(mode, block_size, configured_window=65536):
     """Negotiate explicit wider GBA modes, never expand legacy mode 0."""
     if GBA_WIDE_WINDOW_MODE <= mode <= GBA_512BLOCK_WINDOW_MODE:
-        if block_size != 512 or type(configured_window) is not int:
+        if block_size != 512:
             return 0
         requested = 16384 << (mode - GBA_WIDE_WINDOW_MODE)
-        return requested if configured_window in (16384, 32768, 65536, 131072, 262144) and requested <= configured_window else 0
-    return 8192
+    elif GBA_256B_WIDE_WINDOW_MODE <= mode <= GBA_256B_512BLOCK_WINDOW_MODE:
+        if block_size != 256:
+            return 0
+        requested = 16384 << (mode - GBA_256B_WIDE_WINDOW_MODE)
+    else:
+        return 8192
+    return requested if type(configured_window) is int and configured_window in (16384, 32768, 65536, 131072, 262144) and requested <= configured_window else 0
 
 
 def retry_reply(round_number, mask, mask_bytes):

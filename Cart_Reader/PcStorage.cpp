@@ -527,9 +527,10 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                              void (*roundStarted)(uint8_t) = nullptr,
                              bool fallbackBeforePayload = false,
                              void (*progress)(uint32_t) = nullptr) {
-  // GBA modes 20/19/18/17/16 request 512/256/128/64/32 blocks.
+  // GBA modes 24..21 request 512/256/128/64 blocks of 256 bytes.
+  // Existing modes 20..16 still request 512/256/128/64/32 blocks of 512 bytes.
   // Fall back only after an explicit refusal at normal CRPC baud.
-  uint8_t requestedMode = mode == RETRY_PROFILE_GBA ? 20 : mode;
+  uint8_t requestedMode = mode == RETRY_PROFILE_GBA ? 24 : mode;
   uint16_t replyLength;
   for (;;) {
     data[0] = handle;
@@ -543,11 +544,14 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   }
   if (replyLength != 2 || data[0]) return false;
   const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
+  const bool smallGbaWindow = wideGbaWindow && requestedMode >= 21;
   const uint8_t frameShift = data[1];
-  if (frameShift < 8 || frameShift > 10 || (wideGbaWindow && frameShift != 9)) stop();
+  if (frameShift < 8 || frameShift > 10 ||
+      (wideGbaWindow && frameShift != (smallGbaWindow ? 8 : 9))) stop();
   const auto sendFrame = frameShift == 8 ? sendGbaRetryFrame<256> :
                          frameShift == 9 ? sendGbaRetryFrame<512> : sendGbaRetryFrame<1024>;
-  const uint16_t window = wideGbaWindow ? (32U << (requestedMode - 16)) : 8192U >> frameShift;
+  const uint16_t window = smallGbaWindow ? (64U << (requestedMode - 21)) :
+                         wideGbaWindow ? (32U << (requestedMode - 16)) : 8192U >> frameShift;
   const uint8_t maskBytes = window > 16 ? window >> 3 : 2;
   uint8_t mask[64];
 
