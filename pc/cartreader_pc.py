@@ -18,6 +18,7 @@ from batch_dump import BatchDump
 from power_on_dump import PowerOnDump, TARGETS as POWER_ON_TARGETS
 from dump_result import DumpResult
 from connection_status import ConnectionFeedback
+from serial_rx_buffer import configure_rx_buffer, load_rx_size
 from i18n import UiTranslator
 from ram_status import ram_labels
 from browser_request import make_request
@@ -295,6 +296,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
             wire.dtr = False
             wire.port = port
             wire.open()
+            configure_rx_buffer(wire, load_rx_size(TRANSFER_SETTINGS_FILE, log), log)
             try:
                 wire.reset_input_buffer()
                 if not suppress_dtr_reset:
@@ -463,15 +465,15 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     enabled = not experimental and retry_benchmark_preferred(identity)
                     block_size = 512
                     configured_window = 65536
-                    gba_read_size = 1024
+                    gba_read_size = 0
                     try:
                         settings = json.loads(TRANSFER_SETTINGS_FILE.read_text(encoding="utf-8"))
                         configured_window = settings.get("gba_2m_window_size", 65536)
-                        configured_read = settings.get("gba_2m_read_size", 1024)
+                        configured_read = settings.get("gba_2m_read_size", 0)
                         if type(configured_read) is int and configured_read in GBA_READ_SIZES:
                             gba_read_size = configured_read
                         elif not (snes or probe or md or n64):
-                            log("[GBA 2M] Invalid gba_2m_read_size; using 1024 B\n")
+                            log("[GBA 2M] Invalid gba_2m_read_size; using original read mode\n")
                         if n64:
                             # N64 may be disabled locally, but it never bypasses
                             # the adapter-specific retry benchmark decision.
