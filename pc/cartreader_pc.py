@@ -463,9 +463,11 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     enabled = not experimental and retry_benchmark_preferred(identity)
                     block_size = 512
                     configured_window = 65536
+                    rx_trace_enabled = True  # Experimental EXE; GBA only.
                     try:
                         settings = json.loads(TRANSFER_SETTINGS_FILE.read_text(encoding="utf-8"))
                         configured_window = settings.get("gba_2m_window_size", 65536)
+                        rx_trace_enabled = settings.get("gba_2m_rx_trace", True) is True
                         if n64:
                             # N64 may be disabled locally, but it never bypasses
                             # the adapter-specific retry benchmark decision.
@@ -520,7 +522,9 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                                               block_size, window_bytes // block_size, label,
                                               expected_block=bytes(range(256)) * 2 if probe else None,
                                               fallback_before_payload=n64,
-                                              completion_handshake=n64)
+                                              completion_handshake=n64,
+                                              rx_trace_path=(entry["path"].with_suffix(".rxtrace.json")
+                                                             if label == "GBA" and rx_trace_enabled else None))
                         if n64 and result is None:
                             log("[N64 2M] Falling back to the ordinary N64 PC dump path\n")
                     continue
