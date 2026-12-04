@@ -448,7 +448,7 @@ static inline __attribute__((always_inline)) uint16_t gbaRamCrc16(
   memcpy(&contribution, table + (uint16_t(index) << 1), sizeof(contribution));
   return (uint16_t)(c << 8) ^ contribution;
 }
-template <uint16_t FrameSize, bool RamTable = false>
+template <uint16_t FrameSize, bool RamTable = false, bool Compact = false>
 static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
                               void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
   uint8_t header[6];
@@ -457,8 +457,16 @@ static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
   header[5] = end;
   uint16_t check = 0xffff;
   gbaWriteByte('G'); gbaWriteByte('B'); gbaWriteByte('2'); gbaWriteByte('M');
+  if (Compact) {
+    // 1024-block aligned windows: local index (10), round (4), end (1).
+    // The reserved high bit is zero. Keep the full absolute header in CRC.
+    const uint16_t packed = (uint16_t(block) & 1023U) |
+                            (uint16_t(round) << 10) | (uint16_t(end) << 14);
+    gbaWriteByte((uint8_t)packed);
+    gbaWriteByte((uint8_t)(packed >> 8));
+  }
   for (uint8_t byte : header) {
-    gbaWriteByte(byte);
+    if (!Compact) gbaWriteByte(byte);
     check = crc(check, byte);
   }
   if (!end) {
@@ -561,11 +569,15 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                              bool fallbackBeforePayload = false,
                              void (*progress)(uint32_t) = nullptr) {
   constexpr uint8_t gba256LargeWindowMode = 30;  // 1024 blocks of 256 bytes
+  constexpr uint8_t gbaCompactMode = 31;        // same window, compact payload/end frames
+  const bool ramEligible = mode == RETRY_PROFILE_GBA && !roundStarted &&
+                           !progress && !fallbackBeforePayload && !prefetchReader;
   // GBA modes 29..25 request 1024/512/256/128/64 blocks of 128 bytes.
   // GBA modes 24..21 request 512/256/128/64 blocks of 256 bytes.
   // Existing modes 20..16 still request 512/256/128/64/32 blocks of 512 bytes.
   // Fall back only after an explicit refusal at normal CRPC baud.
-  uint8_t requestedMode = mode == RETRY_PROFILE_GBA ? gba256LargeWindowMode : mode;
+  uint8_t requestedMode = ramEligible ? gbaCompactMode :
+                          mode == RETRY_PROFILE_GBA ? gba256LargeWindowMode : mode;
   uint16_t replyLength;
   for (;;) {
     data[0] = handle;
@@ -579,7 +591,8 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   }
   if (replyLength != 2 || data[0]) return false;
   const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
-  const bool large256GbaWindow = wideGbaWindow && requestedMode == gba256LargeWindowMode;
+  const bool compact = wideGbaWindow && requestedMode == gbaCompactMode;
+  const bool large256GbaWindow = wideGbaWindow && (requestedMode == gba256LargeWindowMode || compact);
   const bool tinyGbaWindow = wideGbaWindow && !large256GbaWindow && requestedMode >= 25;
   const bool smallGbaWindow = wideGbaWindow && requestedMode >= 21;
   const uint8_t frameShift = data[1];
@@ -632,13 +645,14 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   // GBA GPIO callbacks do not use data; exclude callbacks that could
   // reenter CRPC or use the prefetch area. Retain the Flash sender otherwise.
   static_assert(dataCapacity >= 16 + sizeof(crcByte), "CRC16 table fits");
-  const bool ramCrc = mode == RETRY_PROFILE_GBA && frameShift == 8 &&
-                      !roundStarted && !progress && !fallbackBeforePayload &&
-                      !prefetchReader;
+  const bool ramCrc = ramEligible && frameShift == 8 && !prefetchReader;
+  if (compact && !ramCrc) stop();
   int16_t ramCrcMinGap = INT16_MAX;
   if (ramCrc) {
     memcpy_P(data + 16, crcByte, sizeof(crcByte));
-    sendFrame = sendGbaRetryFrame<256, true>;
+    // The ready marker is always the legacy 12-byte frame. Only switch
+    // after its CRC-checked ACK, and only after explicit mode 31 acceptance.
+    sendFrame = compact ? sendGbaRetryFrame<256, true, true> : sendGbaRetryFrame<256, true>;
     ramCrcMinGap = sampleRam(RAM_TRANSFER);
   }
   gbaPayloadUs = 0;
@@ -697,7 +711,9 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     PcConsole.print(ramCrc ? 1 : 0);
     if (ramCrc) {
       PcConsole.print(F(" reused_bytes=512 min_window_gap="));
-      PcConsole.println(ramCrcMinGap);
+      PcConsole.print(ramCrcMinGap);
+      PcConsole.print(F(" frame_overhead="));
+      PcConsole.println(compact ? 8 : 12);
     } else PcConsole.println();
   }
   return true;
