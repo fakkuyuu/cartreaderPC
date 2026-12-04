@@ -3,6 +3,8 @@ import binascii
 import struct
 import time
 
+from gba_rx_trace import new_round, note_reject, finish_round, write_trace
+
 from protocol import ProtocolError
 
 MAGIC = b"GB2M"
@@ -109,9 +111,11 @@ def record_rx_round(profile, requested, missing, block_size, received, ended, ro
     profile[kind + "_missing"] += missing
 
 
-def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None):
+def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None):
     buffer = bytearray()
     received = 0
+    chunk_ends = trace_round["chunk_ends"] if trace_round is not None else None
+    anchors = trace_round["anchors"] if trace_round is not None else None
     deadline = time.monotonic() + DEFAULT_IDLE_MS / 1000
     while time.monotonic() < deadline:
         if stop.is_set() or (cancel is not None and cancel.is_set()):
@@ -120,6 +124,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
         if not chunk:
             continue
         received += len(chunk)
+        if chunk_ends is not None:
+            chunk_ends.append(received)
         if rx_profile is not None:
             rx_profile["read_chunks"] += 1
             if len(chunk) > rx_profile["max_read_bytes"]:
@@ -140,6 +146,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
                     or not first <= index < first + count or (end and index != first)):
                 if rx_profile is not None:
                     rx_profile["header_reject"] += 1
+                if trace_round is not None:
+                    note_reject(trace_round, "header", index, received - len(buffer), received, frame_round, end)
                 del buffer[0]
                 continue
             length = 12 if end else 12 + block_size
@@ -150,9 +158,13 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             if binascii.crc_hqx(body, 0xffff) != checksum:
                 if rx_profile is not None:
                     rx_profile["end_crc_reject" if end else "data_crc_reject"] += 1
+                if trace_round is not None:
+                    note_reject(trace_round, "end_crc" if end else "data_crc", index, received - len(buffer), received, frame_round, end)
                 del buffer[0]
                 continue
             if end:
+                if anchors is not None:
+                    anchors[count] = received - len(buffer)
                 return received, True
             # CRC16 alone cannot authenticate the framing: if one payload
             # byte vanishes, the low CRC byte may move into the payload and
@@ -168,6 +180,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
                 # the candidate and resynchronize, then request retransmit.
                 if rx_profile is not None:
                     rx_profile["boundary_magic_reject"] += 1
+                if trace_round is not None:
+                    note_reject(trace_round, "boundary_magic", index, received - len(buffer), received, frame_round, end)
                 del buffer[0]
                 continue
             if len(buffer) < next_at + 12:
@@ -178,6 +192,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
                     or (next_end and next_index != first)):
                 if rx_profile is not None:
                     rx_profile["boundary_header_reject"] += 1
+                if trace_round is not None:
+                    note_reject(trace_round, "boundary_header", index, received - len(buffer), received, frame_round, end)
                 del buffer[0]
                 continue
             if next_end:
@@ -188,16 +204,20 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
                 if binascii.crc_hqx(next_body, 0xffff) != next_crc:
                     if rx_profile is not None:
                         rx_profile["boundary_end_crc_reject"] += 1
+                    if trace_round is not None:
+                        note_reject(trace_round, "boundary_end_crc", index, received - len(buffer), received, frame_round, end)
                     del buffer[0]
                     continue
             blocks[index] = bytes(body[HEADER.size:])
+            if anchors is not None and anchors[index - first] == -1:
+                anchors[index - first] = received - len(buffer)
             del buffer[:length]
     if rx_profile is not None:
         rx_profile["timeout_tail_bytes"] += len(buffer)
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None):
     max_window = 1024 if label == "GBA" and block_size in (128, 256) else 512
     if not 1 <= window <= max_window:
         raise ValueError(f"2M window must contain 1 to {max_window} blocks")
@@ -213,6 +233,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     # idle gaps after receiving data in GBA payload rounds.
     data_idle_ms = GBA_DATA_IDLE_MS if label == "GBA" else DEFAULT_IDLE_MS
     rx_profile = dict.fromkeys(RX_PROFILE_KEYS, 0) if label == "GBA" else None
+    trace = [] if label == "GBA" and rx_trace_path is not None else None
+    trace_epoch = time.perf_counter_ns() if trace is not None else 0
     commit_us = reply_write_us = 0
     first = round_number = received = committed = 0
     ended = False
@@ -250,18 +272,25 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             count = min(window, total - first)
             blocks = {}
             requested = count
+            requested_mask = (1 << count) - 1 if trace is not None else 0
             for round_number in range(MAX_ROUNDS):
                 phase = "receiving frames"
                 received = 0
                 ended = False
+                trace_round = new_round(first, count, round_number, requested_mask, trace_epoch) if trace is not None else None
                 received, ended = receive_window(
                     wire, first, count, round_number, blocks, stop, cancel,
-                    block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile)
+                    block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile,
+                    trace_round=trace_round)
                 mask = sum(1 << i for i in range(count) if first + i not in blocks)
                 missing = mask.bit_count()
                 if rx_profile is not None:
                     record_rx_round(rx_profile, requested, missing, block_size,
                                     received, ended, round_number)
+                if trace_round is not None:
+                    finish_round(trace_round, mask, received, ended)
+                    trace.append(trace_round)
+                    requested_mask = mask
                 requested = missing
                 reply_rounds += 1
                 if not ended:
@@ -332,4 +361,11 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             " ".join(f"{key}={value}" for key, value in rx_profile.items()) + "\n")
     log(f"[{label} 2M] Validated {length} bytes, retransmitted {resends} blocks, "
         f"{elapsed:.3f} s\n")
+    if trace is not None:
+        # Analysis and disk I/O happen after the last ACK and outside elapsed.
+        # A diagnostic write failure must not invalidate a verified dump.
+        try:
+            write_trace(rx_trace_path, trace, length, block_size, window, elapsed, log)
+        except Exception as exc:
+            log(f"[GBA 2M RX trace] Could not save diagnostic: {exc}\n")
     return elapsed, resends
