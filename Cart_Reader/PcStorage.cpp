@@ -473,11 +473,11 @@ static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
 }
 
 // All reply formats carry the same header and CRC, followed by 2, 4,
-// 8, 16, 32 or 64 little-endian bitmap bytes. Check each byte against the actual
+// 8, 16, 32, 64 or 128 little-endian bitmap bytes. Check each byte against the actual
 // window length, including zero-length ready and partial final windows.
 static bool __attribute__((noinline)) gbaRetryMask(uint8_t round, uint8_t maskBytes,
                                                   uint16_t count, uint8_t* mask) {
-  uint8_t reply[68];
+  uint8_t reply[132];
   const uint8_t size = maskBytes + 4;
   uint8_t received = 0;
   const uint32_t started = millis();
@@ -527,10 +527,11 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                              void (*roundStarted)(uint8_t) = nullptr,
                              bool fallbackBeforePayload = false,
                              void (*progress)(uint32_t) = nullptr) {
+  // GBA modes 29..25 request 1024/512/256/128/64 blocks of 128 bytes.
   // GBA modes 24..21 request 512/256/128/64 blocks of 256 bytes.
   // Existing modes 20..16 still request 512/256/128/64/32 blocks of 512 bytes.
   // Fall back only after an explicit refusal at normal CRPC baud.
-  uint8_t requestedMode = mode == RETRY_PROFILE_GBA ? 24 : mode;
+  uint8_t requestedMode = mode == RETRY_PROFILE_GBA ? 29 : mode;
   uint16_t replyLength;
   for (;;) {
     data[0] = handle;
@@ -544,16 +545,19 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   }
   if (replyLength != 2 || data[0]) return false;
   const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
+  const bool tinyGbaWindow = wideGbaWindow && requestedMode >= 25;
   const bool smallGbaWindow = wideGbaWindow && requestedMode >= 21;
   const uint8_t frameShift = data[1];
-  if (frameShift < 8 || frameShift > 10 ||
-      (wideGbaWindow && frameShift != (smallGbaWindow ? 8 : 9))) stop();
-  const auto sendFrame = frameShift == 8 ? sendGbaRetryFrame<256> :
+  if (wideGbaWindow ? frameShift != (tinyGbaWindow ? 7 : smallGbaWindow ? 8 : 9) :
+                      (frameShift < 8 || frameShift > 10)) stop();
+  const auto sendFrame = frameShift == 7 ? sendGbaRetryFrame<128> :
+                         frameShift == 8 ? sendGbaRetryFrame<256> :
                          frameShift == 9 ? sendGbaRetryFrame<512> : sendGbaRetryFrame<1024>;
-  const uint16_t window = smallGbaWindow ? (64U << (requestedMode - 21)) :
+  const uint16_t window = tinyGbaWindow ? (64U << (requestedMode - 25)) :
+                         smallGbaWindow ? (64U << (requestedMode - 21)) :
                          wideGbaWindow ? (32U << (requestedMode - 16)) : 8192U >> frameShift;
   const uint8_t maskBytes = window > 16 ? window >> 3 : 2;
-  uint8_t mask[64];
+  uint8_t mask[128];
 
   Serial.flush();
   delay(100);
