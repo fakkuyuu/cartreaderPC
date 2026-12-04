@@ -22,13 +22,15 @@ GBA_256B_512BLOCK_WINDOW_MODE = 24
 GBA_128B_WIDE_WINDOW_MODE = 25
 GBA_128B_1024BLOCK_WINDOW_MODE = 29
 GBA_256B_1024BLOCK_WINDOW_MODE = 30
+GBA_COMPACT_MODE = 31
+COMPACT_HEADER = struct.Struct("<H")
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
 
 
 def retry_window_bytes(mode, block_size, configured_window=65536):
     """Negotiate explicit wider GBA modes, never expand legacy mode 0."""
-    if mode == GBA_256B_1024BLOCK_WINDOW_MODE:
+    if mode in (GBA_256B_1024BLOCK_WINDOW_MODE, GBA_COMPACT_MODE):
         if block_size != 256:
             return 0
         requested = 262144
@@ -48,6 +50,12 @@ def retry_window_bytes(mode, block_size, configured_window=65536):
         # An old firmware must not receive an unsupported 128-byte frame shift.
         return 0 if block_size == 128 else 8192
     return requested if type(configured_window) is int and configured_window in (8192, 16384, 32768, 65536, 131072, 262144) and requested <= configured_window else 0
+
+
+def unpack_compact(buffer, offset, first):
+    packed, = COMPACT_HEADER.unpack_from(buffer, offset)
+    # Values 2 and 3 for end are invalid (reserved bit set).
+    return first + (packed & 1023), (packed >> 10) & 15, packed >> 14
 
 
 def retry_reply(round_number, mask, mask_bytes):
@@ -93,11 +101,11 @@ RX_PROFILE_KEYS = (
 )
 
 
-def record_rx_round(profile, requested, missing, block_size, received, ended, round_number):
-    # Every round sends requested data frames and a 12-byte end marker.
+def record_rx_round(profile, requested, missing, block_size, received, ended, round_number, overhead=12):
+    # Every round sends requested data frames and an end marker.
     # A deficit is bytes not observed in this round, not proof of where they
     # disappeared. A surplus may include delayed/duplicate bytes.
-    expected = requested * (block_size + 12) + 12
+    expected = requested * (block_size + overhead) + overhead
     profile["expected_wire_bytes"] += expected
     profile["received_wire_bytes"] += received
     if received < expected:
@@ -111,7 +119,9 @@ def record_rx_round(profile, requested, missing, block_size, received, ended, ro
     profile[kind + "_missing"] += missing
 
 
-def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None):
+def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None, compact=False, requested_mask=0):
+    overhead = 8 if compact else 12
+    header_end = overhead - 2
     buffer = bytearray()
     received = 0
     chunk_ends = trace_round["chunk_ends"] if trace_round is not None else None
@@ -139,21 +149,26 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
                 break
             if start:
                 del buffer[:start]
-            if len(buffer) < 12:
+            if len(buffer) < overhead:
                 break
-            index, frame_round, end = HEADER.unpack_from(buffer, 4)
+            index, frame_round, end = (unpack_compact(buffer, 4, first) if compact
+                                       else HEADER.unpack_from(buffer, 4))
             if (frame_round != round_number or end not in (0, 1)
-                    or not first <= index < first + count or (end and index != first)):
+                    or not first <= index < first + count or (end and index != first)
+                    or (compact and not end and not (requested_mask & (1 << (index - first))))):
                 if rx_profile is not None:
                     rx_profile["header_reject"] += 1
                 if trace_round is not None:
                     note_reject(trace_round, "header", index, received - len(buffer), received, frame_round, end)
                 del buffer[0]
                 continue
-            length = 12 if end else 12 + block_size
+            length = overhead if end else overhead + block_size
             if len(buffer) < length:
                 break
-            body = buffer[4:length - 2]
+            # Reconstruct the original absolute header before checking CRC.
+            # This binds even compressed frames to their window and round.
+            body = (HEADER.pack(index, frame_round, end) + buffer[header_end:length - 2]
+                    if compact else buffer[4:length - 2])
             checksum = int.from_bytes(buffer[length - 2:length], "little")
             if binascii.crc_hqx(body, 0xffff) != checksum:
                 if rx_profile is not None:
@@ -184,12 +199,20 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
                     note_reject(trace_round, "boundary_magic", index, received - len(buffer), received, frame_round, end)
                 del buffer[0]
                 continue
-            if len(buffer) < next_at + 12:
+            if len(buffer) < next_at + overhead:
                 break
-            next_index, next_round, next_end = HEADER.unpack_from(buffer, next_at + 4)
+            next_index, next_round, next_end = (unpack_compact(buffer, next_at + 4, first) if compact
+                                               else HEADER.unpack_from(buffer, next_at + 4))
+            # A short header has fewer explicit index bits. Require the exact
+            # successor in the negotiated request bitmap, not just any in-window index.
+            if compact:
+                later = requested_mask >> (index - first + 1)
+                expected_index = index + (later & -later).bit_length() if later else first
+                expected_end = not later
             if (next_round != round_number or next_end not in (0, 1)
                     or not first <= next_index < first + count
-                    or (next_end and next_index != first)):
+                    or (next_end and next_index != first)
+                    or (compact and (next_index != expected_index or next_end != expected_end))):
                 if rx_profile is not None:
                     rx_profile["boundary_header_reject"] += 1
                 if trace_round is not None:
@@ -199,8 +222,9 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             if next_end:
                 # The last data frame must lead into a *valid* end marker.
                 # A bad or absent end marker cannot certify its boundary.
-                next_body = buffer[next_at + 4:next_at + 10]
-                next_crc = int.from_bytes(buffer[next_at + 10:next_at + 12], "little")
+                next_body = (HEADER.pack(next_index, next_round, next_end) if compact
+                             else buffer[next_at + 4:next_at + header_end])
+                next_crc = int.from_bytes(buffer[next_at + header_end:next_at + overhead], "little")
                 if binascii.crc_hqx(next_body, 0xffff) != next_crc:
                     if rx_profile is not None:
                         rx_profile["boundary_end_crc_reject"] += 1
@@ -217,7 +241,10 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False):
+    if compact and (label != "GBA" or block_size != 256 or window != 1024):
+        raise ValueError("Compact GBA requires 256 B frames and a 1024-block window")
+    overhead = 8 if compact else 12
     max_window = 1024 if label == "GBA" and block_size in (128, 256) else 512
     if not 1 <= window <= max_window:
         raise ValueError(f"2M window must contain 1 to {max_window} blocks")
@@ -272,7 +299,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             count = min(window, total - first)
             blocks = {}
             requested = count
-            requested_mask = (1 << count) - 1 if trace is not None else 0
+            requested_mask = (1 << count) - 1 if trace is not None or compact else 0
             for round_number in range(MAX_ROUNDS):
                 phase = "receiving frames"
                 received = 0
@@ -281,16 +308,16 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 received, ended = receive_window(
                     wire, first, count, round_number, blocks, stop, cancel,
                     block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile,
-                    trace_round=trace_round)
+                    trace_round=trace_round, compact=compact, requested_mask=requested_mask)
                 mask = sum(1 << i for i in range(count) if first + i not in blocks)
                 missing = mask.bit_count()
                 if rx_profile is not None:
                     record_rx_round(rx_profile, requested, missing, block_size,
-                                    received, ended, round_number)
+                                    received, ended, round_number, overhead)
                 if trace_round is not None:
                     finish_round(trace_round, mask, received, ended)
                     trace.append(trace_round)
-                    requested_mask = mask
+                requested_mask = mask
                 requested = missing
                 reply_rounds += 1
                 if not ended:
@@ -365,7 +392,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         # Analysis and disk I/O happen after the last ACK and outside elapsed.
         # A diagnostic write failure must not invalidate a verified dump.
         try:
-            write_trace(rx_trace_path, trace, length, block_size, window, elapsed, log)
+            write_trace(rx_trace_path, trace, length, block_size, window, elapsed, log, overhead=overhead)
         except Exception as exc:
             log(f"[GBA 2M RX trace] Could not save diagnostic: {exc}\n")
     return elapsed, resends
