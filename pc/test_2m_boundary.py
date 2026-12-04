@@ -13,7 +13,8 @@ from unittest.mock import patch
 from gba_retry import (HEADER, MAGIC, GBA_WIDE_WINDOW_MODE, GBA_64BLOCK_WINDOW_MODE,
                        GBA_128BLOCK_WINDOW_MODE, GBA_256BLOCK_WINDOW_MODE,
                        GBA_512BLOCK_WINDOW_MODE, GBA_256B_WIDE_WINDOW_MODE,
-                       GBA_256B_512BLOCK_WINDOW_MODE, receive_dump, receive_window,
+                       GBA_256B_512BLOCK_WINDOW_MODE, GBA_128B_WIDE_WINDOW_MODE,
+                       GBA_128B_1024BLOCK_WINDOW_MODE, receive_dump, receive_window,
                        retry_reply, retry_window_bytes, RX_PROFILE_KEYS)
 from protocol import ProtocolError
 
@@ -274,6 +275,65 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(retry_window_bytes(0, 256, 131072), 8192)
         self.assertEqual(retry_window_bytes(GBA_256B_512BLOCK_WINDOW_MODE, 256, 262144),
                          131072)
+
+    def test_128b_wide_modes_negotiate_compatible_frames_only(self):
+        for mode in range(GBA_128B_WIDE_WINDOW_MODE,
+                          GBA_128B_1024BLOCK_WINDOW_MODE + 1):
+            requested = 8192 << (mode - GBA_128B_WIDE_WINDOW_MODE)
+            for cap in (8192, 16384, 32768, 65536, 131072, 262144):
+                self.assertEqual(retry_window_bytes(mode, 128, cap),
+                                 requested if cap >= requested else 0)
+                for size in (256, 512, 1024):
+                    self.assertEqual(retry_window_bytes(mode, size, cap), 0)
+            for invalid in (None, True, str(requested), 0, 524288):
+                self.assertEqual(retry_window_bytes(mode, 128, invalid), 0)
+        for mode in (0, 9, 11, 12, 13, 14, 15, *range(16, 25)):
+            self.assertEqual(retry_window_bytes(mode, 128, 131072), 0)
+        self.assertEqual(retry_window_bytes(GBA_128B_1024BLOCK_WINDOW_MODE, 128, 262144),
+                         131072)
+
+    def test_128b_full_window_retry_high_bits_and_partial_tail(self):
+        window = 1024
+        total = window + 19
+        payloads = [struct.pack("<H", i) * 64 for i in range(total)]
+        missing = {0, 7, 8, 127, 128, 255, 256, 511, 512, 1023}
+        def damaged(index):
+            raw = frame(index, 0, payloads[index])
+            return raw[:30] + raw[31:]
+        initial = b"".join(damaged(i) if i in missing else frame(i, 0, payloads[i])
+                           for i in range(window)) + frame(0, 0)
+        retry = b"".join(frame(i, 1, payloads[i])
+                         for i in sorted(missing)) + frame(0, 1)
+        tail = b"".join(frame(i, 0, payloads[i])
+                        for i in range(window, total - 1)) + frame(window, 0)
+        tail_retry = frame(total - 1, 1, payloads[-1]) + frame(window, 1)
+        wire, store, result, log = self.run_transfer(
+            [initial, retry, tail, tail_retry], length=total * 128,
+            window=window, block_size=128)
+        self.assertEqual(result[1], len(missing) + 1)
+        self.assertEqual(store.contents, {i * 128: p for i, p in enumerate(payloads)})
+        self.assertEqual(wire.writes, [
+            retry_reply(0xff, 0, 128), retry_reply(0, sum(1 << i for i in missing), 128),
+            retry_reply(1, 0, 128), retry_reply(0, 1 << 18, 128), retry_reply(1, 0, 128)])
+        self.assertEqual([len(reply) for reply in wire.writes], [132] * 5)
+        self.assertIn("reply_rounds=4 end_timeouts=0", log)
+        self.assertIn("ended_deficit_bytes=150", log)
+
+    def test_128b_all_1024_blocks_retried(self):
+        payloads = [struct.pack("<H", i) * 64 for i in range(1024)]
+        retry = b"".join(frame(i, 1, p) for i, p in enumerate(payloads)) + frame(0, 1)
+        wire, store, result, log = self.run_transfer(
+            [frame(0, 0), retry], length=131072, window=1024, block_size=128)
+        self.assertEqual(result[1], 1024)
+        self.assertEqual(store.contents, {i * 128: p for i, p in enumerate(payloads)})
+        self.assertEqual(wire.writes[1], retry_reply(0, (1 << 1024) - 1, 128))
+
+    def test_128b_window_limit_is_gba_only(self):
+        for size, label, window in ((512, "GBA", 1024), (128, "N64", 1024),
+                                    (128, "GBA", 1025)):
+            with self.assertRaisesRegex(ValueError, "2M window"):
+                receive_dump(Wire(), Store(), 1, size * window, lambda _: None,
+                             Event(), None, block_size=size, window=window, label=label)
 
     def test_256b_full_window_retry_high_bits_and_partial_tail(self):
         window = 512
