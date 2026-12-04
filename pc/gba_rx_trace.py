@@ -59,7 +59,7 @@ def span_boundaries(ends, start, finish):
     }
 
 
-def write_trace(path, rounds, length, block_size, window, elapsed, log):
+def write_trace(path, rounds, length, block_size, window, elapsed, log, *, overhead=12):
     missing_blocks = []
     chunk_sizes = Counter()
     deficit_spans = 0
@@ -91,10 +91,10 @@ def write_trace(path, rounds, length, block_size, window, elapsed, log):
                 previous_index, previous_pos, assumed = index, pos, False
                 continue
             # Between two validated header starts, the expected distance
-            # is (block delta)*(payload+12). For the first span without a
+            # is (block delta)*(payload+overhead). For the first span without a
             # validated starting header, the origin is only an assumption.
             observed = pos - previous_pos
-            expected = (index - previous_index) * (block_size + 12)
+            expected = (index - previous_index) * (block_size + overhead)
             delta = expected - observed
             if delta:
                 span = {
@@ -125,7 +125,7 @@ def write_trace(path, rounds, length, block_size, window, elapsed, log):
     }
     report = {
         "version": 1, "length": length, "frame_size": block_size,
-        "window_blocks": window, "elapsed_seconds": elapsed,
+        "window_blocks": window, "elapsed_seconds": elapsed, "frame_overhead": overhead,
         "notes": [
             "No ROM data; only masks, positions, counts and diagnostic times.",
             "Observed offsets and chunk ends are round-local. Times are host observation times.",
