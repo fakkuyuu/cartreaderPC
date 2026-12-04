@@ -439,7 +439,16 @@ static inline void gbaWriteByte(uint8_t byte) {
 static inline void gbaFlushTx() {
   while (!(UCSR0A & _BV(TXC0))) {}
 }
-template <uint16_t FrameSize>
+// Reuse the idle CRPC data buffer after the GBA ready acknowledgement.
+// Only the payload CRC of the specialized 256-byte sender uses RAM.
+static inline __attribute__((always_inline)) uint16_t gbaRamCrc16(
+    uint16_t c, uint8_t b, const uint8_t* table) {
+  const uint8_t index = (uint8_t)(c >> 8) ^ b;
+  uint16_t contribution;
+  memcpy(&contribution, table + (uint16_t(index) << 1), sizeof(contribution));
+  return (uint16_t)(c << 8) ^ contribution;
+}
+template <uint16_t FrameSize, bool RamTable = false>
 static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
                               void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
   uint8_t header[6];
@@ -453,6 +462,7 @@ static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
     check = crc(check, byte);
   }
   if (!end) {
+    const uint8_t* const table = RamTable ? data + 16 : nullptr;
     const uint32_t address = block * FrameSize;
     const uint32_t payloadStart = micros();
     for (uint16_t offset = 0; offset < FrameSize; offset += 512) {
@@ -462,7 +472,8 @@ static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
         readWord(word);
         for (uint8_t byte : word) {
           gbaWriteByte(byte);
-          check = crc(check, byte);
+          if (RamTable) check = gbaRamCrc16(check, byte, table);
+          else check = crc(check, byte);
         }
       }
     }
@@ -574,7 +585,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   const uint8_t frameShift = data[1];
   if (wideGbaWindow ? frameShift != (tinyGbaWindow ? 7 : smallGbaWindow ? 8 : 9) :
                       (frameShift < 8 || frameShift > 10)) stop();
-  const auto sendFrame = frameShift == 7 ? sendGbaRetryFrame<128> :
+  auto sendFrame = frameShift == 7 ? sendGbaRetryFrame<128> :
                          frameShift == 8 ? sendGbaRetryFrame<256> :
                          frameShift == 9 ? sendGbaRetryFrame<512> : sendGbaRetryFrame<1024>;
   const uint16_t window = large256GbaWindow ? 1024U :
@@ -617,6 +628,19 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     while (!gbaReplyAvailable(directRx) && millis() - sent < 100UL) {}
   }
   if (gbaRetryMask(0xff, maskBytes, 0, mask)) stop();
+  // The ready reply uses the stack mask, not the CRPC buffer. The raw
+  // GBA GPIO callbacks do not use data; exclude callbacks that could
+  // reenter CRPC or use the prefetch area. Retain the Flash sender otherwise.
+  static_assert(dataCapacity >= 16 + sizeof(crcByte), "CRC16 table fits");
+  const bool ramCrc = mode == RETRY_PROFILE_GBA && frameShift == 8 &&
+                      !roundStarted && !progress && !fallbackBeforePayload &&
+                      !prefetchReader;
+  int16_t ramCrcMinGap = INT16_MAX;
+  if (ramCrc) {
+    memcpy_P(data + 16, crcByte, sizeof(crcByte));
+    sendFrame = sendGbaRetryFrame<256, true>;
+    ramCrcMinGap = sampleRam(RAM_TRANSFER);
+  }
   gbaPayloadUs = 0;
   uint32_t replyUs = 0;
   const uint32_t streamStart = micros();
@@ -646,6 +670,10 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       replyUs += micros() - replyStart;
     }
     if (progress) progress((first + count) << frameShift);
+    if (ramCrc) {
+      const int16_t gap = sampleRam(RAM_TRANSFER);
+      if (gap < ramCrcMinGap) ramCrcMinGap = gap;
+    }
   }
   // N64 requires both ends to confirm the final zero-mask before changing baud.
   if (mode == PcLink::RETRY_PROFILE_N64) gbaN64Handoff();
@@ -664,6 +692,14 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   PcConsole.print(replyUs);
   PcConsole.print(F(" stream_us="));
   PcConsole.println(streamUs);
+  if (mode == RETRY_PROFILE_GBA && frameShift == 8) {
+    PcConsole.print(F("[GBA 2M RAM CRC] active="));
+    PcConsole.print(ramCrc ? 1 : 0);
+    if (ramCrc) {
+      PcConsole.print(F(" reused_bytes=512 min_window_gap="));
+      PcConsole.println(ramCrcMinGap);
+    } else PcConsole.println();
+  }
   return true;
 }
 
