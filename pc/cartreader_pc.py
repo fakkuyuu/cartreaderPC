@@ -454,7 +454,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                         tx2m["phase"] = "file close / pattern verification"
                 if op == 30:
                     from gba_retry import (GBA_512BLOCK_WINDOW_MODE, GBA_WIDE_WINDOW_MODE,
-                                           receive_dump, retry_window_bytes)
+                                           GBA_READ_SIZES, receive_dump, retry_window_bytes)
                     snes = len(payload) == 6 and payload[5] in (11, 13)
                     experimental = snes and payload[5] == 13
                     probe = len(payload) == 6 and payload[5] == 12
@@ -463,9 +463,15 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     enabled = not experimental and retry_benchmark_preferred(identity)
                     block_size = 512
                     configured_window = 65536
+                    gba_read_size = 1024
                     try:
                         settings = json.loads(TRANSFER_SETTINGS_FILE.read_text(encoding="utf-8"))
                         configured_window = settings.get("gba_2m_window_size", 65536)
+                        configured_read = settings.get("gba_2m_read_size", 1024)
+                        if type(configured_read) is int and configured_read in GBA_READ_SIZES:
+                            gba_read_size = configured_read
+                        elif not (snes or probe or md or n64):
+                            log("[GBA 2M] Invalid gba_2m_read_size; using 1024 B\n")
                         if n64:
                             # N64 may be disabled locally, but it never bypasses
                             # the adapter-specific retry benchmark decision.
@@ -520,7 +526,8 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                                               block_size, window_bytes // block_size, label,
                                               expected_block=bytes(range(256)) * 2 if probe else None,
                                               fallback_before_payload=n64,
-                                              completion_handshake=n64)
+                                              completion_handshake=n64,
+                                              gba_read_size=gba_read_size)
                         if n64 and result is None:
                             log("[N64 2M] Falling back to the ordinary N64 PC dump path\n")
                     continue

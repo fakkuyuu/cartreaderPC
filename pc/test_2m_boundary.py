@@ -63,12 +63,14 @@ class Wire:
         self.baudrate = 250000
         self.timeout = 0.125
         self.writes = []
+        self.read_requests = []
 
     @property
     def in_waiting(self):
         return len(self.buffer)
 
     def read(self, size):
+        self.read_requests.append((size, self.timeout))
         result = bytes(self.buffer[:size])
         del self.buffer[:size]
         return result
@@ -162,7 +164,8 @@ class BoundaryTests(unittest.TestCase):
         self.assertFalse(ended)
         self.assertNotIn(BLOCK, blocks)
 
-    def run_transfer(self, rounds, store=None, *, length=512, window=1):
+    def run_transfer(self, rounds, store=None, *, length=512, window=1,
+                     gba_read_size=0, label="GBA"):
         wire = Wire(frame(0xffffffff, 0xff), rounds=rounds)
         if store is None:
             store = Store()
@@ -171,8 +174,61 @@ class BoundaryTests(unittest.TestCase):
                 "gba_retry.time.sleep", lambda _: None):
             result = receive_dump(
                 wire, store, 1, length, log.append, Event(), None,
-                block_size=512, window=window, label="GBA")
+                block_size=512, window=window, label=label,
+                gba_read_size=gba_read_size)
         return wire, store, result, "".join(log)
+
+    def test_gba_batch_modes_repair_collision_across_reads_and_short_tail(self):
+        p0 = collision_payload(0)
+        p1 = bytes([0x42]) * 512
+        initial = damaged_frame(0) + frame(1, 0, p1) + frame(0, 0)
+        retry = frame(0, 1, p0) + frame(0, 1)
+        for size in (0, 512, 1024):
+            with self.subTest(size=size):
+                wire, store, result, log = self.run_transfer(
+                    [initial, retry], length=1024, window=2, gba_read_size=size)
+                self.assertEqual(result[1], 1)
+                self.assertEqual(store.contents, {0: p0, 512: p1})
+                self.assertEqual(wire.read_requests[0], (12, 0.02))
+                self.assertEqual(wire.timeout, 0.125)
+                self.assertEqual(wire.baudrate, 250000)
+                self.assertEqual(wire.writes, [retry_reply(0xff, 0, 2),
+                                               retry_reply(0, 1, 2),
+                                               retry_reply(1, 0, 2)])
+                self.assertIn("reply_rounds=2 end_timeouts=0", log)
+                self.assertIn("ended_deficit_bytes=1", log)
+                self.assertIn(f"PC read size={size} B", log)
+                if size:
+                    self.assertTrue(all(request == (size, 0.006)
+                                        for request in wire.read_requests[1:]))
+                else:
+                    self.assertEqual(wire.read_requests[1:],
+                                     [(len(initial), 0.02), (len(retry), 0.02)])
+
+    def test_gba_batch_modes_keep_missing_end_retry_and_idle_deadline(self):
+        payload = collision_payload(0)
+        for size in (512, 1024):
+            with self.subTest(size=size):
+                wire, store, result, log = self.run_transfer(
+                    [frame(0, 0, payload), frame(0, 1, payload) + frame(0, 1)],
+                    gba_read_size=size)
+                self.assertEqual(result[1], 1)
+                self.assertEqual(store.contents, {0: payload})
+                self.assertIn("end_timeouts=1", log)
+                self.assertIn("idle_timeout_nominal_ms=100", log)
+                self.assertIn("timeout_deficit_bytes=12", log)
+                self.assertEqual(wire.timeout, 0.125)
+
+    def test_gba_batch_setting_does_not_change_other_consoles(self):
+        raw = frame(0, 0, collision_payload(0)) + frame(0, 0)
+        for label in ("MD", "SNES", "N64", "Benchmark"):
+            with self.subTest(label=label):
+                wire, store, result, log = self.run_transfer(
+                    [raw], gba_read_size=1024, label=label)
+                self.assertEqual(result[1], 0)
+                self.assertEqual(wire.read_requests, [(12, 0.02), (len(raw), 0.02)])
+                self.assertNotIn("PC read size=", log)
+                self.assertEqual(wire.timeout, 0.125)
 
     def test_selective_retry_repairs_crc16_valid_dropped_byte(self):
         bad_round = damaged_frame(0) + frame(0, 0)

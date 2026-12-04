@@ -10,6 +10,8 @@ HEADER = struct.Struct("<IBB")
 MAX_ROUNDS = 10
 DEFAULT_IDLE_MS = 450
 GBA_DATA_IDLE_MS = 100
+GBA_READ_SIZES = (0, 512, 1024)  # 0 = legacy available-byte reads
+GBA_BATCH_READ_TIMEOUT = 0.006  # seconds; separate from protocol idle deadline
 GBA_WIDE_WINDOW_MODE = 16
 GBA_64BLOCK_WINDOW_MODE = 17
 GBA_128BLOCK_WINDOW_MODE = 18
@@ -90,14 +92,16 @@ def record_rx_round(profile, requested, missing, block_size, received, ended, ro
     profile[kind + "_missing"] += missing
 
 
-def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None):
+def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, read_size=0):
     buffer = bytearray()
     received = 0
     deadline = time.monotonic() + DEFAULT_IDLE_MS / 1000
     while time.monotonic() < deadline:
         if stop.is_set() or (cancel is not None and cancel.is_set()):
             raise ProtocolError(f"{label} 2M transfer cancelled")
-        chunk = wire.read(wire.in_waiting or 1)
+        # Let the serial driver collect a batch instead of polling its queue.
+        # A short read (e.g. the end marker) is still parsed immediately on return.
+        chunk = wire.read(read_size if read_size else (wire.in_waiting or 1))
         if not chunk:
             continue
         received += len(chunk)
@@ -178,11 +182,14 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, gba_read_size=0):
     if not 1 <= window <= 512:
         raise ValueError("2M window must contain 1 to 512 blocks")
     if expected_block is not None and len(expected_block) != block_size:
         raise ValueError("benchmark pattern must match the frame size")
+    read_size = gba_read_size if label == "GBA" else 0
+    if type(read_size) is not int or read_size not in GBA_READ_SIZES:
+        raise ValueError("invalid GBA 2M read size")
     previous_baud, previous_timeout = wire.baudrate, wire.timeout
     started = time.perf_counter()
     resends = 0
@@ -218,10 +225,18 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 return None
             raise ProtocolError("reader did not confirm the switch to 2M")
         phase = "sending the 2M ready acknowledgement"
+        # Switch only after ready validation and before the reader can send ROM
+        # data. Bound the wait for a partial final batch; keep 100/450 ms idle
+        # deadlines and all other consoles/handshakes unchanged.
+        if read_size:
+            wire.timeout = GBA_BATCH_READ_TIMEOUT
         ready = retry_reply(0xff, 0, mask_bytes)
         if wire.write(ready) != len(ready):
             raise ProtocolError(f"{label} 2M ready acknowledgement was not sent")
         log(f"[{label} 2M] Reader confirmed at 2000000 baud\n")
+        if label == "GBA":
+            log(f"[GBA 2M] PC read size={read_size} B (0=auto), "
+                f"read_timeout_ms={round(wire.timeout * 1000)}\n")
         if expected_block is None:
             log("[")
             stars = 0
@@ -236,7 +251,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 ended = False
                 received, ended = receive_window(
                     wire, first, count, round_number, blocks, stop, cancel,
-                    block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile)
+                    block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile,
+                    read_size=read_size)
                 mask = sum(1 << i for i in range(count) if first + i not in blocks)
                 missing = mask.bit_count()
                 if rx_profile is not None:
