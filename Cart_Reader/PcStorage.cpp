@@ -472,6 +472,15 @@ static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
   gbaWriteByte((uint8_t)(check >> 8));
 }
 
+// With a 128-byte bitmap the 132-byte response can overrun the normal
+// HardwareSerial RX queue at 2 Mbps. In this mode only, the caller disables
+// RXCIE0 before the ready marker and leaves it off until the final reply.
+// Read UDR0 directly; reject UART framing/overrun/parity errors. The timer
+// interrupt stays enabled for the existing timeout and transfer profiler.
+static inline bool gbaReplyAvailable(bool directRx) {
+  return directRx ? (UCSR0A & _BV(RXC0)) != 0 : Serial.available() != 0;
+}
+
 // All reply formats carry the same header and CRC, followed by 2, 4,
 // 8, 16, 32, 64 or 128 little-endian bitmap bytes. Check each byte against the actual
 // window length, including zero-length ready and partial final windows.
@@ -481,9 +490,22 @@ static bool __attribute__((noinline)) gbaRetryMask(uint8_t round, uint8_t maskBy
   const uint8_t size = maskBytes + 4;
   uint8_t received = 0;
   const uint32_t started = millis();
-  while (received < size && millis() - started < 3000UL) {
-    int value = Serial.read();
-    if (value >= 0) reply[received++] = (uint8_t)value;
+  if (maskBytes == 128) {
+    while (received < size) {
+      const uint8_t status = UCSR0A;
+      if (status & _BV(RXC0)) {
+        const uint8_t value = UDR0;
+        if (status & (_BV(FE0) | _BV(DOR0) | _BV(UPE0))) stop();
+        reply[received++] = value;
+      } else if (millis() - started >= 3000UL) {
+        stop();
+      }
+    }
+  } else {
+    while (received < size && millis() - started < 3000UL) {
+      int value = Serial.read();
+      if (value >= 0) reply[received++] = (uint8_t)value;
+    }
   }
   if (received != size || reply[0] != 0xA7 || reply[1] != round) stop();
   uint16_t check = 0xffff;
@@ -557,6 +579,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                          smallGbaWindow ? (64U << (requestedMode - 21)) :
                          wideGbaWindow ? (32U << (requestedMode - 16)) : 8192U >> frameShift;
   const uint8_t maskBytes = window > 16 ? window >> 3 : 2;
+  const bool directRx = maskBytes == 128;
   uint8_t mask[128];
 
   Serial.flush();
@@ -565,10 +588,11 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   Serial.begin(2000000UL);
   activeBaud = 2000000UL;
   delay(100);
+  if (directRx) UCSR0B &= ~_BV(RXCIE0);
   // Do not start reading the cartridge until the host has received a
   // CRC-checked marker at the new baud and acknowledged it.
   const uint32_t readyStarted = millis();
-  while (!Serial.available()) {
+  while (!gbaReplyAvailable(directRx)) {
     if (millis() - readyStarted >= 3000UL) {
       if (fallbackBeforePayload) {
         // The host did not see a raw 2M marker, so no ROM payload has begun.
@@ -587,7 +611,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     sendFrame(0xffffffffUL, 0xff, true, beginBlock, readWord);
     gbaFlushTx();
     const uint32_t sent = millis();
-    while (!Serial.available() && millis() - sent < 100UL) {}
+    while (!gbaReplyAvailable(directRx) && millis() - sent < 100UL) {}
   }
   if (gbaRetryMask(0xff, maskBytes, 0, mask)) stop();
   gbaPayloadUs = 0;
@@ -625,6 +649,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   const uint32_t streamUs = micros() - streamStart;
   if (measuredUs) *measuredUs = streamUs;
   delay(150);
+  // Serial.begin restores RXCIE0 when the raw transfer ends.
   Serial.end();
   Serial.begin(safeBaud);
   activeBaud = safeBaud;
