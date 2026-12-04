@@ -558,8 +558,31 @@ static inline bool gbaReplyAvailable(bool directRx) {
 // All reply formats carry the same header and CRC, followed by 2, 4,
 // 8, 16, 32, 64 or 128 little-endian bitmap bytes. Check each byte against the actual
 // window length, including zero-length ready and partial final windows.
+// Report a terminal control-packet error before entering the existing stop path.
+// The reserved compact header cannot identify a ROM block or an end marker.
+static void __attribute__((noinline,noreturn)) gbaControlError(bool report, uint8_t round,
+                                                              uint8_t received, uint8_t code,
+                                                              uint8_t detail) {
+  if (report) {
+    const uint8_t status[] = {0xff, 0xff, round, received, code, detail};
+    uint16_t check = 0xffff;
+    gbaWriteByteFast('G'); gbaWriteByteFast('B');
+    gbaWriteByteFast('2'); gbaWriteByteFast('M');
+    for (uint8_t b : status) {
+      gbaWriteByteFast(b);
+      check = crc(check, b);
+    }
+    gbaWriteByteFast(uint8_t(check));
+    gbaWriteFinalByte(uint8_t(check >> 8));
+    gbaFlushTx();
+  }
+  stop();
+  __builtin_unreachable();
+}
+
 static bool __attribute__((noinline)) gbaRetryMask(uint8_t round, uint8_t maskBytes,
-                                                  uint16_t count, uint8_t* mask) {
+                                                  uint16_t count, uint8_t* mask,
+                                                  bool reportError = false, bool* repairQuery = nullptr) {
   uint8_t reply[132];
   const uint8_t size = maskBytes + 4;
   uint8_t received = 0;
@@ -569,10 +592,11 @@ static bool __attribute__((noinline)) gbaRetryMask(uint8_t round, uint8_t maskBy
       const uint8_t status = UCSR0A;
       if (status & _BV(RXC0)) {
         const uint8_t value = UDR0;
-        if (status & (_BV(FE0) | _BV(DOR0) | _BV(UPE0))) stop();
+        if (status & (_BV(FE0) | _BV(DOR0) | _BV(UPE0)))
+          gbaControlError(reportError, round, received, 1, status);
         reply[received++] = value;
       } else if (millis() - started >= 3000UL) {
-        stop();
+        gbaControlError(reportError, round, received, 2, 0);
       }
     }
   } else {
@@ -581,23 +605,29 @@ static bool __attribute__((noinline)) gbaRetryMask(uint8_t round, uint8_t maskBy
       if (value >= 0) reply[received++] = (uint8_t)value;
     }
   }
-  if (received != size || reply[0] != 0xA7 || reply[1] != round) stop();
+  if (received != size) gbaControlError(reportError, round, received, 2, size);
+  if (reply[0] != 0xA7) gbaControlError(reportError, round, received, 3, reply[0]);
+  const bool query = repairQuery && round == 0 && reply[1] == 0x80;
+  if (reply[1] != round && !query) gbaControlError(reportError, round, received, 4, reply[1]);
   uint16_t check = 0xffff;
   for (uint8_t i = 0; i < size - 2; ++i) check = crc(check, reply[i]);
-  if (check != (uint16_t)(reply[size - 2] | ((uint16_t)reply[size - 1] << 8))) stop();
+  if (check != (uint16_t)(reply[size - 2] | ((uint16_t)reply[size - 1] << 8)))
+    gbaControlError(reportError, round, received, 5, 0);
   const uint8_t full = count >> 3;
   const uint8_t tail = (1U << (count & 7)) - 1;
   uint8_t pending = 0;
   for (uint8_t i = 0; i < maskBytes; ++i) {
     const uint8_t value = reply[2 + i];
-    if (i >= full && value > (i == full ? tail : 0)) stop();
+    if (i >= full && value > (i == full ? tail : 0)) gbaControlError(reportError, round, received, 6, i);
     mask[i] = value;
     pending |= value;
   }
+  if (repairQuery) *repairQuery = query;
+  if (query && !pending) gbaControlError(reportError, round, received, 7, 0);
   return pending != 0;
 }
 
-// Mode 32 only. Send digests in ascending mask order. A single CRC16 binds
+// Negotiated CRC32 repair only. Send digests in ascending mask order. A single CRC16 binds
 // the entire batch to the query bitmap, absolute window and digest order.
 static void __attribute__((noinline)) sendGbaRepairDigests(
     uint32_t first, const uint8_t* mask, void (*beginBlock)(uint32_t),
@@ -674,7 +704,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                              void (*progress)(uint32_t) = nullptr) {
   constexpr uint8_t gba256LargeWindowMode = 30;  // 1024 blocks of 256 bytes
   constexpr uint8_t gbaCompactMode = 31;        // same window, compact payload/end frames
-  constexpr uint8_t gbaRepairMode = 32;         // compact8 with a round-zero digest query
+  constexpr uint8_t gbaRepairMode = 33;         // compact8 with an optional digest query
   const bool ramEligible = mode == RETRY_PROFILE_GBA && !roundStarted &&
                            !progress && !fallbackBeforePayload && !prefetchReader;
   // GBA modes 29..25 request 1024/512/256/128/64 blocks of 128 bytes.
@@ -692,7 +722,9 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     if (mode != RETRY_PROFILE_GBA || requestedMode == mode ||
         (replyLength == 2 && !data[0])) break;
     if (replyLength != 1 || data[0] != 1) stop();
-    requestedMode = requestedMode > 16 ? requestedMode - 1 : mode;
+    // Mode 32 requires a different handshake. Older hosts use tested compact8.
+    if (requestedMode == gbaRepairMode) requestedMode = gbaCompactMode;
+    else requestedMode = requestedMode > 16 ? requestedMode - 1 : mode;
   }
   if (replyLength != 2 || data[0]) return false;
   const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
@@ -746,7 +778,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     const uint32_t sent = millis();
     while (!gbaReplyAvailable(directRx) && millis() - sent < 100UL) {}
   }
-  if (gbaRetryMask(0xff, maskBytes, 0, mask)) stop();
+  if (gbaRetryMask(0xff, maskBytes, 0, mask, repair)) stop();
   // The ready reply uses the stack mask, not the CRPC buffer. The raw
   // GBA GPIO callbacks do not use data; exclude callbacks that could
   // reenter CRPC or use the prefetch area. Retain the Flash sender otherwise.
@@ -787,12 +819,14 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       sendFrame(first, round, true, beginBlock, readWord);
       gbaFlushTx();
       const uint32_t replyStart = micros();
-      if (repair && round == 0 && gbaRetryMask(0x80, maskBytes, count, mask)) {
+      bool query = false;
+      pending = gbaRetryMask(round, maskBytes, count, mask, repair, repair && round == 0 ? &query : nullptr);
+      if (query) {
         const uint32_t digestStart = micros();
         sendGbaRepairDigests(first, mask, beginBlock, readWord);
         repairUs += micros() - digestStart;
+        pending = gbaRetryMask(round, maskBytes, count, mask, repair);
       }
-      pending = gbaRetryMask(round, maskBytes, count, mask);
       replyUs += micros() - replyStart;
     }
     if (progress) progress((first + count) << frameShift);

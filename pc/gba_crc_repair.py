@@ -1,4 +1,4 @@
-"""Mode 32, GBA compact8. Only a whole, CRC-checked digest batch can confirm a repair."""
+"""GBA compact8 CRC32 repair. Only a whole, CRC-checked digest batch can confirm a repair."""
 import binascii
 import struct
 import time
@@ -67,13 +67,39 @@ def insertions(short, state, target):
     return options
 
 
+FAULT_MAGIC = b"GB2M\xff\xff"
+FAULT_SIZE = 12
+FAULT_CODES = {1: "uart", 2: "timeout", 3: "magic", 4: "round", 5: "crc16",
+               6: "range", 7: "empty_query"}
+
+
+def reader_fault(packet):
+    if len(packet) < FAULT_SIZE or not packet.startswith(FAULT_MAGIC):
+        return None
+    status = packet[4:10]
+    if binascii.crc_hqx(status, 0xffff) != int.from_bytes(packet[10:12], "little"):
+        return None
+    _, _, rnd, received, code, detail = status
+    if code in FAULT_CODES:
+        return f"AVR={FAULT_CODES[code]} round={rnd} control_bytes={received} detail=0x{detail:02x}"
+    return None
+
+
+def write_mask(wire, request):
+    # Let the AVR enter its direct-UART receive loop before the bulk of the
+    # 132-byte reply arrives. Applies only to negotiated repair transfers.
+    for part in (request[:1], request[1:]):
+        if wire.write(part) != len(part):
+            raise ProtocolError("GBA CRC32 control packet write failed")
+        if len(part) == 1:
+            time.sleep(0.001)
+
+
 def confirm(wire, first, options, request, blocks, stop, cancel):
     """Request mask uses ascending indices. Bind the response CRC to this exact mask."""
-    if wire.write(request) != len(request):
-        raise ProtocolError("GBA CRC32 repair request write failed")
-    if not options:
-        return 0, 0
-    size = 8 + 4 * len(options) + 2
+    write_mask(wire, request)
+    # An old-mode empty-window probe requests exactly one digest.
+    size = 8 + 4 * max(1, len(options)) + 2
     packet = bytearray()
     deadline = time.monotonic() + 0.45
     while len(packet) < size and time.monotonic() < deadline:
@@ -83,14 +109,19 @@ def confirm(wire, first, options, request, blocks, stop, cancel):
         if chunk:
             packet.extend(chunk)
             deadline = time.monotonic() + 0.10
-    if (len(packet) != size or packet[:8] != b"GCR1" + struct.pack("<I", first)
-            or binascii.crc_hqx(request[2:-2] + packet[:-2], 0xffff)
-            != int.from_bytes(packet[-2:], "little")):
-        return 0, 1
+    fault = reader_fault(packet)
+    if fault:
+        return 0, fault
+    if len(packet) != size:
+        return 0, f"digest_bytes={len(packet)}/{size}"
+    if packet[:8] != b"GCR1" + struct.pack("<I", first):
+        return 0, "digest_header"
+    if binascii.crc_hqx(request[2:-2] + packet[:-2], 0xffff) != int.from_bytes(packet[-2:], "little"):
+        return 0, "digest_crc16"
     recovered = 0
     for index, (digest,) in zip(sorted(options), struct.iter_unpack("<I", packet[8:-2])):
         matches = [data for data in options[index] if binascii.crc32(data) == digest]
         if len(matches) == 1:
             blocks[index] = matches[0]
             recovered += 1
-    return recovered, 0
+    return recovered, None

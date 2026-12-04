@@ -24,7 +24,8 @@ GBA_128B_WIDE_WINDOW_MODE = 25
 GBA_128B_1024BLOCK_WINDOW_MODE = 29
 GBA_256B_1024BLOCK_WINDOW_MODE = 30
 GBA_COMPACT_MODE = 31
-GBA_REPAIR_MODE = 32
+GBA_LEGACY_REPAIR_MODE = 32
+GBA_REPAIR_MODE = 33
 COMPACT_HEADER = struct.Struct("<H")
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
@@ -32,7 +33,7 @@ N64_HANDOFF_ACK = b"N64A"
 
 def retry_window_bytes(mode, block_size, configured_window=65536):
     """Negotiate explicit wider GBA modes, never expand legacy mode 0."""
-    if mode in (GBA_256B_1024BLOCK_WINDOW_MODE, GBA_COMPACT_MODE, GBA_REPAIR_MODE):
+    if mode in (GBA_256B_1024BLOCK_WINDOW_MODE, GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE):
         if block_size != 256:
             return 0
         requested = 262144
@@ -121,7 +122,7 @@ def record_rx_round(profile, requested, missing, block_size, received, ended, ro
     profile[kind + "_missing"] += missing
 
 
-def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None, compact=False, requested_mask=0, short_frames=None):
+def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None, compact=False, requested_mask=0, short_frames=None, reader_errors=None):
     overhead = 8 if compact else 12
     header_end = overhead - 2
     buffer = bytearray()
@@ -165,6 +166,12 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             if (frame_round != round_number or end not in (0, 1)
                     or not first <= index < first + count or (end and index != first)
                     or (compact and not end and not (requested_mask & (1 << (index - first))))):
+                if reader_errors is not None and buffer.startswith(repair.FAULT_MAGIC):
+                    if len(buffer) < repair.FAULT_SIZE:
+                        break
+                    fault = repair.reader_fault(buffer)
+                    if fault and not reader_errors:
+                        reader_errors.append(fault)
                 if rx_profile is not None:
                     rx_profile["header_reject"] += 1
                 if trace_round is not None:
@@ -250,7 +257,9 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False):
+    if legacy_repair and not crc_repair:
+        raise ValueError("Legacy repair handshake requires CRC32 repair")
     if crc_repair and not compact:
         raise ValueError("CRC32 repair requires compact GBA frames")
     if compact and (label != "GBA" or block_size != 256 or window != 1024):
@@ -281,6 +290,10 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     mask_bytes = 2
     while mask_bytes * 8 < window:
         mask_bytes *= 2
+    reader_errors = [] if crc_repair else None
+    first_fault = None
+    first_silent = None
+    last_exchange = "ready"
     phase = "setting 2000000 baud"
     try:
         wire.baudrate = 2_000_000
@@ -321,7 +334,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 received, ended = receive_window(
                     wire, first, count, round_number, blocks, stop, cancel,
                     block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile,
-                    trace_round=trace_round, compact=compact, requested_mask=requested_mask, short_frames=short_frames)
+                    trace_round=trace_round, compact=compact, requested_mask=requested_mask, short_frames=short_frames,
+                    reader_errors=reader_errors)
                 mask = sum(1 << i for i in range(count) if first + i not in blocks)
                 missing = mask.bit_count()
                 if rx_profile is not None:
@@ -330,15 +344,31 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 if trace_round is not None:
                     finish_round(trace_round, mask, received, ended)
                     trace.append(trace_round)
+                if crc_repair and not ended:
+                    event = (f"window={first} round={round_number} received={received} "
+                             f"missing={missing} after={last_exchange}")
+                    if first_fault is None:
+                        first_fault = "end marker missing: " + event
+                    if not received and first_silent is None:
+                        first_silent = event
                 if short_frames is not None:
                     options = short_frames.candidates(first, blocks) if ended else {}
                     query_mask = sum(1 << (index - first) for index in options)
-                    query = retry_reply(repair.QUERY_ROUND, query_mask, mask_bytes)
-                    phase = "checking repair CRC32 batch"
-                    fixed, bad = repair.confirm(wire, first, options, query, blocks, stop, cancel)
-                    queries += len(options)
-                    recovered += fixed
-                    rejected_batches += bad
+                    if query_mask or legacy_repair:
+                        # Old firmware needs a query in every window. Reading a real digest
+                        # for block zero of this window makes the turnaround explicit.
+                        # No candidate is accepted for this compatibility probe.
+                        query = retry_reply(repair.QUERY_ROUND, query_mask or 1, mask_bytes)
+                        phase = "checking repair CRC32 batch"
+                        fixed, fault = repair.confirm(wire, first, options, query, blocks, stop, cancel)
+                        queries += len(options)
+                        recovered += fixed
+                        rejected_batches += bool(fault)
+                        if fault and fault.startswith("AVR=") and not reader_errors:
+                            reader_errors.append(fault)
+                        if fault and first_fault is None:
+                            first_fault = f"digest window={first} candidates={len(options)} {fault}"
+                        last_exchange = f"digest window={first} fixed={fixed} status={fault or 'ok'}"
                     mask = sum(1 << i for i in range(count) if first + i not in blocks)
                     missing = mask.bit_count()
                 requested_mask = mask
@@ -368,7 +398,10 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 request = retry_reply(round_number, mask, mask_bytes)
                 phase = f"sending reply (mask=0x{mask:04X})"
                 reply_started = time.perf_counter_ns()
-                if wire.write(request) != len(request):
+                if crc_repair:
+                    repair.write_mask(wire, request)
+                    last_exchange = f"ack window={first} round={round_number} missing={missing}"
+                elif wire.write(request) != len(request):
                     raise ProtocolError(f"{label} 2M retry request was not sent")
                 reply_write_us += (time.perf_counter_ns() - reply_started) // 1000
                 if not mask:
@@ -389,6 +422,10 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     except Exception as exc:
         if stars >= 0:
             log("\n")
+        if crc_repair:
+            log(f"[GBA 2M repair failure] first_fault={first_fault} first_silent={first_silent} "
+                f"reader={reader_errors} last_exchange={last_exchange} queried={queries} recovered={recovered} "
+                f"rejected_batches={rejected_batches}\n")
         log(f"[{label} 2M] Failed while {phase}: {type(exc).__name__}: {exc}; "
             f"window_start={first}, round={round_number}, received={received}, "
             f"end_marker={ended}, saved={committed}\n")

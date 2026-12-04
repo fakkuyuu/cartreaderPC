@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import gba_crc_repair as repair
 from gba_retry import HEADER, receive_dump, retry_reply, retry_window_bytes
+from protocol import ProtocolError
 from test_2m_boundary import Clock, Event, Store, Wire, compact_frame, frame
 
 
@@ -15,9 +16,25 @@ def digest_reply(first, mask, digests):
     return body + struct.pack("<H", binascii.crc_hqx(mask.to_bytes(128, "little") + body, 0xffff))
 
 
+class ControlWire(Wire):
+    """UART stream: accumulate host writes until the full control packet arrives."""
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.control = bytearray()
+
+    def write(self, payload):
+        self.control.extend(payload)
+        if len(self.control) == 132:
+            super().write(bytes(self.control))
+            self.control.clear()
+        elif len(self.control) > 132:
+            raise AssertionError("control packet overrun")
+        return len(payload)
+
+
 class RepairTests(unittest.TestCase):
     def test_mode_and_legacy_window(self):
-        for mode in (31, 32):
+        for mode in (31, 32, 33):
             self.assertEqual(retry_window_bytes(mode, 256, 262144), 262144)
             self.assertEqual(retry_window_bytes(mode, 512, 262144), 0)
             self.assertEqual(retry_window_bytes(mode, 256, 131072), 0)
@@ -33,10 +50,10 @@ class RepairTests(unittest.TestCase):
     def test_ambiguous_crc32_or_duplicate_identical_content(self):
         blocks = {}
         options = {1: {b"one", b"two"}, 2: {b"one"}}
-        wire = Wire(digest_reply(0, 6, [123, 123]))
+        wire = ControlWire(digest_reply(0, 6, [123, 123]))
         with patch("gba_crc_repair.binascii.crc32", return_value=123):
             self.assertEqual(repair.confirm(wire, 0, options, retry_reply(128, 6, 128),
-                                            blocks, Event(), None), (1, 0))
+                                            blocks, Event(), None), (1, None))
         self.assertEqual(blocks, {2: b"one"})
 
     def test_transfer_and_safe_fallback(self):
@@ -66,7 +83,7 @@ class RepairTests(unittest.TestCase):
                 if expected:
                     rounds.append(b"".join(compact_frame(i, 1, data[i]) for i in expected)
                                   + compact_frame(0, 1))
-                wire, store, logs = Wire(frame(0xffffffff, 0xff), rounds), Store(), []
+                wire, store, logs = ControlWire(frame(0xffffffff, 0xff), rounds), Store(), []
                 with patch("gba_retry.time.monotonic", Clock().monotonic), patch("gba_retry.time.sleep"):
                     _, retries = receive_dump(wire, store, 1, 5*256, logs.append, Event(), None,
                                               block_size=256, window=1024, compact=True, crc_repair=True)
@@ -75,6 +92,76 @@ class RepairTests(unittest.TestCase):
                 self.assertEqual(retries, len(expected))
                 self.assertEqual(store.contents, {i*256: value for i, value in enumerate(data)})
                 self.assertIn(f"recovered={2-len(expected)}", "".join(logs))
+
+    def test_empty_candidates_across_two_windows(self):
+        payload = bytes(range(256))
+        first_window = b"".join(compact_frame(i, 0, payload) for i in range(1024)) + compact_frame(0, 0)
+        tail = compact_frame(1024, 0, payload) + compact_frame(1024, 0)
+        for legacy in (False, True):
+            with self.subTest(legacy=legacy):
+                rounds = [first_window]
+                if legacy:
+                    rounds.append(digest_reply(0, 1, [binascii.crc32(payload)]))
+                rounds.append(tail)
+                if legacy:
+                    rounds.append(digest_reply(1024, 1, [binascii.crc32(payload)]))
+                wire = ControlWire(frame(0xffffffff, 0xff), rounds)
+                store, logs = Store(), []
+                with patch("gba_retry.time.sleep"):
+                    _, retries = receive_dump(wire, store, 1, 1025*256, logs.append, Event(), None,
+                                              block_size=256, window=1024, compact=True,
+                                              crc_repair=True, legacy_repair=legacy)
+                ack = retry_reply(0, 0, 128)
+                per_window = [retry_reply(128, 1, 128), ack] if legacy else [ack]
+                self.assertEqual(wire.writes, [retry_reply(255, 0, 128)] + per_window*2)
+                self.assertFalse(wire.buffer)
+                self.assertEqual(len(store.contents), 1025)
+                self.assertEqual(store.contents[262144], payload)
+                self.assertEqual(retries, 0)
+                self.assertIn("queried=0 recovered=0 fallback=0", "".join(logs))
+
+    def test_missing_end_skips_query_and_requests_whole_missing_block(self):
+        payload = bytes(range(256))
+        wire = ControlWire(frame(0xffffffff, 0xff), [compact_frame(0, 0, payload),
+                           compact_frame(0, 1, payload) + compact_frame(0, 1)])
+        store = Store()
+        with patch("gba_retry.time.monotonic", Clock().monotonic), patch("gba_retry.time.sleep"):
+            _, retries = receive_dump(wire, store, 1, 256, lambda _: None, Event(), None,
+                                      block_size=256, window=1024, compact=True, crc_repair=True)
+        self.assertEqual(wire.writes, [retry_reply(255, 0, 128), retry_reply(0, 1, 128),
+                                       retry_reply(1, 0, 128)])
+        self.assertEqual((retries, store.contents), (1, {0: payload}))
+
+    def test_firmware_fault_is_checked_and_used_only_for_diagnostics(self):
+        status = bytes([255, 255, 0, 73, 1, 0x88])
+        packet = b"GB2M" + status + struct.pack("<H", binascii.crc_hqx(status, 0xffff))
+        self.assertIn("AVR=uart round=0 control_bytes=73", repair.reader_fault(packet))
+        self.assertIsNone(repair.reader_fault(packet[:-1]))
+        self.assertIsNone(repair.reader_fault(packet[:-1] + bytes([packet[-1] ^ 1])))
+        # A valid ROM payload can contain the identical bytes.
+        payload = packet + bytes(256-len(packet))
+        stream = compact_frame(0, 0, payload) + compact_frame(0, 0)
+        wire = ControlWire(frame(0xffffffff, 0xff), [stream])
+        store, logs = Store(), []
+        with patch("gba_retry.time.sleep"):
+            receive_dump(wire, store, 1, 256, logs.append, Event(), None,
+                         block_size=256, window=1024, compact=True, crc_repair=True)
+        self.assertEqual(store.contents, {0: payload})
+        wire = ControlWire(frame(0xffffffff, 0xff), [packet])
+        with patch("gba_retry.time.monotonic", Clock().monotonic), patch("gba_retry.time.sleep"):
+            with self.assertRaises(ProtocolError):
+                receive_dump(wire, Store(), 1, 256, logs.append, Event(), None,
+                             block_size=256, window=1024, compact=True, crc_repair=True)
+        self.assertIn("AVR=uart round=0 control_bytes=73 detail=0x88", "".join(logs))
+
+    def test_failed_window_records_first_silent_round(self):
+        wire = ControlWire(frame(0xffffffff, 0xff), [])
+        logs = []
+        with patch("gba_retry.time.monotonic", Clock().monotonic), patch("gba_retry.time.sleep"):
+            with self.assertRaisesRegex(ProtocolError, "retry limit"):
+                receive_dump(wire, Store(), 1, 256, logs.append, Event(), None,
+                             block_size=256, window=1024, compact=True, crc_repair=True)
+        self.assertIn("first_silent=window=0 round=0 received=0", "".join(logs))
 
     def test_no_query_for_untrusted_or_missing_boundaries(self):
         capture = repair.ShortFrames(3)
