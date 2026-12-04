@@ -19,13 +19,18 @@ GBA_256B_WIDE_WINDOW_MODE = 21
 GBA_256B_512BLOCK_WINDOW_MODE = 24
 GBA_128B_WIDE_WINDOW_MODE = 25
 GBA_128B_1024BLOCK_WINDOW_MODE = 29
+GBA_256B_1024BLOCK_WINDOW_MODE = 30
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
 
 
 def retry_window_bytes(mode, block_size, configured_window=65536):
     """Negotiate explicit wider GBA modes, never expand legacy mode 0."""
-    if GBA_WIDE_WINDOW_MODE <= mode <= GBA_512BLOCK_WINDOW_MODE:
+    if mode == GBA_256B_1024BLOCK_WINDOW_MODE:
+        if block_size != 256:
+            return 0
+        requested = 262144
+    elif GBA_WIDE_WINDOW_MODE <= mode <= GBA_512BLOCK_WINDOW_MODE:
         if block_size != 512:
             return 0
         requested = 16384 << (mode - GBA_WIDE_WINDOW_MODE)
@@ -193,7 +198,7 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
 
 
 def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False):
-    max_window = 1024 if label == "GBA" and block_size == 128 else 512
+    max_window = 1024 if label == "GBA" and block_size in (128, 256) else 512
     if not 1 <= window <= max_window:
         raise ValueError(f"2M window must contain 1 to {max_window} blocks")
     if expected_block is not None and len(expected_block) != block_size:

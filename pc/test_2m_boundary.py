@@ -14,7 +14,7 @@ from gba_retry import (HEADER, MAGIC, GBA_WIDE_WINDOW_MODE, GBA_64BLOCK_WINDOW_M
                        GBA_128BLOCK_WINDOW_MODE, GBA_256BLOCK_WINDOW_MODE,
                        GBA_512BLOCK_WINDOW_MODE, GBA_256B_WIDE_WINDOW_MODE,
                        GBA_256B_512BLOCK_WINDOW_MODE, GBA_128B_WIDE_WINDOW_MODE,
-                       GBA_128B_1024BLOCK_WINDOW_MODE, receive_dump, receive_window,
+                       GBA_128B_1024BLOCK_WINDOW_MODE, GBA_256B_1024BLOCK_WINDOW_MODE, receive_dump, receive_window,
                        retry_reply, retry_window_bytes, RX_PROFILE_KEYS)
 from protocol import ProtocolError
 
@@ -328,7 +328,27 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(store.contents, {i * 128: p for i, p in enumerate(payloads)})
         self.assertEqual(wire.writes[1], retry_reply(0, (1 << 1024) - 1, 128))
 
-    def test_128b_window_limit_is_gba_only(self):
+    def test_256b_1024block_window_negotiation(self):
+        mode = GBA_256B_1024BLOCK_WINDOW_MODE
+        self.assertEqual(retry_window_bytes(mode, 256, 262144), 262144)
+        self.assertEqual(retry_window_bytes(mode, 256, 131072), 0)
+        for block_size in (128, 512, 1024):
+            self.assertEqual(retry_window_bytes(mode, block_size, 262144), 0)
+
+    def test_256b_1024block_window_retries_last_block(self):
+        block_size = 256
+        window = 1024
+        block = bytes(range(block_size))
+        initial = b"".join(frame(i, 0, block) for i in range(window - 1)) + frame(0, 0)
+        retry = frame(window - 1, 1, block) + frame(0, 1)
+        wire, store, result, _ = self.run_transfer(
+            [initial, retry], length=block_size * window, window=window, block_size=block_size)
+        self.assertEqual(result[1], 1)
+        self.assertEqual(store.contents, {i * block_size: block for i in range(window)})
+        self.assertEqual(wire.writes, [
+            retry_reply(0xff, 0, 128), retry_reply(0, 1 << 1023, 128), retry_reply(1, 0, 128)])
+
+    def test_1024block_window_is_gba_only(self):
         for size, label, window in ((512, "GBA", 1024), (128, "N64", 1024),
                                     (128, "GBA", 1025)):
             with self.assertRaisesRegex(ValueError, "2M window"):
