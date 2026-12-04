@@ -6,8 +6,13 @@ become payload and makes the high CRC byte plus the next frame's 'G'
 look like a valid CRC16. No copyrighted ROM data is included.
 """
 import binascii
+import base64
+import json
+from pathlib import Path
 import struct
+import tempfile
 import unittest
+import zlib
 from unittest.mock import patch
 
 from gba_retry import (HEADER, MAGIC, GBA_WIDE_WINDOW_MODE, GBA_64BLOCK_WINDOW_MODE,
@@ -164,7 +169,7 @@ class BoundaryTests(unittest.TestCase):
         self.assertFalse(ended)
         self.assertNotIn(BLOCK, blocks)
 
-    def run_transfer(self, rounds, store=None, *, length=512, window=1, block_size=512):
+    def run_transfer(self, rounds, store=None, *, length=512, window=1, block_size=512, rx_trace_path=None):
         wire = Wire(frame(0xffffffff, 0xff), rounds=rounds)
         if store is None:
             store = Store()
@@ -173,8 +178,48 @@ class BoundaryTests(unittest.TestCase):
                 "gba_retry.time.sleep", lambda _: None):
             result = receive_dump(
                 wire, store, 1, length, log.append, Event(), None,
-                block_size=block_size, window=window, label="GBA")
+                block_size=block_size, window=window, label="GBA", rx_trace_path=rx_trace_path)
         return wire, store, result, "".join(log)
+
+    def test_rx_trace_keeps_missing_mask_chunk_boundaries_and_deficit_spans(self):
+        payloads = [bytes([i + 1]) * 256 for i in range(4)]
+        damaged = frame(1, 0, payloads[1])
+        initial = (frame(0, 0, payloads[0]) + damaged[:35] + damaged[36:] +
+                   frame(2, 0, payloads[2]) + frame(3, 0, payloads[3]) + frame(0, 0))
+        retry = frame(1, 1, payloads[1]) + frame(0, 1)
+        original_read = Wire.read
+        def fragmented_read(wire, size):
+            return original_read(wire, min(size, 17))
+        with tempfile.TemporaryDirectory() as folder, patch.object(Wire, "read", fragmented_read):
+            path = Path(folder) / "trace.json"
+            wire, store, result, log = self.run_transfer(
+                [initial, retry], length=1024, window=4, block_size=256, rx_trace_path=path)
+            self.assertEqual(result[1], 1)
+            self.assertEqual(store.contents, {i * 256: p for i, p in enumerate(payloads)})
+            trace = json.loads(path.read_text(encoding="utf-8"))
+            first, second = trace["rounds"]
+            self.assertEqual(first["missing_mask"], "0x2")
+            self.assertEqual(second["requested_mask"], "0x2")
+            self.assertEqual(second["missing_mask"], "0x0")
+            self.assertEqual(trace["summary"]["initial_missing_blocks"], 1)
+            self.assertEqual(trace["summary"]["anchor_deficit_bytes"], 1)
+            self.assertEqual(first["anchor_spans"][0]["deficit_bytes"], 1)
+            self.assertEqual(first["anchor_spans"][0]["next_block"], 2)
+            self.assertTrue(any(e["kind"] == "data_crc" and e["index"] == 1 for e in first["rejects"]))
+            packed = zlib.decompress(base64.b64decode(first["chunk_ends_u32le_zlib_b64"]))
+            ends = [v[0] for v in struct.iter_unpack("<I", packed)]
+            self.assertEqual(ends[-1], len(initial))
+            self.assertEqual(ends[0], 17)
+            self.assertIn("[GBA 2M RX trace]", log)
+
+    def test_rx_trace_write_failure_does_not_fail_validated_dump(self):
+        payload = bytes(512)
+        with tempfile.TemporaryDirectory() as folder:
+            wire, store, result, log = self.run_transfer(
+                [frame(0, 0, payload) + frame(0, 0)], rx_trace_path=Path(folder) / "missing" / "trace.json")
+        self.assertEqual(result[1], 0)
+        self.assertEqual(store.contents, {0: payload})
+        self.assertIn("Could not save diagnostic", log)
 
     def test_selective_retry_repairs_crc16_valid_dropped_byte(self):
         bad_round = damaged_frame(0) + frame(0, 0)
