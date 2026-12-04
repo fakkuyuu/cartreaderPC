@@ -448,7 +448,7 @@ static inline __attribute__((always_inline)) uint16_t gbaRamCrc16(
   memcpy(&contribution, table + (uint16_t(index) << 1), sizeof(contribution));
   return (uint16_t)(c << 8) ^ contribution;
 }
-template <uint16_t FrameSize, bool RamTable = false, bool Compact = false>
+template <uint16_t FrameSize, bool RamTable = false>
 static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
                               void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
   uint8_t header[6];
@@ -457,16 +457,8 @@ static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
   header[5] = end;
   uint16_t check = 0xffff;
   gbaWriteByte('G'); gbaWriteByte('B'); gbaWriteByte('2'); gbaWriteByte('M');
-  if (Compact) {
-    // 1024-block aligned windows: local index (10), round (4), end (1).
-    // The reserved high bit is zero. Keep the full absolute header in CRC.
-    const uint16_t packed = (uint16_t(block) & 1023U) |
-                            (uint16_t(round) << 10) | (uint16_t(end) << 14);
-    gbaWriteByte((uint8_t)packed);
-    gbaWriteByte((uint8_t)(packed >> 8));
-  }
   for (uint8_t byte : header) {
-    if (!Compact) gbaWriteByte(byte);
+    gbaWriteByte(byte);
     check = crc(check, byte);
   }
   if (!end) {
@@ -489,6 +481,68 @@ static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
   }
   gbaWriteByte((uint8_t)check);
   gbaWriteByte((uint8_t)(check >> 8));
+}
+
+// In the negotiated compact GBA stream only, the next flush occurs after
+// an end marker. There is no need to clear the sticky TXC flag on payload
+// bytes. The last end-marker byte re-arms TXC immediately after writing UDR.
+static inline __attribute__((always_inline)) void gbaWriteByteFast(uint8_t byte) {
+  while (!(UCSR0A & _BV(UDRE0))) {}
+  UDR0 = byte;
+}
+
+static inline __attribute__((always_inline)) void gbaWriteFinalByte(uint8_t byte) {
+  while (!(UCSR0A & _BV(UDRE0))) {}
+  const uint8_t saved = SREG;
+  cli();
+  // Order matters: clearing TXC before UDR may leave a stale completion;
+  // an ISR between the two writes could otherwise clear a real completion.
+  UDR0 = byte;
+  UCSR0A = _BV(U2X0) | _BV(TXC0);
+  SREG = saved;
+}
+
+static void sendGbaCompactFastFrame(uint32_t block, uint8_t round, bool end,
+                                    void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
+  const uint8_t* const table = data + 16;
+  const uint16_t packed = (uint16_t(block) & 1023U) |
+                          (uint16_t(round) << 10) | (uint16_t(end) << 14);
+  gbaWriteByteFast('G'); gbaWriteByteFast('B');
+  gbaWriteByteFast('2'); gbaWriteByteFast('M');
+  gbaWriteByteFast((uint8_t)packed);
+  gbaWriteByteFast((uint8_t)(packed >> 8));
+
+  // Wire-compatible with mode 31: CRC still covers the reconstructed
+  // six-byte absolute header, including the original round and end flag.
+  // Use the already copied RAM table for header AND payload.
+  uint16_t check = gbaRamCrc16(0xffff, (uint8_t)block, table);
+  check = gbaRamCrc16(check, (uint8_t)(block >> 8), table);
+  check = gbaRamCrc16(check, (uint8_t)(block >> 16), table);
+  check = gbaRamCrc16(check, (uint8_t)(block >> 24), table);
+  check = gbaRamCrc16(check, round, table);
+  check = gbaRamCrc16(check, (uint8_t)end, table);
+
+  if (!end) {
+    const uint32_t payloadStart = micros();
+    beginBlock(block << 8);
+    uint8_t word[2];
+    uint8_t wordsLeft = 128;
+    // Exactly 128 word reads; preserve callback, byte order and timing
+    // instrumentation, but remove the inner byte loop and 16-bit counter.
+    do {
+      readWord(word);
+      const uint8_t low = word[0];
+      gbaWriteByteFast(low);
+      check = gbaRamCrc16(check, low, table);
+      const uint8_t high = word[1];
+      gbaWriteByteFast(high);
+      check = gbaRamCrc16(check, high, table);
+    } while (--wordsLeft);
+    gbaPayloadUs += micros() - payloadStart;
+  }
+  gbaWriteByteFast((uint8_t)check);
+  if (end) gbaWriteFinalByte((uint8_t)(check >> 8));
+  else gbaWriteByteFast((uint8_t)(check >> 8));
 }
 
 // With a 128-byte bitmap the 132-byte response can overrun the normal
@@ -652,7 +706,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     memcpy_P(data + 16, crcByte, sizeof(crcByte));
     // The ready marker is always the legacy 12-byte frame. Only switch
     // after its CRC-checked ACK, and only after explicit mode 31 acceptance.
-    sendFrame = compact ? sendGbaRetryFrame<256, true, true> : sendGbaRetryFrame<256, true>;
+    sendFrame = compact ? sendGbaCompactFastFrame : sendGbaRetryFrame<256, true>;
     ramCrcMinGap = sampleRam(RAM_TRANSFER);
   }
   gbaPayloadUs = 0;
@@ -713,7 +767,9 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       PcConsole.print(F(" reused_bytes=512 min_window_gap="));
       PcConsole.print(ramCrcMinGap);
       PcConsole.print(F(" frame_overhead="));
-      PcConsole.println(compact ? 8 : 12);
+      PcConsole.print(compact ? 8 : 12);
+      PcConsole.print(F(" fast_tx="));
+      PcConsole.println(compact ? 1 : 0);
     } else PcConsole.println();
   }
   return true;
