@@ -17,6 +17,8 @@ GBA_256BLOCK_WINDOW_MODE = 19
 GBA_512BLOCK_WINDOW_MODE = 20
 GBA_256B_WIDE_WINDOW_MODE = 21
 GBA_256B_512BLOCK_WINDOW_MODE = 24
+GBA_128B_WIDE_WINDOW_MODE = 25
+GBA_128B_1024BLOCK_WINDOW_MODE = 29
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
 
@@ -31,9 +33,14 @@ def retry_window_bytes(mode, block_size, configured_window=65536):
         if block_size != 256:
             return 0
         requested = 16384 << (mode - GBA_256B_WIDE_WINDOW_MODE)
+    elif GBA_128B_WIDE_WINDOW_MODE <= mode <= GBA_128B_1024BLOCK_WINDOW_MODE:
+        if block_size != 128:
+            return 0
+        requested = 8192 << (mode - GBA_128B_WIDE_WINDOW_MODE)
     else:
-        return 8192
-    return requested if type(configured_window) is int and configured_window in (16384, 32768, 65536, 131072, 262144) and requested <= configured_window else 0
+        # An old firmware must not receive an unsupported 128-byte frame shift.
+        return 0 if block_size == 128 else 8192
+    return requested if type(configured_window) is int and configured_window in (8192, 16384, 32768, 65536, 131072, 262144) and requested <= configured_window else 0
 
 
 def retry_reply(round_number, mask, mask_bytes):
@@ -186,8 +193,9 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
 
 
 def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False):
-    if not 1 <= window <= 512:
-        raise ValueError("2M window must contain 1 to 512 blocks")
+    max_window = 1024 if label == "GBA" and block_size == 128 else 512
+    if not 1 <= window <= max_window:
+        raise ValueError(f"2M window must contain 1 to {max_window} blocks")
     if expected_block is not None and len(expected_block) != block_size:
         raise ValueError("benchmark pattern must match the frame size")
     previous_baud, previous_timeout = wire.baudrate, wire.timeout
