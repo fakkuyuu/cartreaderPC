@@ -13,6 +13,9 @@
 extern void prefetchWordGBA(uint8_t* output);
 extern uint16_t readRetryWordValue_GBA();
 #endif
+#ifdef ENABLE_MD
+extern void finishRetryBlock_MD(uint16_t sum);
+#endif
 extern "C" {
   extern char __heap_start;
   extern char* __brkval;
@@ -772,6 +775,78 @@ static void __attribute__((noinline)) sendGbaInlineCrc32Frame(
   gbaWriteByteFast(uint8_t(digest >> 24));
 }
 
+#ifdef ENABLE_MD
+// Mode 50 only: ordinary MD PC ROM, 512-byte-aligned random access.
+// Address bits A8..A23 stay constant for 256 words. Keep all read
+// strobes, pin order and access NOPs identical to readMd2mWord.
+// Hold the big-endian MD checksum in a local accumulator, then
+// replace the retry slot once per completed block. No per-word callback.
+static void __attribute__((noinline)) sendMdInlineCrc32FastFrame(
+    uint32_t block, uint8_t round, void (*beginBlock)(uint32_t),
+    const uint32_t* table32) {
+  const uint8_t* const table16 = data + 16;
+  const uint16_t packed = (uint16_t(block) & 1023U) | (uint16_t(round) << 10);
+  gbaWriteByteFast('G'); gbaWriteByteFast('B');
+  gbaWriteByteFast(uint8_t(packed));
+  gbaWriteByteFast(uint8_t(packed >> 8));
+  uint16_t check = gbaRamCrc16(0xffff, uint8_t(block), table16);
+  check = gbaRamCrc16(check, uint8_t(block >> 8), table16);
+  check = gbaRamCrc16(check, uint8_t(block >> 16), table16);
+  check = gbaRamCrc16(check, uint8_t(block >> 24), table16);
+  check = gbaRamCrc16(check, round, table16);
+  check = gbaRamCrc16(check, 0, table16);
+
+  const uint32_t payloadStart = micros();
+  beginBlock(block << 9);
+  // The absolute word address is block << 8. Change the two upper
+  // ports while the cartridge read strobes are inactive.
+  PORTK = uint8_t(block);
+  PORTL = uint8_t(block >> 8);
+  uint32_t digest = 0xffffffffUL;
+  uint16_t sum = 0;
+  uint8_t address = 0;
+  do {
+    PORTF = address;
+    __asm__ __volatile__("nop\n\t");
+    PORTH &= ~(1 << 3);
+    PORTH &= ~(1 << 6);
+    PORTJ &= ~(1 << 1);
+    PORTG &= ~(1 << 5);
+    __asm__ __volatile__("nop\n\t"
+                         "nop\n\t"
+                         "nop\n\t"
+                         "nop\n\t"
+                         "nop\n\t"
+                         "nop\n\t");
+    const uint8_t high = PINA;
+    const uint8_t low = PINC;
+    PORTH |= (1 << 3);
+    PORTH |= (1 << 6);
+    PORTJ |= (1 << 1);
+    PORTG |= (1 << 5);
+
+    // MD sends the high byte first, unlike the GBA word helper.
+    gbaWriteByteFast(high);
+    check = gbaRamCrc16(check, high, table16);
+    digest = gbaInlineCrc32(digest, high, table32);
+    gbaWriteByteFast(low);
+    check = gbaRamCrc16(check, low, table16);
+    digest = gbaInlineCrc32(digest, low, table32);
+    sum += (uint16_t(high) << 8) | low;
+  } while (++address);
+  ::finishRetryBlock_MD(sum);
+  gbaPayloadUs += micros() - payloadStart;
+
+  digest = ~digest;
+  gbaWriteByteFast(uint8_t(check));
+  gbaWriteByteFast(uint8_t(check >> 8));
+  gbaWriteByteFast(uint8_t(digest));
+  gbaWriteByteFast(uint8_t(digest >> 8));
+  gbaWriteByteFast(uint8_t(digest >> 16));
+  gbaWriteByteFast(uint8_t(digest >> 24));
+}
+#endif
+
 // Negotiated CRC32 repair only. Send digests in ascending mask order. A single CRC16 binds
 // the entire batch to the query bitmap, absolute window and digest order.
 static void __attribute__((noinline)) sendGbaRepairDigests(
@@ -900,7 +975,11 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   // 44..47: the same console order as 40..43, but with mode-39
   // short frames and inline CRC32. Keep the measured 64 KiB window.
   const uint8_t commonRepairOffer = commonOffer && inlineTable ? commonOffer + 4 : 0;
-  uint8_t requestedMode = commonRepairOffer ? commonRepairOffer :
+  // 48/49/51: 512 KiB SNES/SNES experimental/N64. 50: MD direct
+  // sender at the existing 64 KiB window (no extra checksum RAM).
+  const uint8_t commonAdvancedOffer = commonRepairOffer ? commonRepairOffer + 4 : 0;
+  uint8_t requestedMode = commonAdvancedOffer ? commonAdvancedOffer :
+                          commonRepairOffer ? commonRepairOffer :
                           inlineTable ? gbaInline512FastMode : ramEligible ? gbaRepairMode :
                           mode == RETRY_PROFILE_GBA ? gba256LargeWindowMode : commonOffer ? commonOffer : mode;
 #ifdef ENABLE_GBX
@@ -913,6 +992,11 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     put32(data + 1, length);
     data[5] = requestedMode;
     replyLength = call(30, 6);
+    if (commonAdvancedOffer && requestedMode == commonAdvancedOffer &&
+        replyLength == 1 && data[0] == 1) {
+      requestedMode = commonRepairOffer;
+      continue;
+    }
     if (commonRepairOffer && requestedMode == commonRepairOffer &&
         replyLength == 1 && data[0] == 1) {
       free(inlineTable);
@@ -948,7 +1032,9 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     if (inlineTable) free(inlineTable);
     return false;
   }
-  const bool commonRepair = commonRepairOffer && requestedMode == commonRepairOffer;
+  const bool commonAdvanced = commonAdvancedOffer && requestedMode == commonAdvancedOffer;
+  const bool commonWide = commonAdvanced && mode != RETRY_PROFILE_MD;
+  const bool commonRepair = commonAdvanced || (commonRepairOffer && requestedMode == commonRepairOffer);
   const bool commonFast = commonRepair || (commonOffer && requestedMode == commonOffer);
   const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
   const bool repair = wideGbaWindow && requestedMode == gbaRepairMode;
@@ -972,7 +1058,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   auto sendFrame = frameShift == 7 ? sendGbaRetryFrame<128> :
                          frameShift == 8 ? sendGbaRetryFrame<256> :
                          frameShift == 9 ? sendGbaRetryFrame<512> : sendGbaRetryFrame<1024>;
-  const uint16_t window = commonFast ? 128U : inline512Large ? 1024U : inline512 ? 512U : large256GbaWindow ? 1024U :
+  const uint16_t window = commonWide ? 1024U : commonFast ? 128U : inline512Large ? 1024U : inline512 ? 512U : large256GbaWindow ? 1024U :
                          tinyGbaWindow ? (64U << (requestedMode - 25)) :
                          smallGbaWindow ? (64U << (requestedMode - 21)) :
                          wideGbaWindow ? (32U << (requestedMode - 16)) : 8192U >> frameShift;
@@ -1060,6 +1146,11 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
         while (bits) {
           if (bits & 1) {
             if (inline512) {
+#ifdef ENABLE_MD
+              if (commonAdvanced && mode == RETRY_PROFILE_MD)
+                sendMdInlineCrc32FastFrame(first + offset, round, beginBlock, inlineTable);
+              else
+#endif
 #ifdef ENABLE_GBX
               if (directGbaWord)
                 sendGbaInlineCrc32Frame<512, true>(first + offset, round, beginBlock, readWord, inlineTable, shortHeader);
@@ -1102,7 +1193,13 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     }
   }
   // N64 requires both ends to confirm the final zero-mask before changing baud.
-  if (mode == PcLink::RETRY_PROFILE_N64) gbaN64Handoff();
+  if (mode == PcLink::RETRY_PROFILE_N64) {
+    // The 132-byte direct-RX mask has been fully consumed. The host
+    // cannot send N64A until it receives N64D, so restore interrupt
+    // receive before starting the original six-byte handoff.
+    if (directRx) UCSR0B |= _BV(RXCIE0);
+    gbaN64Handoff();
+  }
   const uint32_t streamUs = micros() - streamStart;
   if (fastHandoff) {
     // Every window, including the last, has now passed the complete
@@ -1153,8 +1250,12 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   if (commonFast) {
     PcConsole.print(F("[Common 2M fast] mode="));
     PcConsole.print(requestedMode);
-    PcConsole.print(F(" window=65536 ram_crc=1 fast_tx=1 crc32="));
+    PcConsole.print(F(" window="));
+    PcConsole.print(uint32_t(window) << frameShift);
+    PcConsole.print(F(" ram_crc=1 fast_tx=1 crc32="));
     PcConsole.print(commonRepair ? 1 : 0);
+    PcConsole.print(F(" md_direct="));
+    PcConsole.print(commonAdvanced && mode == RETRY_PROFILE_MD ? 1 : 0);
     PcConsole.print(F(" min_window_gap="));
     PcConsole.println(ramCrcMinGap);
   }

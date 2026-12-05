@@ -454,19 +454,24 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                         tx2m["phase"] = "file close / pattern verification"
                 if op == 30:
                     from gba_retry import (GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE, GBA_WIDE_WINDOW_MODE,
-                                           COMMON_FAST_MODES, COMMON_REPAIR_MODES, receive_dump, retry_window_bytes)
+                                           COMMON_FAST_MODES, COMMON_SHORT_MODES, COMMON_WIDE_MODES,
+                                           COMMON_DIRECT_MD_MODE, receive_dump, retry_window_bytes)
                     mode = payload[5] if len(payload) == 6 else -1
-                    common_repair = mode in COMMON_REPAIR_MODES
+                    common_repair = mode in COMMON_SHORT_MODES
+                    common_wide = mode in COMMON_WIDE_MODES
+                    common_direct_md = mode == COMMON_DIRECT_MD_MODE
                     common_fast = common_repair or mode in COMMON_FAST_MODES
                     common_fast_enabled = False
                     common_repair_enabled = False
+                    common_window_cap = 65536
+                    common_direct_enabled = False
                     common_native_rx = False
                     common_native_double = False
-                    snes = mode in (11, 13, 40, 41, 44, 45)
-                    experimental = mode in (13, 41, 45)
+                    snes = mode in (11, 13, 40, 41, 44, 45, 48, 49)
+                    experimental = mode in (13, 41, 45, 49)
                     probe = mode == 12
-                    md = mode in (14, 42, 46)
-                    n64 = mode in (15, 43, 47)
+                    md = mode in (14, 42, 46, 50)
+                    n64 = mode in (15, 43, 47, 51)
                     enabled = not experimental and retry_benchmark_preferred(identity)
                     block_size = 512
                     configured_window = 65536
@@ -484,9 +489,12 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                         settings = json.loads(TRANSFER_SETTINGS_FILE.read_text(encoding="utf-8"))
                         configured_window = settings.get("gba_2m_window_size", 65536)
                         if common_fast:
-                            console = (COMMON_REPAIR_MODES if common_repair else COMMON_FAST_MODES)[mode].lower()
+                            console = (COMMON_SHORT_MODES if common_repair else COMMON_FAST_MODES)[mode].lower()
                             common_fast_enabled = settings.get(console + "_2m_fast", False) is True
                             common_repair_enabled = settings.get(console + "_2m_crc32", False) is True
+                            if common_wide and settings.get(console + "_2m_wide", False) is True:
+                                common_window_cap = 524288
+                            common_direct_enabled = settings.get("md_2m_direct", False) is True
                             common_native_rx = settings.get("common_2m_native_rx", False) is True
                             common_native_double = settings.get("common_2m_native_double_repair", False) is True
                         rx_trace_enabled = settings.get("gba_2m_rx_trace", True) is True
@@ -538,9 +546,10 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                                        == "__diagnostics__/tx-test.crpctest" and length == 1048576)
                     max_length = 128 * 1024**2 if n64 else 32 * 1024**2
                     window_bytes = retry_window_bytes(mode, block_size,
-                                                      65536 if common_fast else configured_window)
+                                                      common_window_cap if common_fast else configured_window)
                     allowed = bool(enabled and (not common_fast or common_fast_enabled)
                                    and (not common_repair or common_repair_enabled)
+                                   and (not common_direct_md or common_direct_enabled)
                                    and (not compact or compact_enabled or common_repair)
                                    and (not crc_repair or repair_enabled or common_repair)
                                    and (not inline_crc or inline_enabled or common_repair)
@@ -554,7 +563,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                             from gba_native_rx import load_native_rx
                             native_rx = load_native_rx(wire, hybrid=True)
                         except Exception as exc:
-                            log(f"[{COMMON_REPAIR_MODES[mode]} 2M native RX] active=0 reason={type(exc).__name__}: {exc}\n")
+                            log(f"[{COMMON_SHORT_MODES[mode]} 2M native RX] active=0 reason={type(exc).__name__}: {exc}\n")
                     elif allowed and short_header and not common_repair and native_rx_enabled:
                         if repair_capture_enabled:
                             log("[GBA 2M native RX] active=0 reason=diagnostic_capture\n")
@@ -572,7 +581,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                             from gba_native_repair import NativeRepair, load_solver
                             native_repair = NativeRepair(load_solver())
                         except Exception as exc:
-                            log(f"[{COMMON_REPAIR_MODES[mode]} 2M native double] active=0 reason={type(exc).__name__}: {exc}\n")
+                            log(f"[{COMMON_SHORT_MODES[mode]} 2M native double] active=0 reason={type(exc).__name__}: {exc}\n")
                     elif allowed and short_header and not common_repair and native_double_enabled:
                         if repair_capture_enabled:
                             log("[GBA 2M native double] active=0 reason=diagnostic_capture\n")

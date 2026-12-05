@@ -36,6 +36,10 @@ GBA_INLINE_CRC32_512_SHORT_MODE = 39
 # Opt-in common 64 KiB modes retain the legacy 12-byte CRC16 frame.
 COMMON_FAST_MODES = {40: "SNES", 41: "SNES", 42: "MD", 43: "N64"}
 COMMON_REPAIR_MODES = {44: "SNES", 45: "SNES", 46: "MD", 47: "N64"}
+COMMON_WIDE_MODES = {48: "SNES", 49: "SNES", 51: "N64"}
+COMMON_DIRECT_MD_MODE = 50
+COMMON_ADVANCED_MODES = {**COMMON_WIDE_MODES, COMMON_DIRECT_MD_MODE: "MD"}
+COMMON_SHORT_MODES = {**COMMON_REPAIR_MODES, **COMMON_ADVANCED_MODES}
 GBA_FAST_FINISH_MAGIC = b"GB2F"
 COMPACT_HEADER = struct.Struct("<H")
 N64_HANDOFF_MAGIC = b"N64D"
@@ -44,7 +48,11 @@ N64_HANDOFF_ACK = b"N64A"
 
 def retry_window_bytes(mode, block_size, configured_window=65536):
     """Negotiate explicit wider modes, never expand legacy modes."""
-    if mode in COMMON_FAST_MODES or mode in COMMON_REPAIR_MODES:
+    if mode in COMMON_WIDE_MODES:
+        if block_size != 512:
+            return 0
+        requested = 524288
+    elif mode in COMMON_FAST_MODES or mode in COMMON_SHORT_MODES:
         if block_size != 512:
             return 0
         requested = 65536
@@ -325,7 +333,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     if common_repair and not common_fast:
         raise ValueError("Common repair requires common fast mode")
     if common_fast and not (label in COMMON_FAST_MODES.values() and
-                            (block_size, window) == (512, 128) and not fast_handoff and
+                            ((block_size, window) == (512, 128) or
+                             (common_repair and label in ("SNES", "N64") and
+                              (block_size, window) == (512, 1024))) and not fast_handoff and
                             not legacy_repair and repair_capture_path is None and
                             compact == crc_repair == inline_crc == short_header == common_repair and
                             (label != "N64" or completion_handshake)):
@@ -361,7 +371,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                      not (inline_crc and (block_size, window) in ((512, 512), (512, 1024))))):
         raise ValueError("Compact GBA requires a negotiated 256 or 512 KiB window")
     overhead = 10 if short_header else 12 if inline_crc else 8 if compact else 12
-    max_window = 1024 if label == "GBA" and (block_size in (128, 256) or inline_crc) else 512
+    common_wide = common_repair and window == 1024
+    max_window = 1024 if common_wide or (label == "GBA" and (block_size in (128, 256) or inline_crc)) else 512
     if not 1 <= window <= max_window:
         raise ValueError(f"2M window must contain 1 to {max_window} blocks")
     if expected_block is not None and len(expected_block) != block_size:
@@ -388,8 +399,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     timeout_missing_blocks = 0
     short_idle_timeouts = idle_timeout_nominal_ms = 0
     # Keep initial silence and ready negotiation at 450 ms. Shorten only
-    # idle gaps after receiving data in GBA payload rounds.
-    data_idle_ms = GBA_DATA_IDLE_MS if label == "GBA" else DEFAULT_IDLE_MS
+    # idle gaps after receiving data in GBA and common 512 KiB rounds.
+    data_idle_ms = GBA_DATA_IDLE_MS if label == "GBA" or common_wide else DEFAULT_IDLE_MS
     rx_profile = dict.fromkeys(RX_PROFILE_KEYS, 0) if label == "GBA" or label in COMMON_FAST_MODES.values() else None
     trace = [] if label == "GBA" and rx_trace_path is not None else None
     trace_epoch = time.perf_counter_ns() if trace is not None else 0
@@ -601,11 +612,12 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 request = retry_reply(round_number, mask, mask_bytes)
                 phase = f"sending reply (mask=0x{mask:04X})"
                 reply_started = time.perf_counter_ns()
-                if crc_repair and not common_repair:
+                if crc_repair and (not common_repair or common_wide):
                     repair.write_mask(wire, request)
-                    last_exchange = f"ack window={first} round={round_number} missing={missing}"
                 elif wire.write(request) != len(request):
                     raise ProtocolError(f"{label} 2M retry request was not sent")
+                if crc_repair:
+                    last_exchange = f"ack window={first} round={round_number} missing={missing}"
                 reply_write_us += (time.perf_counter_ns() - reply_started) // 1000
                 if not mask:
                     if expected_block is None:

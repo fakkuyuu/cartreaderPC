@@ -1342,6 +1342,13 @@ static void finishMd2mBlock() {
   sums[md2mChecksumSlot] = sum;
   md2mBlockPending = false;
 }
+// Direct mode has advanced through exactly 256 words without touching
+// the legacy callback's address/sum globals. Commit before another block.
+void finishRetryBlock_MD(uint16_t sum) {
+  md2mWordAddress += 256UL;
+  md2mBlockSum = sum;
+  finishMd2mBlock();
+}
 static void beginMd2mBlock(uint32_t byteAddress) {
   finishMd2mBlock();
   md2mChecksumSlot = (byteAddress >> 9) & (md2mWideChecksums ? 0x7F : 0x0F);
