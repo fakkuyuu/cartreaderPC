@@ -467,6 +467,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     repair_enabled = True
                     repair_capture_enabled = False
                     native_double_enabled = False
+                    native_rx_enabled = False
                     inline_enabled = True
                     compact_enabled = True
                     try:
@@ -476,6 +477,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                         repair_enabled = settings.get("gba_2m_crc32_repair", True) is True
                         repair_capture_enabled = settings.get("gba_2m_repair_capture", False) is True
                         native_double_enabled = settings.get("gba_2m_native_double_repair", False) is True
+                        native_rx_enabled = settings.get("gba_2m_native_rx", False) is True
                         inline_enabled = settings.get("gba_2m_inline_crc32", True) is True
                         compact_enabled = settings.get("gba_2m_compact_header", True) is True
                         if n64:
@@ -524,6 +526,16 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                                    and 0 < length <= max_length and length % block_size == 0)
                     # Prepare the DLL and worker at the old baud, BEFORE the
                     # negotiation ACK starts the firmware's ready timer.
+                    native_rx = None
+                    if allowed and short_header and native_rx_enabled:
+                        if repair_capture_enabled:
+                            log("[GBA 2M native RX] active=0 reason=diagnostic_capture\n")
+                        else:
+                            try:
+                                from gba_native_rx import load_native_rx
+                                native_rx = load_native_rx(wire)
+                            except Exception as exc:
+                                log(f"[GBA 2M native RX] active=0 reason={type(exc).__name__}: {exc}\n")
                     native_repair = None
                     if allowed and short_header and native_double_enabled:
                         if repair_capture_enabled:
@@ -561,6 +573,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                                                   inline_crc=inline_crc,
                                                   fast_handoff=selectable and payload[5] in (GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE),
                                                   short_header=short_header, native_repair=native_repair,
+                                                  native_rx=native_rx,
                                                   repair_capture_path=(entry["path"].with_suffix(".repaircapture.json")
                                                                        if short_header and repair_capture_enabled else None),
                                                   rx_trace_path=(entry["path"].with_suffix(".rxtrace.json")
