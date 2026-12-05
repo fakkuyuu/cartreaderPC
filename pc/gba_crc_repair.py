@@ -140,7 +140,10 @@ class ShortFrames:
 class InlineFrames(ShortFrames):
     """Modes 34/35: independently verify repairs in initial and retry rounds.
 
-    A valid end marker and uniquely partitioned missing runs are required.
+    With a valid end marker, uniquely partitioned missing runs can be
+    repaired as before. After an idle timeout only runs bounded by two
+    validated data frames are eligible: neither the assumed origin nor
+    the unconfirmed tail can establish a trustworthy boundary.
     In addition to one-byte losses, try adjacent two-byte payload deletion,
     two header deletions, or one header and one payload deletion. Arbitrary
     separated payload deletions, damaged checksums and ambiguous candidates
@@ -253,18 +256,23 @@ class InlineFrames(ShortFrames):
         walk(start, count, [])
         return paths[0] if len(paths) == 1 and not exhausted else None
 
-    def recover(self, first, blocks):
+    def recover(self, first, blocks, *, ended=True):
         attempted = recovered = 0
         if self.raw is None:
             return attempted, recovered
         left_rank, left_at = -1, -self.FRAME
         for right_rank, relative in enumerate(self.positions):
+            # Never treat the captured byte count or a partial end marker
+            # as an authenticated right anchor after a timeout.
+            if not ended and relative == self.positions[-1]:
+                break
             right_at = self.anchors[relative]
             if right_at < 0:
                 continue
             count = right_rank - left_rank - 1
             start = left_at + self.FRAME
-            if count and 0 <= start <= right_at <= len(self.raw):
+            if (count and (ended or left_rank >= 0)
+                    and 0 <= start <= right_at <= len(self.raw)):
                 positions = self.positions[left_rank+1:right_rank]
                 # Preserve the inexpensive, proven single-loss partition.
                 # Only broaden the framing search when it failed and at
