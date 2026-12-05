@@ -8,6 +8,11 @@
 #include <string.h>
 #include <time.h>
 #include <avr/wdt.h>
+#include "Config.h"
+#ifdef ENABLE_GBX
+extern void prefetchWordGBA(uint8_t* output);
+extern uint16_t readRetryWordValue_GBA();
+#endif
 extern "C" {
   extern char __heap_start;
   extern char* __brkval;
@@ -672,7 +677,7 @@ static inline __attribute__((always_inline)) uint32_t gbaInlineCrc32(
   return (c >> 8) ^ table[uint8_t(c) ^ b];
 }
 
-template <uint16_t FrameSize>
+template <uint16_t FrameSize, bool DirectGbaWord = false>
 static void __attribute__((noinline)) sendGbaInlineCrc32Frame(
     uint32_t block, uint8_t round, void (*beginBlock)(uint32_t),
     void (*readWord)(uint8_t*), const uint32_t* table32) {
@@ -699,7 +704,14 @@ static void __attribute__((noinline)) sendGbaInlineCrc32Frame(
   // random-address reader chunk, including the final EEPROM padding.
   uint8_t wordsLeft = uint8_t(FrameSize / 2);
   do {
-    readWord(word);
+#ifdef ENABLE_GBX
+    if (DirectGbaWord) {
+      const uint16_t value = ::readRetryWordValue_GBA();
+      word[0] = uint8_t(value);
+      word[1] = uint8_t(value >> 8);
+    } else
+#endif
+      readWord(word);
     const uint8_t low = word[0];
     gbaWriteByteFast(low);
     check = gbaRamCrc16(check, low, table16);
@@ -865,6 +877,9 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
   const bool repair = wideGbaWindow && requestedMode == gbaRepairMode;
   const bool fastHandoff = wideGbaWindow && requestedMode == gbaInline512FastMode;
+#ifdef ENABLE_GBX
+  const bool directGbaWord = fastHandoff && readWord == ::prefetchWordGBA;
+#endif
   const bool inline512Large = fastHandoff || (wideGbaWindow && requestedMode == gbaInline512LargeMode);
   const bool inline512 = inline512Large || (wideGbaWindow && requestedMode == gbaInline512Mode);
   const bool inlineCrc = inline512 || (wideGbaWindow && requestedMode == gbaInlineMode);
@@ -962,9 +977,14 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
         uint16_t offset = (uint16_t)group << 3;
         while (bits) {
           if (bits & 1) {
-            if (inline512)
-              sendGbaInlineCrc32Frame<512>(first + offset, round, beginBlock, readWord, inlineTable);
-            else if (inlineCrc)
+            if (inline512) {
+#ifdef ENABLE_GBX
+              if (directGbaWord)
+                sendGbaInlineCrc32Frame<512, true>(first + offset, round, beginBlock, readWord, inlineTable);
+              else
+#endif
+                sendGbaInlineCrc32Frame<512>(first + offset, round, beginBlock, readWord, inlineTable);
+            } else if (inlineCrc)
               sendGbaInlineCrc32Frame<256>(first + offset, round, beginBlock, readWord, inlineTable);
             else
               sendFrame(first + offset, round, false, beginBlock, readWord);
@@ -1039,6 +1059,12 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   if (inlineCrc) {
     PcConsole.println(F("[GBA 2M CRC32 inline] active=1 table_bytes=1024 digest_queries=0"));
   }
+#ifdef ENABLE_GBX
+  if (fastHandoff) {
+    PcConsole.print(F("[GBA 2M AVR word] direct="));
+    PcConsole.println(directGbaWord ? 1 : 0);
+  }
+#endif
   if (mode == RETRY_PROFILE_GBA && (frameShift == 8 || inline512)) {
     PcConsole.print(F("[GBA 2M RAM CRC] active="));
     PcConsole.print(ramCrc ? 1 : 0);
