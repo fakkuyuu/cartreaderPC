@@ -153,18 +153,22 @@ class InlineFrames(ShortFrames):
     OVERLAP_MAX_SPAN = 4
     OVERLAP_MAX_DOUBLE = 1
 
-    def __init__(self, count, block_size=256, *, round_number=0, requested_mask=None):
+    def __init__(self, count, block_size=256, *, round_number=0, requested_mask=None, magic=b"GB2M"):
         if block_size not in (256, 512):
             raise ValueError("Invalid inline frame size")
         super().__init__(count)
         self.block_size = block_size
-        self.FRAME = block_size + 12
+        if magic not in (b"GB2M", b"GB"):
+            raise ValueError("Invalid inline frame magic")
+        self.magic = magic
+        self.HEADER_SIZE = len(magic) + 2
+        self.FRAME = block_size + self.HEADER_SIZE + 6
         self.round_number = round_number
         # Keep full-window anchor indexes for receive_window and the trace.
         # Partition only the ordered subset that was actually transmitted.
         self.positions = (list(range(count)) if requested_mask is None or round_number == 0
                           else [i for i in range(count) if requested_mask & (1 << i)])
-        self.limit = len(self.positions) * self.FRAME + 8
+        self.limit = len(self.positions) * self.FRAME + self.HEADER_SIZE + 2
         self.positions.append(count)
         self.double_recovered = 0
         # Cache only small, bounded spans during reception.
@@ -180,11 +184,12 @@ class InlineFrames(ShortFrames):
 
     @staticmethod
     def _header_short(frame, header, lost):
+        size = len(header)
         if lost == 1:
-            return any(frame[:5] == header[:i] + header[i+1:] for i in range(6))
+            return any(frame[:size-1] == header[:i] + header[i+1:] for i in range(size))
         if lost == 2:
-            return any(frame[:4] == header[:i] + header[i+1:j] + header[j+1:]
-                       for i in range(5) for j in range(i+1, 6))
+            return any(frame[:size-2] == header[:i] + header[i+1:j] + header[j+1:]
+                       for i in range(size-1) for j in range(i+1, size))
         return False
 
     @staticmethod
@@ -192,11 +197,12 @@ class InlineFrames(ShortFrames):
         target16 = int.from_bytes(frame[-6:-4], "little")
         target32 = int.from_bytes(frame[-4:], "little")
         matches = set()
-        lost = block_size + 12 - len(frame)
+        size = len(header)
+        lost = block_size + size + 6 - len(frame)
         if not 0 <= lost <= 2:
             return matches
-        if frame[:6] == header:
-            payload = bytes(frame[6:-6])
+        if frame[:size] == header:
+            payload = bytes(frame[size:-6])
             if lost == 0:
                 if binascii.crc_hqx(payload, seed) == target16:
                     matches.add(payload)
@@ -205,14 +211,14 @@ class InlineFrames(ShortFrames):
             else:
                 matches.update(adjacent_insertions(payload, seed, target16, target32))
         if lost >= 1 and InlineFrames._header_short(frame, header, 1):
-            payload = bytes(frame[5:-6])
+            payload = bytes(frame[size-1:-6])
             if lost == 1:
                 if binascii.crc_hqx(payload, seed) == target16:
                     matches.add(payload)
             else:
                 matches.update(insertions(payload, seed, target16))
         if lost == 2 and InlineFrames._header_short(frame, header, 2):
-            payload = bytes(frame[4:-6])
+            payload = bytes(frame[size-2:-6])
             if binascii.crc_hqx(payload, seed) == target16:
                 matches.add(payload)
         return {payload for payload in matches
@@ -236,7 +242,7 @@ class InlineFrames(ShortFrames):
                     paths.append(frames)
                 return
             index = first + positions[count - remaining]
-            header = b"GB2M" + struct.pack("<H", (index & 1023) | (self.round_number << 10))
+            header = self.magic + struct.pack("<H", (index & 1023) | (self.round_number << 10))
             seed = binascii.crc_hqx(struct.pack("<IBB", index, self.round_number, 0), 0xffff)
             for lost in range(max_loss + 1):
                 after = at + self.FRAME - lost
@@ -245,7 +251,7 @@ class InlineFrames(ShortFrames):
                 frame = self.raw[at:after]
                 # Match actual requested indexes, including nonconsecutive
                 # retry masks. A shortened header must be a subsequence.
-                header_ok = (frame[:6] == header or
+                header_ok = (frame[:self.HEADER_SIZE] == header or
                              (lost >= 1 and self._header_short(frame, header, 1)) or
                              (lost == 2 and self._header_short(frame, header, 2)))
                 if not header_ok:
