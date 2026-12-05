@@ -28,6 +28,8 @@ GBA_LEGACY_REPAIR_MODE = 32
 GBA_REPAIR_MODE = 33
 GBA_INLINE_CRC32_MODE = 34
 GBA_INLINE_CRC32_512_MODE = 35
+# Mode 36 is reserved for the rejected 1024-byte frame experiment.
+GBA_INLINE_CRC32_512_LARGE_MODE = 37
 COMPACT_HEADER = struct.Struct("<H")
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
@@ -39,10 +41,12 @@ def retry_window_bytes(mode, block_size, configured_window=65536):
         if block_size != 256:
             return 0
         requested = 262144
-    elif mode == GBA_INLINE_CRC32_512_MODE:
+    elif mode in (GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE):
         if block_size != 512:
             return 0
-        requested = 262144
+        requested = 524288 if mode == GBA_INLINE_CRC32_512_LARGE_MODE else 262144
+    elif mode == 36:
+        return 0
     elif GBA_WIDE_WINDOW_MODE <= mode <= GBA_512BLOCK_WINDOW_MODE:
         if block_size != 512:
             return 0
@@ -58,7 +62,7 @@ def retry_window_bytes(mode, block_size, configured_window=65536):
     else:
         # An old firmware must not receive an unsupported 128-byte frame shift.
         return 0 if block_size == 128 else 8192
-    return requested if type(configured_window) is int and configured_window in (8192, 16384, 32768, 65536, 131072, 262144) and requested <= configured_window else 0
+    return requested if type(configured_window) is int and configured_window in (8192, 16384, 32768, 65536, 131072, 262144, 524288) and requested <= configured_window else 0
 
 
 def unpack_compact(buffer, offset, first):
@@ -283,10 +287,10 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         raise ValueError("CRC32 repair requires compact GBA frames")
     if compact and (label != "GBA" or
                     ((block_size, window) != (256, 1024) and
-                     not (inline_crc and (block_size, window) == (512, 512)))):
-        raise ValueError("Compact GBA requires a negotiated 256 KiB window")
+                     not (inline_crc and (block_size, window) in ((512, 512), (512, 1024))))):
+        raise ValueError("Compact GBA requires a negotiated 256 or 512 KiB window")
     overhead = 12 if inline_crc else 8 if compact else 12
-    max_window = 1024 if label == "GBA" and block_size in (128, 256) else 512
+    max_window = 1024 if label == "GBA" and (block_size in (128, 256) or inline_crc) else 512
     if not 1 <= window <= max_window:
         raise ValueError(f"2M window must contain 1 to {max_window} blocks")
     if expected_block is not None and len(expected_block) != block_size:
@@ -459,10 +463,15 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                             raise ProtocolError(f"{label} 2M invalid validated block size")
                         if expected_block is not None and any(block != expected_block for block in ordered):
                             raise ProtocolError(f"{label} 2M benchmark data mismatch")
-                        payload = b"".join(ordered)
-                        if commit_window(handle, first * block_size, payload) != len(payload):
-                            raise ProtocolError(f"{label} 2M window write failed at block {first}")
-                        committed += len(payload)
+                        # Keep Storage's established 256 KiB write bound.
+                        # For mode 37 both halves are validated before either
+                        # is written, and both writes finish before the ACK.
+                        write_blocks = 262144 // block_size
+                        for start in range(0, count, write_blocks):
+                            payload = b"".join(ordered[start:start+write_blocks])
+                            if commit_window(handle, (first + start) * block_size, payload) != len(payload):
+                                raise ProtocolError(f"{label} 2M window write failed at block {first + start}")
+                            committed += len(payload)
                         repair_profile["window_writes"] += 1
                     else:
                         for index in range(first, first + count):
