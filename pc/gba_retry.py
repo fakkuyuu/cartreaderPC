@@ -266,6 +266,8 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             blocks[index] = bytes(body[HEADER.size:])
             if anchors is not None and anchors[index - first] == -1:
                 anchors[index - first] = received - len(buffer)
+                if inline_crc and short_frames is not None:
+                    short_frames.observe_anchor(first, index - first)
             del buffer[:length]
     if rx_profile is not None:
         rx_profile["timeout_tail_bytes"] += len(buffer)
@@ -296,6 +298,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     inline_attempted = inline_recovered = 0
     inline_double_recovered = inline_retry_recovered = 0
     inline_timeout_recovered = 0
+    inline_overlap_us = inline_overlap_recovered = 0
     repair_profile = {"candidate_scan_us": 0, "candidate_overlap_us": 0,
                       "digest_wait_us": 0, "window_writes": 0}
     overlap_repair = crc_repair and not legacy_repair
@@ -384,6 +387,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                     if not received and first_silent is None:
                         first_silent = event
                 if short_frames is not None and inline_crc:
+                    inline_overlap_us += short_frames.overlap_us
                     scan_started = time.perf_counter_ns()
                     if ended or (received and not reader_errors):
                         # The receiver has finished waiting. On timeout,
@@ -394,6 +398,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                         inline_attempted += attempted
                         inline_recovered += fixed
                         inline_double_recovered += short_frames.double_recovered
+                        inline_overlap_recovered += short_frames.overlap_recovered
                         if round_number:
                             inline_retry_recovered += fixed
                         if not ended:
@@ -525,6 +530,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             f"fallback={inline_attempted - inline_recovered} digest_queries=0 "
             f"double_recovered={inline_double_recovered} retry_recovered={inline_retry_recovered} "
             f"timeout_recovered={inline_timeout_recovered} "
+            f"overlap_us={inline_overlap_us} overlap_recovered={inline_overlap_recovered} "
             f"repair_us={repair_profile['candidate_scan_us']} window_writes={repair_profile['window_writes']}\n")
     elif crc_repair:
         log(f"[GBA 2M CRC32 repair] queried={queries} recovered={recovered} "
