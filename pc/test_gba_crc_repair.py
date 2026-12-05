@@ -16,6 +16,11 @@ def digest_reply(first, mask, digests):
     return body + struct.pack("<H", binascii.crc_hqx(mask.to_bytes(128, "little") + body, 0xffff))
 
 
+def inline_frame(index, round_number, payload=None):
+    data = compact_frame(index, round_number, payload)
+    return data if payload is None else data + struct.pack("<I", binascii.crc32(payload))
+
+
 class ControlWire(Wire):
     """UART stream: accumulate host writes until the full control packet arrives."""
     def __init__(self, *args):
@@ -34,10 +39,61 @@ class ControlWire(Wire):
 
 class RepairTests(unittest.TestCase):
     def test_mode_and_legacy_window(self):
-        for mode in (31, 32, 33):
+        for mode in (31, 32, 33, 34):
             self.assertEqual(retry_window_bytes(mode, 256, 262144), 262144)
             self.assertEqual(retry_window_bytes(mode, 512, 262144), 0)
             self.assertEqual(retry_window_bytes(mode, 256, 131072), 0)
+
+    def test_inline_crc32_repairs_isolated_adjacent_header_and_leading_loss(self):
+        data = [b"".join(sha256(bytes([i, k])).digest() for k in range(8)) for i in range(7)]
+        for losses in ({1: 6+12}, {1: 6+11, 2: 6+255, 3: 0}, {0: 4}, {6: 6+10}):
+            with self.subTest(losses=losses):
+                frames = [inline_frame(i, 0, value) for i, value in enumerate(data)]
+                for i, at in losses.items():
+                    frames[i] = frames[i][:at] + frames[i][at+1:]
+                wire = ControlWire(frame(0xffffffff, 0xff),
+                                   [b"".join(frames) + inline_frame(0, 0)])
+                store, logs = Store(), []
+                with patch("gba_retry.time.sleep"):
+                    _, retries = receive_dump(wire, store, 1, len(data)*256, logs.append, Event(), None,
+                                              block_size=256, window=1024, compact=True,
+                                              crc_repair=True, inline_crc=True)
+                self.assertEqual(retries, 0)
+                self.assertEqual(wire.writes, [retry_reply(255, 0, 128), retry_reply(0, 0, 128)])
+                self.assertEqual(store.contents, {i*256: value for i, value in enumerate(data)})
+                self.assertIn("digest_queries=0", "".join(logs))
+
+    def test_inline_crc32_rejects_corrupt_digest_and_retries(self):
+        data = bytes(range(256))
+        original = inline_frame(0, 0, data)
+        for bad in (original[:-1] + bytes([original[-1] ^ 1]),
+                    original[:12] + original[14:],
+                    original[:-1]):
+            with self.subTest(size=len(bad)):
+                wire = ControlWire(frame(0xffffffff, 0xff),
+                                   [bad + inline_frame(0, 0),
+                                    inline_frame(0, 1, data) + inline_frame(0, 1)])
+                store, logs = Store(), []
+                with patch("gba_retry.time.sleep"):
+                    _, retries = receive_dump(wire, store, 1, 256, logs.append, Event(), None,
+                                              block_size=256, window=1024, compact=True,
+                                              crc_repair=True, inline_crc=True)
+                self.assertEqual(retries, 1)
+                self.assertEqual(wire.writes, [retry_reply(255, 0, 128), retry_reply(0, 1, 128),
+                                               retry_reply(1, 0, 128)])
+                self.assertEqual(store.contents, {0: data})
+
+    def test_inline_crc32_checks_both_original_checksums(self):
+        data = bytes(range(256))
+        original = inline_frame(0, 0, data)
+        header = original[:6]
+        seed = binascii.crc_hqx(HEADER.pack(0, 0, 0), 0xffff)
+        short = original[:40] + original[41:]
+        self.assertEqual(repair.InlineFrames._variants(short, header, seed), {data})
+        bad_crc16 = short[:-6] + bytes([short[-6] ^ 1]) + short[-5:]
+        bad_crc32 = short[:-1] + bytes([short[-1] ^ 1])
+        self.assertEqual(repair.InlineFrames._variants(bad_crc16, header, seed), set())
+        self.assertEqual(repair.InlineFrames._variants(bad_crc32, header, seed), set())
 
     def test_every_deletion_including_runs_of_identical_bytes(self):
         for data in (bytes(range(256)), bytes(256), bytes([255])*256):
