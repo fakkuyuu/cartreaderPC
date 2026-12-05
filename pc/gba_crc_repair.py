@@ -165,6 +165,14 @@ class InlineFrames(ShortFrames):
         self.limit = len(self.positions) * self.FRAME + 8
         self.positions.append(count)
         self.double_recovered = 0
+        # Cache only small, bounded, single-loss spans during reception.
+        # These are proposals, not accepted blocks. The final traversal
+        # must encounter the exact same two validated data anchors.
+        self._rank = {relative: rank for rank, relative in enumerate(self.positions[:-1])}
+        self._last_anchor = (-1, -1)
+        self._staged = {}
+        self.overlap_us = 0
+        self.overlap_recovered = 0
 
     @staticmethod
     def _header_short(frame, header, lost):
@@ -256,6 +264,32 @@ class InlineFrames(ShortFrames):
         walk(start, count, [])
         return paths[0] if len(paths) == 1 and not exhausted else None
 
+    def observe_anchor(self, first, relative):
+        """Precompute an isolated full/one-short frame between data anchors.
+
+        Called only when receive_window has validated a new data anchor.
+        No leading/trailing, multi-frame, or two-byte-loss search is done
+        on the receive path. No payload is written or added to blocks.
+        """
+        rank = self._rank[relative]
+        at = self.anchors[relative]
+        left_rank, left_at = self._last_anchor
+        self._last_anchor = (rank, at)
+        if self.raw is None or left_rank < 0 or rank != left_rank + 2:
+            return
+        start = left_at + self.FRAME
+        if not (0 <= start <= at <= len(self.raw) and
+                at - start in (self.FRAME, self.FRAME - 1)):
+            return
+        started = time.perf_counter_ns()
+        positions = self.positions[left_rank+1:rank]
+        span = self._inline_span(first, start, at, positions)
+        if span is not None:
+            self._staged[(first, left_rank, rank, left_at, at)] = [
+                (index, len(frame), self._variants(frame, header, seed, self.block_size))
+                for index, frame, header, seed in span]
+        self.overlap_us += (time.perf_counter_ns() - started) // 1000
+
     def recover(self, first, blocks, *, ended=True):
         attempted = recovered = 0
         if self.raw is None:
@@ -274,26 +308,32 @@ class InlineFrames(ShortFrames):
             if (count and (ended or left_rank >= 0)
                     and 0 <= start <= right_at <= len(self.raw)):
                 positions = self.positions[left_rank+1:right_rank]
-                # Preserve the inexpensive, proven single-loss partition.
-                # Only broaden the framing search when it failed and at
-                # least two bytes are missing from this anchored span.
-                span = self._inline_span(first, start, right_at, positions)
-                if span is None and count * self.FRAME - (right_at - start) >= 2:
-                    span = self._inline_span(first, start, right_at, positions, max_loss=2)
-                    if span is None and count > 1:
-                        span = self._inline_span(first, start, right_at, positions,
-                                                 max_loss=2, verify=True)
-                if span is not None:
-                    for index, frame, header, seed in span:
-                        if index in blocks:
-                            continue
-                        attempted += 1
-                        matches = self._variants(frame, header, seed, self.block_size)
-                        if len(matches) == 1:
-                            blocks[index] = next(iter(matches))
-                            recovered += 1
-                            if len(frame) == self.FRAME - 2:
-                                self.double_recovered += 1
+                key = (first, left_rank, right_rank, left_at, right_at)
+                candidates = self._staged.get(key)
+                overlapped = candidates is not None
+                if not overlapped:
+                    # Preserve the inexpensive, proven single-loss partition.
+                    # Only broaden the search when at least two bytes are missing.
+                    span = self._inline_span(first, start, right_at, positions)
+                    if span is None and count * self.FRAME - (right_at - start) >= 2:
+                        span = self._inline_span(first, start, right_at, positions, max_loss=2)
+                        if span is None and count > 1:
+                            span = self._inline_span(first, start, right_at, positions,
+                                                     max_loss=2, verify=True)
+                    candidates = ([] if span is None else
+                                  [(index, len(frame), self._variants(frame, header, seed, self.block_size))
+                                   for index, frame, header, seed in span if index not in blocks])
+                for index, frame_len, matches in candidates:
+                    if index in blocks:
+                        continue
+                    attempted += 1
+                    if len(matches) == 1:
+                        blocks[index] = next(iter(matches))
+                        recovered += 1
+                        if frame_len == self.FRAME - 2:
+                            self.double_recovered += 1
+                        if overlapped:
+                            self.overlap_recovered += 1
             left_rank, left_at = right_rank, right_at
         return attempted, recovered
 
