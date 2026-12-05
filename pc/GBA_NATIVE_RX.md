@@ -85,3 +85,43 @@ empty, partial, capped and flags), 5 error cases, exact returned data,
 single queue check and counter accounting passed. Git blob hashes match
 the tested sources. The real Windows ABI/compiler, CH340 driver,
 full PC regression, EXE build, and performance remain unverified.
+
+## Optional post-wait queue drain (ABI 2)
+
+This follow-up is based on c7ddf2a33f89f78a6c09e18569813f932bd0fac5.
+Rebuild the native RX DLL and bundle it with the matching Python code; the
+old ABI 1 DLL is deliberately rejected before negotiation. No AVR changes.
+Preserve any locally applied transfer-timing display fix in both A/B builds.
+
+Keep gba_2m_native_rx true and compare gba_2m_native_rx_drain false
+(control) against true (experiment) using the same EXE, 512-byte frame,
+524288-byte window, mode 39, repair and serial settings. Drain defaults
+false. After a successful one-byte read on an initially empty queue, the
+experimental path checks the queue once and reads only the bytes already
+reported there, bounded by remaining buffer capacity. It returns immediately
+if that queue is empty; it never waits for a fixed batch or changes
+COMMTIMEOUTS. As with the control, the read itself uses existing driver
+timeouts. Both operations must complete before the shared OVERLAPPED is
+reused. Any Win32 failure fails the transfer, with no mid-stream fallback.
+
+The profile separates DLL calls (calls) from Win32 ReadFile attempts
+(readfile_calls) and ClearCommError attempts (queue_checks). drain_reads
+counts attempted second reads, drain_bytes counts their completed bytes,
+and drain_mode identifies the selected path. empty_queue counts the initial
+empty-queue decisions, empty_reads counts empty DLL results, and communication
+flags count queue observations. process_cpu_us is process-wide user+system
+CPU time from native reader creation to profile collection (includes setup,
+repair threads and other process work). It is not driver CPU usage.
+RX trace chunk sizes now describe chunks returned to Python, not individual
+ReadFile operations.
+
+Perform five alternating runs per setting with identical ROM, cable and
+system conditions. Record Validated seconds, full CRC32/SHA256, readfile_calls,
+calls, queue_checks, process_cpu_us, ended_deficit_bytes, retries, and
+timeouts. Confirm SAVE read and auto-dump once. Do not infer lower wire loss
+or faster transfer from fewer DLL calls alone.
+
+Local C mock: 15 cases passed (baseline, 1+31 drain, queued input, timeout,
+empty drain, capacity, partial reads, pending reads, second-read failures,
+invalid counts and capacity). Linux mock only; real Windows DLL, EXE,
+full regression and hardware performance still need validation.

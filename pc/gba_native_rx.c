@@ -8,29 +8,21 @@ enum {
     CALLS, BYTES, EMPTY_READS, EMPTY_QUEUE, SYNC_READS, PENDING_READS,
     MAX_QUEUE, CAPPED_READS, COMM_ERROR_READS, COMM_ERROR_OR,
     CE_RXOVER_READS, CE_OVERRUN_READS, CE_FRAME_READS, CE_RXPARITY_READS,
-    CE_BREAK_READS, LAST_ERROR, STAT_COUNT
+    CE_BREAK_READS, QUEUE_CHECKS, READFILE_CALLS, DRAIN_READS, DRAIN_BYTES,
+    LAST_ERROR, STAT_COUNT
 };
 
-EXPORT uint32_t gba_rx_abi(void) { return 1; }
+EXPORT uint32_t gba_rx_abi(void) { return 2; }
 EXPORT uint32_t gba_rx_overlapped_size(void) { return (uint32_t)sizeof(OVERLAPPED); }
 EXPORT uint32_t gba_rx_stat_count(void) { return STAT_COUNT; }
 
-/* Match the auto-size blocking read with the caller's existing nonzero
- * COMMTIMEOUTS. One ClearCommError supplies the size and diagnostics.
- * There is at most one outstanding read, on the original receiver thread.
- * A failed read is fatal to the experiment, not a silent mid-stream switch. */
-EXPORT int32_t gba_rx_read(HANDLE port, OVERLAPPED *ov, uint8_t *buffer,
-                          uint32_t capacity, uint64_t *stats) {
-    DWORD flags = 0, count = 0, wanted;
+static int queue_size(HANDLE port, DWORD *queued, uint64_t *stats) {
+    DWORD flags = 0;
     COMSTAT status = {0};
-    ++stats[CALLS];
-    if (!capacity || capacity > INT32_MAX) {
-        stats[LAST_ERROR] = ERROR_INVALID_PARAMETER;
-        return -1;
-    }
-    if (!ResetEvent(ov->hEvent) || !ClearCommError(port, &flags, &status)) {
+    ++stats[QUEUE_CHECKS];
+    if (!ClearCommError(port, &flags, &status)) {
         stats[LAST_ERROR] = GetLastError();
-        return -1;
+        return 0;
     }
     if (flags) {
         ++stats[COMM_ERROR_READS];
@@ -42,15 +34,19 @@ EXPORT int32_t gba_rx_read(HANDLE port, OVERLAPPED *ov, uint8_t *buffer,
         if (flags & CE_BREAK) ++stats[CE_BREAK_READS];
     }
     if (status.cbInQue > stats[MAX_QUEUE]) stats[MAX_QUEUE] = status.cbInQue;
-    wanted = status.cbInQue;
-    if (!wanted) {
-        ++stats[EMPTY_QUEUE];
-        wanted = 1;
-    }
+    *queued = status.cbInQue;
+    return 1;
+}
+
+/* The event has been reset. Complete this operation before reusing ov. */
+static int32_t read_once(HANDLE port, OVERLAPPED *ov, uint8_t *buffer,
+                         DWORD wanted, uint32_t capacity, uint64_t *stats) {
+    DWORD count = 0;
     if (wanted > capacity) {
         ++stats[CAPPED_READS];
         wanted = capacity;
     }
+    ++stats[READFILE_CALLS];
     if (ReadFile(port, buffer, wanted, NULL, ov)) {
         ++stats[SYNC_READS];
     } else {
@@ -61,9 +57,6 @@ EXPORT int32_t gba_rx_read(HANDLE port, OVERLAPPED *ov, uint8_t *buffer,
         }
         ++stats[PENDING_READS];
     }
-    /* Always finish the overlapped operation before returning the buffer.
-     * The pySerial read event remains valid and cancel_read targets it.
-     * An aborted operation is reported as a failed transfer. */
     if (!GetOverlappedResult(port, ov, &count, TRUE)) {
         stats[LAST_ERROR] = GetLastError();
         return -1;
@@ -73,6 +66,54 @@ EXPORT int32_t gba_rx_read(HANDLE port, OVERLAPPED *ov, uint8_t *buffer,
         return -1;
     }
     stats[BYTES] += count;
-    if (!count) ++stats[EMPTY_READS];
     return (int32_t)count;
+}
+
+/* Keep the original auto-size read as the A/B control. In drain mode,
+ * after a successful one-byte wait on an empty queue, inspect the queue
+ * once more and append at most its current contents. No fixed-size wait,
+ * loop, second outstanding read or COMMTIMEOUTS change. */
+static int32_t read_chunk(HANDLE port, OVERLAPPED *ov, uint8_t *buffer,
+                          uint32_t capacity, uint64_t *stats, int drain) {
+    DWORD queued;
+    int32_t count;
+    ++stats[CALLS];
+    if (!capacity || capacity > INT32_MAX) {
+        stats[LAST_ERROR] = ERROR_INVALID_PARAMETER;
+        return -1;
+    }
+    if (!ResetEvent(ov->hEvent)) {
+        stats[LAST_ERROR] = GetLastError();
+        return -1;
+    }
+    if (!queue_size(port, &queued, stats)) return -1;
+    if (!queued) ++stats[EMPTY_QUEUE];
+    count = read_once(port, ov, buffer, queued ? queued : 1, capacity, stats);
+    if (count < 0) return -1;
+    if (!count) ++stats[EMPTY_READS];
+    if (drain && !queued && count == 1 && capacity > 1) {
+        int32_t extra;
+        if (!queue_size(port, &queued, stats)) return -1;
+        if (!queued) return count;
+        if (!ResetEvent(ov->hEvent)) {
+            stats[LAST_ERROR] = GetLastError();
+            return -1;
+        }
+        ++stats[DRAIN_READS];
+        extra = read_once(port, ov, buffer + count, queued, capacity - count, stats);
+        if (extra < 0) return -1;
+        stats[DRAIN_BYTES] += (uint32_t)extra;
+        count += extra;
+    }
+    return count;
+}
+
+EXPORT int32_t gba_rx_read(HANDLE port, OVERLAPPED *ov, uint8_t *buffer,
+                          uint32_t capacity, uint64_t *stats) {
+    return read_chunk(port, ov, buffer, capacity, stats, 0);
+}
+
+EXPORT int32_t gba_rx_read_drain(HANDLE port, OVERLAPPED *ov, uint8_t *buffer,
+                                uint32_t capacity, uint64_t *stats) {
+    return read_chunk(port, ov, buffer, capacity, stats, 1);
 }

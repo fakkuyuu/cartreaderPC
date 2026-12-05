@@ -26,14 +26,20 @@ class Call:
 
 class FakeLibrary:
     def __init__(self):
-        self.gba_rx_abi = Call(lambda: 1)
+        self.gba_rx_abi = Call(lambda: 2)
         self.gba_rx_overlapped_size = Call(lambda: ctypes.sizeof(Overlapped))
         self.gba_rx_stat_count = Call(lambda: len(STAT_NAMES))
         self.gba_rx_read = Call(self.read)
+        self.gba_rx_read_drain = Call(self.read_drain)
+        self.drain_calls = 0
         self.data = b""
         self.fail = False
         self.too_long = False
         self.addresses = []
+
+    def read_drain(self, handle, ov, buf, capacity, stats):
+        self.drain_calls += 1
+        return self.read(handle, ov, buf, capacity, stats)
 
     def read(self, handle, ov, buf, capacity, stats):
         if handle != 7 or capacity != CAPACITY:
@@ -73,6 +79,26 @@ class NativeRxTests(unittest.TestCase):
         with self.assertRaisesRegex(OSError, "invalid length"):
             rx.read()
 
+    def test_drain_selection_and_profile(self):
+        for drain in (False, True):
+            lib = FakeLibrary()
+            lib.data = bytes(range(32))
+            rx = NativeRx(BorrowedWire(), lib, drain=drain)
+            self.assertEqual(rx.read(), lib.data)
+            self.assertEqual(lib.drain_calls, int(drain))
+            profile = rx.profile()
+            self.assertEqual(profile["drain_mode"], int(drain))
+            self.assertEqual(profile["calls"], 1)
+            self.assertEqual(profile["bytes"], 32)
+            self.assertGreaterEqual(profile["process_cpu_us"], 0)
+
+    def test_old_dll_abi_refused(self):
+        lib = FakeLibrary()
+        lib.gba_rx_abi = Call(lambda: 1)
+        with self.assertRaisesRegex(ValueError, "ABI mismatch"):
+            NativeRx(BorrowedWire(), lib, drain=True)
+        self.assertFalse(lib.addresses)
+
     def test_abi_mismatch_refused_before_read(self):
         lib = FakeLibrary()
         lib.gba_rx_overlapped_size = Call(lambda: 1)
@@ -89,24 +115,29 @@ class NativeRxTests(unittest.TestCase):
         # With no repair capture, only the intact block followed by the
         # authentic end marker is certain to survive. Compare exact parser
         # decisions against the ordinary receive path, not hard-coded guesses.
-        original, native = {}, {}
+        original = {}
         options = dict(compact=True, inline_crc=True, short_header=True, requested_mask=7)
         expected = receive_window(Wire(raw),0,3,0,original,Event(),None,512,**options)
-        source = Wire(raw)
-        def read_chunk():
-            return source.read(31)
         class NoPythonReads:
             def read(self,*args):
                 raise AssertionError("unexpected Python serial read")
             @property
             def in_waiting(self):
                 raise AssertionError("unexpected Python queue check")
-        actual = receive_window(NoPythonReads(),0,3,0,native,Event(),None,512,
-                                read_chunk=read_chunk,**options)
-        self.assertEqual(actual, expected)
-        self.assertEqual(native, original)
-        self.assertTrue(actual[1])
-        self.assertEqual(native[2], data[2])
+        for sizes in ((31,), (1, 31), (32,), (1, 1, 64), (65536,)):
+            source = Wire(raw)
+            native = {}
+            calls = iter(sizes * (len(raw) + 1))
+
+            def read_chunk():
+                return source.read(next(calls))
+
+            actual = receive_window(NoPythonReads(),0,3,0,native,Event(),None,512,
+                                    read_chunk=read_chunk,**options)
+            self.assertEqual(actual, expected)
+            self.assertEqual(native, original)
+            self.assertTrue(actual[1])
+            self.assertEqual(native[2], data[2])
 
     def test_live_native_read_preserves_ack_and_rom_bytes(self):
         data = payload(0)
