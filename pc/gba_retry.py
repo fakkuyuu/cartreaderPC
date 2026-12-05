@@ -274,6 +274,10 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     started = time.perf_counter()
     resends = 0
     queries = recovered = rejected_batches = 0
+    repair_profile = {"candidate_scan_us": 0, "candidate_overlap_us": 0,
+                      "digest_wait_us": 0, "window_writes": 0}
+    overlap_repair = crc_repair and not legacy_repair
+    commit_window = getattr(store, "commit_2m_window", None) if overlap_repair else None
     ready_timeouts = reply_rounds = end_timeouts = 0
     timeout_missing_blocks = 0
     short_idle_timeouts = idle_timeout_nominal_ms = 0
@@ -352,7 +356,13 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                     if not received and first_silent is None:
                         first_silent = event
                 if short_frames is not None:
-                    options = short_frames.candidates(first, blocks) if ended else {}
+                    scan_started = time.perf_counter_ns()
+                    if ended:
+                        options = (short_frames.prepare(first, blocks) if overlap_repair
+                                   else short_frames.candidates(first, blocks))
+                    else:
+                        options = {}
+                    repair_profile["candidate_scan_us"] += (time.perf_counter_ns() - scan_started) // 1000
                     query_mask = sum(1 << (index - first) for index in options)
                     if query_mask or legacy_repair:
                         # Old firmware needs a query in every window. Reading a real digest
@@ -360,7 +370,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                         # No candidate is accepted for this compatibility probe.
                         query = retry_reply(repair.QUERY_ROUND, query_mask or 1, mask_bytes)
                         phase = "checking repair CRC32 batch"
-                        fixed, fault = repair.confirm(wire, first, options, query, blocks, stop, cancel)
+                        fixed, fault = repair.confirm(
+                            wire, first, options, query, blocks, stop, cancel,
+                            deferred=overlap_repair, profile=repair_profile)
                         queries += len(options)
                         recovered += fixed
                         rejected_batches += bool(fault)
@@ -386,14 +398,27 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 if not mask:
                     phase = "writing validated blocks"
                     commit_started = time.perf_counter_ns()
-                    for index in range(first, first + count):
-                        block = blocks[index]
-                        if expected_block is not None and block != expected_block:
-                            raise ProtocolError(f"2M benchmark data mismatch at block {index}")
-                        payload = struct.pack("<BI", handle, index * block_size) + block
-                        if store.dispatch(22, payload) != struct.pack("<BH", 0, block_size):
-                            raise ProtocolError(f"{label} 2M file write failed at block {index}")
-                        committed += block_size
+                    if commit_window is not None:
+                        # All blocks were validated; retain write-before-ACK.
+                        ordered = [blocks[index] for index in range(first, first + count)]
+                        if any(len(block) != block_size for block in ordered):
+                            raise ProtocolError(f"{label} 2M invalid validated block size")
+                        if expected_block is not None and any(block != expected_block for block in ordered):
+                            raise ProtocolError(f"{label} 2M benchmark data mismatch")
+                        payload = b"".join(ordered)
+                        if commit_window(handle, first * block_size, payload) != len(payload):
+                            raise ProtocolError(f"{label} 2M window write failed at block {first}")
+                        committed += len(payload)
+                        repair_profile["window_writes"] += 1
+                    else:
+                        for index in range(first, first + count):
+                            block = blocks[index]
+                            if expected_block is not None and block != expected_block:
+                                raise ProtocolError(f"2M benchmark data mismatch at block {index}")
+                            payload = struct.pack("<BI", handle, index * block_size) + block
+                            if store.dispatch(22, payload) != struct.pack("<BH", 0, block_size):
+                                raise ProtocolError(f"{label} 2M file write failed at block {index}")
+                            committed += block_size
                     commit_us += (time.perf_counter_ns() - commit_started) // 1000
                 request = retry_reply(round_number, mask, mask_bytes)
                 phase = f"sending reply (mask=0x{mask:04X})"
@@ -452,6 +477,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     if crc_repair:
         log(f"[GBA 2M CRC32 repair] queried={queries} recovered={recovered} "
             f"fallback={queries - recovered} rejected_batches={rejected_batches}\n")
+        if overlap_repair:
+            log("[GBA 2M repair host] overlap=1 " +
+                " ".join(f"{key}={value}" for key, value in repair_profile.items()) + "\n")
     if trace is not None:
         # Analysis and disk I/O happen after the last ACK and outside elapsed.
         # A diagnostic write failure must not invalidate a verified dump.
