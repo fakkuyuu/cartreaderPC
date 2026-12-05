@@ -150,6 +150,8 @@ class InlineFrames(ShortFrames):
     remain full retries. Both original complete checksums are required.
     """
     FRAME = 268
+    OVERLAP_MAX_SPAN = 4
+    OVERLAP_MAX_DOUBLE = 1
 
     def __init__(self, count, block_size=256, *, round_number=0, requested_mask=None):
         if block_size not in (256, 512):
@@ -165,7 +167,7 @@ class InlineFrames(ShortFrames):
         self.limit = len(self.positions) * self.FRAME + 8
         self.positions.append(count)
         self.double_recovered = 0
-        # Cache only small, bounded, single-loss spans during reception.
+        # Cache only small, bounded spans during reception.
         # These are proposals, not accepted blocks. The final traversal
         # must encounter the exact same two validated data anchors.
         self._rank = {relative: rank for rank, relative in enumerate(self.positions[:-1])}
@@ -173,6 +175,8 @@ class InlineFrames(ShortFrames):
         self._staged = {}
         self.overlap_us = 0
         self.overlap_recovered = 0
+        self.overlap_multi_recovered = 0
+        self.overlap_double_recovered = 0
 
     @staticmethod
     def _header_short(frame, header, lost):
@@ -265,26 +269,33 @@ class InlineFrames(ShortFrames):
         return paths[0] if len(paths) == 1 and not exhausted else None
 
     def observe_anchor(self, first, relative):
-        """Precompute an isolated full/one-short frame between data anchors.
+        """Stage bounded, uniquely framed gaps while the UART is receiving.
 
-        Called only when receive_window has validated a new data anchor.
-        No leading/trailing, multi-frame, or two-byte-loss search is done
-        on the receive path. No payload is written or added to blocks.
+        Match the final traversal's structural search order exactly.
+        Limit the receive path to four frames and at most one two-byte
+        deletion. CRC-assisted partition search and larger gaps remain
+        deferred until the round ends. No payload is added to blocks here.
         """
         rank = self._rank[relative]
         at = self.anchors[relative]
         left_rank, left_at = self._last_anchor
         self._last_anchor = (rank, at)
-        if self.raw is None or left_rank < 0 or rank != left_rank + 2:
+        count = rank - left_rank - 1
+        if self.raw is None or left_rank < 0 or not 1 <= count <= self.OVERLAP_MAX_SPAN:
             return
         start = left_at + self.FRAME
+        deficit = count * self.FRAME - (at - start)
         if not (0 <= start <= at <= len(self.raw) and
-                at - start in (self.FRAME, self.FRAME - 1)):
+                0 <= deficit <= count + self.OVERLAP_MAX_DOUBLE):
             return
         started = time.perf_counter_ns()
         positions = self.positions[left_rank+1:rank]
         span = self._inline_span(first, start, at, positions)
-        if span is not None:
+        if span is None and deficit >= 2:
+            span = self._inline_span(first, start, at, positions, max_loss=2)
+        if (span is not None and
+                sum(len(frame) == self.FRAME - 2 for _, frame, _, _ in span)
+                <= self.OVERLAP_MAX_DOUBLE):
             self._staged[(first, left_rank, rank, left_at, at)] = [
                 (index, len(frame), self._variants(frame, header, seed, self.block_size))
                 for index, frame, header, seed in span]
@@ -334,6 +345,10 @@ class InlineFrames(ShortFrames):
                             self.double_recovered += 1
                         if overlapped:
                             self.overlap_recovered += 1
+                            if count > 1:
+                                self.overlap_multi_recovered += 1
+                            if frame_len == self.FRAME - 2:
+                                self.overlap_double_recovered += 1
             left_rank, left_at = right_rank, right_at
         return attempted, recovered
 
