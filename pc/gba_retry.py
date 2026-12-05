@@ -166,7 +166,9 @@ def record_rx_round(profile, requested, missing, block_size, received, ended, ro
     profile[kind + "_missing"] += missing
 
 
-def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None, compact=False, requested_mask=0, short_frames=None, reader_errors=None, inline_crc=False, short_header=False):
+def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None, compact=False, requested_mask=0, short_frames=None, reader_errors=None, inline_crc=False, short_header=False, read_chunk=None):
+    if read_chunk is not None and not short_header:
+        raise ValueError("Native read source requires mode 39")
     if short_header and not (inline_crc and compact):
         raise ValueError("Short GBA header requires inline CRC32")
     if inline_crc and not compact:
@@ -188,7 +190,7 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     while time.monotonic() < deadline:
         if stop.is_set() or (cancel is not None and cancel.is_set()):
             raise ProtocolError(f"{label} 2M transfer cancelled")
-        chunk = wire.read(wire.in_waiting or 1)
+        chunk = wire.read(wire.in_waiting or 1) if read_chunk is None else read_chunk()
         if not chunk:
             continue
         received += len(chunk)
@@ -312,7 +314,10 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False, short_header=False, repair_capture_path=None, native_repair=None):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False, short_header=False, repair_capture_path=None, native_repair=None, native_rx=None):
+    if native_rx is not None and not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA" and repair_capture_path is None):
+        raise ValueError("Native RX requires mode 39 without repair capture")
+    read_chunk = native_rx.read if native_rx is not None else None
     if native_repair is not None and not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA" and repair_capture_path is None):
         raise ValueError("Live native repair requires mode 39 without repair capture")
     capture = None
@@ -344,6 +349,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     previous_baud, previous_timeout = wire.baudrate, wire.timeout
     started = time.perf_counter()
     startup_us = finalize_us = 0
+    host_stream_start_ns = host_stream_end_ns = host_rx_round_us = 0
+    host_restore_us = 0
     finalize_started = None
     fast_confirmed = False
     resends = 0
@@ -399,6 +406,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         if wire.write(ready) != len(ready):
             raise ProtocolError(f"{label} 2M ready acknowledgement was not sent")
         if fast_handoff:
+            host_stream_start_ns = time.perf_counter_ns()
             startup_us = int((time.perf_counter() - started) * 1_000_000)
         log(f"[{label} 2M] Reader confirmed at 2000000 baud\n")
         if expected_block is None:
@@ -422,11 +430,15 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                                                        native=native_repair.new_round() if native_repair is not None else None)
                 elif crc_repair and round_number == 0:
                     short_frames = repair.ShortFrames(count)
+                rx_started = time.perf_counter_ns() if short_header else 0
                 received, ended = receive_window(
                     wire, first, count, round_number, blocks, stop, cancel,
                     block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile,
                     trace_round=trace_round, compact=compact, requested_mask=requested_mask, short_frames=short_frames,
-                    reader_errors=reader_errors, inline_crc=inline_crc, short_header=short_header)
+                    reader_errors=reader_errors, inline_crc=inline_crc, short_header=short_header,
+                    read_chunk=read_chunk)
+                if short_header:
+                    host_rx_round_us += (time.perf_counter_ns() - rx_started) // 1000
                 mask = sum(1 << i for i in range(count) if first + i not in blocks)
                 missing = mask.bit_count()
                 if rx_profile is not None:
@@ -571,6 +583,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         if fast_handoff:
             phase = "confirming final GBA acknowledgement"
             fast_confirmed = complete_gba_fast_finish(wire, stop, cancel)
+            host_stream_end_ns = time.perf_counter_ns()
         else:
             time.sleep(0.04)
     except Exception as exc:
@@ -583,10 +596,15 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         log(f"[{label} 2M] Failed while {phase}: {type(exc).__name__}: {exc}; "
             f"window_start={first}, round={round_number}, received={received}, "
             f"end_marker={ended}, saved={committed}\n")
+        if native_rx is not None:
+            log("[GBA 2M native RX failure] " + " ".join(f"{k}={v}" for k, v in native_rx.profile().items()) + "\n")
         raise
     finally:
+        restore_started = time.perf_counter_ns() if short_header else 0
         wire.baudrate = previous_baud
         wire.timeout = previous_timeout
+        if short_header:
+            host_restore_us = (time.perf_counter_ns() - restore_started) // 1000
     finished = time.perf_counter()
     elapsed = finished - started
     if fast_handoff:
@@ -609,6 +627,13 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     if fast_handoff:
         log(f"[GBA 2M fast handoff] startup_us={startup_us} finalize_us={finalize_us} "
             f"confirmed={int(fast_confirmed)}\n")
+    if short_header:
+        log(f"[GBA 2M host interval] ready_ack_done_to_finish_us={(host_stream_end_ns-host_stream_start_ns)//1000} "
+            f"receive_round_us={host_rx_round_us} restore_us={host_restore_us}\n")
+        if native_rx is not None:
+            log("[GBA 2M native RX] active=1 " + " ".join(f"{k}={v}" for k, v in native_rx.profile().items()) + "\n")
+        else:
+            log("[GBA 2M native RX] active=0\n")
     if inline_crc:
         log(f"[GBA 2M CRC32 inline] attempted={inline_attempted} recovered={inline_recovered} "
             f"fallback={inline_attempted - inline_recovered} digest_queries=0 "
