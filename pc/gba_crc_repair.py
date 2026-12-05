@@ -122,6 +122,96 @@ class ShortFrames:
         return result
 
 
+class InlineFrames(ShortFrames):
+    """Mode 34: validate both received CRCs without a digest query.
+
+    Only use the initial consecutive round and a CRC-checked end marker.
+    Recover complete or single-deletion frames within uniquely partitioned
+    missing runs of at most eight frames. Unverified and ambiguous
+    reconstructions remain full retries.
+    """
+    FRAME = 268
+
+    def __init__(self, count):
+        super().__init__(count)
+        self.limit = count * self.FRAME + 8
+
+    @staticmethod
+    def _variants(frame, header, seed):
+        target16 = int.from_bytes(frame[-6:-4], "little")
+        target32 = int.from_bytes(frame[-4:], "little")
+        matches = set()
+        if frame[:6] == header:
+            payload = bytes(frame[6:-6])
+            if len(payload) == 256:
+                if binascii.crc_hqx(payload, seed) == target16:
+                    matches.add(payload)
+            elif len(payload) == 255:
+                matches.update(insertions(payload, seed, target16))
+        if len(frame) == 267 and any(frame[:5] == header[:i] + header[i+1:] for i in range(6)):
+            payload = bytes(frame[5:-6])
+            if binascii.crc_hqx(payload, seed) == target16:
+                matches.add(payload)
+        # Never accept a guess merely because the 16-bit checksum matches.
+        return {payload for payload in matches
+                if len(payload) == 256 and binascii.crc_hqx(payload, seed) == target16
+                and binascii.crc32(payload) == target32}
+
+    def _inline_span(self, first, start, end, count):
+        if not 1 <= count <= 8 or not count * 267 <= end - start <= count * 268:
+            return None
+        paths = []
+
+        def walk(index, at, remaining, frames):
+            if len(paths) > 1:
+                return
+            if not remaining:
+                if at == end:
+                    paths.append(frames)
+                return
+            header = b"GB2M" + struct.pack("<H", index & 1023)
+            seed = binascii.crc_hqx(struct.pack("<IBB", index, 0, 0), 0xffff)
+            for size in (268, 267):
+                after = at + size
+                if not (remaining - 1) * 267 <= end - after <= (remaining - 1) * 268:
+                    continue
+                frame = self.raw[at:after]
+                # Determine framing before accepting any payload. If a
+                # trailer is damaged, other frames in the same uniquely
+                # partitioned run may still be independently recoverable.
+                header_ok = frame[:6] == header or (
+                    size == 267 and any(frame[:5] == header[:i] + header[i+1:] for i in range(6)))
+                if header_ok:
+                    walk(index + 1, after, remaining - 1, frames + [(index, frame, header, seed)])
+
+        walk(first, start, count, [])
+        return paths[0] if len(paths) == 1 else None
+
+    def recover(self, first, blocks):
+        attempted = recovered = 0
+        if self.raw is None:
+            return attempted, recovered
+        left_index, left_at = -1, -self.FRAME
+        for right_index, right_at in enumerate(self.anchors):
+            if right_at < 0:
+                continue
+            count = right_index - left_index - 1
+            start = left_at + self.FRAME
+            if count and 0 <= start <= right_at <= len(self.raw):
+                span = self._inline_span(first + left_index + 1, start, right_at, count)
+                if span is not None:
+                    for index, frame, header, seed in span:
+                        if index in blocks:
+                            continue
+                        attempted += 1
+                        matches = self._variants(frame, header, seed)
+                        if len(matches) == 1:
+                            blocks[index] = next(iter(matches))
+                            recovered += 1
+            left_index, left_at = right_index, right_at
+        return attempted, recovered
+
+
 def insertions(short, state, target):
     """CRC16 state on either side determines at most one inserted byte per position."""
     if len(short) != 255:
