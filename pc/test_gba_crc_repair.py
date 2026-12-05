@@ -127,11 +127,11 @@ class RepairTests(unittest.TestCase):
         bad = short[:-1] + bytes([short[-1] ^ 1])
         self.assertEqual(repair.InlineFrames._variants(bad, original[:6], seed, 512), set())
 
-    def test_mode35_two_deletions_retry_with_64byte_mask(self):
+    def test_mode35_separated_deletions_retry_with_64byte_mask(self):
         data = bytes(range(256))*2
         original = inline_frame(0, 0, data)
         wire = ControlWire(frame(0xffffffff, 0xff),
-                           [original[:80] + original[82:] + inline_frame(0, 0),
+                           [original[:80] + original[81:180] + original[181:] + inline_frame(0, 0),
                             inline_frame(0, 1, data) + inline_frame(0, 1)], control_size=68)
         store = Store()
         with patch("gba_retry.time.sleep"):
@@ -142,6 +142,62 @@ class RepairTests(unittest.TestCase):
         self.assertEqual(wire.writes, [retry_reply(255, 0, 64), retry_reply(0, 1, 64),
                                       retry_reply(1, 0, 64)])
         self.assertEqual(store.contents, {0: data})
+
+    def test_adjacent_pair_table_and_all_positions(self):
+        for value, pair in enumerate(repair.PAIR_VALUES):
+            self.assertEqual(binascii.crc_hqx(pair, 0), value)
+        for size in (256, 512):
+            data = b"".join(sha256(bytes([k])).digest() for k in range(size // 32))
+            seed = binascii.crc_hqx(HEADER.pack(1536, 0, 0), 0xffff)
+            target, digest = binascii.crc_hqx(data, seed), binascii.crc32(data)
+            for pos in range(size - 1):
+                self.assertEqual(repair.adjacent_insertions(data[:pos] + data[pos+2:],
+                                                           seed, target, digest), {data})
+
+    def test_mode35_adjacent_pair_header_pair_and_mixed_losses(self):
+        data = [b"".join(sha256(bytes([i, k])).digest() for k in range(16)) for i in range(7)]
+        for losses in ({1: (60, 61)}, {0: (0, 4), 2: (5, 100), 6: (516, 517)},
+                       {1: (6, 7), 2: (200, 201), 4: (0, 1)}):
+            with self.subTest(losses=losses):
+                frames = [inline_frame(i, 0, value) for i, value in enumerate(data)]
+                for i, at in losses.items():
+                    frames[i] = bytes(b for j, b in enumerate(frames[i]) if j not in at)
+                wire = ControlWire(frame(0xffffffff, 0xff),
+                                   [b"".join(frames) + inline_frame(0, 0)], control_size=68)
+                store, logs = Store(), []
+                with patch("gba_retry.time.sleep"):
+                    _, retries = receive_dump(wire, store, 1, len(data)*512, logs.append, Event(), None,
+                                              block_size=512, window=512, compact=True,
+                                              crc_repair=True, inline_crc=True)
+                self.assertEqual(retries, 0)
+                self.assertEqual(wire.writes, [retry_reply(255, 0, 64), retry_reply(0, 0, 64)])
+                self.assertEqual(store.contents, {i*512: value for i, value in enumerate(data)})
+                self.assertIn(f"double_recovered={len(losses)}", "".join(logs))
+
+    def test_mode35_sparse_retry_round_uses_requested_indexes_and_round_seed(self):
+        data = [b"".join(sha256(bytes([i, k])).digest() for k in range(16)) for i in range(8)]
+        frames = [inline_frame(i, 0, value) for i, value in enumerate(data)]
+        missing = (1, 4, 7)
+        # Two separated losses are not repaired in the initial round.
+        for i in missing:
+            frames[i] = frames[i][:40] + frames[i][41:200] + frames[i][201:]
+        retry = [inline_frame(i, 1, data[i]) for i in missing]
+        retry[0] = retry[0][:36] + retry[0][37:]
+        retry[2] = retry[2][:100] + retry[2][102:]
+        wire = ControlWire(frame(0xffffffff, 0xff),
+                           [b"".join(frames) + inline_frame(0, 0),
+                            b"".join(retry) + inline_frame(0, 1)], control_size=68)
+        store, logs = Store(), []
+        with patch("gba_retry.time.sleep"):
+            _, retries = receive_dump(wire, store, 1, len(data)*512, logs.append, Event(), None,
+                                      block_size=512, window=512, compact=True,
+                                      crc_repair=True, inline_crc=True)
+        self.assertEqual(retries, len(missing))
+        mask = sum(1 << i for i in missing)
+        self.assertEqual(wire.writes, [retry_reply(255, 0, 64), retry_reply(0, mask, 64),
+                                      retry_reply(1, 0, 64)])
+        self.assertEqual(store.contents, {i*512: value for i, value in enumerate(data)})
+        self.assertIn("retry_recovered=2", "".join(logs))
 
     def test_inline_crc32_repairs_isolated_adjacent_header_and_leading_loss(self):
         data = [b"".join(sha256(bytes([i, k])).digest() for k in range(8)) for i in range(7)]
@@ -166,7 +222,7 @@ class RepairTests(unittest.TestCase):
         data = bytes(range(256))
         original = inline_frame(0, 0, data)
         for bad in (original[:-1] + bytes([original[-1] ^ 1]),
-                    original[:12] + original[14:],
+                    original[:12] + original[13:100] + original[101:],
                     original[:-1]):
             with self.subTest(size=len(bad)):
                 wire = ControlWire(frame(0xffffffff, 0xff),
