@@ -312,7 +312,9 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False, short_header=False, repair_capture_path=None):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False, short_header=False, repair_capture_path=None, native_repair=None):
+    if native_repair is not None and not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA" and repair_capture_path is None):
+        raise ValueError("Live native repair requires mode 39 without repair capture")
     capture = None
     if repair_capture_path is not None:
         if not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA"):
@@ -416,7 +418,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 short_frames = None
                 if inline_crc:
                     short_frames = repair.InlineFrames(count, block_size, round_number=round_number,
-                                                       requested_mask=requested_mask, magic=SHORT_MAGIC if short_header else MAGIC)
+                                                       requested_mask=requested_mask, magic=SHORT_MAGIC if short_header else MAGIC,
+                                                       native=native_repair.new_round() if native_repair is not None else None)
                 elif crc_repair and round_number == 0:
                     short_frames = repair.ShortFrames(count)
                 received, ended = receive_window(
@@ -459,6 +462,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                             inline_retry_recovered += fixed
                         if not ended:
                             inline_timeout_recovered += fixed
+                    if short_frames.native is not None:
+                        short_frames.native.close()
                     repair_profile["candidate_scan_us"] += (time.perf_counter_ns() - scan_started) // 1000
                     mask = sum(1 << i for i in range(count) if first + i not in blocks)
                     missing = mask.bit_count()
@@ -618,6 +623,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         if overlap_repair:
             log("[GBA 2M repair host] overlap=1 " +
                 " ".join(f"{key}={value}" for key, value in repair_profile.items()) + "\n")
+    if native_repair is not None:
+        log("[GBA 2M native double] active=1 " +
+            " ".join(f"{key}={value}" for key, value in native_repair.stats.items()) + "\n")
     if trace is not None:
         # Analysis and disk I/O happen after the last ACK and outside elapsed.
         # A diagnostic write failure must not invalidate a verified dump.
