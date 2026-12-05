@@ -142,6 +142,69 @@ class RepairTests(unittest.TestCase):
         self.assertEqual(capture.recover(0, blocks, ended=False), (0, 0))
         self.assertEqual(blocks, {})
 
+    def test_mode35_overlap_stages_only_then_uses_original_anchored_result(self):
+        first = 512
+        data = [b"".join(sha256(struct.pack("<IH", first+i, k)).digest()
+                         for k in range(16)) for i in range(3)]
+        frames = [inline_frame(first+i, 0, value) for i, value in enumerate(data)]
+        frames[1] = frames[1][:123] + frames[1][124:]
+        end = inline_frame(first, 0)
+        capture = repair.InlineFrames(3, 512)
+        capture.append(b"".join(frames) + end)
+        capture.anchors[0] = 0
+        capture.observe_anchor(first, 0)
+        capture.anchors[2] = len(frames[0]) + len(frames[1])
+        capture.observe_anchor(first, 2)
+        capture.anchors[3] = sum(map(len, frames))
+        blocks = {first: data[0], first+2: data[2]}
+        self.assertEqual(capture.overlap_recovered, 0)
+        self.assertNotIn(first+1, blocks)
+        # The exact same bounded span must reuse its verified candidates.
+        # This also exercises the timeout path, which allows interior spans.
+        with patch.object(capture, "_variants", side_effect=AssertionError("duplicate repair")):
+            self.assertEqual(capture.recover(first, blocks, ended=False), (1, 1))
+        self.assertEqual(blocks, {first+i: value for i, value in enumerate(data)})
+        self.assertEqual(capture.overlap_recovered, 1)
+
+    def test_mode35_overlap_preserves_raw_missing_counts_and_retry_masks(self):
+        data = [b"".join(sha256(struct.pack("<IH", i, k)).digest()
+                         for k in range(16)) for i in range(6)]
+        frames = [inline_frame(i, 0, value) for i, value in enumerate(data)]
+        frames[2] = frames[2][:80] + frames[2][81:]
+        wire = ControlWire(frame(0xffffffff, 0xff),
+                           [b"".join(frames) + inline_frame(0, 0)], control_size=68)
+        store, logs = Store(), []
+        with patch("gba_retry.time.sleep"):
+            _, retries = receive_dump(wire, store, 1, len(data)*512, logs.append, Event(), None,
+                                      block_size=512, window=512, compact=True,
+                                      crc_repair=True, inline_crc=True)
+        self.assertEqual(retries, 0)
+        self.assertEqual(wire.writes, [retry_reply(255, 0, 64), retry_reply(0, 0, 64)])
+        self.assertEqual(store.contents, {i*512: value for i, value in enumerate(data)})
+        log = "".join(logs)
+        self.assertIn("round0_missing=1 ", log)
+        self.assertIn("overlap_recovered=1 ", log)
+        self.assertIn("attempted=1 recovered=1 fallback=0 ", log)
+
+    def test_mode35_overlap_never_reuses_stale_anchor_key(self):
+        first = 512
+        data = [bytes([i])*512 for i in range(3)]
+        frames = [inline_frame(first+i, 0, value) for i, value in enumerate(data)]
+        frames[1] = frames[1][:100] + frames[1][101:]
+        capture = repair.InlineFrames(3, 512)
+        capture.append(b"".join(frames))
+        capture.anchors[0] = 0
+        capture.observe_anchor(first, 0)
+        capture.anchors[2] = len(frames[0]) + len(frames[1])
+        capture.observe_anchor(first, 2)
+        # Change the later anchor: a staged result must not cross a
+        # different frame boundary. No end marker can authenticate a tail.
+        capture.anchors[2] -= 2
+        blocks = {first: data[0], first+2: data[2]}
+        self.assertEqual(capture.recover(first, blocks, ended=False), (0, 0))
+        self.assertNotIn(first+1, blocks)
+        self.assertEqual(capture.overlap_recovered, 0)
+
     def test_mode35_window_and_two_half_windows(self):
         self.assertEqual(retry_window_bytes(35, 512, 262144), 262144)
         self.assertEqual(retry_window_bytes(35, 256, 262144), 0)
