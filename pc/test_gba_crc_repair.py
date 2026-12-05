@@ -23,16 +23,17 @@ def inline_frame(index, round_number, payload=None):
 
 class ControlWire(Wire):
     """UART stream: accumulate host writes until the full control packet arrives."""
-    def __init__(self, *args):
+    def __init__(self, *args, control_size=132):
         super().__init__(*args)
         self.control = bytearray()
+        self.control_size = control_size
 
     def write(self, payload):
         self.control.extend(payload)
-        if len(self.control) == 132:
+        if len(self.control) == self.control_size:
             super().write(bytes(self.control))
             self.control.clear()
-        elif len(self.control) > 132:
+        elif len(self.control) > self.control_size:
             raise AssertionError("control packet overrun")
         return len(payload)
 
@@ -43,6 +44,60 @@ class RepairTests(unittest.TestCase):
             self.assertEqual(retry_window_bytes(mode, 256, 262144), 262144)
             self.assertEqual(retry_window_bytes(mode, 512, 262144), 0)
             self.assertEqual(retry_window_bytes(mode, 256, 131072), 0)
+
+    def test_mode35_window_and_two_half_windows(self):
+        self.assertEqual(retry_window_bytes(35, 512, 262144), 262144)
+        self.assertEqual(retry_window_bytes(35, 256, 262144), 0)
+        self.assertEqual(retry_window_bytes(35, 512, 131072), 0)
+        # Packed absolute indexes cross both the 512 and 1024 boundaries.
+        data = [b"".join(sha256(struct.pack("<IH", i, k)).digest()
+                         for k in range(16)) for i in range(1025)]
+        rounds = []
+        for first in (0, 512, 1024):
+            frames = []
+            for index in range(first, min(first+512, len(data))):
+                raw = inline_frame(index, 0, data[index])
+                if index in (0, 511, 512, 1023, 1024):
+                    at = 6 + index % 512
+                    raw = raw[:at] + raw[at+1:]
+                frames.append(raw)
+            rounds.append(b"".join(frames) + inline_frame(first, 0))
+        wire = ControlWire(frame(0xffffffff, 0xff), rounds, control_size=68)
+        store, logs = Store(), []
+        with patch("gba_retry.time.sleep"):
+            _, retries = receive_dump(wire, store, 1, len(data)*512, logs.append, Event(), None,
+                                      block_size=512, window=512, compact=True,
+                                      crc_repair=True, inline_crc=True)
+        self.assertEqual(retries, 0)
+        self.assertEqual(wire.writes, [retry_reply(255, 0, 64)] + [retry_reply(0, 0, 64)]*3)
+        self.assertEqual(store.contents, {i*512: value for i, value in enumerate(data)})
+
+    def test_mode35_every_payload_deletion_and_crc_corruption(self):
+        data = b"".join(sha256(bytes([k])).digest() for k in range(16))
+        original = inline_frame(1536, 0, data)
+        seed = binascii.crc_hqx(HEADER.pack(1536, 0, 0), 0xffff)
+        for at in range(6, 518):
+            short = original[:at] + original[at+1:]
+            self.assertEqual(repair.InlineFrames._variants(short, original[:6], seed, 512), {data})
+        short = original[:56] + original[57:]
+        bad = short[:-1] + bytes([short[-1] ^ 1])
+        self.assertEqual(repair.InlineFrames._variants(bad, original[:6], seed, 512), set())
+
+    def test_mode35_two_deletions_retry_with_64byte_mask(self):
+        data = bytes(range(256))*2
+        original = inline_frame(0, 0, data)
+        wire = ControlWire(frame(0xffffffff, 0xff),
+                           [original[:80] + original[82:] + inline_frame(0, 0),
+                            inline_frame(0, 1, data) + inline_frame(0, 1)], control_size=68)
+        store = Store()
+        with patch("gba_retry.time.sleep"):
+            _, retries = receive_dump(wire, store, 1, 512, lambda _: None, Event(), None,
+                                      block_size=512, window=512, compact=True,
+                                      crc_repair=True, inline_crc=True)
+        self.assertEqual(retries, 1)
+        self.assertEqual(wire.writes, [retry_reply(255, 0, 64), retry_reply(0, 1, 64),
+                                      retry_reply(1, 0, 64)])
+        self.assertEqual(store.contents, {0: data})
 
     def test_inline_crc32_repairs_isolated_adjacent_header_and_leading_loss(self):
         data = [b"".join(sha256(bytes([i, k])).digest() for k in range(8)) for i in range(7)]
