@@ -465,6 +465,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     configured_window = 65536
                     rx_trace_enabled = True  # Experimental EXE; GBA only.
                     repair_enabled = True
+                    repair_capture_enabled = False
                     inline_enabled = True
                     compact_enabled = True
                     try:
@@ -472,6 +473,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                         configured_window = settings.get("gba_2m_window_size", 65536)
                         rx_trace_enabled = settings.get("gba_2m_rx_trace", True) is True
                         repair_enabled = settings.get("gba_2m_crc32_repair", True) is True
+                        repair_capture_enabled = settings.get("gba_2m_repair_capture", False) is True
                         inline_enabled = settings.get("gba_2m_inline_crc32", True) is True
                         compact_enabled = settings.get("gba_2m_compact_header", True) is True
                         if n64:
@@ -544,6 +546,8 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                                               inline_crc=inline_crc,
                                               fast_handoff=selectable and payload[5] in (GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE),
                                               short_header=short_header,
+                                              repair_capture_path=(entry["path"].with_suffix(".repaircapture.json")
+                                                                   if short_header and repair_capture_enabled else None),
                                               rx_trace_path=(entry["path"].with_suffix(".rxtrace.json")
                                                              if label == "GBA" and rx_trace_enabled else None))
                         if n64 and result is None:
