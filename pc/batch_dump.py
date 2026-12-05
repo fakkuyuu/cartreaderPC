@@ -8,6 +8,7 @@ import re
 
 
 class BatchDump:
+    SD_TARGETS = frozenset(("GBA", "SNES", "N64", "MD"))
     # Explicitly distinguish a ROM payload from its companion .txt report.
     # Storage emits [SAVED] for BOTH; directory alone is insufficient.
     ROM_EXTENSIONS = {
@@ -41,6 +42,9 @@ class BatchDump:
         self.active = False
         self.phase = "idle"
         self.target = ""
+        self.storage = "PC"
+        self.sd_measure_kind = None
+        self.sd_measure_bytes = None
         self.save = None
         self.rom_saved = False
         self.rom_verified = False
@@ -61,9 +65,14 @@ class BatchDump:
         self.db_match = None
         self.save_failure_after_rom = False
 
-    def begin(self, target):
-        if target not in self.ROOT_NAMES:
-            raise ValueError("unsupported batch target")
+    def begin(self, target, storage="PC"):
+        if target not in self.ROOT_NAMES or storage not in ("PC", "SD"):
+            raise ValueError("unsupported batch target or storage")
+        if storage == "SD" and target not in self.SD_TARGETS:
+            raise ValueError("unsupported SD batch target")
+        self.storage = storage
+        self.sd_measure_kind = None
+        self.sd_measure_bytes = None
         self.active = True
         self.target = target
         self.phase = "entry"
@@ -243,6 +252,49 @@ class BatchDump:
                 size = re.fullmatch(r"(\d+)\s*[bk]", value)
                 if size:
                     self.save = int(size.group(1)) > 0
+        if self.storage == "SD":
+            if line in ("[Storage Mode] PC", "[+] Reset"):
+                return self.stop("SD自動吸出し中に保存先変更・リセットを検出")
+            expected_kind = {"rom_read": "ROM", "save_read": "SAVE"}.get(self.phase)
+            if line.startswith("[SD measure] "):
+                kind = line[len("[SD measure] "):]
+                if kind != expected_kind or self.sd_measure_kind is not None:
+                    return self._stop_for_read_error("SD計測開始通知が想定外です")
+                self.sd_measure_kind = kind
+                self.sd_measure_bytes = None
+            elif line.startswith("[SD transfer]\t"):
+                record = re.fullmatch(r"\[SD transfer\]\t(ROM|SAVE)\t(\d+)\t(\d+)\t(\d+)", line)
+                if not record:
+                    return self._stop_for_read_error("SD転送通知が不正です")
+                kind, size, elapsed, write = record.groups()
+                if (kind != expected_kind or kind != self.sd_measure_kind
+                        or self.sd_measure_bytes is not None or int(size) <= 0
+                        or int(elapsed) <= 0 or int(write) > int(elapsed)):
+                    return self._stop_for_read_error("SD転送通知が想定外です")
+                self.sd_measure_bytes = int(size)
+            elif line.startswith("[SD result] "):
+                result = re.fullmatch(r"\[SD result\] (ROM|SAVE) (OK|FAIL) bytes=(\d+)", line)
+                if not result:
+                    return self._stop_for_read_error("SD完了通知が不正です")
+                kind, status, size_text = result.groups()
+                size = int(size_text)
+                if (kind != expected_kind or kind != self.sd_measure_kind
+                        or status != "OK" or size <= 0 or size != self.sd_measure_bytes):
+                    return self._stop_for_read_error("SD保存・検証失敗または完了通知の不一致")
+                self.sd_measure_kind = None
+                self.sd_measure_bytes = None
+                if kind == "ROM":
+                    if self.target == "N64" and self.n64_rom_bytes and size != self.n64_rom_bytes:
+                        return self.stop("N64 ROMサイズ不一致。自動操作を停止")
+                    self.rom_saved = self.rom_verified = True
+                    self.db_match = True
+                else:
+                    if self.save_expected_bytes is not None and size != self.save_expected_bytes:
+                        return self._stop_for_read_error(
+                            f"SDセーブサイズ不一致: {size} bytes (想定 {self.save_expected_bytes} bytes)")
+                    self.save_saved = True
+            # PC storage notifications cannot approve a physical SD operation.
+            return
         if self.phase == "rom_read":
             if line.startswith("[SAVED] ") and "/ROM/" in line.upper():
                 # storage.py also reports the companion .txt with [SAVED]

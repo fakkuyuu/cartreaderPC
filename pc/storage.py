@@ -10,7 +10,7 @@ import struct
 import time
 import zlib
 from ram_status import decode_ram
-from sd_dump_timer import SdDumpTimer
+from sd_dump_timer import SdDumpTimer, format_sd_transfer
 from browser_request import TOKEN, response as browser_response
 
 ROM_DATABASES = {
@@ -77,13 +77,18 @@ class Storage:
         return not stripped.startswith(internal)
 
     def append_console_log(self, text):
+        metrics = []
         self.console_pending += text.replace("\r", "\n")
         while "\n" in self.console_pending:
             line, self.console_pending = self.console_pending.split("\n", 1)
             complete = line + "\n"
             self._remember_companion_line(line)
+            summary = format_sd_transfer(line)
+            if summary is not None:
+                metrics.append(summary)
             if self._companion_log_line(complete):
                 self.console_text = (self.console_text + complete)[-65536:]
+        return metrics
 
     def path(self, raw):
         name = raw.decode("utf-8", errors="strict")
@@ -631,8 +636,10 @@ class Storage:
                 for marker in ('[SD Browser] list begin\t/','[SD Browser] list complete\t/'):
                     for ending in ('\r\n','\n'):
                         text=text.replace(marker+ending,marker[:-1]+request['path']+ending)
-            self.append_console_log(text)
+            metrics = self.append_console_log(text)
             self.log(text)
+            for summary in metrics:
+                self.log(summary)
             if elapsed is not None:
                 self.log(f"[SD dump time] {elapsed:.3f} s (progress interval; host clock)\n")
             return b""

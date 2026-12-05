@@ -353,6 +353,7 @@ void mdCartMenu() {
 
       // common ROM read fail state: no cart inserted - tends to report impossibly large cartSize
       // largest known game so far is supposedly "Paprium" at 10MB, so cap sanity check at 16MB
+      sdHostBegin(1);
       if (cartSize != 0 && cartSize <= 16777216) {
         // Change working dir to root
         changeToStorageRoot();
@@ -373,10 +374,12 @@ void mdCartMenu() {
 #ifdef ENABLE_GLOBAL_LOG
       save_log();
 #endif
+      sdHostFinish();
       break;
 
     case 1:
     case 2:
+      if (mainMenu == 1) sdHostBegin(2);
       if ((saveType == 1) || (saveType == 2) || (saveType == 3)) {
         changeToStorageRoot();
         if (mainMenu == 1) {
@@ -410,6 +413,7 @@ void mdCartMenu() {
       } else {
         print_Error(FS(SharedFlashText::textCartHasNoSave));
       }
+      if (mainMenu == 1) sdHostFinish();
       break;
 
     case 3:

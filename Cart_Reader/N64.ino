@@ -256,6 +256,7 @@ void n64CartMenu() {
   switch (mainMenu) {
     case 0:
       clearAndRootDirectory();
+      sdHostBegin(1);
 #ifndef OPTION_N64_FASTCRC
       // Dumping ROM slow
       readRom_N64();
@@ -271,10 +272,12 @@ void n64CartMenu() {
 #endif
 
       // Prints string out of the common strings array either with or without newline
+      sdHostFinish();
       promptAndWaitForButton();
       break;
 
     case 1:
+      sdHostBegin(2);
       changeToStorageRoot();
       display_Clear();
 
@@ -293,6 +296,7 @@ void n64CartMenu() {
       } else {
         print_Error(FS(SharedFlashText::textSavetypeError));
       }
+      sdHostFinish();
       blankLineAndWaitForButton();
       break;
 

@@ -59,6 +59,7 @@ void gbaMenu() {
       if (cartSize < 128)  // Don't multiply cartSize on second dump
         cartSize *= 0x100000;
       clearAndRootDirectory();
+      sdHostBegin(1);
       readROM_GBA();
       changeToStorageRoot();
       if (!PcLink::usingPcStorage()) {
@@ -69,11 +70,13 @@ void gbaMenu() {
       save_log();
 #endif
       // Prints string out of the common strings array either with or without newline
+      sdHostFinish();
       promptAndWaitForButton();
       break;
 
     case 1:
       // Read save
+      sdHostBegin(2);
       clearAndRootDirectory();
       {
         const uint32_t startedAt = PcLink::hostTime();
@@ -111,6 +114,7 @@ void gbaMenu() {
         if (detectedSaveType >= 1 && detectedSaveType <= 6)
           finishDbSaveLog(startedAt);
       }
+      sdHostFinish();
       blankLineAndWaitForButton();
       break;
 

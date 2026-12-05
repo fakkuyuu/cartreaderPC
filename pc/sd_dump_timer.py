@@ -25,6 +25,8 @@ class SdDumpTimer:
         if line in ("[Storage Mode] PC", "[Storage Mode] SD"):
             self.mode = line.rsplit(" ", 1)[1]
             self.reset_operation()
+        elif line.startswith("[SD measure] "):
+            self.reset_operation()  # New firmware has actual file timing.
         elif line.startswith("[+] "):
             self.reset_operation()
             self.armed = self.mode == "SD" and line in self.ROM_ACTIONS
@@ -80,3 +82,20 @@ class SdDumpTimer:
             elif len(self.pending) > 4096:
                 self.reset_operation()  # Never carry an unbounded damaged line.
         return elapsed
+
+
+
+def format_sd_transfer(line):
+    """Format one complete firmware record; no inferred ROM size or timestamps."""
+    m = re.fullmatch(r"\[SD transfer\]\t(ROM|SAVE)\t(\d+)\t(\d+)\t(\d+)", line)
+    if not m:
+        return None
+    kind, size, elapsed, write = m.groups()
+    size, elapsed, write = int(size), int(elapsed), int(write)
+    if not size or not elapsed or write > elapsed:
+        return None
+    seconds = elapsed / 1_000_000
+    return (f"[SD dump speed] {kind} {size} B / {seconds:.3f} s / "
+            f"{size / 1024 / seconds:.1f} KiB/s "
+            f"(SD write+close {write / 1_000_000:.3f} s; "
+            f"read+other {(elapsed - write) / 1_000_000:.3f} s)\n")

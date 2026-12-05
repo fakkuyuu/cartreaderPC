@@ -1828,8 +1828,10 @@ bool HybridFsFile::open(const char* path,uint8_t flags) {
   }
   if(!physicalVolume) return false;
   if(!path || !*path) path = "/";
-  if(path[0] == '/') return length < 260 && openPhysicalFile(local, path, flags);
-  return openPhysicalRelative(local, path, flags);
+  const bool opened = path[0] == '/' ? length < 260 && openPhysicalFile(local, path, flags)
+                                      : openPhysicalRelative(local, path, flags);
+  if (opened) sdHostFileOpened(this, path, flags);
+  return opened;
 }
 bool HybridFsFile::openNext(HybridFsFile* dir,uint8_t flags) {
   close(); pc=PcLink::usingPcStorage();
@@ -1838,6 +1840,14 @@ bool HybridFsFile::openNext(HybridFsFile* dir,uint8_t flags) {
 void HybridFsFile::close() {
   if(pc) remote.close();
   else {
+    if (local.isOpen() && sdHostFileActive(this)) {
+      const uint32_t started = micros();
+      const uint32_t size = local.fileSize();
+      bool ok = local.sync() && !local.getWriteError();
+      if (!local.close()) ok = false;
+      sdHostFileClosed(started, size, ok);
+      return;
+    }
     if(standaloneFileTracking() && local.isOpen() && local.isWritable()) {
       if(!local.sync() || local.getWriteError()) standaloneError();
       else standaloneFileClosed(local.fileSize());
@@ -1859,8 +1869,22 @@ int HybridFsFile::available() { return pc ? remote.available() : local.available
 int HybridFsFile::read() { return pc ? remote.read() : local.read(); }
 int HybridFsFile::peek() { return pc ? remote.peek() : local.peek(); }
 int HybridFsFile::read(void* dst,size_t n) { return pc ? remote.read(dst,n) : local.read(dst,n); }
-size_t HybridFsFile::write(uint8_t b) { return pc ? remote.write(b) : local.write(b); }
-size_t HybridFsFile::write(const uint8_t* src,size_t n) { return pc ? remote.write(src,n) : local.write(src,n); }
+size_t HybridFsFile::write(uint8_t b) {
+  if (pc) return remote.write(b);
+  if (!sdHostFileActive(this)) return local.write(b);
+  const uint32_t started = micros();
+  const size_t count = local.write(b);
+  sdHostWriteDone(started, 1, count);
+  return count;
+}
+size_t HybridFsFile::write(const uint8_t* src,size_t n) {
+  if (pc) return remote.write(src,n);
+  if (!sdHostFileActive(this)) return local.write(src,n);
+  const uint32_t started = micros();
+  const size_t count = local.write(src,n);
+  sdHostWriteDone(started, n, count);
+  return count;
+}
 bool HybridFsFile::seekSet(uint32_t p) { return pc ? remote.seekSet(p) : local.seekSet(p); }
 bool HybridFsFile::seek(uint32_t p) { return seekSet(p); }
 bool HybridFsFile::seekCur(int32_t p) { return pc ? remote.seekCur(p) : local.seekCur(p); }

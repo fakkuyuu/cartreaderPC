@@ -13,6 +13,83 @@ static bool standaloneNesCandidate = false;
 static const uint8_t SA_FILE = 1, SA_VERIFIED = 2;
 static const int SA_EEPROM = E2END - 3;
 
+// Only the primary writable myFile is measured. The read-only DB, global
+// log, and companion TXT must never approve an SD dump.
+static struct {
+  uint32_t started, written, size, elapsed, writeUs, crcUs, dbUs;
+  uint8_t kind;
+  bool opened, closed, verified, failed;
+} sdHost;
+static const __FlashStringHelper* sdHostKind() {
+  return sdHost.kind == 1 ? F("ROM") : F("SAVE");
+}
+void sdHostBegin(uint8_t kind) {
+  if (!PcLink::connected() || PcLink::usingPcStorage()) return;
+  memset(&sdHost, 0, sizeof(sdHost));
+  sdHost.kind = kind;
+  PcConsole.print(F("\n[SD measure] "));
+  PcConsole.println(sdHostKind());
+}
+void sdHostError() {
+  if (sdHost.kind) sdHost.failed = true;
+}
+void sdHostFileOpened(const void* file, const char* path, uint8_t flags) {
+  if (!sdHost.kind || file != &myFile || !(flags & O_WRITE) || !path) return;
+  const size_t length = strlen(path);
+  if (length > 4 && !strcasecmp(path + length - 4, ".txt")) return;
+  if (sdHost.opened) {
+    sdHost.failed = true; // Ambiguous additional payload; never auto-approve.
+    return;
+  }
+  sdHost.opened = true;
+  sdHost.started = micros();
+}
+bool sdHostFileActive(const void* file) {
+  return sdHost.kind && sdHost.opened && !sdHost.closed && file == &myFile;
+}
+void sdHostWriteDone(uint32_t started, size_t requested, size_t actual) {
+  sdHost.writeUs += (uint32_t)(micros() - started);
+  sdHost.written += actual;
+  if (requested != actual) sdHost.failed = true;
+}
+void sdHostFileClosed(uint32_t started, uint32_t size, bool ok) {
+  const uint32_t now = micros();
+  sdHost.writeUs += now - started;
+  sdHost.elapsed = now - sdHost.started;
+  sdHost.size = size;
+  sdHost.closed = true;
+  if (!ok || !size || sdHost.written < size ||
+      (sdHost.kind == 2 && sdHost.written != size)) sdHost.failed = true;
+  PcConsole.print(F("\n[SD transfer]\t"));
+  PcConsole.print(sdHostKind());
+  PcConsole.print('\t'); PcConsole.print(sdHost.size);
+  PcConsole.print('\t'); PcConsole.print(sdHost.elapsed);
+  PcConsole.print('\t'); PcConsole.println(sdHost.writeUs);
+}
+uint32_t sdHostPhaseStart() {
+  return sdHost.kind == 1 ? micros() : 0;
+}
+void sdHostPhaseEnd(uint32_t started, bool database) {
+  if (sdHost.kind != 1) return;
+  if (database) sdHost.dbUs += micros() - started;
+  else sdHost.crcUs += micros() - started;
+}
+void sdHostFinish() {
+  if (!sdHost.kind) return;
+  const bool ok = sdHost.closed && !sdHost.failed &&
+      (sdHost.kind == 2 || sdHost.verified);
+  PcConsole.print(F("\n[SD result] "));
+  PcConsole.print(sdHostKind());
+  PcConsole.print(ok ? F(" OK bytes=") : F(" FAIL bytes="));
+  PcConsole.println(sdHost.size);
+  if (sdHost.kind == 1) {
+    PcConsole.print(F("[SD verify us] crc_post="));
+    PcConsole.print(sdHost.crcUs);
+    PcConsole.print(F(" db_lookup=")); PcConsole.println(sdHost.dbUs);
+  }
+  sdHost.kind = 0;
+}
+
 bool standaloneRightDown() {
 #if defined(ENABLE_BUTTON2) || defined(ENABLE_ROTARY)
   return !(PING & _BV(2));
@@ -83,12 +160,16 @@ static void standaloneSetPreset(uint8_t target) {
   standalonePreset=target;
 }
 void standaloneError() {
+  sdHostError();
   if(standaloneStage) {
     standaloneStage=0; standaloneRun=0; standaloneFlags=0;
     PcConsole.println(F("[Auto] stopped; manual input required"));
   }
 }
-void standaloneVerified() { if(standaloneStage==2) standaloneFlags|=SA_VERIFIED; }
+void standaloneVerified() {
+  if(standaloneStage==2) standaloneFlags|=SA_VERIFIED;
+  if (sdHost.kind == 1 && sdHost.closed) sdHost.verified = true;
+}
 void standaloneFileClosed(uint32_t size) {
   if(standaloneStage==2 || standaloneStage==3) {
     if (standaloneStage == 3 && standaloneRun == 9 && size != (uint32_t(sramSize) << 7)) {

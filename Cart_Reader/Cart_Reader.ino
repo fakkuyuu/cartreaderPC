@@ -696,7 +696,9 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
     //go to root
     resetStorageDirectory();
     // Calculate CRC32
+    const uint32_t crcStarted = sdHostPhaseStart();
     formatFixedHex(crcStr, calculateCRC(fileName, folder, offset), 8);
+    sdHostPhaseEnd(crcStarted, false);
   } else {
     // Convert precalculated crc to string
     formatFixedHex(crcStr, ~crc32sum, 8);
@@ -711,6 +713,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 
   //go to root
   resetStorageDirectory();
+  const uint32_t dbStarted = sdHostPhaseStart();
   if (myFile.open(database, O_READ)) {
     //Search for same CRC in list
     while (myFile.available()) {
@@ -721,6 +724,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 
       //if checksum search successful, rename the file and end search
       if (strcmp(crc_search, crcStr) == 0) {
+        sdHostPhaseEnd(dbStarted, true);
 
 #ifdef ENABLE_NES
         if ((mode == CORE_NES) && (offset != 0)) {
@@ -765,10 +769,10 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
           sd.chdir(folder);
           delay(100);
           if (myFile.open(fileName, O_READ)) {
-            myFile.rename(gamename);
+            if (!myFile.rename(gamename) && strcasecmp(fileName, gamename) != 0) sdHostError();
             // Close the file:
             closeCurrentFile();
-          }
+          } else sdHostError();
         } else {
           printOkLine();
         }
@@ -777,9 +781,11 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
         break;
       }
     }
+    sdHostPhaseEnd(dbStarted, true);
     print_Error(F(" -> Not found"));
     return 0;
   } else {
+    sdHostPhaseEnd(dbStarted, true);
     println_Msg(F(" -> Error"));
     print_Error(F("Database missing"));
     return 0;

@@ -55,7 +55,7 @@ def append_oscr_log(output_directory, message):
         stamp = time.strftime("%Y-%m-%d %H:%M:%S")
         target.write(re.sub(
             r"(?m)^(?=\[\+\] Read (?:ROM|Cart|iNES Rom|PRG/CHR|Save|SRAM)\b|"
-            r"\[Transfer complete\]|\[SD dump time\]|\[VERIFY\]|\[Connection\]|\[ERROR\b|Saved to )",
+            r"\[Transfer complete\]|\[SD dump time\]|\[SD dump speed\]|\[SD result\]|\[SD verify us\]|\[VERIFY\]|\[Connection\]|\[ERROR\b|Saved to )",
             f"[{stamp}] ", message))
 
 
@@ -1028,15 +1028,18 @@ def gui(args):
     def start_batch(target, selected_number):
         if (not worker or not worker.is_alive() or not input_ready.get()
                 or input_mode.get() != "menu" or sd_browser["busy"]
-                or storage_current["mode"] != "PC" or storage_current["pending"]
+                or storage_current["mode"] not in ("PC", "SD") or storage_current["pending"]
                 or benchmark["index"] is not None):
-            inbox.put("[自動吸出し] 自動吸出しはPC保存・接続済みの機種選択メニューから開始してください\n")
+            inbox.put("[自動吸出し] 接続済みの機種選択メニューから開始してください\n")
+            return
+        if storage_current["mode"] == "SD" and target not in BatchDump.SD_TARGETS:
+            inbox.put("[自動吸出し] SD保存のAutoは現在GBA/SNES/N64/MDに対応しています\n")
             return
         reset_dump_result()
         power_on.cancel()
         dump_result.begin_batch()
         paint_dump_result()
-        batch.begin(target)
+        batch.begin(target, storage_current["mode"])
         inbox.put(f"[自動吸出し] {target} 自動吸出しを開始\n")
         batch_schedule(selected_number)
     menu_navigation = {
@@ -1778,6 +1781,8 @@ def gui(args):
                     f"{copied:.2f} MiB / {float(transfer_done.group(2)):.1f}秒")
             if sd_dump_time:
                 transfer_speed.set(f"SD吸出し: {sd_dump_time.group(1)}秒（進捗区間）")
+            if line.startswith("[SD dump speed] "):
+                transfer_speed.set(line[len("[SD dump speed] "):])
             if storage_match:
                 reported = storage_match.group(1)
                 pending = storage_current["pending"]

@@ -85,6 +85,18 @@ class DumpResult:
             if self.batch and self.rom_stage:
                 self.rom_failed = True
             self.state = "failure"
+        if line.startswith("[SD result] "):
+            result = re.fullmatch(r"\[SD result\] (ROM|SAVE) (OK|FAIL) bytes=(\d+)", line)
+            if not result or result.group(2) != "OK" or int(result.group(3)) <= 0:
+                self.failed = True
+                if self.batch and self.rom_stage:
+                    self.rom_failed = True
+                self.state = "failure"
+            else:
+                self.saved = True
+                if not self.batch and not self.failed:
+                    self.state = "success"
+            return
         if line.startswith("[SAVED] "):
             match = re.fullmatch(r"\[SAVED\] (.+) \((\d+) bytes\) SHA256=[0-9a-fA-F]+", line)
             if match and not match[1].lower().endswith(".txt"):

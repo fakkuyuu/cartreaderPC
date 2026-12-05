@@ -389,6 +389,7 @@ void snesMenu() {
           // Change working dir to root
           changeToStorageRoot();
           // start reading from cart
+          sdHostBegin(1);
           readROM_SNES();
           if (!PcLink::usingPcStorage()) {
             compare_checksum();
@@ -397,6 +398,7 @@ void snesMenu() {
 #ifdef ENABLE_GLOBAL_LOG
           save_log();
 #endif
+          sdHostFinish();
           display_Update();
         } else {
           print_Error(F("Does not have ROM"));
@@ -422,7 +424,9 @@ void snesMenu() {
         }
         changeToStorageRoot();
         if (mainMenu == 1) {
+          sdHostBegin(2);
           readSRAM();
+          sdHostFinish();
         } else {
           if (mainMenu == 3) {
             readSRAM();
