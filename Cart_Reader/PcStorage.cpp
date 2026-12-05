@@ -886,22 +886,26 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   // GBA modes 24..21 request 512/256/128/64 blocks of 256 bytes.
   // Existing modes 20..16 still request 512/256/128/64/32 blocks of 512 bytes.
   // Fall back only after an explicit refusal at normal CRPC baud.
-  // Allocate only for a GBA ROM caller, before offering the new mode.
+  // Allocate only for an eligible ROM caller, before offering the new mode.
   // Leave at least 1024 bytes of sampled heap/stack gap after allocation.
   // On low RAM or explicit host refusal, use the measured mode-33 path.
   uint32_t* inlineTable = nullptr;
-  if (ramEligible && repairDigest && sampleRam(RAM_TRANSFER) >= 2048) {
+  if (((ramEligible && repairDigest) || commonOffer) && sampleRam(RAM_TRANSFER) >= 2048) {
     inlineTable = static_cast<uint32_t*>(malloc(sizeof(gbaRepairCrc32Table)));
     if (inlineTable && sampleRam(RAM_TRANSFER) < 1024) {
       free(inlineTable);
       inlineTable = nullptr;
     }
   }
-  uint8_t requestedMode = inlineTable ? gbaInline512FastMode : ramEligible ? gbaRepairMode :
+  // 44..47: the same console order as 40..43, but with mode-39
+  // short frames and inline CRC32. Keep the measured 64 KiB window.
+  const uint8_t commonRepairOffer = commonOffer && inlineTable ? commonOffer + 4 : 0;
+  uint8_t requestedMode = commonRepairOffer ? commonRepairOffer :
+                          inlineTable ? gbaInline512FastMode : ramEligible ? gbaRepairMode :
                           mode == RETRY_PROFILE_GBA ? gba256LargeWindowMode : commonOffer ? commonOffer : mode;
 #ifdef ENABLE_GBX
   // Only offer the new wire format with the verified GBA ROM callback.
-  if (inlineTable && readWord == ::prefetchWordGBA) requestedMode = gbaInline512ShortMode;
+  if (mode == RETRY_PROFILE_GBA && inlineTable && readWord == ::prefetchWordGBA) requestedMode = gbaInline512ShortMode;
 #endif
   uint16_t replyLength;
   for (;;) {
@@ -909,6 +913,13 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     put32(data + 1, length);
     data[5] = requestedMode;
     replyLength = call(30, 6);
+    if (commonRepairOffer && requestedMode == commonRepairOffer &&
+        replyLength == 1 && data[0] == 1) {
+      free(inlineTable);
+      inlineTable = nullptr;
+      requestedMode = commonOffer;
+      continue;
+    }
     if (commonOffer && requestedMode == commonOffer &&
         replyLength == 1 && data[0] == 1) {
       requestedMode = mode;
@@ -937,16 +948,19 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     if (inlineTable) free(inlineTable);
     return false;
   }
-  const bool commonFast = commonOffer && requestedMode == commonOffer;
+  const bool commonRepair = commonRepairOffer && requestedMode == commonRepairOffer;
+  const bool commonFast = commonRepair || (commonOffer && requestedMode == commonOffer);
   const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
   const bool repair = wideGbaWindow && requestedMode == gbaRepairMode;
-  const bool shortHeader = wideGbaWindow && requestedMode == gbaInline512ShortMode;
-  const bool fastHandoff = shortHeader || (wideGbaWindow && requestedMode == gbaInline512FastMode);
+  const bool shortHeader = commonRepair || (wideGbaWindow && requestedMode == gbaInline512ShortMode);
+  // Keep the original per-console startup and final handoff for common modes.
+  const bool fastHandoff = wideGbaWindow &&
+      (requestedMode == gbaInline512ShortMode || requestedMode == gbaInline512FastMode);
 #ifdef ENABLE_GBX
   const bool directGbaWord = fastHandoff && readWord == ::prefetchWordGBA;
 #endif
   const bool inline512Large = fastHandoff || (wideGbaWindow && requestedMode == gbaInline512LargeMode);
-  const bool inline512 = inline512Large || (wideGbaWindow && requestedMode == gbaInline512Mode);
+  const bool inline512 = commonRepair || inline512Large || (wideGbaWindow && requestedMode == gbaInline512Mode);
   const bool inlineCrc = inline512 || (wideGbaWindow && requestedMode == gbaInlineMode);
   const bool compact = inlineCrc || repair || (wideGbaWindow && requestedMode == gbaCompactMode);
   const bool large256GbaWindow = wideGbaWindow && !inline512 && (requestedMode == gba256LargeWindowMode || compact);
@@ -963,7 +977,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                          smallGbaWindow ? (64U << (requestedMode - 21)) :
                          wideGbaWindow ? (32U << (requestedMode - 16)) : 8192U >> frameShift;
   const uint8_t maskBytes = window > 16 ? window >> 3 : 2;
-  const bool directRx = maskBytes == 128 || inline512;
+  const bool directRx = maskBytes == 128 || (inline512 && !commonRepair);
   uint8_t mask[128];
 
   Serial.flush();
@@ -992,6 +1006,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
         activeBaud = safeBaud;
         delay(100);
         PcConsole.println(F("[N64 2M] negotiation timed out before payload; using normal transfer"));
+        if (inlineTable) free(inlineTable);
         return false;
       }
       stop();
@@ -1013,7 +1028,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     memcpy_P(data + 16, crcByte, sizeof(crcByte));
     // The ready marker is always the legacy 12-byte frame. Only switch
     // after its CRC-checked ACK, and only after explicit mode 31 acceptance.
-    sendFrame = commonFast ? sendCommonFastFrame512 :
+    sendFrame = commonFast && !commonRepair ? sendCommonFastFrame512 :
                 compact ? (shortHeader ? sendGbaCompactFastFrame<true> : sendGbaCompactFastFrame<false>)
                         : sendGbaRetryFrame<256, true>;
     ramCrcMinGap = sampleRam(RAM_TRANSFER);
@@ -1050,7 +1065,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                 sendGbaInlineCrc32Frame<512, true>(first + offset, round, beginBlock, readWord, inlineTable, shortHeader);
               else
 #endif
-                sendGbaInlineCrc32Frame<512>(first + offset, round, beginBlock, readWord, inlineTable);
+                sendGbaInlineCrc32Frame<512>(first + offset, round, beginBlock, readWord, inlineTable, commonRepair);
             } else if (inlineCrc)
               sendGbaInlineCrc32Frame<256>(first + offset, round, beginBlock, readWord, inlineTable);
             else
@@ -1124,7 +1139,10 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     PcConsole.println(repairRamBatches ? repairRamGap : -1);
   }
   if (inlineCrc) {
-    PcConsole.println(F("[GBA 2M CRC32 inline] active=1 table_bytes=1024 digest_queries=0"));
+    if (commonRepair)
+      PcConsole.println(F("[Common 2M CRC32 inline] active=1 table_bytes=1024 digest_queries=0"));
+    else
+      PcConsole.println(F("[GBA 2M CRC32 inline] active=1 table_bytes=1024 digest_queries=0"));
   }
 #ifdef ENABLE_GBX
   if (fastHandoff) {
@@ -1135,7 +1153,9 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   if (commonFast) {
     PcConsole.print(F("[Common 2M fast] mode="));
     PcConsole.print(requestedMode);
-    PcConsole.print(F(" window=65536 ram_crc=1 fast_tx=1 min_window_gap="));
+    PcConsole.print(F(" window=65536 ram_crc=1 fast_tx=1 crc32="));
+    PcConsole.print(commonRepair ? 1 : 0);
+    PcConsole.print(F(" min_window_gap="));
     PcConsole.println(ramCrcMinGap);
   }
   if (mode == RETRY_PROFILE_GBA && (frameShift == 8 || inline512)) {

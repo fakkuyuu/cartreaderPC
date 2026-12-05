@@ -454,15 +454,19 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                         tx2m["phase"] = "file close / pattern verification"
                 if op == 30:
                     from gba_retry import (GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE, GBA_WIDE_WINDOW_MODE,
-                                           COMMON_FAST_MODES, receive_dump, retry_window_bytes)
+                                           COMMON_FAST_MODES, COMMON_REPAIR_MODES, receive_dump, retry_window_bytes)
                     mode = payload[5] if len(payload) == 6 else -1
-                    common_fast = mode in COMMON_FAST_MODES
+                    common_repair = mode in COMMON_REPAIR_MODES
+                    common_fast = common_repair or mode in COMMON_FAST_MODES
                     common_fast_enabled = False
-                    snes = mode in (11, 13, 40, 41)
-                    experimental = mode in (13, 41)
+                    common_repair_enabled = False
+                    common_native_rx = False
+                    common_native_double = False
+                    snes = mode in (11, 13, 40, 41, 44, 45)
+                    experimental = mode in (13, 41, 45)
                     probe = mode == 12
-                    md = mode in (14, 42)
-                    n64 = mode in (15, 43)
+                    md = mode in (14, 42, 46)
+                    n64 = mode in (15, 43, 47)
                     enabled = not experimental and retry_benchmark_preferred(identity)
                     block_size = 512
                     configured_window = 65536
@@ -480,8 +484,11 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                         settings = json.loads(TRANSFER_SETTINGS_FILE.read_text(encoding="utf-8"))
                         configured_window = settings.get("gba_2m_window_size", 65536)
                         if common_fast:
-                            common_fast_enabled = settings.get(
-                                COMMON_FAST_MODES[mode].lower() + "_2m_fast", False) is True
+                            console = (COMMON_REPAIR_MODES if common_repair else COMMON_FAST_MODES)[mode].lower()
+                            common_fast_enabled = settings.get(console + "_2m_fast", False) is True
+                            common_repair_enabled = settings.get(console + "_2m_crc32", False) is True
+                            common_native_rx = settings.get("common_2m_native_rx", False) is True
+                            common_native_double = settings.get("common_2m_native_double_repair", False) is True
                         rx_trace_enabled = settings.get("gba_2m_rx_trace", True) is True
                         repair_enabled = settings.get("gba_2m_crc32_repair", True) is True
                         repair_capture_enabled = settings.get("gba_2m_repair_capture", False) is True
@@ -514,9 +521,9 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     selectable = len(payload) == 6 and (
                         payload[5] in (0, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE) or
                         GBA_WIDE_WINDOW_MODE <= payload[5] <= GBA_INLINE_CRC32_512_MODE)
-                    inline_crc = selectable and payload[5] in (GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE)
-                    crc_repair = selectable and payload[5] in (GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE)
-                    short_header = selectable and payload[5] == GBA_INLINE_CRC32_512_SHORT_MODE
+                    inline_crc = common_repair or (selectable and payload[5] in (GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE))
+                    crc_repair = common_repair or (selectable and payload[5] in (GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE))
+                    short_header = common_repair or (selectable and payload[5] == GBA_INLINE_CRC32_512_SHORT_MODE)
                     compact = crc_repair or (selectable and payload[5] == GBA_COMPACT_MODE)
                     legacy = len(payload) == 6 and payload[5] == 9
                     if legacy or snes or probe or md or n64:
@@ -533,14 +540,22 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     window_bytes = retry_window_bytes(mode, block_size,
                                                       65536 if common_fast else configured_window)
                     allowed = bool(enabled and (not common_fast or common_fast_enabled)
-                                   and (not compact or compact_enabled)
-                                   and (not crc_repair or repair_enabled) and (not inline_crc or inline_enabled)
+                                   and (not common_repair or common_repair_enabled)
+                                   and (not compact or compact_enabled or common_repair)
+                                   and (not crc_repair or repair_enabled or common_repair)
+                                   and (not inline_crc or inline_enabled or common_repair)
                                    and window_bytes and entry and entry["write"]
                                    and 0 < length <= max_length and length % block_size == 0)
                     # Prepare the DLL and worker at the old baud, BEFORE the
                     # negotiation ACK starts the firmware's ready timer.
                     native_rx = None
-                    if allowed and short_header and native_rx_enabled:
+                    if allowed and common_repair and common_native_rx:
+                        try:
+                            from gba_native_rx import load_native_rx
+                            native_rx = load_native_rx(wire, hybrid=True)
+                        except Exception as exc:
+                            log(f"[{COMMON_REPAIR_MODES[mode]} 2M native RX] active=0 reason={type(exc).__name__}: {exc}\n")
+                    elif allowed and short_header and not common_repair and native_rx_enabled:
                         if repair_capture_enabled:
                             log("[GBA 2M native RX] active=0 reason=diagnostic_capture\n")
                         else:
@@ -552,7 +567,13 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                             except Exception as exc:
                                 log(f"[GBA 2M native RX] active=0 reason={type(exc).__name__}: {exc}\n")
                     native_repair = None
-                    if allowed and short_header and native_double_enabled:
+                    if allowed and common_repair and common_native_double:
+                        try:
+                            from gba_native_repair import NativeRepair, load_solver
+                            native_repair = NativeRepair(load_solver())
+                        except Exception as exc:
+                            log(f"[{COMMON_REPAIR_MODES[mode]} 2M native double] active=0 reason={type(exc).__name__}: {exc}\n")
+                    elif allowed and short_header and not common_repair and native_double_enabled:
                         if repair_capture_enabled:
                             log("[GBA 2M native double] active=0 reason=diagnostic_capture\n")
                         else:
@@ -575,10 +596,10 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                             label = "Benchmark" if probe else "N64" if n64 else "MD" if md else "SNES" if snes else "GBA"
                             log(f"[{label} 2M] Starting CRC16 transfer with selective retransmission\n")
                             log(f"[{label} 2M] Frame size {block_size} B, reply window {window_bytes} B\n")
-                            if label == "GBA":
-                                log(f"[GBA 2M] Frame overhead {10 if short_header else 12 if inline_crc else 8 if compact else 12} B\n")
+                            if label == "GBA" or common_fast:
+                                log(f"[{label} 2M] Frame overhead {10 if short_header else 12 if inline_crc else 8 if compact else 12} B\n")
                             if crc_repair:
-                                log(f"[GBA 2M CRC32 repair] mode={payload[5]}\n")
+                                log(f"[{label} 2M CRC32 repair] mode={payload[5]}\n")
                             result = receive_dump(wire, store, handle, length, log, stop, cancel_event,
                                                   block_size, window_bytes // block_size, label,
                                                   expected_block=bytes(range(256)) * 2 if probe else None,
@@ -588,9 +609,9 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                                                   inline_crc=inline_crc,
                                                   fast_handoff=selectable and payload[5] in (GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE),
                                                   short_header=short_header, native_repair=native_repair,
-                                                  native_rx=native_rx, common_fast=common_fast,
+                                                  native_rx=native_rx, common_fast=common_fast, common_repair=common_repair,
                                                   repair_capture_path=(entry["path"].with_suffix(".repaircapture.json")
-                                                                       if short_header and repair_capture_enabled else None),
+                                                                       if short_header and not common_repair and repair_capture_enabled else None),
                                                   rx_trace_path=(entry["path"].with_suffix(".rxtrace.json")
                                                                  if label == "GBA" and rx_trace_enabled else None))
                             if n64 and result is None:

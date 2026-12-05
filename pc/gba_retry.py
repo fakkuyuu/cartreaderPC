@@ -35,6 +35,7 @@ GBA_INLINE_CRC32_512_FAST_MODE = 38
 GBA_INLINE_CRC32_512_SHORT_MODE = 39
 # Opt-in common 64 KiB modes retain the legacy 12-byte CRC16 frame.
 COMMON_FAST_MODES = {40: "SNES", 41: "SNES", 42: "MD", 43: "N64"}
+COMMON_REPAIR_MODES = {44: "SNES", 45: "SNES", 46: "MD", 47: "N64"}
 GBA_FAST_FINISH_MAGIC = b"GB2F"
 COMPACT_HEADER = struct.Struct("<H")
 N64_HANDOFF_MAGIC = b"N64D"
@@ -43,7 +44,7 @@ N64_HANDOFF_ACK = b"N64A"
 
 def retry_window_bytes(mode, block_size, configured_window=65536):
     """Negotiate explicit wider modes, never expand legacy modes."""
-    if mode in COMMON_FAST_MODES:
+    if mode in COMMON_FAST_MODES or mode in COMMON_REPAIR_MODES:
         if block_size != 512:
             return 0
         requested = 65536
@@ -320,26 +321,32 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False, short_header=False, repair_capture_path=None, native_repair=None, native_rx=None, common_fast=False):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False, short_header=False, repair_capture_path=None, native_repair=None, native_rx=None, common_fast=False, common_repair=False):
+    if common_repair and not common_fast:
+        raise ValueError("Common repair requires common fast mode")
     if common_fast and not (label in COMMON_FAST_MODES.values() and
-                            (block_size, window) == (512, 128) and
-                            not (compact or crc_repair or inline_crc or fast_handoff or short_header) and
+                            (block_size, window) == (512, 128) and not fast_handoff and
+                            not legacy_repair and repair_capture_path is None and
+                            compact == crc_repair == inline_crc == short_header == common_repair and
                             (label != "N64" or completion_handshake)):
         raise ValueError("Invalid common 2M fast mode")
-    if native_rx is not None and not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA" and repair_capture_path is None):
-        raise ValueError("Native RX requires mode 39 without repair capture")
+    native_allowed = (short_header and inline_crc and block_size == 512 and
+                      repair_capture_path is None and
+                      ((fast_handoff and label == "GBA") or common_repair))
+    if native_rx is not None and not native_allowed:
+        raise ValueError("Native RX requires mode 39 or common short repair without capture")
     read_chunk = native_rx.read if native_rx is not None else None
     hybrid_rx = native_rx if getattr(native_rx, "hybrid", False) else None
     packet_rx = native_rx if hybrid_rx is not None or getattr(native_rx, "packet32", False) else None
-    if native_repair is not None and not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA" and repair_capture_path is None):
-        raise ValueError("Live native repair requires mode 39 without repair capture")
+    if native_repair is not None and not native_allowed:
+        raise ValueError("Live native repair requires mode 39 or common short repair without capture")
     capture = None
     if repair_capture_path is not None:
         if not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA"):
             raise ValueError("Repair capture requires mode 39")
         from gba_repair_capture import RepairCapture
         capture = RepairCapture(length, window)
-    if short_header and not fast_handoff:
+    if short_header and not (fast_handoff or common_repair):
         raise ValueError("Short GBA header requires mode 39 handoff")
     if fast_handoff and not (inline_crc and label == "GBA" and (block_size, window) == (512, 1024)):
         raise ValueError("Fast GBA handoff requires mode 38")
@@ -349,7 +356,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         raise ValueError("Legacy repair handshake requires CRC32 repair")
     if crc_repair and not compact:
         raise ValueError("CRC32 repair requires compact GBA frames")
-    if compact and (label != "GBA" or
+    if compact and not common_repair and (label != "GBA" or
                     ((block_size, window) != (256, 1024) and
                      not (inline_crc and (block_size, window) in ((512, 512), (512, 1024))))):
         raise ValueError("Compact GBA requires a negotiated 256 or 512 KiB window")
@@ -425,7 +432,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         ready = retry_reply(0xff, 0, mask_bytes)
         if wire.write(ready) != len(ready):
             raise ProtocolError(f"{label} 2M ready acknowledgement was not sent")
-        if fast_handoff:
+        if fast_handoff or common_repair:
             host_stream_start_ns = time.perf_counter_ns()
             startup_us = int((time.perf_counter() - started) * 1_000_000)
         log(f"[{label} 2M] Reader confirmed at 2000000 baud\n")
@@ -594,7 +601,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 request = retry_reply(round_number, mask, mask_bytes)
                 phase = f"sending reply (mask=0x{mask:04X})"
                 reply_started = time.perf_counter_ns()
-                if crc_repair:
+                if crc_repair and not common_repair:
                     repair.write_mask(wire, request)
                     last_exchange = f"ack window={first} round={round_number} missing={missing}"
                 elif wire.write(request) != len(request):
@@ -620,19 +627,21 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             fast_confirmed = complete_gba_fast_finish(wire, stop, cancel)
             host_stream_end_ns = time.perf_counter_ns()
         else:
+            if common_repair:
+                host_stream_end_ns = time.perf_counter_ns()
             time.sleep(0.04)
     except Exception as exc:
         if stars >= 0:
             log("\n")
         if crc_repair:
-            log(f"[GBA 2M repair failure] first_fault={first_fault} first_silent={first_silent} "
+            log(f"[{label} 2M repair failure] first_fault={first_fault} first_silent={first_silent} "
                 f"reader={reader_errors} last_exchange={last_exchange} queried={queries} recovered={recovered} "
                 f"rejected_batches={rejected_batches}\n")
         log(f"[{label} 2M] Failed while {phase}: {type(exc).__name__}: {exc}; "
             f"window_start={first}, round={round_number}, received={received}, "
             f"end_marker={ended}, saved={committed}\n")
         if native_rx is not None:
-            log("[GBA 2M native RX failure] " + " ".join(f"{k}={v}" for k, v in native_rx.profile().items()) + "\n")
+            log(f"[{label} 2M native RX failure] " + " ".join(f"{k}={v}" for k, v in native_rx.profile().items()) + "\n")
         raise
     finally:
         restore_started = time.perf_counter_ns() if short_header else 0
@@ -669,14 +678,14 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         log(f"[GBA 2M fast handoff] startup_us={startup_us} finalize_us={finalize_us} "
             f"confirmed={int(fast_confirmed)}\n")
     if short_header:
-        log(f"[GBA 2M host interval] ready_ack_done_to_finish_us={(host_stream_end_ns-host_stream_start_ns)//1000} "
+        log(f"[{label} 2M host interval] ready_ack_done_to_finish_us={(host_stream_end_ns-host_stream_start_ns)//1000} "
             f"receive_round_us={host_rx_round_us} restore_us={host_restore_us}\n")
         if native_rx is not None:
-            log("[GBA 2M native RX] active=1 " + " ".join(f"{k}={v}" for k, v in native_rx.profile().items()) + "\n")
+            log(f"[{label} 2M native RX] active=1 " + " ".join(f"{k}={v}" for k, v in native_rx.profile().items()) + "\n")
         else:
-            log("[GBA 2M native RX] active=0\n")
+            log(f"[{label} 2M native RX] active=0\n")
     if inline_crc:
-        log(f"[GBA 2M CRC32 inline] attempted={inline_attempted} recovered={inline_recovered} "
+        log(f"[{label} 2M CRC32 inline] attempted={inline_attempted} recovered={inline_recovered} "
             f"fallback={inline_attempted - inline_recovered} digest_queries=0 "
             f"double_recovered={inline_double_recovered} retry_recovered={inline_retry_recovered} "
             f"timeout_recovered={inline_timeout_recovered} "
@@ -690,7 +699,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             log("[GBA 2M repair host] overlap=1 " +
                 " ".join(f"{key}={value}" for key, value in repair_profile.items()) + "\n")
     if native_repair is not None:
-        log("[GBA 2M native double] active=1 " +
+        log(f"[{label} 2M native double] active=1 " +
             " ".join(f"{key}={value}" for key, value in native_repair.stats.items()) + "\n")
     if trace is not None:
         # Analysis and disk I/O happen after the last ACK and outside elapsed.
