@@ -453,7 +453,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     elif op == 3:
                         tx2m["phase"] = "file close / pattern verification"
                 if op == 30:
-                    from gba_retry import (GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_WIDE_WINDOW_MODE,
+                    from gba_retry import (GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_1024_MODE, GBA_WIDE_WINDOW_MODE,
                                            receive_dump, retry_window_bytes)
                     snes = len(payload) == 6 and payload[5] in (11, 13)
                     experimental = snes and payload[5] == 13
@@ -494,9 +494,9 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     except (OSError, ValueError, AttributeError):
                         pass
                     selectable = len(payload) == 6 and (
-                        payload[5] == 0 or GBA_WIDE_WINDOW_MODE <= payload[5] <= GBA_INLINE_CRC32_512_MODE)
-                    inline_crc = selectable and payload[5] in (GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE)
-                    crc_repair = selectable and payload[5] in (GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE)
+                        payload[5] == 0 or GBA_WIDE_WINDOW_MODE <= payload[5] <= GBA_INLINE_CRC32_1024_MODE)
+                    inline_crc = selectable and payload[5] in (GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_1024_MODE)
+                    crc_repair = selectable and payload[5] in (GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_1024_MODE)
                     compact = crc_repair or (selectable and payload[5] == GBA_COMPACT_MODE)
                     legacy = len(payload) == 6 and payload[5] == 9
                     if legacy or snes or probe or md or n64:
