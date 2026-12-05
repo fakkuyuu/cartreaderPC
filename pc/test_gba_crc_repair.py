@@ -21,6 +21,11 @@ def inline_frame(index, round_number, payload=None):
     return data if payload is None else data + struct.pack("<I", binascii.crc32(payload))
 
 
+def short_inline_frame(index, round_number, payload=None):
+    raw = inline_frame(index, round_number, payload)
+    return raw[:2] + raw[4:]
+
+
 class ControlWire(Wire):
     """UART stream: accumulate host writes until the full control packet arrives."""
     def __init__(self, *args, control_size=132):
@@ -255,6 +260,72 @@ class RepairTests(unittest.TestCase):
                 self.assertEqual(capture.recover(0, blocks), (len(losses), len(losses)))
                 self.assertEqual(blocks, {i: data[i] for i in range(last+1)})
                 self.assertEqual(capture.overlap_recovered, 0)
+
+    def test_mode39_negotiation(self):
+        self.assertEqual(retry_window_bytes(39, 512, 524288), 524288)
+        self.assertEqual(retry_window_bytes(39, 512, 262144), 0)
+        self.assertEqual(retry_window_bytes(39, 256, 524288), 0)
+        self.assertEqual(retry_window_bytes(39, 1024, 524288), 0)
+
+    def test_mode39_short_header_repairs_and_dual_crc(self):
+        payload = b"".join(sha256(bytes([i])).digest() for i in range(16))
+        for index, round_number in ((0, 0), (1023, 0), (1024, 1), (65535, 9)):
+            original = short_inline_frame(index, round_number, payload)
+            self.assertEqual(len(original), 522)
+            self.assertEqual(len(short_inline_frame(index, round_number)), 6)
+            header = original[:4]
+            seed = binascii.crc_hqx(HEADER.pack(index, round_number, 0), 0xffff)
+            for at in range(516):
+                self.assertEqual(repair.InlineFrames._variants(
+                    original[:at] + original[at+1:], header, seed, 512), {payload})
+            for i, j in ((0, 1), (0, 3), (1, 20), (3, 515), (4, 5), (514, 515)):
+                self.assertEqual(repair.InlineFrames._variants(
+                    original[:i] + original[i+1:j] + original[j+1:], header, seed, 512), {payload})
+            for at in (516, 518, 521):
+                bad = original[:at] + bytes([original[at] ^ 1]) + original[at+1:]
+                self.assertEqual(repair.InlineFrames._variants(bad, header, seed, 512), set())
+
+    def test_mode39_full_window_sparse_retry_tail_and_finish(self):
+        data = [b"GB" + b"".join(sha256(struct.pack("<IH", i, k)).digest()
+                                for k in range(16))[:510] for i in range(1027)]
+        initial = []
+        for i in range(1024):
+            raw = short_inline_frame(i, 0, data[i])
+            if i == 510:
+                raw = raw[:123] + raw[124:]
+            if i == 1023:
+                raw = raw[:-1] + bytes([raw[-1] ^ 1])
+            initial.append(raw)
+        retry = short_inline_frame(1023, 1, data[1023]) + short_inline_frame(0, 1)
+        tail = b"".join(short_inline_frame(i, 0, data[i]) for i in range(1024, 1027))
+        finish = b"GB2F" + struct.pack("<H", binascii.crc_hqx(b"GB2F", 0xffff))
+        wire = ControlWire(frame(0xffffffff, 0xff),
+                           [b"".join(initial) + short_inline_frame(0, 0), retry,
+                            tail + short_inline_frame(1024, 0), finish], control_size=132)
+        store, logs = Store(), []
+        with patch("gba_retry.time.sleep"):
+            _, retries = receive_dump(wire, store, 1, len(data)*512, logs.append,
+                                      Event(), None, block_size=512, window=1024,
+                                      compact=True, crc_repair=True, inline_crc=True,
+                                      fast_handoff=True, short_header=True)
+        self.assertEqual(retries, 1)
+        self.assertEqual(wire.writes, [retry_reply(255, 0, 128), retry_reply(0, 1 << 1023, 128),
+                                      retry_reply(1, 0, 128), retry_reply(0, 0, 128)])
+        self.assertEqual(store.contents, {i*512: value for i, value in enumerate(data)})
+        self.assertIn("confirmed=1", "".join(logs))
+
+    def test_mode39_legacy_fault_marker_is_still_reported(self):
+        from gba_retry import receive_window
+        status = bytes([0xff, 0xff, 0, 4, 5, 0])
+        fault = b"GB2M" + status + struct.pack("<H", binascii.crc_hqx(status, 0xffff))
+        errors, blocks = [], {}
+        with patch("gba_retry.time.monotonic", Clock().monotonic):
+            _, ended = receive_window(Wire(fault), 0, 1, 0, blocks, Event(), None, 512,
+                                      compact=True, inline_crc=True, short_header=True,
+                                      requested_mask=1, reader_errors=errors)
+        self.assertFalse(ended)
+        self.assertFalse(blocks)
+        self.assertEqual(len(errors), 1)
 
     def test_mode38_negotiation(self):
         self.assertEqual(retry_window_bytes(38, 512, 524288), 524288)
