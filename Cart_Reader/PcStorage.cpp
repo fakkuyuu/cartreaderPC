@@ -667,7 +667,7 @@ static const uint32_t gbaRepairCrc32Table[256] PROGMEM = {
 static void __attribute__((noinline)) sendGbaRepairDigests(
     uint32_t first, const uint8_t* mask, void (*beginBlock)(uint32_t),
     void (*readWord)(uint8_t*), GbaRepairDigest repairDigest = nullptr,
-    const uint32_t* ramTable = nullptr) {
+    const uint8_t* ramTable = nullptr) {
   uint16_t check = 0xffff;
   for (uint8_t i = 0; i < 128; ++i) check = crc(check, mask[i]);
   auto emit = [&](uint8_t b) {
@@ -710,15 +710,25 @@ static void __attribute__((noinline)) sendGbaRepairDigests(
   gbaFlushTx();
 }
 
-// Scope the extra 1024 bytes to a repair batch. Keep the normal sender's
-// CRC16 table intact, and never allocate this frame on the low-RAM path.
-// Call only after a stack/heap gap check of at least 2048 bytes.
+// Scope the aligned CRC32 table to a repair batch. Keep the normal sender's
+// CRC16 table intact; never enter this frame on the low-RAM path. At most
+// 255 extra bytes provide alignment. Require at least 2240 bytes of gap.
 static int16_t __attribute__((noinline)) sendGbaRepairDigestsRam(
     uint32_t first, const uint8_t* mask, void (*beginBlock)(uint32_t),
     void (*readWord)(uint8_t*), GbaRepairDigest repairDigest) {
-  uint32_t table[256];
-  static_assert(sizeof(table) == sizeof(gbaRepairCrc32Table), "CRC32 table size");
-  memcpy_P(table, gbaRepairCrc32Table, sizeof(table));
+  uint8_t scratch[1024 + 255];
+  static_assert(sizeof(gbaRepairCrc32Table) == 1024, "CRC32 table size");
+  const uintptr_t aligned = (reinterpret_cast<uintptr_t>(scratch) + 255U) & ~uintptr_t(255);
+  uint8_t* const table = reinterpret_cast<uint8_t*>(aligned);
+  // Transpose the unchanged IEEE CRC32 table. Index is now simply ZL;
+  // incrementing ZH visits the other three bytes of the same entry.
+  for (uint16_t i = 0; i < 256; ++i) {
+    const uint32_t entry = pgm_read_dword(&gbaRepairCrc32Table[i]);
+    table[i] = uint8_t(entry);
+    table[256 + i] = uint8_t(entry >> 8);
+    table[512 + i] = uint8_t(entry >> 16);
+    table[768 + i] = uint8_t(entry >> 24);
+  }
   const int16_t gap = sampleRam(RAM_TRANSFER);
   sendGbaRepairDigests(first, mask, beginBlock, readWord, repairDigest, table);
   return gap;
@@ -874,7 +884,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       pending = gbaRetryMask(round, maskBytes, count, mask, repair, repair && round == 0 ? &query : nullptr);
       if (query) {
         const uint32_t digestStart = micros();
-        if (repairDigest && sampleRam(RAM_TRANSFER) >= 2048) {
+        if (repairDigest && sampleRam(RAM_TRANSFER) >= 2240) {
           const int16_t gap = sendGbaRepairDigestsRam(first, mask, beginBlock, readWord, repairDigest);
           if (gap < repairRamGap) repairRamGap = gap;
           ++repairRamBatches;
@@ -918,7 +928,9 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     PcConsole.print(F(" flash_batches="));
     PcConsole.print(repairFlashBatches);
     PcConsole.print(F(" ram_wrapper_gap="));
-    PcConsole.println(repairRamBatches ? repairRamGap : -1);
+    PcConsole.print(repairRamBatches ? repairRamGap : -1);
+    PcConsole.print(F(" page_crc="));
+    PcConsole.println(repairRamBatches ? 1 : 0);
   }
   if (mode == RETRY_PROFILE_GBA && frameShift == 8) {
     PcConsole.print(F("[GBA 2M RAM CRC] active="));
