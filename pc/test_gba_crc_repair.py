@@ -256,6 +256,43 @@ class RepairTests(unittest.TestCase):
                 self.assertEqual(blocks, {i: data[i] for i in range(last+1)})
                 self.assertEqual(capture.overlap_recovered, 0)
 
+    def test_mode38_negotiation(self):
+        self.assertEqual(retry_window_bytes(38, 512, 524288), 524288)
+        self.assertEqual(retry_window_bytes(38, 512, 262144), 0)
+        self.assertEqual(retry_window_bytes(38, 256, 524288), 0)
+        self.assertEqual(retry_window_bytes(38, 1024, 524288), 0)
+
+    def test_mode38_final_marker_and_guard_fallback(self):
+        payload = bytes(range(256))*2
+        marker = b"GB2F" + struct.pack("<H", binascii.crc_hqx(b"GB2F", 0xffff))
+        self.assertEqual(marker, bytes.fromhex("47 42 32 46 49 83"))
+        for ending, confirmed in ((marker, 1), (b"", 0),
+                                  (marker[:-1], 0),
+                                  (marker[:-1] + bytes([marker[-1] ^ 1]), 0)):
+            with self.subTest(ending=ending):
+                wire = ControlWire(frame(0xffffffff, 0xff),
+                                   [inline_frame(0, 0, payload) + inline_frame(0, 0), ending],
+                                   control_size=132)
+                store, logs = Store(), []
+                with patch("gba_retry.time.sleep"), patch("gba_retry.time.monotonic", Clock().monotonic):
+                    _, retries = receive_dump(wire, store, 1, 512, logs.append, Event(), None,
+                                              block_size=512, window=1024, compact=True,
+                                              crc_repair=True, inline_crc=True, fast_handoff=True)
+                self.assertEqual(retries, 0)
+                self.assertEqual(wire.writes, [retry_reply(255, 0, 128), retry_reply(0, 0, 128)])
+                self.assertEqual(store.contents, {0: payload})
+                self.assertEqual(wire.baudrate, 250000)
+                self.assertEqual(wire.buffer, b"")
+                self.assertIn(f"confirmed={confirmed}", "".join(logs))
+
+    def test_mode38_invalid_marker_preserves_guard(self):
+        from gba_retry import complete_gba_fast_finish
+        wire = Wire(b"GB2F" + b"\\x00\\x00")
+        with patch("gba_retry.time.monotonic", Clock().monotonic), patch("gba_retry.time.sleep") as sleep:
+            self.assertFalse(complete_gba_fast_finish(wire, Event(), None))
+        self.assertGreater(sleep.call_args.args[0], 0.03)
+        self.assertEqual(wire.buffer, b"")
+
     def test_mode37_negotiation_and_legacy_fallback(self):
         self.assertEqual(retry_window_bytes(37, 512, 524288), 524288)
         self.assertEqual(retry_window_bytes(35, 512, 524288), 262144)
