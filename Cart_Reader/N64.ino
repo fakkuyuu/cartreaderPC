@@ -2025,6 +2025,7 @@ void getCartInfo_N64() {
 #endif
 
   if (myFile.open("n64.txt", O_READ)) {
+    seekDbRecordFast(myFile, 1, checksumStr);
     // Loop through file
     while (myFile.available()) {
       // Skip first line with name
@@ -2752,12 +2753,13 @@ void readRom_N64() {
   closeCurrentFile();
 }
 #else
-static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) __attribute__((noinline));
-static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {
+template <bool Ram>
+static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader,
+                                const uint32_t* table) __attribute__((noinline));
+template <bool Ram>
+static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader,
+                                const uint32_t* table) {
   uint32_t crc = oldcrc32;
-  const auto update = [&](uint8_t byte) __attribute__((always_inline)) {
-    crc = crc32UpdateByte(crc, byte);
-  };
   for (int c = 0; c < 512; c += 2) {
     // Pull read(PH6) low
     PORTH &= ~(1 << 6);
@@ -2776,12 +2778,12 @@ static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {
     PORTH |= (1 << 6);
 
     // crc32 update
-    if (calculateOnReader) {
-      update(sdBuffer[c]);
-      update(sdBuffer[c + 1]);
+    if (Ram || calculateOnReader) {
+      crc = crc32TableByte<Ram>(crc, sdBuffer[c], table);
+      crc = crc32TableByte<Ram>(crc, sdBuffer[c + 1], table);
     }
   }
-  if (calculateOnReader) oldcrc32 = crc;
+  if (Ram || calculateOnReader) oldcrc32 = crc;
 }
 
 // dumping rom fast
@@ -2824,8 +2826,14 @@ uint32_t readRom_N64() {
     return oldcrc32;
   }
 
-  // run combined dumper + crc32 routine for better performance, as N64 ROMs are quite large for an 8bit micro
-  // currently dumps + checksums a 32MB cart in 170 seconds (down from 347 seconds)
+  // Allocate only after the PC retry path has returned or been refused.
+  // Local CRC uses the full RAM table; if unavailable, the same Flash
+  // byte table is used. Keep address setup, reads, NOPs and writes intact.
+  uint32_t* ramTable = calculateOnReader ? PcLink::acquireSdCrc32RamTable() : nullptr;
+  const uint32_t* flashTable = calculateOnReader && !ramTable ? PcLink::crc32FlashTable() : nullptr;
+  if (calculateOnReader) sdHostCrcTable(ramTable != nullptr);
+
+  // run combined dumper + crc32 routine for better performance
   for (unsigned long currByte = romBase; currByte < (romBase + (cartSize * 1024 * 1024)); currByte += 1024) {
     // Blink led
     if (currByte % 16384 == 0)
@@ -2836,7 +2844,10 @@ uint32_t readRom_N64() {
       uint32_t readStart=PcLink::profileReadStart();
       setAddress_N64(currByte + offset);
       NOP;
-      readRomBlockR38_N64(oldcrc32, calculateOnReader);
+      if (ramTable)
+        readRomBlockR38_N64<true>(oldcrc32, true, ramTable);
+      else
+        readRomBlockR38_N64<false>(oldcrc32, calculateOnReader, flashTable);
       PcLink::profileReadEnd(readStart);
       writeSdBufferBlock();
     }
@@ -2845,6 +2856,7 @@ uint32_t readRom_N64() {
     draw_progressbar(processedProgressBar, totalProgressBar);
   }
 
+  if (ramTable) free(ramTable);
   // Close the file:
   closeCurrentFile();
 

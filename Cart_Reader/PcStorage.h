@@ -30,6 +30,9 @@ bool tryStart(uint16_t timeoutMs = 1500);
 bool connected();
 bool usingPcStorage();
 bool hasHostSnesLookup();
+// Shared existing IEEE byte table. RAM copy is scoped to a local CRC pass.
+const uint32_t* crc32FlashTable();
+uint32_t* acquireSdCrc32RamTable();
 uint32_t hostTime();
 void writeDumpTimestamp(Print& target, const __FlashStringHelper* label, uint32_t stamp);
 bool takeCancelRequest();

@@ -549,13 +549,42 @@ uint32_t calculateCRC(const byte* buffer, size_t length) {
   return ~crc;
 }
 
+// Keep the small nibble routine for short/header and remote CRC users.
+// Long physical-file CRC passes reuse the full table already in PcStorage.
+// Select RAM/Flash outside the byte loop. Flash fallback is the upstream
+// single-lookup algorithm, even when a 1024-byte RAM copy cannot be allocated.
+template <bool Ram>
+static inline __attribute__((always_inline)) uint32_t crc32TableByte(
+    uint32_t crc, uint8_t value, const uint32_t* table) {
+  const uint8_t index = uint8_t(crc) ^ value;
+  return (crc >> 8) ^ (Ram ? table[index] : pgm_read_dword(table + index));
+}
+
+static uint32_t updatePhysicalCRC(const byte* buffer, size_t length, uint32_t crc,
+                                  const uint32_t* ramTable, const uint32_t* flashTable) {
+  const byte* end = buffer + length;
+  if (ramTable) {
+    while (buffer != end) crc = crc32TableByte<true>(crc, *buffer++, ramTable);
+  } else if (flashTable) {
+    while (buffer != end) crc = crc32TableByte<false>(crc, *buffer++, flashTable);
+  } else {
+    return updateCRC(buffer, length, crc);
+  }
+  return crc;
+}
+
 uint32_t calculateCRC(FsFile& infile) {
   int32_t byte_count;
   uint32_t crc = 0xFFFFFFFF;
-
+  uint32_t* ramTable = infile.isPc() ? nullptr : PcLink::acquireSdCrc32RamTable();
+  const uint32_t* flashTable = infile.isPc() || ramTable ? nullptr : PcLink::crc32FlashTable();
+  if (!infile.isPc()) sdHostCrcTable(ramTable != nullptr);
   while ((byte_count = infile.read(sdBuffer, sizeof(sdBuffer))) > 0) {
-    crc = updateCRC(sdBuffer, byte_count, crc);
+    crc = updatePhysicalCRC(sdBuffer, byte_count, crc, ramTable, flashTable);
   }
+  if (ramTable) free(ramTable);
+  // Never approve a partially read physical file as a verified dump.
+  if (byte_count < 0 && !infile.isPc()) sdHostError();
   return ~crc;
 }
 
@@ -683,6 +712,60 @@ static void decodeNesHeader(const char* input, uint8_t* output) {
 }
 #endif
 
+// The original parser expects three CRLF lines per record. Locate the
+// first matching key with block reads, then let that parser verify the
+// record and do all existing rename/header handling. On malformed data
+// or I/O error, rewind and use the original search rather than guessing.
+static void seekDbRecordFast(FsFile& file, uint8_t field, const char* key) {
+  if (file.curPosition() != 0 || field > 1 || strlen(key) != 8) return;
+  if (file.isPc()) {
+    // Existing op 21 returns the byte offset of the first exact CSV field.
+    // Keep the old scan on misses, including unusual user databases.
+    if (!file.findRecord(field, key)) file.seekSet(0);
+    return;
+  }
+  const uint8_t start = field ? 9 : 0;
+  const uint8_t end = start + 8;
+  uint32_t pos = 0, record = 0;
+  uint8_t line = 0, column = 0;
+  bool matched = true, cr = false;
+  for (;;) {
+    const int count = file.read(sdBuffer, sizeof(sdBuffer));
+    if (count <= 0) {
+      // A complete canonical scan has already excluded every record.
+      if (count == 0 && line == 0 && !cr && pos == record) return;
+      break;
+    }
+    for (int i = 0; i < count; ++i, ++pos) {
+      const byte ch = sdBuffer[i];
+      if (cr) {
+        if (ch != '\n') goto fallback;
+        cr = false;
+        if (++line == 3) {
+          line = 0;
+          record = pos + 1;
+        }
+        column = 0;
+        matched = true;
+      } else if (ch == '\r') {
+        // Short data lines / nonempty separators are not canonical.
+        if (line == 1 && column < end) goto fallback;
+        cr = true;
+      } else if (ch == '\n' || line == 2) {
+        goto fallback;
+      } else if (line == 1 && column < end) {
+        if (column >= start && ch != key[column - start]) matched = false;
+        if (++column == end && matched) {
+          if (file.seekSet(record)) return;
+          goto fallback;
+        }
+      }
+    }
+  }
+fallback:
+  file.seekSet(0);
+}
+
 // Calculate CRC32 if needed and compare it to CRC read from database
 boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, int offset) {
   // The host computes CRC and searches its local database when the completed
@@ -715,6 +798,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
   resetStorageDirectory();
   const uint32_t dbStarted = sdHostPhaseStart();
   if (myFile.open(database, O_READ)) {
+    seekDbRecordFast(myFile, 0, crcStr);
     //Search for same CRC in list
     while (myFile.available()) {
       //Read 2 lines (game name and CRC)

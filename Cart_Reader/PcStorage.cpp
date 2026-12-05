@@ -712,6 +712,23 @@ static const uint32_t gbaRepairCrc32Table[256] PROGMEM = {
   0xB3667A2EUL, 0xC4614AB8UL, 0x5D681B02UL, 0x2A6F2B94UL, 0xB40BBE37UL, 0xC30C8EA1UL, 0x5A05DF1BUL, 0x2D02EF8DUL,
 };
 
+// Reuse the already-linked 1024-byte repair table. No second Flash table.
+// The caller frees the temporary copy before DB queries or menu activity.
+const uint32_t* crc32FlashTable() {
+  return gbaRepairCrc32Table;
+}
+uint32_t* acquireSdCrc32RamTable() {
+  if (sampleRam(RAM_TRANSFER) < 2048) return nullptr;
+  uint32_t* table = static_cast<uint32_t*>(malloc(sizeof(gbaRepairCrc32Table)));
+  if (!table) return nullptr;
+  if (sampleRam(RAM_TRANSFER) < 1024) {
+    free(table);
+    return nullptr;
+  }
+  memcpy_P(table, gbaRepairCrc32Table, sizeof(gbaRepairCrc32Table));
+  return table;
+}
+
 // Experimental mode 34. Retain the original random-address reader.
 // CRC16 covers the absolute header and payload. CRC32 covers the payload.
 // End markers retain the original 8-byte compact format.

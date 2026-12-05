@@ -17,7 +17,7 @@ static const int SA_EEPROM = E2END - 3;
 // log, and companion TXT must never approve an SD dump.
 static struct {
   uint32_t started, written, size, elapsed, writeUs, crcUs, dbUs;
-  uint8_t kind;
+  uint8_t kind, crcTable;
   bool opened, closed, verified, failed;
 } sdHost;
 static const __FlashStringHelper* sdHostKind() {
@@ -32,6 +32,9 @@ void sdHostBegin(uint8_t kind) {
 }
 void sdHostError() {
   if (sdHost.kind) sdHost.failed = true;
+}
+void sdHostCrcTable(bool ram) {
+  if (sdHost.kind == 1) sdHost.crcTable = ram ? 2 : 1;
 }
 void sdHostFileOpened(const void* file, const char* path) {
   if (!sdHost.kind || file != &myFile || !path) return;
@@ -86,6 +89,10 @@ void sdHostFinish() {
     PcConsole.print(F("[SD verify us] crc_post="));
     PcConsole.print(sdHost.crcUs);
     PcConsole.print(F(" db_lookup=")); PcConsole.println(sdHost.dbUs);
+    if (sdHost.crcTable) {
+      PcConsole.print(F("[SD CRC32] table="));
+      PcConsole.println(sdHost.crcTable == 2 ? F("RAM") : F("FLASH"));
+    }
   }
   sdHost.kind = 0;
 }

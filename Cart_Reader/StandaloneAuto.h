@@ -30,3 +30,4 @@ void sdHostFileClosed(uint32_t started, uint32_t size, bool ok);
 uint32_t sdHostPhaseStart();
 void sdHostPhaseEnd(uint32_t started, bool database);
 void sdHostError();
+void sdHostCrcTable(bool ram);
