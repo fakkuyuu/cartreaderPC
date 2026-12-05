@@ -12,6 +12,8 @@ import sys
 import threading
 import time
 
+from gba_span_repair import solve_span, MAX_FRAMES, FRAME
+
 MAX_PENDING = 8
 POST_ROUND_BUDGET_NS = 4_000_000
 _LOAD_LOCK = threading.Lock()
@@ -87,6 +89,10 @@ class NativeRepair:
             "eligible", "submitted", "staged", "completed", "recovered",
             "overlap_recovered", "post_recovered", "no_match", "ambiguous",
             "errors", "busy", "late", "discarded", "native_us", "wait_us",
+            "span_offered", "span_submitted", "span_completed", "span_recovered",
+            "span_blocks", "span_overlap_blocks", "span_no_match", "span_ambiguous",
+            "span_budget", "span_errors", "span_late", "span_discarded",
+            "span_native_calls", "span_us", "span_wait_us",
         ), 0)
         self.round = None
         # Warm the worker before any UART payload is received.
@@ -103,17 +109,28 @@ class NativeRepair:
         return self.round
 
     def submit(self, short, seed, target16, target32):
+        f = self._enqueue(_search, short, seed, target16, target32)
+        if f is not None:
+            self.stats["submitted"] += 1
+        return f
+
+    def submit_span(self, raw, indexes, round_number):
+        f = self._enqueue(solve_span, raw, indexes, round_number)
+        if f is not None:
+            self.stats["span_submitted"] += 1
+        return f
+
+    def _enqueue(self, fn, *args):
         self.pending = [f for f in self.pending if not f.done()]
         if len(self.pending) >= MAX_PENDING:
             self.stats["busy"] += 1
             return None
         try:
-            f = self.executor.submit(_search, self.solver, short, seed, target16, target32)
+            f = self.executor.submit(fn, self.solver, *args)
         except Exception:
             self.stats["errors"] += 1
             return None
         self.pending.append(f)
-        self.stats["submitted"] += 1
         return f
 
     def close(self):
@@ -129,6 +146,8 @@ class NativeRound:
     def __init__(self, owner):
         self.owner = owner
         self.jobs = {}
+        self.span_jobs = {}
+        self.span_tried = set()
         self.deadline = None
 
     def begin_recovery(self):
@@ -197,7 +216,81 @@ class NativeRound:
         stats[{0: "no_match", 2: "ambiguous", -1: "errors"}[status]] += 1
         return matches
 
+    def offer_span(self, key, raw, indexes, round_number, *, staged):
+        n = len(indexes)
+        if not (2 <= n <= MAX_FRAMES and n*(FRAME-2) <= len(raw) <= n*FRAME-2):
+            return
+        if key in self.span_tried:
+            return
+        self.span_tried.add(key)
+        stats = self.owner.stats
+        stats["span_offered"] += 1
+        if self.deadline is not None and time.perf_counter_ns() >= self.deadline:
+            stats["span_late"] += 1
+            return
+        future = self.owner.submit_span(bytes(raw), tuple(indexes), round_number)
+        if future is not None:
+            self.span_jobs[key] = (future, staged)
+
+    def resolve_span(self, key, blocks):
+        job = self.span_jobs.pop(key, None)
+        if job is None:
+            return [], False
+        future, staged = job
+        stats = self.owner.stats
+        started = time.perf_counter_ns()
+        waited = not future.done()
+        try:
+            if waited:
+                remaining = max(0, (self.deadline - started) / 1e9)
+                if not remaining:
+                    future.cancel()
+                    stats["span_late"] += 1
+                    return [], False
+                result = future.result(timeout=remaining)
+            else:
+                result = future.result()
+        except TimeoutError:
+            future.cancel()
+            stats["span_late"] += 1
+            return [], False
+        except Exception:
+            stats["span_errors"] += 1
+            return [], False
+        finally:
+            if waited:
+                us = (time.perf_counter_ns() - started) // 1000
+                stats["span_wait_us"] += us
+                stats["wait_us"] += us
+        status, values, calls, us = result
+        stats["span_completed"] += 1
+        stats["span_native_calls"] += calls
+        stats["span_us"] += us
+        if status != 1:
+            stats[{0: "span_no_match", 2: "span_ambiguous", 3: "span_budget",
+                   -1: "span_errors"}[status]] += 1
+            return [], False
+        # The worker has verified both CRCs and the entire partition.
+        # Never overwrite blocks already accepted by the original receiver;
+        # if such a block disagrees, reject the whole proposed span.
+        if any(index in blocks and blocks[index] != value for index, _, value in values):
+            stats["span_errors"] += 1
+            return [], False
+        candidates = [(index, size, {value}) for index, size, value in values
+                      if index not in blocks]
+        if candidates:
+            stats["span_recovered"] += 1
+            stats["span_blocks"] += len(candidates)
+            if staged:
+                stats["span_overlap_blocks"] += len(candidates)
+        return candidates, staged
+
     def close(self):
+        for future, _ in self.span_jobs.values():
+            future.cancel()
+            self.owner.stats["span_discarded"] += 1
+        self.span_jobs.clear()
+        self.span_tried.clear()
         for future, _ in self.jobs.values():
             future.cancel()
             self.owner.stats["discarded"] += 1
