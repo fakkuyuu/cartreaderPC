@@ -204,14 +204,17 @@ class InlineFrames(ShortFrames):
                 if len(payload) == block_size and binascii.crc_hqx(payload, seed) == target16
                 and binascii.crc32(payload) == target32}
 
-    def _inline_span(self, first, start, end, positions, max_loss=1):
+    def _inline_span(self, first, start, end, positions, max_loss=1, verify=False):
         count = len(positions)
         if not 1 <= count <= 8 or not count * (self.FRAME - max_loss) <= end - start <= count * self.FRAME:
             return None
         paths = []
+        checks = {}
+        exhausted = False
 
         def walk(at, remaining, frames):
-            if len(paths) > 1:
+            nonlocal exhausted
+            if len(paths) > 1 or exhausted:
                 return
             if not remaining:
                 if at == end:
@@ -230,11 +233,25 @@ class InlineFrames(ShortFrames):
                 header_ok = (frame[:6] == header or
                              (lost >= 1 and self._header_short(frame, header, 1)) or
                              (lost == 2 and self._header_short(frame, header, 2)))
-                if header_ok:
-                    walk(after, remaining - 1, frames + [(index, frame, header, seed)])
+                if not header_ok:
+                    continue
+                if verify:
+                    # Structural ambiguity alone can hide a valid run when
+                    # a header lost two bytes. Try a bounded search in which
+                    # every edge must have one payload matching both CRCs.
+                    # A budget exhaustion invalidates the entire search.
+                    key = (index, at, after)
+                    if key not in checks:
+                        if len(checks) >= 24:
+                            exhausted = True
+                            return
+                        checks[key] = len(self._variants(frame, header, seed, self.block_size)) == 1
+                    if not checks[key]:
+                        continue
+                walk(after, remaining - 1, frames + [(index, frame, header, seed)])
 
         walk(start, count, [])
-        return paths[0] if len(paths) == 1 else None
+        return paths[0] if len(paths) == 1 and not exhausted else None
 
     def recover(self, first, blocks):
         attempted = recovered = 0
@@ -255,6 +272,9 @@ class InlineFrames(ShortFrames):
                 span = self._inline_span(first, start, right_at, positions)
                 if span is None and count * self.FRAME - (right_at - start) >= 2:
                     span = self._inline_span(first, start, right_at, positions, max_loss=2)
+                    if span is None and count > 1:
+                        span = self._inline_span(first, start, right_at, positions,
+                                                 max_loss=2, verify=True)
                 if span is not None:
                     for index, frame, header, seed in span:
                         if index in blocks:
