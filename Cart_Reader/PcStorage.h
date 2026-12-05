@@ -9,6 +9,9 @@ using PhysicalSdFs = ::SdFs;
 namespace PcLink {
 // GBA-only repair digest callback, with a temporary 256-entry RAM CRC32 table.
 using GbaRepairDigest = uint32_t (*)(uint32_t, const uint32_t*);
+// Optional mode-33 payload writer. False means no bytes were emitted;
+// the caller must use the ordinary random-read sender for this frame.
+using GbaCompactPayload = bool (*)(uint32_t, uint16_t&, const uint8_t*);
 enum RetryProfile : uint8_t {
   RETRY_PROFILE_GBA = 0,
   RETRY_PROFILE_SNES = 11,
@@ -90,7 +93,7 @@ class PcFsFile : public Stream {
   void flush();
   bool sync() { flush(); return true; }
   operator bool() const { return handle != 0; }
-  bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes = false, bool experimental = false, PcLink::GbaRepairDigest repairDigest = nullptr);
+  bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes = false, bool experimental = false, PcLink::GbaRepairDigest repairDigest = nullptr, PcLink::GbaCompactPayload compactPayload = nullptr);
   bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), PcLink::RetryProfile profile, void (*roundStarted)(uint8_t), bool fallbackBeforePayload = false, void (*progress)(uint32_t) = nullptr);
   void benchmarkRetry(void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), uint32_t& elapsed);
   bool isOpen() const { return handle != 0; }
@@ -146,8 +149,8 @@ class HybridFsFile : public Stream {
   operator bool() const;
   bool isOpen() const; bool isDir() const; bool isFile() const; bool isHidden() const;
   bool isPc() const { return pc; }
-  bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes = false, bool experimental = false, PcLink::GbaRepairDigest repairDigest = nullptr) {
-    return pc && remote.romRetry2M(length, beginBlock, readWord, snes, experimental, repairDigest);
+  bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes = false, bool experimental = false, PcLink::GbaRepairDigest repairDigest = nullptr, PcLink::GbaCompactPayload compactPayload = nullptr) {
+    return pc && remote.romRetry2M(length, beginBlock, readWord, snes, experimental, repairDigest, compactPayload);
   }
   bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), PcLink::RetryProfile profile, void (*roundStarted)(uint8_t), bool fallbackBeforePayload = false, void (*progress)(uint32_t) = nullptr) {
     return pc && remote.romRetry2M(length, beginBlock, readWord, profile, roundStarted, fallbackBeforePayload, progress);
