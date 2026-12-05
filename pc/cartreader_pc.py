@@ -453,7 +453,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     elif op == 3:
                         tx2m["phase"] = "file close / pattern verification"
                 if op == 30:
-                    from gba_retry import (GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_WIDE_WINDOW_MODE,
+                    from gba_retry import (GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_WIDE_WINDOW_MODE,
                                            receive_dump, retry_window_bytes)
                     snes = len(payload) == 6 and payload[5] in (11, 13)
                     experimental = snes and payload[5] == 13
@@ -494,10 +494,10 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     except (OSError, ValueError, AttributeError):
                         pass
                     selectable = len(payload) == 6 and (
-                        payload[5] in (0, GBA_INLINE_CRC32_512_LARGE_MODE) or
+                        payload[5] in (0, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE) or
                         GBA_WIDE_WINDOW_MODE <= payload[5] <= GBA_INLINE_CRC32_512_MODE)
-                    inline_crc = selectable and payload[5] in (GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE)
-                    crc_repair = selectable and payload[5] in (GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE)
+                    inline_crc = selectable and payload[5] in (GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE)
+                    crc_repair = selectable and payload[5] in (GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE)
                     compact = crc_repair or (selectable and payload[5] == GBA_COMPACT_MODE)
                     legacy = len(payload) == 6 and payload[5] == 9
                     if legacy or snes or probe or md or n64:
@@ -541,6 +541,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                                               completion_handshake=n64, compact=compact, crc_repair=crc_repair,
                                               legacy_repair=crc_repair and payload[5] == GBA_LEGACY_REPAIR_MODE,
                                               inline_crc=inline_crc,
+                                              fast_handoff=selectable and payload[5] == GBA_INLINE_CRC32_512_FAST_MODE,
                                               rx_trace_path=(entry["path"].with_suffix(".rxtrace.json")
                                                              if label == "GBA" and rx_trace_enabled else None))
                         if n64 and result is None:
