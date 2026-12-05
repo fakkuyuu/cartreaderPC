@@ -123,7 +123,7 @@ class ShortFrames:
 
 
 class InlineFrames(ShortFrames):
-    """Mode 34: validate both received CRCs without a digest query.
+    """Modes 34/35: validate both received CRCs without a digest query.
 
     Only use the initial consecutive round and a CRC-checked end marker.
     Recover complete or single-deletion frames within uniquely partitioned
@@ -132,33 +132,37 @@ class InlineFrames(ShortFrames):
     """
     FRAME = 268
 
-    def __init__(self, count):
+    def __init__(self, count, block_size=256):
+        if block_size not in (256, 512):
+            raise ValueError("Invalid inline frame size")
         super().__init__(count)
+        self.block_size = block_size
+        self.FRAME = block_size + 12
         self.limit = count * self.FRAME + 8
 
     @staticmethod
-    def _variants(frame, header, seed):
+    def _variants(frame, header, seed, block_size=256):
         target16 = int.from_bytes(frame[-6:-4], "little")
         target32 = int.from_bytes(frame[-4:], "little")
         matches = set()
         if frame[:6] == header:
             payload = bytes(frame[6:-6])
-            if len(payload) == 256:
+            if len(payload) == block_size:
                 if binascii.crc_hqx(payload, seed) == target16:
                     matches.add(payload)
-            elif len(payload) == 255:
+            elif len(payload) == block_size - 1:
                 matches.update(insertions(payload, seed, target16))
-        if len(frame) == 267 and any(frame[:5] == header[:i] + header[i+1:] for i in range(6)):
+        if len(frame) == block_size + 11 and any(frame[:5] == header[:i] + header[i+1:] for i in range(6)):
             payload = bytes(frame[5:-6])
             if binascii.crc_hqx(payload, seed) == target16:
                 matches.add(payload)
         # Never accept a guess merely because the 16-bit checksum matches.
         return {payload for payload in matches
-                if len(payload) == 256 and binascii.crc_hqx(payload, seed) == target16
+                if len(payload) == block_size and binascii.crc_hqx(payload, seed) == target16
                 and binascii.crc32(payload) == target32}
 
     def _inline_span(self, first, start, end, count):
-        if not 1 <= count <= 8 or not count * 267 <= end - start <= count * 268:
+        if not 1 <= count <= 8 or not count * (self.FRAME - 1) <= end - start <= count * self.FRAME:
             return None
         paths = []
 
@@ -171,16 +175,16 @@ class InlineFrames(ShortFrames):
                 return
             header = b"GB2M" + struct.pack("<H", index & 1023)
             seed = binascii.crc_hqx(struct.pack("<IBB", index, 0, 0), 0xffff)
-            for size in (268, 267):
+            for size in (self.FRAME, self.FRAME - 1):
                 after = at + size
-                if not (remaining - 1) * 267 <= end - after <= (remaining - 1) * 268:
+                if not (remaining - 1) * (self.FRAME - 1) <= end - after <= (remaining - 1) * self.FRAME:
                     continue
                 frame = self.raw[at:after]
                 # Determine framing before accepting any payload. If a
                 # trailer is damaged, other frames in the same uniquely
                 # partitioned run may still be independently recoverable.
                 header_ok = frame[:6] == header or (
-                    size == 267 and any(frame[:5] == header[:i] + header[i+1:] for i in range(6)))
+                    size == self.FRAME - 1 and any(frame[:5] == header[:i] + header[i+1:] for i in range(6)))
                 if header_ok:
                     walk(index + 1, after, remaining - 1, frames + [(index, frame, header, seed)])
 
@@ -204,7 +208,7 @@ class InlineFrames(ShortFrames):
                         if index in blocks:
                             continue
                         attempted += 1
-                        matches = self._variants(frame, header, seed)
+                        matches = self._variants(frame, header, seed, self.block_size)
                         if len(matches) == 1:
                             blocks[index] = next(iter(matches))
                             recovered += 1
@@ -214,7 +218,7 @@ class InlineFrames(ShortFrames):
 
 def insertions(short, state, target):
     """CRC16 state on either side determines at most one inserted byte per position."""
-    if len(short) != 255:
+    if len(short) not in (255, 511):
         return set()
     backward = [target]
     for byte in reversed(short):
@@ -228,7 +232,7 @@ def insertions(short, state, target):
         if shifted ^ TABLE[index] == wanted:
             value = index ^ (state >> 8)
             options.add(bytes(short[:pos]) + bytes([value]) + bytes(short[pos:]))
-        if pos < 255:
+        if pos < len(short):
             state = shifted ^ TABLE[(state >> 8) ^ short[pos]]
     return options
 
