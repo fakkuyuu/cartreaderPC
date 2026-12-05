@@ -26,6 +26,7 @@ GBA_256B_1024BLOCK_WINDOW_MODE = 30
 GBA_COMPACT_MODE = 31
 GBA_LEGACY_REPAIR_MODE = 32
 GBA_REPAIR_MODE = 33
+GBA_INLINE_CRC32_MODE = 34
 COMPACT_HEADER = struct.Struct("<H")
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
@@ -33,7 +34,7 @@ N64_HANDOFF_ACK = b"N64A"
 
 def retry_window_bytes(mode, block_size, configured_window=65536):
     """Negotiate explicit wider GBA modes, never expand legacy mode 0."""
-    if mode in (GBA_256B_1024BLOCK_WINDOW_MODE, GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE):
+    if mode in (GBA_256B_1024BLOCK_WINDOW_MODE, GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE):
         if block_size != 256:
             return 0
         requested = 262144
@@ -104,11 +105,11 @@ RX_PROFILE_KEYS = (
 )
 
 
-def record_rx_round(profile, requested, missing, block_size, received, ended, round_number, overhead=12):
+def record_rx_round(profile, requested, missing, block_size, received, ended, round_number, overhead=12, end_overhead=None):
     # Every round sends requested data frames and an end marker.
     # A deficit is bytes not observed in this round, not proof of where they
     # disappeared. A surplus may include delayed/duplicate bytes.
-    expected = requested * (block_size + overhead) + overhead
+    expected = requested * (block_size + overhead) + (overhead if end_overhead is None else end_overhead)
     profile["expected_wire_bytes"] += expected
     profile["received_wire_bytes"] += received
     if received < expected:
@@ -122,7 +123,9 @@ def record_rx_round(profile, requested, missing, block_size, received, ended, ro
     profile[kind + "_missing"] += missing
 
 
-def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None, compact=False, requested_mask=0, short_frames=None, reader_errors=None):
+def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None, compact=False, requested_mask=0, short_frames=None, reader_errors=None, inline_crc=False):
+    if inline_crc and not compact:
+        raise ValueError("Inline CRC32 requires compact frames")
     overhead = 8 if compact else 12
     header_end = overhead - 2
     buffer = bytearray()
@@ -178,15 +181,18 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
                     note_reject(trace_round, "header", index, received - len(buffer), received, frame_round, end)
                 del buffer[0]
                 continue
-            length = overhead if end else overhead + block_size
+            length = overhead if end else overhead + block_size + (4 if inline_crc else 0)
             if len(buffer) < length:
                 break
             # Reconstruct the original absolute header before checking CRC.
             # This binds even compressed frames to their window and round.
-            body = (HEADER.pack(index, frame_round, end) + buffer[header_end:length - 2]
-                    if compact else buffer[4:length - 2])
-            checksum = int.from_bytes(buffer[length - 2:length], "little")
-            if binascii.crc_hqx(body, 0xffff) != checksum:
+            crc_end = length - 4 if inline_crc and not end else length
+            body = (HEADER.pack(index, frame_round, end) + buffer[header_end:crc_end - 2]
+                    if compact else buffer[4:crc_end - 2])
+            checksum = int.from_bytes(buffer[crc_end - 2:crc_end], "little")
+            if (binascii.crc_hqx(body, 0xffff) != checksum
+                    or (inline_crc and not end and binascii.crc32(body[HEADER.size:])
+                        != int.from_bytes(buffer[crc_end:length], "little"))):
                 if rx_profile is not None:
                     rx_profile["end_crc_reject" if end else "data_crc_reject"] += 1
                 if trace_round is not None:
@@ -257,14 +263,16 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False):
+    if inline_crc and (not crc_repair or not compact or legacy_repair):
+        raise ValueError("Invalid inline CRC32 mode")
     if legacy_repair and not crc_repair:
         raise ValueError("Legacy repair handshake requires CRC32 repair")
     if crc_repair and not compact:
         raise ValueError("CRC32 repair requires compact GBA frames")
     if compact and (label != "GBA" or block_size != 256 or window != 1024):
         raise ValueError("Compact GBA requires 256 B frames and a 1024-block window")
-    overhead = 8 if compact else 12
+    overhead = 12 if inline_crc else 8 if compact else 12
     max_window = 1024 if label == "GBA" and block_size in (128, 256) else 512
     if not 1 <= window <= max_window:
         raise ValueError(f"2M window must contain 1 to {max_window} blocks")
@@ -274,6 +282,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     started = time.perf_counter()
     resends = 0
     queries = recovered = rejected_batches = 0
+    inline_attempted = inline_recovered = 0
     repair_profile = {"candidate_scan_us": 0, "candidate_overlap_us": 0,
                       "digest_wait_us": 0, "window_writes": 0}
     overlap_repair = crc_repair and not legacy_repair
@@ -334,17 +343,20 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 received = 0
                 ended = False
                 trace_round = new_round(first, count, round_number, requested_mask, trace_epoch) if trace is not None else None
-                short_frames = repair.ShortFrames(count) if crc_repair and round_number == 0 else None
+                short_frames = None
+                if crc_repair and round_number == 0:
+                    short_frames = repair.InlineFrames(count) if inline_crc else repair.ShortFrames(count)
                 received, ended = receive_window(
                     wire, first, count, round_number, blocks, stop, cancel,
                     block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile,
                     trace_round=trace_round, compact=compact, requested_mask=requested_mask, short_frames=short_frames,
-                    reader_errors=reader_errors)
+                    reader_errors=reader_errors, inline_crc=inline_crc)
                 mask = sum(1 << i for i in range(count) if first + i not in blocks)
                 missing = mask.bit_count()
                 if rx_profile is not None:
                     record_rx_round(rx_profile, requested, missing, block_size,
-                                    received, ended, round_number, overhead)
+                                    received, ended, round_number, overhead,
+                                    end_overhead=8 if inline_crc else None)
                 if trace_round is not None:
                     finish_round(trace_round, mask, received, ended)
                     trace.append(trace_round)
@@ -355,7 +367,16 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                         first_fault = "end marker missing: " + event
                     if not received and first_silent is None:
                         first_silent = event
-                if short_frames is not None:
+                if short_frames is not None and inline_crc:
+                    scan_started = time.perf_counter_ns()
+                    if ended:
+                        attempted, fixed = short_frames.recover(first, blocks)
+                        inline_attempted += attempted
+                        inline_recovered += fixed
+                    repair_profile["candidate_scan_us"] += (time.perf_counter_ns() - scan_started) // 1000
+                    mask = sum(1 << i for i in range(count) if first + i not in blocks)
+                    missing = mask.bit_count()
+                elif short_frames is not None:
                     scan_started = time.perf_counter_ns()
                     if ended:
                         options = (short_frames.prepare(first, blocks) if overlap_repair
@@ -474,7 +495,11 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             " ".join(f"{key}={value}" for key, value in rx_profile.items()) + "\n")
     log(f"[{label} 2M] Validated {length} bytes, retransmitted {resends} blocks, "
         f"{elapsed:.3f} s\n")
-    if crc_repair:
+    if inline_crc:
+        log(f"[GBA 2M CRC32 inline] attempted={inline_attempted} recovered={inline_recovered} "
+            f"fallback={inline_attempted - inline_recovered} digest_queries=0 "
+            f"repair_us={repair_profile['candidate_scan_us']} window_writes={repair_profile['window_writes']}\n")
+    elif crc_repair:
         log(f"[GBA 2M CRC32 repair] queried={queries} recovered={recovered} "
             f"fallback={queries - recovered} rejected_batches={rejected_batches}\n")
         if overlap_repair:
