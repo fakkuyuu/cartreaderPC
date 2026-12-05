@@ -45,6 +45,50 @@ class RepairTests(unittest.TestCase):
             self.assertEqual(retry_window_bytes(mode, 512, 262144), 0)
             self.assertEqual(retry_window_bytes(mode, 256, 131072), 0)
 
+    def test_single_pass_preserves_exact_candidate_set(self):
+        import random
+
+        # Independent copy of the prior two-pass solver, kept in tests.
+        def reference(short, state, target):
+            table, reverse = repair.TABLE, repair.REVERSE
+            backward = [target]
+            for byte in reversed(short):
+                index = reverse[target & 255]
+                target = ((index ^ byte) << 8) | ((target ^ table[index]) >> 8)
+                backward.append(target)
+            options = set()
+            for pos, wanted in enumerate(reversed(backward)):
+                shifted = (state << 8) & 65535
+                index = reverse[wanted & 255]
+                if shifted ^ table[index] == wanted:
+                    value = index ^ (state >> 8)
+                    options.add(short[:pos] + bytes([value]) + short[pos:])
+                if pos < len(short):
+                    state = shifted ^ table[(state >> 8) ^ short[pos]]
+            return options
+
+        rng = random.Random(1234)
+        for size in (256, 512):
+            for data in (bytes(size), bytes([255])*size,
+                         bytes(range(256))*(size//256), bytes([0, 1])*(size//2),
+                         rng.randbytes(size)):
+                seed = rng.randrange(65536)
+                target = binascii.crc_hqx(data, seed)
+                for pos in range(size):
+                    short = data[:pos] + data[pos+1:]
+                    options = repair.insertions(short, seed, target)
+                    self.assertEqual(options, reference(short, seed, target))
+                    self.assertIn(data, options)
+            for _ in range(128):
+                data = rng.randbytes(size)
+                seed, pos = rng.randrange(65536), rng.randrange(size)
+                short = data[:pos] + data[pos+1:]
+                for target in (binascii.crc_hqx(data, seed), rng.randrange(65536)):
+                    self.assertEqual(repair.insertions(short, seed, target),
+                                     reference(short, seed, target))
+        for size in (0, 254, 256, 510, 512):
+            self.assertEqual(repair.insertions(bytes(size), 0xffff, 0), set())
+
     def test_mode35_window_and_two_half_windows(self):
         self.assertEqual(retry_window_bytes(35, 512, 262144), 262144)
         self.assertEqual(retry_window_bytes(35, 256, 262144), 0)
