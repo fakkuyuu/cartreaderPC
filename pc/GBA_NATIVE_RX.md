@@ -163,3 +163,45 @@ Local verification: the exact C source compiled with GCC -std=c11 -O3
 Python wrapper syntax and six isolated fake-library tests passed.
 Added integration tests for timeout setup/restore order and read failure;
 full PC regression, Windows DLL/EXE build and hardware not run here.
+
+## Hybrid: packet32 bulk, drain at round tail and retries (ABI 3)
+
+Base: 2e0b7dcb25b62000eed5f215be2ea9e5d55dbdb5. Same-EXE hardware
+comparison: Drain 43.918 s / 6.500 CPU s (3 successful runs, one
+additional startup UART error); Packet32 44.136 s / 3.824 CPU s (4 runs).
+All completed ROMs matched CRC32 and SHA256. The 0.218 s mean penalty
+may include short-read timeout waits, but the precise cause is unproven.
+
+Keep the ABI 3 native RX DLL and rebuild the EXE with the matching
+Python code and Codex's timing display fix. No C DLL source, firmware,
+wire format, CRC, repair, window or handshake changes. Optional setting
+gba_2m_native_rx_hybrid defaults false and overrides packet32/drain when
+true; keep gba_2m_native_rx enabled. The two older modes remain selectable
+when hybrid is false. All mode-39-only checks remain in effect.
+
+Before each ACK that releases a payload round, select Packet32 for round
+zero if its expected wire length (522 * requested blocks + 6) is greater
+than 8192 B; use Drain for every retry or smaller initial round. During
+a packet round, subtract the actual returned byte count and restore the
+saved 20 ms timeouts before the first read with at most 4096 expected
+bytes remaining, then use Drain for the rest of that round. This threshold
+is a heuristic, not a framing boundary: larger losses can leave packet32
+active at the tail. The existing parser, CRC checks and retransmission
+remain authoritative. Restore before final ACK and on exceptions. All
+switches happen with no outstanding read; write timeouts stay unchanged.
+
+Report hybrid_mode, hybrid_packet_rounds, hybrid_drain_rounds,
+hybrid_tail_switches, hybrid_packet_calls/bytes, hybrid_drain_calls/bytes,
+packet_timeout_active, existing ReadFile/CPU/deficit/retry counts,
+Validated time and ROM hashes. Successful hybrid runs must end with
+packet_timeout_active=0. Compare at least three runs per mode, preferably
+alternating same-EXE Drain/Hybrid/Packet32. If startup or other failure
+occurs, report it separately rather than discard it silently. Keep Drain
+unless hybrid preserves its speed and substantially reduces CPU time.
+The 4096 B guard and setup/restore overhead require real driver tests.
+
+Local check: exact Python native RX wrapper compiled and passed ten
+isolated fake-DLL tests (mode selection, tail threshold, retries, next
+round, empty reads, failed read/timeout setup/restore, ABI rejection).
+Additional repository unit/integration tests added but not executed here;
+Windows EXE, complete PC regression and actual hardware remain untested.

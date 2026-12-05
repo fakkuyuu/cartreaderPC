@@ -318,7 +318,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     if native_rx is not None and not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA" and repair_capture_path is None):
         raise ValueError("Native RX requires mode 39 without repair capture")
     read_chunk = native_rx.read if native_rx is not None else None
-    packet_rx = native_rx if getattr(native_rx, "packet32", False) else None
+    hybrid_rx = native_rx if getattr(native_rx, "hybrid", False) else None
+    packet_rx = native_rx if hybrid_rx is not None or getattr(native_rx, "packet32", False) else None
     if native_repair is not None and not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA" and repair_capture_path is None):
         raise ValueError("Live native repair requires mode 39 without repair capture")
     capture = None
@@ -402,7 +403,11 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 log(f"[{label} 2M] no ready marker; no ROM payload sent, returning to normal transfer\n")
                 return None
             raise ProtocolError("reader did not confirm the switch to 2M")
-        if packet_rx is not None:
+        total = length // block_size
+        if hybrid_rx is not None:
+            phase = "preparing native hybrid RX round"
+            hybrid_rx.prepare_round(min(window, total) * (block_size + overhead) + 6, 0)
+        elif packet_rx is not None:
             phase = "setting native packet RX timeout"
             packet_rx.begin_payload()
         phase = "sending the 2M ready acknowledgement"
@@ -416,7 +421,6 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         if expected_block is None:
             log("[")
             stars = 0
-        total = length // block_size
         for first in range(0, total, window):
             count = min(window, total - first)
             blocks = {}
@@ -560,7 +564,18 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                                 raise ProtocolError(f"{label} 2M file write failed at block {index}")
                             committed += block_size
                     commit_us += (time.perf_counter_ns() - commit_started) // 1000
-                if packet_rx is not None and not mask and first + count == total:
+                if hybrid_rx is not None:
+                    # Select the next read strategy before the ACK starts
+                    # the reader. The previous read has already completed.
+                    phase = "preparing native hybrid RX round"
+                    if mask:
+                        hybrid_rx.prepare_round(missing * (block_size + overhead) + 6, round_number + 1)
+                    elif first + count < total:
+                        next_count = min(window, total - first - count)
+                        hybrid_rx.prepare_round(next_count * (block_size + overhead) + 6, 0)
+                    else:
+                        hybrid_rx.end_payload()
+                elif packet_rx is not None and not mask and first + count == total:
                     # The final successful reply releases the reader to send
                     # its handoff marker. Restore the original timeout first.
                     phase = "restoring native packet RX timeout"

@@ -470,6 +470,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     native_rx_enabled = False
                     native_rx_drain_enabled = False
                     native_rx_packet32_enabled = False
+                    native_rx_hybrid_enabled = False
                     inline_enabled = True
                     compact_enabled = True
                     try:
@@ -482,6 +483,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                         native_rx_enabled = settings.get("gba_2m_native_rx", False) is True
                         native_rx_drain_enabled = settings.get("gba_2m_native_rx_drain", False) is True
                         native_rx_packet32_enabled = settings.get("gba_2m_native_rx_packet32", False) is True
+                        native_rx_hybrid_enabled = settings.get("gba_2m_native_rx_hybrid", False) is True
                         inline_enabled = settings.get("gba_2m_inline_crc32", True) is True
                         compact_enabled = settings.get("gba_2m_compact_header", True) is True
                         if n64:
@@ -538,7 +540,8 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                             try:
                                 from gba_native_rx import load_native_rx
                                 native_rx = load_native_rx(wire, drain=native_rx_drain_enabled,
-                                                           packet32=native_rx_packet32_enabled)
+                                                           packet32=native_rx_packet32_enabled,
+                                                           hybrid=native_rx_hybrid_enabled)
                             except Exception as exc:
                                 log(f"[GBA 2M native RX] active=0 reason={type(exc).__name__}: {exc}\n")
                     native_repair = None

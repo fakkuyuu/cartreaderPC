@@ -5,7 +5,7 @@ import struct
 import unittest
 from unittest.mock import patch
 
-from gba_native_rx import NativeRx, CAPACITY, STAT_NAMES
+from gba_native_rx import NativeRx, CAPACITY, STAT_NAMES, HYBRID_TAIL_BYTES
 from gba_retry import receive_dump, receive_window, retry_reply
 from test_2m_boundary import Event, Store, Wire, frame
 from test_gba_crc_repair import ControlWire, short_inline_frame
@@ -138,6 +138,55 @@ class NativeRxTests(unittest.TestCase):
         self.assertEqual(rx.profile()["drain_mode"], 0)
         with self.assertRaisesRegex(RuntimeError, "outside payload"):
             rx.read()
+
+    def test_hybrid_tail_retry_and_next_window(self):
+        lib = FakeLibrary()
+        rx = NativeRx(BorrowedWire(), lib, drain=True, packet32=True, hybrid=True)
+        with self.assertRaisesRegex(RuntimeError, "before round"):
+            rx.read()
+        rx.prepare_round(10000, 0)
+        lib.data = b"a" * (10000 - HYBRID_TAIL_BYTES)
+        self.assertEqual(rx.read(), lib.data)
+        self.assertEqual(rx.profile()["packet_timeout_active"], 1)
+        lib.data = b"b" * 32
+        self.assertEqual(rx.read(), lib.data)
+        self.assertEqual(lib.packet_events, ["begin", "read", "end"])
+        self.assertEqual(lib.drain_calls, 1)
+        rx.prepare_round(534534, 1)
+        rx.read()
+        rx.prepare_round(2 * HYBRID_TAIL_BYTES, 0)
+        rx.read()
+        rx.prepare_round(10000, 0)
+        rx.read()
+        rx.end_payload()
+        self.assertEqual(lib.packet_events, ["begin", "read", "end", "begin", "read", "end"])
+        profile = rx.profile()
+        self.assertEqual(profile["hybrid_mode"], 1)
+        self.assertEqual(profile["packet32_mode"], 0)
+        self.assertEqual(profile["packet_timeout_active"], 0)
+        self.assertEqual(profile["hybrid_packet_rounds"], 2)
+        self.assertEqual(profile["hybrid_drain_rounds"], 2)
+        self.assertEqual(profile["hybrid_tail_switches"], 1)
+        self.assertEqual(profile["hybrid_packet_calls"], 2)
+        self.assertEqual(profile["hybrid_drain_calls"], 3)
+        self.assertEqual(profile["hybrid_packet_bytes"], 10000-HYBRID_TAIL_BYTES+32)
+        self.assertEqual(profile["hybrid_drain_bytes"], 96)
+
+    def test_hybrid_read_and_restore_failure(self):
+        lib = FakeLibrary()
+        rx = NativeRx(BorrowedWire(), lib, hybrid=True)
+        rx.prepare_round(10000, 0)
+        lib.fail = True
+        with self.assertRaisesRegex(OSError, "995"):
+            rx.read()
+        self.assertEqual(rx.profile()["hybrid_packet_calls"], 1)
+        lib.fail_end = True
+        with self.assertRaisesRegex(OSError, "restore failed.*123"):
+            rx.end_payload()
+        self.assertEqual(rx.profile()["packet_timeout_active"], 1)
+        lib.fail_end = False
+        rx.end_payload()
+        self.assertEqual(rx.profile()["packet_timeout_active"], 0)
 
     def test_packet_timeout_setup_and_restore_errors(self):
         lib = FakeLibrary()
@@ -289,6 +338,50 @@ class NativeRxTests(unittest.TestCase):
                         self.assertEqual(wire.writes, [retry_reply(255,0,128),retry_reply(0,0,128)])
                 self.assertFalse(reader.active)
                 self.assertEqual(reader.events, ["begin","end"])
+                self.assertEqual(wire.baudrate,250000)
+                self.assertEqual(wire.timeout,0.125)
+
+    def test_hybrid_receive_dump_prepares_round_before_ack(self):
+        data = [payload(i) for i in range(20)]
+        raw = b"".join(short_inline_frame(i,0,value) for i,value in enumerate(data))
+        raw += short_inline_frame(0,0)
+        finish = b"GB2F"+struct.pack("<H",binascii.crc_hqx(b"GB2F",0xffff))
+        for fail in (False, True):
+            with self.subTest(fail=fail):
+                wire = ControlWire(frame(0xffffffff,0xff),[raw,finish],control_size=132)
+                class WireLibrary(FakeLibrary):
+                    def begin_packet(self, handle, saved, stats):
+                        if wire.writes:
+                            raise AssertionError("setup must precede ready ACK")
+                        return super().begin_packet(handle,saved,stats)
+                    def end_packet(self, handle, saved, stats):
+                        if wire.writes != [retry_reply(255,0,128)]:
+                            raise AssertionError("restore must precede final ACK")
+                        return super().end_packet(handle,saved,stats)
+                    def read(self, handle, ov, buf, capacity, stats):
+                        self.data = wire.read(32)
+                        return super().read(handle,ov,buf,capacity,stats)
+                lib = WireLibrary()
+                lib.fail = fail
+                reader = NativeRx(BorrowedWire(),lib,hybrid=True)
+                store, logs = Store(), []
+                args = dict(block_size=512,window=1024,compact=True,crc_repair=True,
+                            inline_crc=True,fast_handoff=True,short_header=True,native_rx=reader)
+                with patch("gba_retry.time.sleep"):
+                    if fail:
+                        with self.assertRaisesRegex(OSError, "995"):
+                            receive_dump(wire,store,1,len(data)*512,logs.append,Event(),None,**args)
+                    else:
+                        _, retries = receive_dump(wire,store,1,len(data)*512,logs.append,Event(),None,**args)
+                        self.assertEqual(retries, 0)
+                        self.assertEqual(store.contents, {i*512:value for i,value in enumerate(data)})
+                        self.assertEqual(wire.writes, [retry_reply(255,0,128),retry_reply(0,0,128)])
+                        self.assertEqual(reader.profile()["hybrid_tail_switches"],1)
+                        self.assertGreater(reader.profile()["hybrid_drain_calls"],0)
+                        self.assertEqual(reader.profile()["bytes"],len(raw))
+                self.assertEqual(reader.profile()["packet_timeout_active"],0)
+                self.assertEqual(lib.packet_events[0],"begin")
+                self.assertEqual(lib.packet_events[-1],"end")
                 self.assertEqual(wire.baudrate,250000)
                 self.assertEqual(wire.timeout,0.125)
 
