@@ -312,7 +312,13 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False, short_header=False):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False, short_header=False, repair_capture_path=None):
+    capture = None
+    if repair_capture_path is not None:
+        if not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA"):
+            raise ValueError("Repair capture requires mode 39")
+        from gba_repair_capture import RepairCapture
+        capture = RepairCapture(length, window)
     if short_header and not fast_handoff:
         raise ValueError("Short GBA header requires mode 39 handoff")
     if fast_handoff and not (inline_crc and label == "GBA" and (block_size, window) == (512, 1024)):
@@ -484,6 +490,13 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                         last_exchange = f"digest window={first} fixed={fixed} status={fault or 'ok'}"
                     mask = sum(1 << i for i in range(count) if first + i not in blocks)
                     missing = mask.bit_count()
+                if capture is not None and not capture.failed:
+                    try:
+                        capture.round(first, count, short_frames, mask, ended)
+                        if not mask:
+                            capture.finish_window(first, blocks)
+                    except Exception:
+                        capture.failed = True
                 requested_mask = mask
                 requested = missing
                 reply_rounds += 1
@@ -612,4 +625,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             write_trace(rx_trace_path, trace, length, block_size, window, elapsed, log, overhead=overhead)
         except Exception as exc:
             log(f"[GBA 2M RX trace] Could not save diagnostic: {exc}\n")
+    if capture is not None:
+        try:
+            capture.write(repair_capture_path, log)
+        except Exception as exc:
+            log(f"[GBA 2M repair capture] Could not save diagnostic: {exc}\n")
     return elapsed, resends
