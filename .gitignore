@@ -41,3 +41,5 @@ fp-info-cache
 *.repaircapture.json
 /pc/gba_double_repair.dll
 /pc/gba_double_repair.so
+
+/pc/gba_native_rx.dll
