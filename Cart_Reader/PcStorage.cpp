@@ -814,6 +814,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   constexpr uint8_t gbaRepairMode = 33;         // compact8 with an optional digest query
   constexpr uint8_t gbaInlineMode = 34;         // 256 B, compact header + inline CRC32
   constexpr uint8_t gbaInline512Mode = 35;      // 512 B, 512 blocks / 256 KiB
+  constexpr uint8_t gbaInline512LargeMode = 37; // 512 B, 1024 blocks / 512 KiB; 36 reserved
   const bool ramEligible = mode == RETRY_PROFILE_GBA && !roundStarted &&
                            !progress && !fallbackBeforePayload && !prefetchReader;
   // GBA modes 29..25 request 1024/512/256/128/64 blocks of 128 bytes.
@@ -831,7 +832,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       inlineTable = nullptr;
     }
   }
-  uint8_t requestedMode = inlineTable ? gbaInline512Mode : ramEligible ? gbaRepairMode :
+  uint8_t requestedMode = inlineTable ? gbaInline512LargeMode : ramEligible ? gbaRepairMode :
                           mode == RETRY_PROFILE_GBA ? gba256LargeWindowMode : mode;
   uint16_t replyLength;
   for (;;) {
@@ -843,7 +844,9 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
         (replyLength == 2 && !data[0])) break;
     if (replyLength != 1 || data[0] != 1) stop();
     // Mode 32 requires a different handshake. Older hosts use tested compact8.
-    if (requestedMode == gbaInline512Mode) {
+    if (requestedMode == gbaInline512LargeMode) {
+      requestedMode = gbaInline512Mode;
+    } else if (requestedMode == gbaInline512Mode) {
       requestedMode = gbaInlineMode;
     } else if (requestedMode == gbaInlineMode) {
       free(inlineTable);
@@ -858,7 +861,8 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   }
   const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
   const bool repair = wideGbaWindow && requestedMode == gbaRepairMode;
-  const bool inline512 = wideGbaWindow && requestedMode == gbaInline512Mode;
+  const bool inline512Large = wideGbaWindow && requestedMode == gbaInline512LargeMode;
+  const bool inline512 = inline512Large || (wideGbaWindow && requestedMode == gbaInline512Mode);
   const bool inlineCrc = inline512 || (wideGbaWindow && requestedMode == gbaInlineMode);
   const bool compact = inlineCrc || repair || (wideGbaWindow && requestedMode == gbaCompactMode);
   const bool large256GbaWindow = wideGbaWindow && !inline512 && (requestedMode == gba256LargeWindowMode || compact);
@@ -870,7 +874,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   auto sendFrame = frameShift == 7 ? sendGbaRetryFrame<128> :
                          frameShift == 8 ? sendGbaRetryFrame<256> :
                          frameShift == 9 ? sendGbaRetryFrame<512> : sendGbaRetryFrame<1024>;
-  const uint16_t window = inline512 ? 512U : large256GbaWindow ? 1024U :
+  const uint16_t window = inline512Large ? 1024U : inline512 ? 512U : large256GbaWindow ? 1024U :
                          tinyGbaWindow ? (64U << (requestedMode - 25)) :
                          smallGbaWindow ? (64U << (requestedMode - 21)) :
                          wideGbaWindow ? (32U << (requestedMode - 16)) : 8192U >> frameShift;
