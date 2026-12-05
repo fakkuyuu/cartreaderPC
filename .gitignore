@@ -36,3 +36,8 @@ fp-info-cache
 # ODS files
 .~lock*
 /.vs
+
+# Local ROM-bearing diagnostics: never commit.
+*.repaircapture.json
+/pc/gba_double_repair.dll
+/pc/gba_double_repair.so
