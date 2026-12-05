@@ -27,6 +27,7 @@ GBA_COMPACT_MODE = 31
 GBA_LEGACY_REPAIR_MODE = 32
 GBA_REPAIR_MODE = 33
 GBA_INLINE_CRC32_MODE = 34
+GBA_INLINE_CRC32_512_MODE = 35
 COMPACT_HEADER = struct.Struct("<H")
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
@@ -36,6 +37,10 @@ def retry_window_bytes(mode, block_size, configured_window=65536):
     """Negotiate explicit wider GBA modes, never expand legacy mode 0."""
     if mode in (GBA_256B_1024BLOCK_WINDOW_MODE, GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE):
         if block_size != 256:
+            return 0
+        requested = 262144
+    elif mode == GBA_INLINE_CRC32_512_MODE:
+        if block_size != 512:
             return 0
         requested = 262144
     elif GBA_WIDE_WINDOW_MODE <= mode <= GBA_512BLOCK_WINDOW_MODE:
@@ -59,7 +64,11 @@ def retry_window_bytes(mode, block_size, configured_window=65536):
 def unpack_compact(buffer, offset, first):
     packed, = COMPACT_HEADER.unpack_from(buffer, offset)
     # Values 2 and 3 for end are invalid (reserved bit set).
-    return first + (packed & 1023), (packed >> 10) & 15, packed >> 14
+    # The header contains the low TEN bits of the absolute block number.
+    # Mode 35 windows start on multiples of 512, not always 1024.
+    # Reconstruct using the enclosing 1024-block address range and let
+    # receive_window enforce the actual window's range and requested mask.
+    return (first & ~1023) + (packed & 1023), (packed >> 10) & 15, packed >> 14
 
 
 def retry_reply(round_number, mask, mask_bytes):
@@ -270,8 +279,10 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         raise ValueError("Legacy repair handshake requires CRC32 repair")
     if crc_repair and not compact:
         raise ValueError("CRC32 repair requires compact GBA frames")
-    if compact and (label != "GBA" or block_size != 256 or window != 1024):
-        raise ValueError("Compact GBA requires 256 B frames and a 1024-block window")
+    if compact and (label != "GBA" or
+                    ((block_size, window) != (256, 1024) and
+                     not (inline_crc and (block_size, window) == (512, 512)))):
+        raise ValueError("Compact GBA requires a negotiated 256 KiB window")
     overhead = 12 if inline_crc else 8 if compact else 12
     max_window = 1024 if label == "GBA" and block_size in (128, 256) else 512
     if not 1 <= window <= max_window:
@@ -345,7 +356,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 trace_round = new_round(first, count, round_number, requested_mask, trace_epoch) if trace is not None else None
                 short_frames = None
                 if crc_repair and round_number == 0:
-                    short_frames = repair.InlineFrames(count) if inline_crc else repair.ShortFrames(count)
+                    short_frames = repair.InlineFrames(count, block_size) if inline_crc else repair.ShortFrames(count)
                 received, ended = receive_window(
                     wire, first, count, round_number, blocks, stop, cancel,
                     block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile,
