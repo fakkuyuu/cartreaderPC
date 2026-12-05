@@ -466,6 +466,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     rx_trace_enabled = True  # Experimental EXE; GBA only.
                     repair_enabled = True
                     repair_capture_enabled = False
+                    native_double_enabled = False
                     inline_enabled = True
                     compact_enabled = True
                     try:
@@ -474,6 +475,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                         rx_trace_enabled = settings.get("gba_2m_rx_trace", True) is True
                         repair_enabled = settings.get("gba_2m_crc32_repair", True) is True
                         repair_capture_enabled = settings.get("gba_2m_repair_capture", False) is True
+                        native_double_enabled = settings.get("gba_2m_native_double_repair", False) is True
                         inline_enabled = settings.get("gba_2m_inline_crc32", True) is True
                         compact_enabled = settings.get("gba_2m_compact_header", True) is True
                         if n64:
@@ -520,38 +522,54 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                                    and (not crc_repair or repair_enabled) and (not inline_crc or inline_enabled)
                                    and window_bytes and entry and entry["write"]
                                    and 0 < length <= max_length and length % block_size == 0)
-                    answer = bytes([not allowed])
-                    if allowed and (selectable or snes or probe or md or n64):
-                        answer += bytes([block_size.bit_length() - 1])
-                    reply = encode(op | 0x80, seq, answer)
-                    if wire.write(reply) != len(reply):
-                        raise ProtocolError("2M retry negotiation reply was not sent")
-                    wire.flush()
-                    if allowed:
-                        # Preserve the old-baud ACK before changing the port, as op=17 does.
-                        time.sleep(.05)
-                        label = "Benchmark" if probe else "N64" if n64 else "MD" if md else "SNES" if snes else "GBA"
-                        log(f"[{label} 2M] Starting CRC16 transfer with selective retransmission\n")
-                        log(f"[{label} 2M] Frame size {block_size} B, reply window {window_bytes} B\n")
-                        if label == "GBA":
-                            log(f"[GBA 2M] Frame overhead {10 if short_header else 12 if inline_crc else 8 if compact else 12} B\n")
-                        if crc_repair:
-                            log(f"[GBA 2M CRC32 repair] mode={payload[5]}\n")
-                        result = receive_dump(wire, store, handle, length, log, stop, cancel_event,
-                                              block_size, window_bytes // block_size, label,
-                                              expected_block=bytes(range(256)) * 2 if probe else None,
-                                              fallback_before_payload=n64,
-                                              completion_handshake=n64, compact=compact, crc_repair=crc_repair,
-                                              legacy_repair=crc_repair and payload[5] == GBA_LEGACY_REPAIR_MODE,
-                                              inline_crc=inline_crc,
-                                              fast_handoff=selectable and payload[5] in (GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE),
-                                              short_header=short_header,
-                                              repair_capture_path=(entry["path"].with_suffix(".repaircapture.json")
-                                                                   if short_header and repair_capture_enabled else None),
-                                              rx_trace_path=(entry["path"].with_suffix(".rxtrace.json")
-                                                             if label == "GBA" and rx_trace_enabled else None))
-                        if n64 and result is None:
-                            log("[N64 2M] Falling back to the ordinary N64 PC dump path\n")
+                    # Prepare the DLL and worker at the old baud, BEFORE the
+                    # negotiation ACK starts the firmware's ready timer.
+                    native_repair = None
+                    if allowed and short_header and native_double_enabled:
+                        if repair_capture_enabled:
+                            log("[GBA 2M native double] active=0 reason=diagnostic_capture\n")
+                        else:
+                            try:
+                                from gba_native_repair import NativeRepair, load_solver
+                                native_repair = NativeRepair(load_solver())
+                            except Exception as exc:
+                                log(f"[GBA 2M native double] active=0 reason={type(exc).__name__}: {exc}\n")
+                    try:
+                        answer = bytes([not allowed])
+                        if allowed and (selectable or snes or probe or md or n64):
+                            answer += bytes([block_size.bit_length() - 1])
+                        reply = encode(op | 0x80, seq, answer)
+                        if wire.write(reply) != len(reply):
+                            raise ProtocolError("2M retry negotiation reply was not sent")
+                        wire.flush()
+                        if allowed:
+                            # Preserve the old-baud ACK before changing the port, as op=17 does.
+                            time.sleep(.05)
+                            label = "Benchmark" if probe else "N64" if n64 else "MD" if md else "SNES" if snes else "GBA"
+                            log(f"[{label} 2M] Starting CRC16 transfer with selective retransmission\n")
+                            log(f"[{label} 2M] Frame size {block_size} B, reply window {window_bytes} B\n")
+                            if label == "GBA":
+                                log(f"[GBA 2M] Frame overhead {10 if short_header else 12 if inline_crc else 8 if compact else 12} B\n")
+                            if crc_repair:
+                                log(f"[GBA 2M CRC32 repair] mode={payload[5]}\n")
+                            result = receive_dump(wire, store, handle, length, log, stop, cancel_event,
+                                                  block_size, window_bytes // block_size, label,
+                                                  expected_block=bytes(range(256)) * 2 if probe else None,
+                                                  fallback_before_payload=n64,
+                                                  completion_handshake=n64, compact=compact, crc_repair=crc_repair,
+                                                  legacy_repair=crc_repair and payload[5] == GBA_LEGACY_REPAIR_MODE,
+                                                  inline_crc=inline_crc,
+                                                  fast_handoff=selectable and payload[5] in (GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE),
+                                                  short_header=short_header, native_repair=native_repair,
+                                                  repair_capture_path=(entry["path"].with_suffix(".repaircapture.json")
+                                                                       if short_header and repair_capture_enabled else None),
+                                                  rx_trace_path=(entry["path"].with_suffix(".rxtrace.json")
+                                                                 if label == "GBA" and rx_trace_enabled else None))
+                            if n64 and result is None:
+                                log("[N64 2M] Falling back to the ordinary N64 PC dump path\n")
+                    finally:
+                        if native_repair is not None:
+                            native_repair.close()
                     continue
                 response = store.dispatch(op, payload)
                 if tx2m is not None:
