@@ -540,6 +540,20 @@ class Storage:
             entry["transfer_last_time"] = now
             entry["transfer_last_bytes"] = entry["transfer_bytes"]
 
+    def commit_2m_window(self, handle, offset, payload):
+        """Host-local write of an already validated mode-33 ROM window."""
+        entry = self.handles[handle]
+        f = entry["file"]
+        if (f is None or not entry["write"] or not 0 <= offset <= 0xffffffff
+                or offset % 256 or not 0 < len(payload) <= 262144 or len(payload) % 256):
+            raise ValueError("invalid validated 2M window")
+        f.seek(offset)
+        count = f.write(payload)
+        if count != len(payload):
+            raise OSError(f"short validated 2M window write: {count}/{len(payload)}")
+        self.track_write(entry, count)
+        return count
+
     def dispatch(self, op, p):
         if op == 10 and p and p[0] in self.handles:
             e = self.handles[p[0]]
