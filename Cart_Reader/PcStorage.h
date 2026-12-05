@@ -7,8 +7,9 @@
 using PhysicalFsFile = ::FsFile;
 using PhysicalSdFs = ::SdFs;
 namespace PcLink {
-// GBA-only repair digest callback, with a temporary 256-entry RAM CRC32 table.
-using GbaRepairDigest = uint32_t (*)(uint32_t, const uint32_t*);
+// GBA-only repair digest callback. The 1024-byte table starts on a 256-byte
+// boundary and has four 256-byte planes, least significant byte first.
+using GbaRepairDigest = uint32_t (*)(uint32_t, const uint8_t*);
 enum RetryProfile : uint8_t {
   RETRY_PROFILE_GBA = 0,
   RETRY_PROFILE_SNES = 11,
