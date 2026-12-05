@@ -9,3 +9,7 @@ Base: 4e06971d57c7b4656a0127f27eaecf7e6b473e43. No changes to raw PC retry trans
 - Connected SD root .txt database opens already use the PC backend; physical standalone/no-PC DB lookup needs a separate experiment. No DB or CRC acceleration in this phase.
 
 Validation: build HW3/HW5 and run PC regressions, including test_sd_connected_dump.py. Test the five existing ROMs twice in SD mode, manual and Auto; compare ROM CRC32 and SHA256 from the SD card with existing PC dump reference. Test SNES Mario RPG save and any other known save, verify bytes. Test missing DB, interrupted writes/old firmware and unexpected menu paths without automatic next operation. Preserve existing local EXE timing fixes and phase3 test correction; no GitHub Actions. Rebuild EXE from this branch. Record all-enabled HW3 Flash/RAM for comparison.
+
+## Physical SD open fix
+
+N64 hardware report: the actual CRC32 matched AEC21C28, but [SD result] reported FAIL bytes=0 and no [SD transfer] was emitted. The primary output is opened O_RDWR | O_CREAT, whereas O_WRITE aliases O_WRONLY in SdFat; the two access-mode values are distinct. Detect tracking at successful physical file open using local.isFile() && local.isWritable(), not a bit test on O_WRITE. All four supported consoles use the same tracking hook. Keep the positive close/size/CRC/DB checks unchanged; do not turn FAIL into success based on console text.

@@ -23,7 +23,7 @@ void standaloneDisablePreset();
 // Connected physical-SD measurements, separate from offline Auto.
 void sdHostBegin(uint8_t kind); // 1 ROM, 2 SAVE
 void sdHostFinish();
-void sdHostFileOpened(const void* file, const char* path, uint8_t flags);
+void sdHostFileOpened(const void* file, const char* path);
 bool sdHostFileActive(const void* file);
 void sdHostWriteDone(uint32_t started, size_t requested, size_t actual);
 void sdHostFileClosed(uint32_t started, uint32_t size, bool ok);

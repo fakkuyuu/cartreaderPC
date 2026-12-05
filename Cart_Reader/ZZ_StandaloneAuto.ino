@@ -33,8 +33,8 @@ void sdHostBegin(uint8_t kind) {
 void sdHostError() {
   if (sdHost.kind) sdHost.failed = true;
 }
-void sdHostFileOpened(const void* file, const char* path, uint8_t flags) {
-  if (!sdHost.kind || file != &myFile || !(flags & O_WRITE) || !path) return;
+void sdHostFileOpened(const void* file, const char* path) {
+  if (!sdHost.kind || file != &myFile || !path) return;
   const size_t length = strlen(path);
   if (length > 4 && !strcasecmp(path + length - 4, ".txt")) return;
   if (sdHost.opened) {

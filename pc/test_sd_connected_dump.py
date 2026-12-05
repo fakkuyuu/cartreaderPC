@@ -1,5 +1,6 @@
 """Connected physical SD timing and conservative Auto completion regression."""
 import tempfile
+from pathlib import Path
 import unittest
 from batch_dump import BatchDump
 from sd_dump_timer import SdDumpTimer, format_sd_transfer
@@ -20,6 +21,19 @@ class ConnectedSdTests(unittest.TestCase):
         b.on_line(f"[SD measure] {kind}")
         b.on_line(f"[SD transfer]\t{kind}\t{size}\t1000000\t500000")
         b.on_line(f"[SD result] {kind} OK bytes={size}")
+
+    def test_physical_file_tracking_uses_opened_access_state(self):
+        # SdFat O_RDWR (0x02) is not O_WRONLY / O_WRITE (0x01).
+        # The ordinary ROM and SAVE creation helper opens O_RDWR | O_CREAT.
+        # Never let the original mistaken bit test silently skip such files.
+        root = Path(__file__).resolve().parents[1] / "Cart_Reader"
+        storage = (root / "PcStorage.cpp").read_text(encoding="utf-8")
+        tracker = (root / "ZZ_StandaloneAuto.ino").read_text(encoding="utf-8")
+        self.assertIn("opened && local.isFile() && local.isWritable()", storage)
+        self.assertIn("sdHostFileOpened(this, path);", storage)
+        helper = tracker.split("void sdHostFileOpened(", 1)[1].split("bool sdHostFileActive(", 1)[0]
+        self.assertNotIn("O_WRITE", helper)
+        self.assertNotIn("uint8_t flags", helper)
 
     def test_real_result_not_progress_or_pc_messages(self):
         b = self.ready()

@@ -1830,7 +1830,9 @@ bool HybridFsFile::open(const char* path,uint8_t flags) {
   if(!path || !*path) path = "/";
   const bool opened = path[0] == '/' ? length < 260 && openPhysicalFile(local, path, flags)
                                       : openPhysicalRelative(local, path, flags);
-  if (opened) sdHostFileOpened(this, path, flags);
+  // O_RDWR and O_WRONLY are distinct access modes in SdFat, not
+  // independent read/write bits. Use the successfully opened file's state.
+  if (opened && local.isFile() && local.isWritable()) sdHostFileOpened(this, path);
   return opened;
 }
 bool HybridFsFile::openNext(HybridFsFile* dir,uint8_t flags) {
