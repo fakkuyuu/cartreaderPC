@@ -873,7 +873,7 @@ static uint8_t prefetchLowGBA, prefetchMidGBA, prefetchHighGBA;
 static bool retryPaddingGBA = false;
 static bool retryPaddingBlockGBA = false;
 static uint8_t retryPaddingByteGBA = 0;
-static void prefetchWordGBA(uint8_t* output) {
+static inline __attribute__((always_inline)) uint16_t prefetchWordValueGBA() {
   DDRF=0xFF;
   DDRK=0xFF;
   DDRC=0xFF;
@@ -892,13 +892,26 @@ static void prefetchWordGBA(uint8_t* output) {
   uint8_t lower=PINF;
   PORTH |= (1 << 6);
   PORTH |= (1 << 3);
-  output[0]=lower;
-  output[1]=upper;
   if (retryPaddingBlockGBA && low >= 128) {
     // Low 128..255: replace BOTH bytes, including byte 0x1FFFFFF.
-    output[0]=retryPaddingByteGBA;
-    output[1]=retryPaddingByteGBA;
+    lower=retryPaddingByteGBA;
+    upper=lower;
   }
+  return uint16_t(lower) | (uint16_t(upper) << 8);
+}
+// Keep the existing pointer-output callback for ordinary prefetch and
+// all previously negotiated modes. The random-address GPIO sequence
+// above is shared, including the four RD wait NOPs and padding rule.
+void prefetchWordGBA(uint8_t* output) {
+  const uint16_t value = prefetchWordValueGBA();
+  output[0] = uint8_t(value);
+  output[1] = uint8_t(value >> 8);
+}
+// Mode 38 direct call: return the two bytes in the AVR ABI registers
+// instead of passing a stack address through an indirect call.
+uint16_t readRetryWordValue_GBA() __attribute__((noinline));
+uint16_t readRetryWordValue_GBA() {
+  return prefetchWordValueGBA();
 }
 static void beginRetryBlock_GBA(uint32_t byteAddress) {
   const uint32_t wordAddress = byteAddress >> 1;
