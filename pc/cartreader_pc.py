@@ -102,6 +102,15 @@ def load_ui_settings():
         return {}
 
 
+def initial_storage_state(settings):
+    """Restore the user's preference, not an unconfirmed reader state."""
+    desired = settings.get("storage_mode", "PC")
+    if desired not in ("PC", "SD"):
+        desired = "PC"
+    return {"mode": "PC", "pending": "SD" if desired == "SD" else None,
+            "desired": desired}
+
+
 def load_checkpoint_kib():
     return 16
 
@@ -866,7 +875,7 @@ def gui(args):
     checkpoint_label = tk.StringVar(value=f"確認間隔：{load_checkpoint_kib()} KiB（設定）")
     transfer_speed = tk.StringVar(value="転送: 待機")
     storage_mode = tk.StringVar(value="保存先: PC")
-    storage_current = {"mode": "PC", "pending": None, "desired": "PC"}
+    storage_current = initial_storage_state(ui_settings)
     connection_state = tk.StringVar(value="未接続")
     connection_session = {"ever_connected": False}
     led_state = tk.StringVar(value="本体LED: 状態未取得")
@@ -1012,6 +1021,10 @@ def gui(args):
                 or batch.active or sd_browser["busy"]
                 or benchmark["index"] is not None or storage_current["pending"]):
             return
+        if storage_current["mode"] != storage_current["desired"]:
+            power_on.cancel()
+            inbox.put("[Auto start] 保存先変更が確認できないためBootDumpを停止しました。\n")
+            return
         action = power_on.menu_action(menu_navigation.get("title", ""),
             menu_navigation["options"], menu_navigation.get("paged", False),
             storage_current["mode"])
@@ -1031,6 +1044,9 @@ def gui(args):
                 or storage_current["mode"] not in ("PC", "SD") or storage_current["pending"]
                 or benchmark["index"] is not None):
             inbox.put("[自動吸出し] 接続済みの機種選択メニューから開始してください\n")
+            return
+        if storage_current["mode"] != storage_current["desired"]:
+            inbox.put("[自動吸出し] 保存先変更が確認できません。PC保存またはSD保存を選択し直してください\n")
             return
         if storage_current["mode"] == "SD" and target not in BatchDump.SD_TARGETS:
             inbox.put("[自動吸出し] SD保存のAutoは現在GBA/SNES/N64/MDに対応しています\n")
@@ -2357,6 +2373,13 @@ def gui(args):
         power_on.cancel()
         requested = "PC" if code == "J" else "SD"
         storage_current["desired"] = requested
+        # Persist the user's intent immediately, including deferred changes.
+        # A reader report/reconnect must never overwrite this preference.
+        ui_settings["storage_mode"] = requested
+        try:
+            save_ui_settings(ui_settings)
+        except OSError as exc:
+            inbox.put(f"[Settings] {exc}\n")
         if input_ready.get() and input_mode.get() == "menu":
             send_key(code)
             storage_mode.set(f"保存先: {storage_current['mode']}（{requested}へ切替中）")
@@ -2371,7 +2394,7 @@ def gui(args):
     sd_storage_button.pack(side="left", padx=(2, 4))
     storage_widgets["PC"] = pc_storage_button
     storage_widgets["SD"] = sd_storage_button
-    set_storage_state("PC", None)
+    set_storage_state("PC", storage_current["pending"])
     ttk.Label(window, textvariable=transfer_speed, anchor="w", padding=(8, 3)).pack(
         fill="x", padx=8, pady=(0, 4))
     text.pack(fill="both", expand=True, padx=8)
