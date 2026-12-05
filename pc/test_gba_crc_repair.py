@@ -287,7 +287,7 @@ class RepairTests(unittest.TestCase):
 
     def test_mode38_invalid_marker_preserves_guard(self):
         from gba_retry import complete_gba_fast_finish
-        wire = Wire(b"GB2F" + b"\\x00\\x00")
+        wire = Wire(b"GB2F" + bytes(2))
         with patch("gba_retry.time.monotonic", Clock().monotonic), patch("gba_retry.time.sleep") as sleep:
             self.assertFalse(complete_gba_fast_finish(wire, Event(), None))
         self.assertGreater(sleep.call_args.args[0], 0.03)
