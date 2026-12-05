@@ -30,6 +30,8 @@ GBA_INLINE_CRC32_MODE = 34
 GBA_INLINE_CRC32_512_MODE = 35
 # Mode 36 is reserved for the rejected 1024-byte frame experiment.
 GBA_INLINE_CRC32_512_LARGE_MODE = 37
+GBA_INLINE_CRC32_512_FAST_MODE = 38
+GBA_FAST_FINISH_MAGIC = b"GB2F"
 COMPACT_HEADER = struct.Struct("<H")
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
@@ -41,10 +43,10 @@ def retry_window_bytes(mode, block_size, configured_window=65536):
         if block_size != 256:
             return 0
         requested = 262144
-    elif mode in (GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE):
+    elif mode in (GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE):
         if block_size != 512:
             return 0
-        requested = 524288 if mode == GBA_INLINE_CRC32_512_LARGE_MODE else 262144
+        requested = 262144 if mode == GBA_INLINE_CRC32_512_MODE else 524288
     elif mode == 36:
         return 0
     elif GBA_WIDE_WINDOW_MODE <= mode <= GBA_512BLOCK_WINDOW_MODE:
@@ -103,6 +105,32 @@ def complete_n64_handoff(wire, stop, cancel):
     if wire.write(acknowledgement) != len(acknowledgement):
         raise ProtocolError("final N64 2M handoff acknowledgement was not sent")
     wire.flush()
+
+
+def complete_gba_fast_finish(wire, stop, cancel):
+    """A CRC-checked final marker proves the AVR consumed the last ACK.
+
+    A missing or corrupted marker does not invalidate the checked ROM.
+    Fall back to the established 40 ms guard, not an early baud switch.
+    Firmware keeps its original 150 + 100 ms return-to-safe-baud guards.
+    """
+    deadline = time.monotonic() + 0.04
+    marker = bytearray()
+    while len(marker) < 6 and time.monotonic() < deadline:
+        if stop.is_set() or (cancel is not None and cancel.is_set()):
+            raise ProtocolError("GBA 2M final confirmation cancelled")
+        chunk = wire.read(6 - len(marker))
+        if chunk:
+            marker.extend(chunk)
+    if (len(marker) == 6 and marker[:4] == GBA_FAST_FINISH_MAGIC
+            and binascii.crc_hqx(marker[:4], 0xffff) == int.from_bytes(marker[4:], "little")):
+        return True
+    # A full but bad marker may arrive immediately; it cannot shorten
+    # the legacy guard. Drain only the expected six bytes at 2 Mbps.
+    remaining = deadline - time.monotonic()
+    if remaining > 0:
+        time.sleep(remaining)
+    return False
 
 
 # Diagnostic counters are candidate rejection events, not unique lost
@@ -278,7 +306,9 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False):
+    if fast_handoff and not (inline_crc and label == "GBA" and (block_size, window) == (512, 1024)):
+        raise ValueError("Fast GBA handoff requires mode 38")
     if inline_crc and (not crc_repair or not compact or legacy_repair):
         raise ValueError("Invalid inline CRC32 mode")
     if legacy_repair and not crc_repair:
@@ -297,6 +327,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         raise ValueError("benchmark pattern must match the frame size")
     previous_baud, previous_timeout = wire.baudrate, wire.timeout
     started = time.perf_counter()
+    startup_us = finalize_us = 0
+    finalize_started = None
+    fast_confirmed = False
     resends = 0
     queries = recovered = rejected_batches = 0
     inline_attempted = inline_recovered = 0
@@ -349,6 +382,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         ready = retry_reply(0xff, 0, mask_bytes)
         if wire.write(ready) != len(ready):
             raise ProtocolError(f"{label} 2M ready acknowledgement was not sent")
+        if fast_handoff:
+            startup_us = int((time.perf_counter() - started) * 1_000_000)
         log(f"[{label} 2M] Reader confirmed at 2000000 baud\n")
         if expected_block is None:
             log("[")
@@ -505,8 +540,13 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             complete_n64_handoff(wire, stop, cancel)
             log("[N64 2M] Reader handoff marker received; acknowledgement sent\n")
         phase = "flushing the last reply"
+        finalize_started = time.perf_counter()
         wire.flush()
-        time.sleep(0.04)
+        if fast_handoff:
+            phase = "confirming final GBA acknowledgement"
+            fast_confirmed = complete_gba_fast_finish(wire, stop, cancel)
+        else:
+            time.sleep(0.04)
     except Exception as exc:
         if stars >= 0:
             log("\n")
@@ -521,7 +561,10 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     finally:
         wire.baudrate = previous_baud
         wire.timeout = previous_timeout
-    elapsed = time.perf_counter() - started
+    finished = time.perf_counter()
+    elapsed = finished - started
+    if fast_handoff:
+        finalize_us = int((finished - finalize_started) * 1_000_000)
     if expected_block is None:
         log("]\n")
     # Aggregate once, after the transfer. A receive_window False return
@@ -537,6 +580,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             " ".join(f"{key}={value}" for key, value in rx_profile.items()) + "\n")
     log(f"[{label} 2M] Validated {length} bytes, retransmitted {resends} blocks, "
         f"{elapsed:.3f} s\n")
+    if fast_handoff:
+        log(f"[GBA 2M fast handoff] startup_us={startup_us} finalize_us={finalize_us} "
+            f"confirmed={int(fast_confirmed)}\n")
     if inline_crc:
         log(f"[GBA 2M CRC32 inline] attempted={inline_attempted} recovered={inline_recovered} "
             f"fallback={inline_attempted - inline_recovered} digest_queries=0 "
