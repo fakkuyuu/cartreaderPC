@@ -208,8 +208,13 @@ class RepairTests(unittest.TestCase):
     def test_mode35_overlap_multi_span_and_adjacent_double(self):
         data = [b"".join(sha256(struct.pack("<IH", i, k)).digest()
                          for k in range(16)) for i in range(7)]
-        for losses in ({1: (70,), 2: (100,), 3: (120,), 4: (180,)},
-                       {1: (70, 71), 2: (100,)}):
+        for losses, expected_multi, expected_double in (
+                ({1: (70,), 2: (100,), 3: (120,), 4: (180,)}, 4, 0),
+                ({1: (70, 71)}, 0, 1),
+                # The first frame could consume the next header's 'G'.
+                # Structural ambiguity must defer to checksum-assisted
+                # partitioning, not trigger expensive receive-path work.
+                ({1: (70, 71), 2: (100,)}, 0, 0)):
             with self.subTest(losses=losses):
                 frames = [inline_frame(i, 0, value) for i, value in enumerate(data)]
                 for i, offsets in losses.items():
@@ -225,8 +230,8 @@ class RepairTests(unittest.TestCase):
                 self.assertEqual(wire.writes, [retry_reply(255, 0, 64), retry_reply(0, 0, 64)])
                 self.assertEqual(store.contents, {i*512: value for i, value in enumerate(data)})
                 log = "".join(logs)
-                self.assertIn(f"overlap_multi_recovered={len(losses)} ", log)
-                self.assertIn(f"overlap_double_recovered={sum(len(x) == 2 for x in losses.values())} ", log)
+                self.assertIn(f"overlap_multi_recovered={expected_multi} ", log)
+                self.assertIn(f"overlap_double_recovered={expected_double} ", log)
 
     def test_mode35_overlap_defers_expensive_spans(self):
         data = [b"".join(sha256(struct.pack("<IH", i, k)).digest()
