@@ -142,6 +142,77 @@ class RepairTests(unittest.TestCase):
         self.assertEqual(capture.recover(0, blocks, ended=False), (0, 0))
         self.assertEqual(blocks, {})
 
+    def test_mode36_window_and_four_quarter_windows(self):
+        self.assertEqual(retry_window_bytes(36, 1024, 262144), 262144)
+        self.assertEqual(retry_window_bytes(36, 512, 262144), 0)
+        self.assertEqual(retry_window_bytes(36, 256, 262144), 0)
+        self.assertEqual(retry_window_bytes(36, 1024, 131072), 0)
+        # Exercise every quarter of the packed 10-bit index, rollover
+        # at block 1024, and a partial final window. Damage both first
+        # and last data frames in each full window.
+        data = [b"".join(sha256(struct.pack("<IH", i, k)).digest()
+                         for k in range(32)) for i in range(1025)]
+        rounds = []
+        for first in range(0, len(data), 256):
+            frames = []
+            for index in range(first, min(first+256, len(data))):
+                raw = inline_frame(index, 0, data[index])
+                if index == first or index == first+255:
+                    at = 6 + index % 1024
+                    raw = raw[:at] + raw[at+1:]
+                frames.append(raw)
+            rounds.append(b"".join(frames) + inline_frame(first, 0))
+        wire = ControlWire(frame(0xffffffff, 0xff), rounds, control_size=36)
+        store, logs = Store(), []
+        with patch("gba_retry.time.sleep"):
+            _, retries = receive_dump(wire, store, 1, len(data)*1024, logs.append, Event(), None,
+                                      block_size=1024, window=256, compact=True,
+                                      crc_repair=True, inline_crc=True)
+        self.assertEqual(retries, 0)
+        self.assertEqual(wire.writes, [retry_reply(255, 0, 32)] + [retry_reply(0, 0, 32)]*5)
+        self.assertEqual(store.contents, {i*1024: value for i, value in enumerate(data)})
+
+    def test_mode36_every_single_deletion_and_adjacent_pair(self):
+        data = b"".join(sha256(bytes([k])).digest() for k in range(32))
+        raw = inline_frame(1280, 0, data)
+        seed = binascii.crc_hqx(HEADER.pack(1280, 0, 0), 0xffff)
+        for pos in range(1024):
+            at = 6 + pos
+            short = raw[:at] + raw[at+1:]
+            self.assertEqual(repair.InlineFrames._variants(short, raw[:6], seed, 1024), {data})
+        for pos in range(1023):
+            at = 6 + pos
+            short = raw[:at] + raw[at+2:]
+            self.assertEqual(repair.InlineFrames._variants(short, raw[:6], seed, 1024), {data})
+        # Corrupt an intact checksum of a short frame; do not accept it.
+        short = raw[:80] + raw[81:]
+        bad = short[:-1] + bytes([short[-1] ^ 1])
+        self.assertEqual(repair.InlineFrames._variants(bad, raw[:6], seed, 1024), set())
+
+    def test_mode36_sparse_retry_and_32byte_mask(self):
+        data = [b"".join(sha256(struct.pack("<IH", i, k)).digest()
+                         for k in range(32)) for i in range(5)]
+        frames = [inline_frame(i, 0, value) for i, value in enumerate(data)]
+        # Separated deletions remain full retries.
+        for i in (1, 4):
+            frames[i] = frames[i][:40] + frames[i][41:700] + frames[i][701:]
+        retry = inline_frame(1, 1, data[1])
+        retry = retry[:517] + retry[518:]
+        wire = ControlWire(frame(0xffffffff, 0xff),
+                           [b"".join(frames) + inline_frame(0, 0),
+                            retry + inline_frame(4, 1, data[4]) + inline_frame(0, 1)],
+                           control_size=36)
+        store, logs = Store(), []
+        with patch("gba_retry.time.sleep"):
+            _, retries = receive_dump(wire, store, 1, len(data)*1024, logs.append, Event(), None,
+                                      block_size=1024, window=256, compact=True,
+                                      crc_repair=True, inline_crc=True)
+        self.assertEqual(retries, 2)
+        self.assertEqual(wire.writes, [retry_reply(255, 0, 32), retry_reply(0, 18, 32),
+                                      retry_reply(1, 0, 32)])
+        self.assertEqual(store.contents, {i*1024: value for i, value in enumerate(data)})
+        self.assertIn("retry_recovered=1", "".join(logs))
+
     def test_mode35_window_and_two_half_windows(self):
         self.assertEqual(retry_window_bytes(35, 512, 262144), 262144)
         self.assertEqual(retry_window_bytes(35, 256, 262144), 0)
