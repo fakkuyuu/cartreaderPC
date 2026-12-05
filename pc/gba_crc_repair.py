@@ -315,11 +315,18 @@ class InlineFrames(ShortFrames):
         span = self._inline_span(first, start, at, positions)
         if span is None and deficit >= 2:
             span = self._inline_span(first, start, at, positions, max_loss=2)
+        key = (first, left_rank, rank, left_at, at)
         if (span is not None and
                 sum(len(frame) == self.FRAME - 2 for _, frame, _, _ in span)
                 <= self.OVERLAP_MAX_DOUBLE):
-            key = (first, left_rank, rank, left_at, at)
             self._staged[key] = self._candidate_list(key, span, staged=True)
+        elif span is None and self.native is not None and count >= 2 and deficit >= 2:
+            # The normal structural search was inconclusive. Give the same
+            # bounded worker an immutable copy of this authenticated span.
+            # Do not change the legacy staging or accept a worker result here.
+            self.native.offer_span(key, self.raw[start:at],
+                                   tuple(first+i for i in positions),
+                                   self.round_number, staged=True)
         self.overlap_us += (time.perf_counter_ns() - started) // 1000
 
     def recover(self, first, blocks, *, ended=True):
@@ -354,8 +361,16 @@ class InlineFrames(ShortFrames):
                         if span is None and count > 1:
                             span = self._inline_span(first, start, right_at, positions,
                                                      max_loss=2, verify=True)
-                    candidates = ([] if span is None else
-                                  self._candidate_list(key, span, blocks=blocks))
+                    if span is None and self.native is not None and count >= 2:
+                        # All legacy partition paths failed. Only a complete,
+                        # unique, dual-CRC-validated partition may add blocks.
+                        self.native.offer_span(key, self.raw[start:right_at],
+                                               tuple(first+i for i in positions),
+                                               self.round_number, staged=False)
+                        candidates, overlapped = self.native.resolve_span(key, blocks)
+                    else:
+                        candidates = ([] if span is None else
+                                      self._candidate_list(key, span, blocks=blocks))
                 for index, frame_len, matches in candidates:
                     if index in blocks:
                         continue
