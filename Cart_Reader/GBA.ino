@@ -912,22 +912,44 @@ static void beginRetryBlock_GBA(uint32_t byteAddress) {
 // Mode 33 repair only: one callback per 256-byte block, instead of 128
 // indirect word calls. The original GPIO sequence and four RD wait NOPs
 // are retained. CRC32 is over exactly the normal sender's corrected data.
-static inline __attribute__((always_inline)) uint32_t repairCrc32Byte_GBA(
-    uint32_t digest, uint8_t value, const uint32_t* table) {
-  return (digest >> 8) ^ table[uint8_t(digest) ^ value];
+// The aligned table consists of four byte planes. Keep the reflected CRC
+// state in four separate registers to avoid multiplying a byte index by 4,
+// adding a 16-bit pointer, and moving a shifted 32-bit state each time.
+// In little-endian order the update is (state >> 8) ^ table[state0 ^ value].
+static inline __attribute__((always_inline)) void repairCrc32Byte_GBA(
+    uint8_t& a, uint8_t& b, uint8_t& c, uint8_t& d,
+    uint8_t value, uint8_t page) {
+  __asm__ __volatile__(
+      "eor %0,%4\n\t"
+      "mov r30,%0\n\t"
+      "mov r31,%5\n\t"
+      "ld %0,Z\n\t"
+      "eor %0,%1\n\t"
+      "inc r31\n\t"
+      "ld %1,Z\n\t"
+      "eor %1,%2\n\t"
+      "inc r31\n\t"
+      "ld %2,Z\n\t"
+      "eor %2,%3\n\t"
+      "inc r31\n\t"
+      "ld %3,Z\n\t"
+      : "+&r"(a), "+&r"(b), "+&r"(c), "+&r"(d)
+      : "r"(value), "r"(page)
+      : "r30", "r31", "cc", "memory");
 }
-static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint32_t* table) {
-  uint32_t digest = 0xffffffffUL;
+static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint8_t* table) {
+  const uint8_t page = uint8_t(reinterpret_cast<uintptr_t>(table) >> 8);
+  uint8_t a = 255, b = 255, c = 255, d = 255;
   // With 256-byte aligned mode-33 blocks the only padded block is
   // 0x1FFFF00..0x1FFFFFF. Its original sender replaces both word bytes.
   if (retryPaddingGBA && byteAddress == 0x1FFFF00UL) {
     const uint8_t value = retryPaddingByteGBA;
     uint8_t wordsLeft = 128;
     do {
-      digest = repairCrc32Byte_GBA(digest, value, table);
-      digest = repairCrc32Byte_GBA(digest, value, table);
+      repairCrc32Byte_GBA(a, b, c, d, value, page);
+      repairCrc32Byte_GBA(a, b, c, d, value, page);
     } while (--wordsLeft);
-    return ~digest;
+    return ~(uint32_t(a) | (uint32_t(b) << 8) | (uint32_t(c) << 16) | (uint32_t(d) << 24));
   }
   const uint32_t wordAddress = byteAddress >> 1;
   uint8_t low = uint8_t(wordAddress);
@@ -951,10 +973,10 @@ static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint32_t* tabl
     const uint8_t lower=PINF;
     PORTH |= (1 << 6);
     PORTH |= (1 << 3);
-    digest = repairCrc32Byte_GBA(digest, lower, table);
-    digest = repairCrc32Byte_GBA(digest, upper, table);
+    repairCrc32Byte_GBA(a, b, c, d, lower, page);
+    repairCrc32Byte_GBA(a, b, c, d, upper, page);
   } while (--wordsLeft);
-  return ~digest;
+  return ~(uint32_t(a) | (uint32_t(b) << 8) | (uint32_t(c) << 16) | (uint32_t(d) << 24));
 }
 
 // GBA ROM-only folder handling. Keep the global log timestamp from
