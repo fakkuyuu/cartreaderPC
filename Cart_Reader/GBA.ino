@@ -916,7 +916,7 @@ static inline __attribute__((always_inline)) uint32_t repairCrc32Byte_GBA(
     uint32_t digest, uint8_t value, const uint32_t* table) {
   return (digest >> 8) ^ table[uint8_t(digest) ^ value];
 }
-static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint32_t* table) {
+static uint32_t __attribute__((noinline)) repairDigestRandom_GBA(uint32_t byteAddress, const uint32_t* table) {
   uint32_t digest = 0xffffffffUL;
   // With 256-byte aligned mode-33 blocks the only padded block is
   // 0x1FFFF00..0x1FFFFFF. Its original sender replaces both word bytes.
@@ -955,6 +955,85 @@ static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint32_t* tabl
     digest = repairCrc32Byte_GBA(digest, upper, table);
   } while (--wordsLeft);
   return ~digest;
+}
+
+// Experimental mode-33 repair only. GBA mask ROM latches the initial
+// address on CS falling and increments its word address on RD rising.
+// Never cross the 128 KiB sequential boundary: every repair block is
+// 256-byte aligned and exactly 128 words. Preserve the four RD wait NOPs.
+// Leave the ordinary payload sender and standalone read path untouched.
+static uint8_t repairSeqProbeGBA;
+static uint16_t repairSeqBlocksGBA;
+static bool repairSeqFallbackGBA;
+
+// CS remains low and AD0..15 remain inputs throughout this helper.
+// Read 64 consecutive words, returning the last word for a random-read
+// cross-check after CS is released. No output pin changes during the burst.
+static inline __attribute__((always_inline)) uint16_t repairSeq64_GBA(
+    uint32_t& digest, const uint32_t* table) {
+  uint8_t remaining = 64;
+  uint8_t upper, lower;
+  do {
+    PORTH &= ~(1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    upper=PINK;
+    lower=PINF;
+    PORTH |= (1 << 6);
+    digest = repairCrc32Byte_GBA(digest, lower, table);
+    digest = repairCrc32Byte_GBA(digest, upper, table);
+  } while (--remaining);
+  return (uint16_t(upper) << 8) | lower;
+}
+
+static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint32_t* table) {
+  // Preserve exact EEPROM-area padding and use random reads for the final
+  // 512 bytes of a padded 32 MiB cartridge. On any incompatibility keep
+  // the conservative random-read implementation for the rest of this dump.
+  if (repairSeqFallbackGBA || (byteAddress & 255) ||
+      (retryPaddingGBA && byteAddress >= 0x1FFFE00UL))
+    return repairDigestRandom_GBA(byteAddress, table);
+
+  const uint32_t wordAddress = byteAddress >> 1;
+  DDRF=0xFF;
+  DDRK=0xFF;
+  DDRC=0xFF;
+  PORTF=uint8_t(wordAddress);
+  PORTK=uint8_t(wordAddress >> 8);
+  PORTC=uint8_t(wordAddress >> 16);
+  PORTH &= ~(1 << 3);
+  PORTF=0;
+  PORTK=0;
+  DDRF=0;
+  DDRK=0;
+
+  uint32_t digest = 0xffffffffUL;
+  const uint16_t middle = repairSeq64_GBA(digest, table);
+  const uint16_t last = repairSeq64_GBA(digest, table);
+  PORTH |= (1 << 3);
+  digest = ~digest;
+
+  // Re-latch the two sample addresses with the known random reader. A
+  // cartridge without reliable auto-increment must not use this path.
+  if (readWord_GBA(byteAddress + 126) != middle ||
+      readWord_GBA(byteAddress + 254) != last) {
+    repairSeqFallbackGBA = true;
+    return repairDigestRandom_GBA(byteAddress, table);
+  }
+
+  // The first four eligible queried blocks also get a complete reference
+  // digest. Always return the reference result on a failed probe.
+  // Subsequent replies still need the original host CRC16 and independent
+  // CRC32 checks; an unconfirmed block falls back to full retransmission.
+  if (repairSeqProbeGBA < 4) {
+    ++repairSeqProbeGBA;
+    const uint32_t reference = repairDigestRandom_GBA(byteAddress, table);
+    if (reference != digest) {
+      repairSeqFallbackGBA = true;
+      return reference;
+    }
+  }
+  ++repairSeqBlocksGBA;
+  return digest;
 }
 
 // GBA ROM-only folder handling. Keep the global log timestamp from
@@ -1004,11 +1083,22 @@ void readROM_GBA() {
     retryPaddingByteGBA=sample[1];
     retryPaddingGBA=true;
   }
+  repairSeqProbeGBA = 0;
+  repairSeqBlocksGBA = 0;
+  repairSeqFallbackGBA = false;
   const bool retrySucceeded=myFile.romRetry2M(cartSize, beginRetryBlock_GBA, prefetchWordGBA,
                                              false, false, repairDigestBlock_GBA);
   retryPaddingGBA=false;
   retryPaddingBlockGBA=false;
   if (retrySucceeded) {
+    if (repairSeqBlocksGBA || repairSeqFallbackGBA) {
+      PcConsole.print(F("[GBA 2M CRC32 repair] seq_blocks="));
+      PcConsole.print(repairSeqBlocksGBA);
+      PcConsole.print(F(" seq_probes="));
+      PcConsole.print(repairSeqProbeGBA);
+      PcConsole.print(F(" seq_fallback="));
+      PcConsole.println(repairSeqFallbackGBA ? 1 : 0);
+    }
     if (needsPadding) {
       showRomPadding_GBA(retryPaddingByteGBA);
     }
