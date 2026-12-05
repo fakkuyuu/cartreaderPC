@@ -55,7 +55,7 @@ def append_oscr_log(output_directory, message):
         stamp = time.strftime("%Y-%m-%d %H:%M:%S")
         target.write(re.sub(
             r"(?m)^(?=\[\+\] Read (?:ROM|Cart|iNES Rom|PRG/CHR|Save|SRAM)\b|"
-            r"\[Transfer complete\]|\[SD dump time\]|\[SD dump speed\]|\[SD result\]|\[SD verify us\]|\[VERIFY\]|\[Connection\]|\[ERROR\b|Saved to )",
+            r"\[Transfer complete\]|\[SD dump time\]|\[SD dump speed\]|\[SD result\]|\[SD verify us\]|\[SD bench\]|\[VERIFY\]|\[Connection\]|\[ERROR\b|Saved to )",
             f"[{stamp}] ", message))
 
 
@@ -2218,11 +2218,23 @@ def gui(args):
             return
         inbox.put("[TX test] 2M requested\n" if test_2m else "[TX test] requested\n")
         send_key("Y" if test_2m else "T")
+    def request_sd_write_benchmark():
+        if (not (worker and worker.is_alive()) or not input_ready.get()
+                or input_mode.get() != "menu" or sd_browser["busy"] or batch.active
+                or benchmark["index"] is not None or storage_current["pending"]):
+            inbox.put("[SD bench] wait for an idle numbered menu\n")
+            return
+        if storage_current["mode"] != "SD" or storage_current["desired"] != "SD":
+            inbox.put("[SD bench] Select SD storage first\n")
+            return
+        inbox.put("[SD bench] requested\n")
+        send_key("Z")
     diagnostic_log = tk.BooleanVar(value=False)
     diagnostic_menu = tk.Menu(window, tearoff=False)
     diagnostic_menu.add_command(label="転送試験 1MiB", command=request_transmit_test)
     diagnostic_menu.add_command(label="転送試験 1MiB (2M)",
                                 command=lambda: request_transmit_test(test_2m=True))
+    diagnostic_menu.add_command(label="SD書込速度試験 4MiB", command=request_sd_write_benchmark)
     diagnostic_menu.add_checkbutton(label="詳細ログを表示", variable=diagnostic_log)
     diagnostic_button = ttk.Menubutton(row, text="診断", menu=diagnostic_menu)
     diagnostic_button.pack(side="left")

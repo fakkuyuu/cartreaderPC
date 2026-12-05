@@ -2,6 +2,7 @@
 #include "StandaloneAuto.h"
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "PcStorage.h"
+#include "SdWriteBench.h"
 #undef FsFile
 #undef SdFile
 #undef SdFs
@@ -1988,6 +1989,94 @@ bool HybridSdFs::selectPhysical(uint8_t chipSelect) {
   PcLink::setPcStorage(false); return true;
 }
 void HybridSdFs::selectPc() { if(PcLink::connected()) PcLink::setPcStorage(true); }
+
+// Diagnostic only: bypass HybridFsFile/USB and exercise the real SD file API.
+// Do not change normal dump settings until the winning case is measured.
+static bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,
+                             bool dedicated, bool preallocate) {
+  PcConsole.print(F("[SD bench] chunk=")); PcConsole.print(chunk);
+  PcConsole.print(F(" dedicated=")); PcConsole.print(dedicated);
+  PcConsole.print(F(" prealloc=")); PcConsole.println(preallocate);
+  ::FsFile file;
+  uint8_t* buffer = sdBuffer;
+  // Keep at least 1280 B sampled gap for the filesystem calls and interrupts.
+  if (chunk > 512) {
+    if (PcLink::sampleRam(PcLink::RAM_TRANSFER) < (int16_t)(chunk + 1282U)) {
+      PcConsole.println(F("[SD bench] SKIP low RAM"));
+      return true;
+    }
+    buffer = static_cast<uint8_t*>(malloc(chunk));
+    if (!buffer || PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
+      free(buffer);
+      PcConsole.println(F("[SD bench] SKIP low RAM"));
+      return true;
+    }
+  } else if (PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
+    PcConsole.println(F("[SD bench] SKIP low RAM"));
+    return true;
+  }
+  if (volume.isDedicatedSpi() != dedicated && !volume.setDedicatedSpi(dedicated)) {
+    if (chunk > 512) free(buffer);
+    PcConsole.println(F("[SD bench] SKIP SPI mode unavailable"));
+    return true;
+  }
+  const uint32_t total = 4UL * 1024 * 1024;
+  const SdWriteBenchResult result = runSdWriteBench(file, volume,
+      "/CRPCBEN.BIN", buffer, chunk, sdBuffer, total, preallocate,
+      O_WRITE | O_CREAT | O_EXCL, O_READ,
+      []() -> uint32_t { return micros(); });
+  if (chunk > 512) free(buffer);
+  // Numeric status: 0 verified/removed, 1 open, 2 preallocate,
+  // 3 write/sync, 4 close, 5 verify, 6 cleanup.
+  PcConsole.print(F("[SD bench] status=")); PcConsole.print(result.status);
+  PcConsole.print(F(" bytes=")); PcConsole.print(result.bytes);
+  PcConsole.print(F(" prep_us=")); PcConsole.print(result.prepUs);
+  PcConsole.print(F(" write_us=")); PcConsole.print(result.writeUs);
+  PcConsole.print(F(" elapsed_us=")); PcConsole.print(result.elapsedUs);
+  PcConsole.print(F(" verify_us=")); PcConsole.print(result.verifyUs);
+  if (result.status == SD_BENCH_OK && result.writeUs && result.elapsedUs) {
+    // 4096 * 1,000,000 fits in uint32_t. Report only verified writes.
+    PcConsole.print(F(" write_KiB_s="));
+    PcConsole.print(4096000000UL / result.writeUs);
+    PcConsole.print(F(" elapsed_KiB_s="));
+    PcConsole.print(4096000000UL / result.elapsedUs);
+  }
+  PcConsole.println();
+  // A fragmented/full card can reject contiguous allocation without being
+  // faulty. Other failures stop the benchmark, including a leftover file.
+  return result.status == SD_BENCH_OK || result.status == SD_BENCH_PREALLOC;
+}
+
+void HybridSdFs::benchmarkPhysicalWrite(uint8_t chipSelect) {
+  if (!PcLink::connected() || PcLink::usingPcStorage()) {
+    PcConsole.println(F("[SD bench] Select SD storage first"));
+    return;
+  }
+  if (!physicalReady && !beginPhysical(chipSelect)) {
+    PcConsole.println(F("[SD bench] SD init failed"));
+    return;
+  }
+  // No truncation and no deletion of an earlier interrupted test file.
+  if (local.exists("/CRPCBEN.BIN")) {
+    PcConsole.println(F("[SD bench] CRPCBEN.BIN already exists; not touched"));
+    return;
+  }
+  const bool originalSpi = local.isDedicatedSpi();
+  PcConsole.println(F("[SD bench] begin 4 MiB per case; do not remove SD"));
+  bool ok = true;
+  for (uint8_t test = 0; test < 7; ++test) {
+    const uint16_t chunk = test == 6 ? 2048 : (test & 1 ? 1024 : 512);
+    if (!sdWriteBenchCase(local, chunk, test >= 2, test >= 4)) {
+      ok = false;
+      break;
+    }
+  }
+  if (local.isDedicatedSpi() != originalSpi && !local.setDedicatedSpi(originalSpi)) {
+    PcConsole.println(F("[SD bench] SPI restore failed; reset reader before dumping"));
+    ok = false;
+  }
+  PcConsole.println(ok ? F("[SD bench] complete") : F("[SD bench] stopped"));
+}
 static bool sdBrowserFailure(const __FlashStringHelper* message) {
   PcConsole.print(F("[SD Browser] "));
   PcConsole.println(message);

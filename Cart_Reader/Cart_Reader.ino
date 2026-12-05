@@ -3847,6 +3847,11 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
         PcLink::menuReady();
     return 1;
       }
+      if (incomingByte == 'Z') {
+        sd.benchmarkPhysicalWrite(SS);
+        PcLink::menuReady();
+        return 1;
+      }
       if (incomingByte == 'H') {
         sd.copyPhysicalToPc(SS);
         PcLink::menuReady();

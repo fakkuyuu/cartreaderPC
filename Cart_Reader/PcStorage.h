@@ -181,6 +181,7 @@ class HybridSdFs {
   bool selectPhysical(uint8_t chipSelect);
   void selectPc();
   bool browserRequest(uint8_t chipSelect);
+  void benchmarkPhysicalWrite(uint8_t chipSelect);
   bool copyPhysicalToPc(uint8_t chipSelect);
   bool listPhysicalPath(uint8_t chipSelect, const char* path);
   bool copyPhysicalPathToPc(uint8_t chipSelect, const char* path);

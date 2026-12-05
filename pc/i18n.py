@@ -24,6 +24,7 @@ WORDS = {
     "数字メニューへ戻ってからSDを読み込みます": "Waiting for the numbered menu before reading SD",
     "転送試験 1MiB": "TX test 1MiB",
     "転送試験 1MiB (2M)": "TX test 1MiB (2M)",
+    "SD書込速度試験 4MiB": "SD write speed test 4MiB",
     "確認間隔：": "Checkpoint: ",
     "転送ブロック：": "Transfer block: ",
     "（設定）": " (configured)",
