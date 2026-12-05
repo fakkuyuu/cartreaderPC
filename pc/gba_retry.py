@@ -9,6 +9,7 @@ from gba_rx_trace import new_round, note_reject, finish_round, write_trace
 from protocol import ProtocolError
 
 MAGIC = b"GB2M"
+SHORT_MAGIC = b"GB"
 HEADER = struct.Struct("<IBB")
 MAX_ROUNDS = 10
 DEFAULT_IDLE_MS = 450
@@ -31,6 +32,7 @@ GBA_INLINE_CRC32_512_MODE = 35
 # Mode 36 is reserved for the rejected 1024-byte frame experiment.
 GBA_INLINE_CRC32_512_LARGE_MODE = 37
 GBA_INLINE_CRC32_512_FAST_MODE = 38
+GBA_INLINE_CRC32_512_SHORT_MODE = 39
 GBA_FAST_FINISH_MAGIC = b"GB2F"
 COMPACT_HEADER = struct.Struct("<H")
 N64_HANDOFF_MAGIC = b"N64D"
@@ -43,7 +45,7 @@ def retry_window_bytes(mode, block_size, configured_window=65536):
         if block_size != 256:
             return 0
         requested = 262144
-    elif mode in (GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE):
+    elif mode in (GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE):
         if block_size != 512:
             return 0
         requested = 262144 if mode == GBA_INLINE_CRC32_512_MODE else 524288
@@ -164,10 +166,14 @@ def record_rx_round(profile, requested, missing, block_size, received, ended, ro
     profile[kind + "_missing"] += missing
 
 
-def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None, compact=False, requested_mask=0, short_frames=None, reader_errors=None, inline_crc=False):
+def receive_window(wire, first, count, round_number, blocks, stop, cancel, block_size, label="GBA", *, data_idle_ms=DEFAULT_IDLE_MS, rx_profile=None, trace_round=None, compact=False, requested_mask=0, short_frames=None, reader_errors=None, inline_crc=False, short_header=False):
+    if short_header and not (inline_crc and compact):
+        raise ValueError("Short GBA header requires inline CRC32")
     if inline_crc and not compact:
         raise ValueError("Inline CRC32 requires compact frames")
-    overhead = 8 if compact else 12
+    magic = SHORT_MAGIC if short_header else MAGIC
+    magic_size = len(magic)
+    overhead = 6 if short_header else 8 if compact else 12
     header_end = overhead - 2
     buffer = bytearray()
     received = 0
@@ -197,15 +203,15 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             short_frames.append(chunk)
         deadline = time.monotonic() + data_idle_ms / 1000
         while True:
-            start = buffer.find(MAGIC)
+            start = buffer.find(magic)
             if start < 0:
-                del buffer[:-3]
+                del buffer[:-(magic_size - 1)]
                 break
             if start:
                 del buffer[:start]
             if len(buffer) < overhead:
                 break
-            index, frame_round, end = (unpack_compact(buffer, 4, first) if compact
+            index, frame_round, end = (unpack_compact(buffer, magic_size, first) if compact
                                        else HEADER.unpack_from(buffer, 4))
             if (frame_round != round_number or end not in (0, 1)
                     or not first <= index < first + count or (end and index != first)
@@ -251,9 +257,9 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
             # a block until the *whole* next frame marker and its header are
             # present at the exact byte boundary.
             next_at = length
-            if len(buffer) < next_at + len(MAGIC):
+            if len(buffer) < next_at + magic_size:
                 break
-            if buffer[next_at:next_at + len(MAGIC)] != MAGIC:
+            if buffer[next_at:next_at + magic_size] != magic:
                 # The candidate frame swallowed or skipped a byte. Discard
                 # the candidate and resynchronize, then request retransmit.
                 if rx_profile is not None:
@@ -264,7 +270,7 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
                 continue
             if len(buffer) < next_at + overhead:
                 break
-            next_index, next_round, next_end = (unpack_compact(buffer, next_at + 4, first) if compact
+            next_index, next_round, next_end = (unpack_compact(buffer, next_at + magic_size, first) if compact
                                                else HEADER.unpack_from(buffer, next_at + 4))
             # A short header has fewer explicit index bits. Require the exact
             # successor in the negotiated request bitmap, not just any in-window index.
@@ -306,7 +312,9 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False, short_header=False):
+    if short_header and not fast_handoff:
+        raise ValueError("Short GBA header requires mode 39 handoff")
     if fast_handoff and not (inline_crc and label == "GBA" and (block_size, window) == (512, 1024)):
         raise ValueError("Fast GBA handoff requires mode 38")
     if inline_crc and (not crc_repair or not compact or legacy_repair):
@@ -319,7 +327,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                     ((block_size, window) != (256, 1024) and
                      not (inline_crc and (block_size, window) in ((512, 512), (512, 1024))))):
         raise ValueError("Compact GBA requires a negotiated 256 or 512 KiB window")
-    overhead = 12 if inline_crc else 8 if compact else 12
+    overhead = 10 if short_header else 12 if inline_crc else 8 if compact else 12
     max_window = 1024 if label == "GBA" and (block_size in (128, 256) or inline_crc) else 512
     if not 1 <= window <= max_window:
         raise ValueError(f"2M window must contain 1 to {max_window} blocks")
@@ -402,20 +410,20 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 short_frames = None
                 if inline_crc:
                     short_frames = repair.InlineFrames(count, block_size, round_number=round_number,
-                                                       requested_mask=requested_mask)
+                                                       requested_mask=requested_mask, magic=SHORT_MAGIC if short_header else MAGIC)
                 elif crc_repair and round_number == 0:
                     short_frames = repair.ShortFrames(count)
                 received, ended = receive_window(
                     wire, first, count, round_number, blocks, stop, cancel,
                     block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile,
                     trace_round=trace_round, compact=compact, requested_mask=requested_mask, short_frames=short_frames,
-                    reader_errors=reader_errors, inline_crc=inline_crc)
+                    reader_errors=reader_errors, inline_crc=inline_crc, short_header=short_header)
                 mask = sum(1 << i for i in range(count) if first + i not in blocks)
                 missing = mask.bit_count()
                 if rx_profile is not None:
                     record_rx_round(rx_profile, requested, missing, block_size,
                                     received, ended, round_number, overhead,
-                                    end_overhead=8 if inline_crc else None)
+                                    end_overhead=6 if short_header else 8 if inline_crc else None)
                 if trace_round is not None:
                     finish_round(trace_round, mask, received, ended)
                     trace.append(trace_round)
