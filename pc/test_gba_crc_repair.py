@@ -62,7 +62,7 @@ class RepairTests(unittest.TestCase):
         data = bytes(range(256))
         seed = binascii.crc_hqx(HEADER.pack(3, 0, 0), 0xffff)
         target = binascii.crc_hqx(data, seed)
-        prepared = {1: (b"", 0, 0), 3: (data[:-1], seed, target)}
+        prepared = {1: (), 3: ((data[:-1], seed, target),)}
         request = retry_reply(128, mask, 128)
         wire = ControlWire(digest_reply(first, mask, [0, binascii.crc32(data)]))
         real_insertions = repair.insertions
@@ -113,6 +113,65 @@ class RepairTests(unittest.TestCase):
                         self.assertEqual(wire.writes, [ready, retry_reply(0, 0, 128)])
                         self.assertEqual(target.getvalue(), payload * 2)
                         self.assertEqual(progress, [512])
+
+    def test_span_repair_adjacent_losses_and_header_deletion(self):
+        # The full frame preceding a lost header is also rejected by
+        # receive_window's boundary check. Both original CRCs must still
+        # be confirmed to save it. Exercise an initial loss as well.
+        data = [b"".join(sha256(bytes([i, k])).digest() for k in range(8))
+                for i in range(7)]
+        for deletions, requested in (
+                ({1: 6+11, 2: 6+129, 3: 0}, (1<<1)|(1<<2)|(1<<3)),
+                ({2: 4}, (1<<1)|(1<<2)),
+                ({0: 6+255}, 1),
+                ({0: 0}, 1)):
+            with self.subTest(deletions=deletions):
+                frames = [compact_frame(i, 0, value) for i, value in enumerate(data)]
+                for i, at in deletions.items():
+                    frames[i] = frames[i][:at] + frames[i][at+1:]
+                indexes = [i for i in range(len(data)) if requested & (1<<i)]
+                packet = digest_reply(0, requested, [binascii.crc32(data[i]) for i in indexes])
+                wire = ControlWire(frame(0xffffffff, 0xff),
+                                   [b"".join(frames) + compact_frame(0, 0), packet])
+                store, logs = Store(), []
+                with patch("gba_retry.time.sleep"):
+                    _, retries = receive_dump(wire, store, 1, len(data)*256,
+                                              logs.append, Event(), None, block_size=256,
+                                              window=1024, compact=True, crc_repair=True)
+                self.assertEqual(wire.writes[1], retry_reply(128, requested, 128))
+                self.assertEqual(wire.writes[2], retry_reply(0, 0, 128))
+                self.assertEqual(retries, 0)
+                self.assertEqual(store.contents, {i*256: value for i, value in enumerate(data)})
+
+    def test_span_header_repair_still_requires_original_crc16_and_crc32(self):
+        data = bytes(range(256))
+        good = compact_frame(0, 0, data)
+        end = compact_frame(0, 0)
+        cap = repair.ShortFrames(1)
+        damaged = good[1:]
+        cap.append(damaged + end)
+        cap.anchors[:] = [-1, len(damaged)]
+        prepared = cap.prepare(0, {})
+        self.assertEqual(repair.prepared_options(prepared[0]), {data})
+        request = retry_reply(128, 1, 128)
+        wire = ControlWire(digest_reply(0, 1, [binascii.crc32(data)^1]))
+        blocks = {}
+        with patch("gba_crc_repair.time.sleep"):
+            self.assertEqual(repair.confirm(wire, 0, prepared, request, blocks,
+                                            Event(), None, deferred=True), (0, None))
+        self.assertEqual(blocks, {})
+        cap.raw[len(damaged)-1] ^= 1
+        self.assertEqual(cap.prepare(0, {}), {})
+
+    def test_span_rejects_two_byte_loss_and_wrong_header(self):
+        data = bytes(range(256))
+        good = compact_frame(0, 0, data)
+        for bad in (good[2:], b"XXXXX" + good[6:]):
+            with self.subTest(length=len(bad)):
+                cap = repair.ShortFrames(1)
+                cap.append(bad + compact_frame(0, 0))
+                cap.anchors[:] = [-1, len(bad)]
+                self.assertEqual(cap.prepare(0, {}), {})
 
     def test_transfer_and_safe_fallback(self):
         # Generate reproducible nonperiodic data; no real ROM is a fixture.
