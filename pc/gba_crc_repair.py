@@ -24,10 +24,9 @@ class ShortFrames:
             else:
                 self.raw = None
 
-    def candidates(self, first, blocks):
-        result = {}
+    def _short_candidates(self, first, blocks):
         if self.raw is None:
-            return result
+            return
         # Only isolated gaps between two actually validated frame starts.
         for i in range(1, len(self.anchors) - 1):
             left, _, right = self.anchors[i-1:i+2]
@@ -38,11 +37,26 @@ class ShortFrames:
             if frame[:6] != b"GB2M" + struct.pack("<H", index & 1023):
                 continue
             seed = binascii.crc_hqx(struct.pack("<IBB", index, 0, 0), 0xffff)
-            options = insertions(frame[6:-2], seed, int.from_bytes(frame[-2:], "little"))
+            yield index, (bytes(frame[6:-2]), seed, int.from_bytes(frame[-2:], "little"))
+
+    def candidates(self, first, blocks):
+        # Preserve the eager mode-32 path and existing callers.
+        result = {}
+        for index, args in self._short_candidates(first, blocks):
+            options = insertions(*args)
             if options:
                 result[index] = options
                 if len(result) == MAX_QUERY:
                     break
+        return result
+
+    def prepare(self, first, blocks):
+        # Only scan boundaries before asking the AVR for CRC32.
+        result = {}
+        for index, args in self._short_candidates(first, blocks):
+            result[index] = args
+            if len(result) == MAX_QUERY:
+                break
         return result
 
 
@@ -95,13 +109,20 @@ def write_mask(wire, request):
             time.sleep(0.001)
 
 
-def confirm(wire, first, options, request, blocks, stop, cancel):
+def confirm(wire, first, options, request, blocks, stop, cancel, *, deferred=False, profile=None):
     """Request mask uses ascending indices. Bind the response CRC to this exact mask."""
     write_mask(wire, request)
     # An old-mode empty-window probe requests exactly one digest.
     size = 8 + 4 * max(1, len(options)) + 2
     packet = bytearray()
     deadline = time.monotonic() + 0.45
+    if deferred:
+        started = time.perf_counter_ns()
+        # Retain even empty sets: all requested digests are in index order.
+        options = {index: insertions(*args) for index, args in options.items()}
+        if profile is not None:
+            profile["candidate_overlap_us"] += (time.perf_counter_ns() - started) // 1000
+    receive_started = time.perf_counter_ns()
     while len(packet) < size and time.monotonic() < deadline:
         if stop.is_set() or (cancel is not None and cancel.is_set()):
             raise ProtocolError("GBA CRC32 repair cancelled")
@@ -109,6 +130,8 @@ def confirm(wire, first, options, request, blocks, stop, cancel):
         if chunk:
             packet.extend(chunk)
             deadline = time.monotonic() + 0.10
+    if profile is not None:
+        profile["digest_wait_us"] += (time.perf_counter_ns() - receive_started) // 1000
     fault = reader_fault(packet)
     if fault:
         return 0, fault
