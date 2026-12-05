@@ -1036,6 +1036,118 @@ static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint32_t* tabl
   return digest;
 }
 
+// Experimental ordinary mode-33 payload path. Probe full blocks against
+// the original random reader before enabling sequential ROM reads. Keep
+// all other profiles, SD reads, and EEPROM-area padding on the old path.
+static uint32_t payloadSeqBlocksGBA;
+static uint8_t payloadSeqProbesGBA;
+static bool payloadSeqFallbackGBA;
+static uint16_t payloadSeqRejectedGBA;
+
+static inline __attribute__((always_inline)) void beginPayloadBurst_GBA(uint32_t byteAddress) {
+  const uint32_t wordAddress = byteAddress >> 1;
+  DDRF=0xFF;
+  DDRK=0xFF;
+  DDRC=0xFF;
+  PORTF=uint8_t(wordAddress);
+  PORTK=uint8_t(wordAddress >> 8);
+  PORTC=uint8_t(wordAddress >> 16);
+  PORTH &= ~(1 << 3);
+  PORTF=0;
+  PORTK=0;
+  DDRF=0;
+  DDRK=0;
+}
+
+static inline __attribute__((always_inline)) uint16_t readPayloadBurstWord_GBA() {
+  PORTH &= ~(1 << 6);
+  __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+  const uint8_t upper=PINK;
+  const uint8_t lower=PINF;
+  PORTH |= (1 << 6);
+  return (uint16_t(upper) << 8) | lower;
+}
+
+// Four spatially separated, complete comparisons; no raw serial or console
+// I/O here. A constant probe set is inconclusive and keeps random reads.
+static bool __attribute__((noinline)) probePayloadBurst_GBA() {
+  uint16_t words[128];
+  bool varying = false;
+  for (uint8_t probe = 0; probe < 4; ++probe) {
+    const uint32_t address = ((cartSize >> 2) * probe) & ~255UL;
+    if (address + 256 > cartSize ||
+        (retryPaddingGBA && address >= 0x1FFFE00UL))
+      return false;
+    beginPayloadBurst_GBA(address);
+    for (uint8_t i = 0; i < 128; ++i)
+      words[i] = readPayloadBurstWord_GBA();
+    PORTH |= (1 << 3);
+    for (uint8_t i = 0; i < 128; ++i) {
+      if (words[i] != readWord_GBA(address + uint16_t(i) * 2U))
+        return false;
+      if (words[i] != words[0]) varying = true;
+    }
+    ++payloadSeqProbesGBA;
+  }
+  return varying;
+}
+
+// Same CRC16 recurrence and UART write order as PcStorage's compact
+// fast sender. The end marker (not this payload callback) re-arms TXC.
+static inline __attribute__((always_inline)) uint16_t payloadBurstByte_GBA(
+    uint16_t check, uint8_t value, const uint8_t* table) {
+  while (!(UCSR0A & _BV(UDRE0))) {}
+  UDR0 = value;
+  const uint8_t index = uint8_t(check >> 8) ^ value;
+  uint16_t contribution;
+  memcpy(&contribution, table + (uint16_t(index) << 1), sizeof(contribution));
+  return (uint16_t)(check << 8) ^ contribution;
+}
+
+static inline __attribute__((always_inline)) uint16_t payloadBurst64_GBA(
+    uint16_t& check, const uint8_t* table) {
+  uint8_t remaining = 64;
+  uint16_t word;
+  do {
+    word = readPayloadBurstWord_GBA();
+    check = payloadBurstByte_GBA(check, uint8_t(word), table);
+    check = payloadBurstByte_GBA(check, uint8_t(word >> 8), table);
+  } while (--remaining);
+  return word;
+}
+
+static bool sendPayloadBurst_GBA(uint32_t address, uint16_t& check, const uint8_t* table) {
+  if (payloadSeqFallbackGBA || repairSeqFallbackGBA || (address & 255) ||
+      (retryPaddingGBA && address >= 0x1FFFE00UL))
+    return false;
+  if (payloadSeqProbesGBA == 0 && !probePayloadBurst_GBA()) {
+    payloadSeqFallbackGBA = true;
+    repairSeqFallbackGBA = true;
+    return false;
+  }
+
+  beginPayloadBurst_GBA(address);
+  uint16_t crc16 = check;
+  const uint16_t middle = payloadBurst64_GBA(crc16, table);
+  const uint16_t last = payloadBurst64_GBA(crc16, table);
+  PORTH |= (1 << 3);
+  // Check the two sampled words before returning the frame checksum.
+  // A mismatch cannot be fixed in the bytes already transmitted:
+  // deliberately invalidate the CRC16, then all future reads (including
+  // repair digests) use random addressing. The host must retry this block.
+  if (readWord_GBA(address + 126) != middle ||
+      readWord_GBA(address + 254) != last) {
+    payloadSeqFallbackGBA = true;
+    repairSeqFallbackGBA = true;
+    ++payloadSeqRejectedGBA;
+    crc16 ^= 1;
+  } else {
+    ++payloadSeqBlocksGBA;
+  }
+  check = crc16;
+  return true;
+}
+
 // GBA ROM-only folder handling. Keep the global log timestamp from
 // createFolder(), but stop before opening a ROM if mkdir/chdir fails.
 static void createRomFile_GBA() {
@@ -1086,11 +1198,23 @@ void readROM_GBA() {
   repairSeqProbeGBA = 0;
   repairSeqBlocksGBA = 0;
   repairSeqFallbackGBA = false;
+  payloadSeqBlocksGBA = 0;
+  payloadSeqProbesGBA = 0;
+  payloadSeqFallbackGBA = false;
+  payloadSeqRejectedGBA = 0;
   const bool retrySucceeded=myFile.romRetry2M(cartSize, beginRetryBlock_GBA, prefetchWordGBA,
-                                             false, false, repairDigestBlock_GBA);
+                                             false, false, repairDigestBlock_GBA, sendPayloadBurst_GBA);
   retryPaddingGBA=false;
   retryPaddingBlockGBA=false;
   if (retrySucceeded) {
+    PcConsole.print(F("[GBA 2M payload sequential] blocks="));
+    PcConsole.print(payloadSeqBlocksGBA);
+    PcConsole.print(F(" probes="));
+    PcConsole.print(payloadSeqProbesGBA);
+    PcConsole.print(F(" fallback="));
+    PcConsole.print((payloadSeqFallbackGBA || repairSeqFallbackGBA) ? 1 : 0);
+    PcConsole.print(F(" rejected="));
+    PcConsole.println(payloadSeqRejectedGBA);
     if (repairSeqBlocksGBA || repairSeqFallbackGBA) {
       PcConsole.print(F("[GBA 2M CRC32 repair] seq_blocks="));
       PcConsole.print(repairSeqBlocksGBA);
