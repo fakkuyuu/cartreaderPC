@@ -142,11 +142,14 @@ class NativeTests(unittest.TestCase):
             release.set()
 
     def test_mode39_native_recovery_changes_only_retry_mask(self):
+        self.assert_mode39_native_recovery(KnownSolver(payload(1)))
+
+    def assert_mode39_native_recovery(self, solver):
         data = [payload(i) for i in range(3)]
         initial = short_inline_frame(0,0,data[0])+damaged(1,0,data[1])
         initial += short_inline_frame(2,0,data[2])+short_inline_frame(0,0)
         finish = b"GB2F"+struct.pack("<H",binascii.crc_hqx(b"GB2F",0xffff))
-        owner = self.worker(KnownSolver(data[1]))
+        owner = self.worker(solver)
         wire = ControlWire(frame(0xffffffff,0xff), [initial,finish], control_size=132)
         store, logs = Store(), []
         # Enlarge just the test deadline to avoid scheduling-dependent tests;
@@ -184,6 +187,7 @@ class NativeTests(unittest.TestCase):
         result = self_test(native.Solver(os.environ["GBA_NATIVE_TEST_DLL"]))
         self.assertEqual(result["cases"],1025)
         self.assertEqual(result["unique_correct"]+result["ambiguous"],1025)
+        self.assert_mode39_native_recovery(native.Solver(os.environ["GBA_NATIVE_TEST_DLL"]))
 
 
 if __name__ == "__main__":
