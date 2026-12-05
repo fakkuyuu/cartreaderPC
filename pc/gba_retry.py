@@ -294,6 +294,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     resends = 0
     queries = recovered = rejected_batches = 0
     inline_attempted = inline_recovered = 0
+    inline_double_recovered = inline_retry_recovered = 0
     repair_profile = {"candidate_scan_us": 0, "candidate_overlap_us": 0,
                       "digest_wait_us": 0, "window_writes": 0}
     overlap_repair = crc_repair and not legacy_repair
@@ -355,8 +356,11 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 ended = False
                 trace_round = new_round(first, count, round_number, requested_mask, trace_epoch) if trace is not None else None
                 short_frames = None
-                if crc_repair and round_number == 0:
-                    short_frames = repair.InlineFrames(count, block_size) if inline_crc else repair.ShortFrames(count)
+                if inline_crc:
+                    short_frames = repair.InlineFrames(count, block_size, round_number=round_number,
+                                                       requested_mask=requested_mask)
+                elif crc_repair and round_number == 0:
+                    short_frames = repair.ShortFrames(count)
                 received, ended = receive_window(
                     wire, first, count, round_number, blocks, stop, cancel,
                     block_size, label, data_idle_ms=data_idle_ms, rx_profile=rx_profile,
@@ -384,6 +388,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                         attempted, fixed = short_frames.recover(first, blocks)
                         inline_attempted += attempted
                         inline_recovered += fixed
+                        inline_double_recovered += short_frames.double_recovered
+                        if round_number:
+                            inline_retry_recovered += fixed
                     repair_profile["candidate_scan_us"] += (time.perf_counter_ns() - scan_started) // 1000
                     mask = sum(1 << i for i in range(count) if first + i not in blocks)
                     missing = mask.bit_count()
@@ -509,6 +516,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     if inline_crc:
         log(f"[GBA 2M CRC32 inline] attempted={inline_attempted} recovered={inline_recovered} "
             f"fallback={inline_attempted - inline_recovered} digest_queries=0 "
+            f"double_recovered={inline_double_recovered} retry_recovered={inline_retry_recovered} "
             f"repair_us={repair_profile['candidate_scan_us']} window_writes={repair_profile['window_writes']}\n")
     elif crc_repair:
         log(f"[GBA 2M CRC32 repair] queried={queries} recovered={recovered} "
