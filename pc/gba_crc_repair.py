@@ -17,6 +17,13 @@ INVERSE_ZERO = tuple((REVERSE[c & 255] << 8) |
                      for c in range(65536))
 MOVE_ZERO = tuple((b << 8) ^ TABLE[b] for b in range(256))
 BYTE_VALUES = tuple(bytes([b]) for b in range(256))
+# CRC16 of exactly two consecutive bytes, with zero seed, is bijective.
+# A two-byte insertion has one possible pair at each insertion position.
+MOVE_TWO = tuple(binascii.crc_hqx(b"\x00", TABLE[b]) ^ (b << 8)
+                 for b in range(256))
+PAIR_VALUES = tuple(((REVERSE[v & 255] << 8) |
+                     ((v ^ TABLE[REVERSE[v & 255]]) >> 8)).to_bytes(2, "big")
+                    for v in INVERSE_ZERO)
 
 
 class ShortFrames:
@@ -131,86 +138,123 @@ class ShortFrames:
 
 
 class InlineFrames(ShortFrames):
-    """Modes 34/35: validate both received CRCs without a digest query.
+    """Modes 34/35: independently verify repairs in initial and retry rounds.
 
-    Only use the initial consecutive round and a CRC-checked end marker.
-    Recover complete or single-deletion frames within uniquely partitioned
-    missing runs of at most eight frames. Unverified and ambiguous
-    reconstructions remain full retries.
+    A valid end marker and uniquely partitioned missing runs are required.
+    In addition to one-byte losses, try adjacent two-byte payload deletion,
+    two header deletions, or one header and one payload deletion. Arbitrary
+    separated payload deletions, damaged checksums and ambiguous candidates
+    remain full retries. Both original complete checksums are required.
     """
     FRAME = 268
 
-    def __init__(self, count, block_size=256):
+    def __init__(self, count, block_size=256, *, round_number=0, requested_mask=None):
         if block_size not in (256, 512):
             raise ValueError("Invalid inline frame size")
         super().__init__(count)
         self.block_size = block_size
         self.FRAME = block_size + 12
-        self.limit = count * self.FRAME + 8
+        self.round_number = round_number
+        # Keep full-window anchor indexes for receive_window and the trace.
+        # Partition only the ordered subset that was actually transmitted.
+        self.positions = (list(range(count)) if requested_mask is None or round_number == 0
+                          else [i for i in range(count) if requested_mask & (1 << i)])
+        self.limit = len(self.positions) * self.FRAME + 8
+        self.positions.append(count)
+        self.double_recovered = 0
+
+    @staticmethod
+    def _header_short(frame, header, lost):
+        if lost == 1:
+            return any(frame[:5] == header[:i] + header[i+1:] for i in range(6))
+        if lost == 2:
+            return any(frame[:4] == header[:i] + header[i+1:j] + header[j+1:]
+                       for i in range(5) for j in range(i+1, 6))
+        return False
 
     @staticmethod
     def _variants(frame, header, seed, block_size=256):
         target16 = int.from_bytes(frame[-6:-4], "little")
         target32 = int.from_bytes(frame[-4:], "little")
         matches = set()
+        lost = block_size + 12 - len(frame)
+        if not 0 <= lost <= 2:
+            return matches
         if frame[:6] == header:
             payload = bytes(frame[6:-6])
-            if len(payload) == block_size:
+            if lost == 0:
                 if binascii.crc_hqx(payload, seed) == target16:
                     matches.add(payload)
-            elif len(payload) == block_size - 1:
+            elif lost == 1:
                 matches.update(insertions(payload, seed, target16))
-        if len(frame) == block_size + 11 and any(frame[:5] == header[:i] + header[i+1:] for i in range(6)):
+            else:
+                matches.update(adjacent_insertions(payload, seed, target16, target32))
+        if lost >= 1 and InlineFrames._header_short(frame, header, 1):
             payload = bytes(frame[5:-6])
+            if lost == 1:
+                if binascii.crc_hqx(payload, seed) == target16:
+                    matches.add(payload)
+            else:
+                matches.update(insertions(payload, seed, target16))
+        if lost == 2 and InlineFrames._header_short(frame, header, 2):
+            payload = bytes(frame[4:-6])
             if binascii.crc_hqx(payload, seed) == target16:
                 matches.add(payload)
-        # Never accept a guess merely because the 16-bit checksum matches.
         return {payload for payload in matches
                 if len(payload) == block_size and binascii.crc_hqx(payload, seed) == target16
                 and binascii.crc32(payload) == target32}
 
-    def _inline_span(self, first, start, end, count):
-        if not 1 <= count <= 8 or not count * (self.FRAME - 1) <= end - start <= count * self.FRAME:
+    def _inline_span(self, first, start, end, positions, max_loss=1):
+        count = len(positions)
+        if not 1 <= count <= 8 or not count * (self.FRAME - max_loss) <= end - start <= count * self.FRAME:
             return None
         paths = []
 
-        def walk(index, at, remaining, frames):
+        def walk(at, remaining, frames):
             if len(paths) > 1:
                 return
             if not remaining:
                 if at == end:
                     paths.append(frames)
                 return
-            header = b"GB2M" + struct.pack("<H", index & 1023)
-            seed = binascii.crc_hqx(struct.pack("<IBB", index, 0, 0), 0xffff)
-            for size in (self.FRAME, self.FRAME - 1):
-                after = at + size
-                if not (remaining - 1) * (self.FRAME - 1) <= end - after <= (remaining - 1) * self.FRAME:
+            index = first + positions[count - remaining]
+            header = b"GB2M" + struct.pack("<H", (index & 1023) | (self.round_number << 10))
+            seed = binascii.crc_hqx(struct.pack("<IBB", index, self.round_number, 0), 0xffff)
+            for lost in range(max_loss + 1):
+                after = at + self.FRAME - lost
+                if not (remaining - 1) * (self.FRAME - max_loss) <= end - after <= (remaining - 1) * self.FRAME:
                     continue
                 frame = self.raw[at:after]
-                # Determine framing before accepting any payload. If a
-                # trailer is damaged, other frames in the same uniquely
-                # partitioned run may still be independently recoverable.
-                header_ok = frame[:6] == header or (
-                    size == self.FRAME - 1 and any(frame[:5] == header[:i] + header[i+1:] for i in range(6)))
+                # Match actual requested indexes, including nonconsecutive
+                # retry masks. A shortened header must be a subsequence.
+                header_ok = (frame[:6] == header or
+                             (lost >= 1 and self._header_short(frame, header, 1)) or
+                             (lost == 2 and self._header_short(frame, header, 2)))
                 if header_ok:
-                    walk(index + 1, after, remaining - 1, frames + [(index, frame, header, seed)])
+                    walk(after, remaining - 1, frames + [(index, frame, header, seed)])
 
-        walk(first, start, count, [])
+        walk(start, count, [])
         return paths[0] if len(paths) == 1 else None
 
     def recover(self, first, blocks):
         attempted = recovered = 0
         if self.raw is None:
             return attempted, recovered
-        left_index, left_at = -1, -self.FRAME
-        for right_index, right_at in enumerate(self.anchors):
+        left_rank, left_at = -1, -self.FRAME
+        for right_rank, relative in enumerate(self.positions):
+            right_at = self.anchors[relative]
             if right_at < 0:
                 continue
-            count = right_index - left_index - 1
+            count = right_rank - left_rank - 1
             start = left_at + self.FRAME
             if count and 0 <= start <= right_at <= len(self.raw):
-                span = self._inline_span(first + left_index + 1, start, right_at, count)
+                positions = self.positions[left_rank+1:right_rank]
+                # Preserve the inexpensive, proven single-loss partition.
+                # Only broaden the framing search when it failed and at
+                # least two bytes are missing from this anchored span.
+                span = self._inline_span(first, start, right_at, positions)
+                if span is None and count * self.FRAME - (right_at - start) >= 2:
+                    span = self._inline_span(first, start, right_at, positions, max_loss=2)
                 if span is not None:
                     for index, frame, header, seed in span:
                         if index in blocks:
@@ -220,7 +264,9 @@ class InlineFrames(ShortFrames):
                         if len(matches) == 1:
                             blocks[index] = next(iter(matches))
                             recovered += 1
-            left_index, left_at = right_index, right_at
+                            if len(frame) == self.FRAME - 2:
+                                self.double_recovered += 1
+            left_rank, left_at = right_rank, right_at
         return attempted, recovered
 
 
@@ -249,6 +295,32 @@ def insertions(short, state, target):
     inverse = INVERSE_ZERO[delta]
     if not inverse & 255:
         options.add(BYTE_VALUES[inverse >> 8] + bytes(short))
+    return options
+
+
+def adjacent_insertions(short, state, target, target32):
+    """Find all adjacent two-byte insertions matching both original CRCs.
+
+    Start with two zero bytes appended, then move that insertion pair to
+    the left one byte at a time using the CRC16 inverse-zero recurrence.
+    For every position the unique CRC16-compatible pair comes from
+    PAIR_VALUES. CRC32 rejects the other positions; never choose a first
+    match, since duplicate or ambiguous candidates must be distinguished.
+    """
+    if len(short) not in (254, 510):
+        return set()
+    delta = target ^ binascii.crc_hqx(b"\x00\x00", binascii.crc_hqx(short, state))
+    options = set()
+    pos = len(short)
+    for byte in reversed(short):
+        candidate = short[:pos] + PAIR_VALUES[delta] + short[pos:]
+        if binascii.crc32(candidate) == target32 and binascii.crc_hqx(candidate, state) == target:
+            options.add(candidate)
+        delta = INVERSE_ZERO[delta] ^ MOVE_TWO[byte]
+        pos -= 1
+    candidate = PAIR_VALUES[delta] + short
+    if binascii.crc32(candidate) == target32 and binascii.crc_hqx(candidate, state) == target:
+        options.add(candidate)
     return options
 
 
