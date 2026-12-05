@@ -28,6 +28,7 @@ GBA_LEGACY_REPAIR_MODE = 32
 GBA_REPAIR_MODE = 33
 GBA_INLINE_CRC32_MODE = 34
 GBA_INLINE_CRC32_512_MODE = 35
+GBA_INLINE_CRC32_1024_MODE = 36
 COMPACT_HEADER = struct.Struct("<H")
 N64_HANDOFF_MAGIC = b"N64D"
 N64_HANDOFF_ACK = b"N64A"
@@ -41,6 +42,10 @@ def retry_window_bytes(mode, block_size, configured_window=65536):
         requested = 262144
     elif mode == GBA_INLINE_CRC32_512_MODE:
         if block_size != 512:
+            return 0
+        requested = 262144
+    elif mode == GBA_INLINE_CRC32_1024_MODE:
+        if block_size != 1024:
             return 0
         requested = 262144
     elif GBA_WIDE_WINDOW_MODE <= mode <= GBA_512BLOCK_WINDOW_MODE:
@@ -65,7 +70,7 @@ def unpack_compact(buffer, offset, first):
     packed, = COMPACT_HEADER.unpack_from(buffer, offset)
     # Values 2 and 3 for end are invalid (reserved bit set).
     # The header contains the low TEN bits of the absolute block number.
-    # Mode 35 windows start on multiples of 512, not always 1024.
+    # Mode 35/36 windows start on multiples of 512/256, not always 1024.
     # Reconstruct using the enclosing 1024-block address range and let
     # receive_window enforce the actual window's range and requested mask.
     return (first & ~1023) + (packed & 1023), (packed >> 10) & 15, packed >> 14
@@ -281,7 +286,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         raise ValueError("CRC32 repair requires compact GBA frames")
     if compact and (label != "GBA" or
                     ((block_size, window) != (256, 1024) and
-                     not (inline_crc and (block_size, window) == (512, 512)))):
+                     not (inline_crc and (block_size, window) in ((512, 512), (1024, 256))))):
         raise ValueError("Compact GBA requires a negotiated 256 KiB window")
     overhead = 12 if inline_crc else 8 if compact else 12
     max_window = 1024 if label == "GBA" and block_size in (128, 256) else 512
