@@ -138,7 +138,7 @@ class ShortFrames:
 
 
 class InlineFrames(ShortFrames):
-    """Modes 34/35: independently verify repairs in initial and retry rounds.
+    """Modes 34/35/36: independently verify repairs in initial and retry rounds.
 
     With a valid end marker, uniquely partitioned missing runs can be
     repaired as before. After an idle timeout only runs bounded by two
@@ -152,7 +152,7 @@ class InlineFrames(ShortFrames):
     FRAME = 268
 
     def __init__(self, count, block_size=256, *, round_number=0, requested_mask=None):
-        if block_size not in (256, 512):
+        if block_size not in (256, 512, 1024):
             raise ValueError("Invalid inline frame size")
         super().__init__(count)
         self.block_size = block_size
@@ -309,7 +309,7 @@ def insertions(short, state, target):
     CRC16 routine rather than constructing forward/backward state arrays.
     The caller must still confirm each candidate with the original CRC32.
     """
-    if len(short) not in (255, 511):
+    if len(short) not in (255, 511, 1023):
         return set()
     delta = target ^ binascii.crc_hqx(b"\x00", binascii.crc_hqx(short, state))
     options = set()
@@ -335,7 +335,7 @@ def adjacent_insertions(short, state, target, target32):
     PAIR_VALUES. CRC32 rejects the other positions; never choose a first
     match, since duplicate or ambiguous candidates must be distinguished.
     """
-    if len(short) not in (254, 510):
+    if len(short) not in (254, 510, 1022):
         return set()
     delta = target ^ binascii.crc_hqx(b"\x00\x00", binascii.crc_hqx(short, state))
     options = set()
