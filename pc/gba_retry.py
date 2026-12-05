@@ -299,6 +299,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     inline_double_recovered = inline_retry_recovered = 0
     inline_timeout_recovered = 0
     inline_overlap_us = inline_overlap_recovered = 0
+    inline_overlap_multi = inline_overlap_double = 0
     repair_profile = {"candidate_scan_us": 0, "candidate_overlap_us": 0,
                       "digest_wait_us": 0, "window_writes": 0}
     overlap_repair = crc_repair and not legacy_repair
@@ -399,6 +400,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                         inline_recovered += fixed
                         inline_double_recovered += short_frames.double_recovered
                         inline_overlap_recovered += short_frames.overlap_recovered
+                        inline_overlap_multi += short_frames.overlap_multi_recovered
+                        inline_overlap_double += short_frames.overlap_double_recovered
                         if round_number:
                             inline_retry_recovered += fixed
                         if not ended:
@@ -531,6 +534,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             f"double_recovered={inline_double_recovered} retry_recovered={inline_retry_recovered} "
             f"timeout_recovered={inline_timeout_recovered} "
             f"overlap_us={inline_overlap_us} overlap_recovered={inline_overlap_recovered} "
+            f"overlap_multi_recovered={inline_overlap_multi} overlap_double_recovered={inline_overlap_double} "
             f"repair_us={repair_profile['candidate_scan_us']} window_writes={repair_profile['window_writes']}\n")
     elif crc_repair:
         log(f"[GBA 2M CRC32 repair] queried={queries} recovered={recovered} "
