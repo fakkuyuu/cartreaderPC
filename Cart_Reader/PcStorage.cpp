@@ -586,7 +586,9 @@ static bool __attribute__((noinline)) gbaRetryMask(uint8_t round, uint8_t maskBy
   const uint8_t size = maskBytes + 4;
   uint8_t received = 0;
   const uint32_t started = millis();
-  if (maskBytes == 128) {
+  // Mode 35 uses 68-byte control packets, larger than the Arduino RX
+  // ring's usable capacity. Its caller also disables RXCIE0.
+  if (maskBytes == 128 || (maskBytes == 64 && reportError)) {
     while (received < size) {
       const uint8_t status = UCSR0A;
       if (status & _BV(RXC0)) {
@@ -670,6 +672,7 @@ static inline __attribute__((always_inline)) uint32_t gbaInlineCrc32(
   return (c >> 8) ^ table[uint8_t(c) ^ b];
 }
 
+template <uint16_t FrameSize>
 static void __attribute__((noinline)) sendGbaInlineCrc32Frame(
     uint32_t block, uint8_t round, void (*beginBlock)(uint32_t),
     void (*readWord)(uint8_t*), const uint32_t* table32) {
@@ -688,9 +691,13 @@ static void __attribute__((noinline)) sendGbaInlineCrc32Frame(
 
   const uint32_t payloadStart = micros();
   uint32_t digest = 0xffffffffUL;
-  beginBlock(block << 8);
+  static_assert(FrameSize == 256 || FrameSize == 512, "inline CRC frame size");
+  beginBlock(block * FrameSize);
   uint8_t word[2];
-  uint8_t wordsLeft = 128;
+  // For 512 B the unsigned counter starts at zero and wraps, giving
+  // exactly 256 iterations. Both aligned sizes stay within one 512 B
+  // random-address reader chunk, including the final EEPROM padding.
+  uint8_t wordsLeft = uint8_t(FrameSize / 2);
   do {
     readWord(word);
     const uint8_t low = word[0];
@@ -805,7 +812,8 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   constexpr uint8_t gba256LargeWindowMode = 30;  // 1024 blocks of 256 bytes
   constexpr uint8_t gbaCompactMode = 31;        // same window, compact payload/end frames
   constexpr uint8_t gbaRepairMode = 33;         // compact8 with an optional digest query
-  constexpr uint8_t gbaInlineMode = 34;         // compact header, CRC16 + inline CRC32
+  constexpr uint8_t gbaInlineMode = 34;         // 256 B, compact header + inline CRC32
+  constexpr uint8_t gbaInline512Mode = 35;      // 512 B, 512 blocks / 256 KiB
   const bool ramEligible = mode == RETRY_PROFILE_GBA && !roundStarted &&
                            !progress && !fallbackBeforePayload && !prefetchReader;
   // GBA modes 29..25 request 1024/512/256/128/64 blocks of 128 bytes.
@@ -823,7 +831,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       inlineTable = nullptr;
     }
   }
-  uint8_t requestedMode = inlineTable ? gbaInlineMode : ramEligible ? gbaRepairMode :
+  uint8_t requestedMode = inlineTable ? gbaInline512Mode : ramEligible ? gbaRepairMode :
                           mode == RETRY_PROFILE_GBA ? gba256LargeWindowMode : mode;
   uint16_t replyLength;
   for (;;) {
@@ -835,7 +843,9 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
         (replyLength == 2 && !data[0])) break;
     if (replyLength != 1 || data[0] != 1) stop();
     // Mode 32 requires a different handshake. Older hosts use tested compact8.
-    if (requestedMode == gbaInlineMode) {
+    if (requestedMode == gbaInline512Mode) {
+      requestedMode = gbaInlineMode;
+    } else if (requestedMode == gbaInlineMode) {
       free(inlineTable);
       inlineTable = nullptr;
       requestedMode = gbaRepairMode;
@@ -848,23 +858,24 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   }
   const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
   const bool repair = wideGbaWindow && requestedMode == gbaRepairMode;
-  const bool inlineCrc = wideGbaWindow && requestedMode == gbaInlineMode;
+  const bool inline512 = wideGbaWindow && requestedMode == gbaInline512Mode;
+  const bool inlineCrc = inline512 || (wideGbaWindow && requestedMode == gbaInlineMode);
   const bool compact = inlineCrc || repair || (wideGbaWindow && requestedMode == gbaCompactMode);
-  const bool large256GbaWindow = wideGbaWindow && (requestedMode == gba256LargeWindowMode || compact);
-  const bool tinyGbaWindow = wideGbaWindow && !large256GbaWindow && requestedMode >= 25;
-  const bool smallGbaWindow = wideGbaWindow && requestedMode >= 21;
+  const bool large256GbaWindow = wideGbaWindow && !inline512 && (requestedMode == gba256LargeWindowMode || compact);
+  const bool tinyGbaWindow = wideGbaWindow && !inline512 && !large256GbaWindow && requestedMode >= 25;
+  const bool smallGbaWindow = wideGbaWindow && !inline512 && requestedMode >= 21;
   const uint8_t frameShift = data[1];
   if (wideGbaWindow ? frameShift != (tinyGbaWindow ? 7 : smallGbaWindow ? 8 : 9) :
                       (frameShift < 8 || frameShift > 10)) stop();
   auto sendFrame = frameShift == 7 ? sendGbaRetryFrame<128> :
                          frameShift == 8 ? sendGbaRetryFrame<256> :
                          frameShift == 9 ? sendGbaRetryFrame<512> : sendGbaRetryFrame<1024>;
-  const uint16_t window = large256GbaWindow ? 1024U :
+  const uint16_t window = inline512 ? 512U : large256GbaWindow ? 1024U :
                          tinyGbaWindow ? (64U << (requestedMode - 25)) :
                          smallGbaWindow ? (64U << (requestedMode - 21)) :
                          wideGbaWindow ? (32U << (requestedMode - 16)) : 8192U >> frameShift;
   const uint8_t maskBytes = window > 16 ? window >> 3 : 2;
-  const bool directRx = maskBytes == 128;
+  const bool directRx = maskBytes == 128 || inline512;
   uint8_t mask[128];
 
   Serial.flush();
@@ -903,7 +914,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   // GBA GPIO callbacks do not use data; exclude callbacks that could
   // reenter CRPC or use the prefetch area. Retain the Flash sender otherwise.
   static_assert(dataCapacity >= 16 + sizeof(crcByte), "CRC16 table fits");
-  const bool ramCrc = ramEligible && frameShift == 8 && !prefetchReader;
+  const bool ramCrc = ramEligible && (frameShift == 8 || inline512) && !prefetchReader;
   if (compact && !ramCrc) stop();
   int16_t ramCrcMinGap = INT16_MAX;
   if (ramCrc) {
@@ -939,8 +950,10 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
         uint16_t offset = (uint16_t)group << 3;
         while (bits) {
           if (bits & 1) {
-            if (inlineCrc)
-              sendGbaInlineCrc32Frame(first + offset, round, beginBlock, readWord, inlineTable);
+            if (inline512)
+              sendGbaInlineCrc32Frame<512>(first + offset, round, beginBlock, readWord, inlineTable);
+            else if (inlineCrc)
+              sendGbaInlineCrc32Frame<256>(first + offset, round, beginBlock, readWord, inlineTable);
             else
               sendFrame(first + offset, round, false, beginBlock, readWord);
           }
@@ -1005,7 +1018,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   if (inlineCrc) {
     PcConsole.println(F("[GBA 2M CRC32 inline] active=1 table_bytes=1024 digest_queries=0"));
   }
-  if (mode == RETRY_PROFILE_GBA && frameShift == 8) {
+  if (mode == RETRY_PROFILE_GBA && (frameShift == 8 || inline512)) {
     PcConsole.print(F("[GBA 2M RAM CRC] active="));
     PcConsole.print(ramCrc ? 1 : 0);
     if (ramCrc) {
