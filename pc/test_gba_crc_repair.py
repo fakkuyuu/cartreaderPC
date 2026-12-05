@@ -205,6 +205,52 @@ class RepairTests(unittest.TestCase):
         self.assertNotIn(first+1, blocks)
         self.assertEqual(capture.overlap_recovered, 0)
 
+    def test_mode35_overlap_multi_span_and_adjacent_double(self):
+        data = [b"".join(sha256(struct.pack("<IH", i, k)).digest()
+                         for k in range(16)) for i in range(7)]
+        for losses in ({1: (70,), 2: (100,), 3: (120,), 4: (180,)},
+                       {1: (70, 71), 2: (100,)}):
+            with self.subTest(losses=losses):
+                frames = [inline_frame(i, 0, value) for i, value in enumerate(data)]
+                for i, offsets in losses.items():
+                    frames[i] = bytes(b for j, b in enumerate(frames[i]) if j not in offsets)
+                wire = ControlWire(frame(0xffffffff, 0xff),
+                                   [b"".join(frames) + inline_frame(0, 0)], control_size=68)
+                store, logs = Store(), []
+                with patch("gba_retry.time.sleep"):
+                    _, retries = receive_dump(wire, store, 1, len(data)*512, logs.append,
+                                              Event(), None, block_size=512, window=512,
+                                              compact=True, crc_repair=True, inline_crc=True)
+                self.assertEqual(retries, 0)
+                self.assertEqual(wire.writes, [retry_reply(255, 0, 64), retry_reply(0, 0, 64)])
+                self.assertEqual(store.contents, {i*512: value for i, value in enumerate(data)})
+                log = "".join(logs)
+                self.assertIn(f"overlap_multi_recovered={len(losses)} ", log)
+                self.assertIn(f"overlap_double_recovered={sum(len(x) == 2 for x in losses.values())} ", log)
+
+    def test_mode35_overlap_defers_expensive_spans(self):
+        data = [b"".join(sha256(struct.pack("<IH", i, k)).digest()
+                         for k in range(16)) for i in range(7)]
+        for losses in ({i: (80,) for i in range(1, 6)},
+                       {1: (80, 81), 2: (100, 101)}):
+            with self.subTest(losses=losses):
+                last = max(losses) + 1
+                frames = [inline_frame(i, 0, data[i]) for i in range(last+1)]
+                for i, offsets in losses.items():
+                    frames[i] = bytes(b for j, b in enumerate(frames[i]) if j not in offsets)
+                capture = repair.InlineFrames(last+1, 512)
+                capture.append(b"".join(frames) + inline_frame(0, 0))
+                capture.anchors[0] = 0
+                capture.observe_anchor(0, 0)
+                capture.anchors[last] = sum(map(len, frames[:-1]))
+                capture.observe_anchor(0, last)
+                capture.anchors[last+1] = sum(map(len, frames))
+                self.assertEqual(capture._staged, {})
+                blocks = {0: data[0], last: data[last]}
+                self.assertEqual(capture.recover(0, blocks), (len(losses), len(losses)))
+                self.assertEqual(blocks, {i: data[i] for i in range(last+1)})
+                self.assertEqual(capture.overlap_recovered, 0)
+
     def test_mode35_window_and_two_half_windows(self):
         self.assertEqual(retry_window_bytes(35, 512, 262144), 262144)
         self.assertEqual(retry_window_bytes(35, 256, 262144), 0)
