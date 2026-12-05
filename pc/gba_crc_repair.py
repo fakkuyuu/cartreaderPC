@@ -153,7 +153,7 @@ class InlineFrames(ShortFrames):
     OVERLAP_MAX_SPAN = 4
     OVERLAP_MAX_DOUBLE = 1
 
-    def __init__(self, count, block_size=256, *, round_number=0, requested_mask=None, magic=b"GB2M"):
+    def __init__(self, count, block_size=256, *, round_number=0, requested_mask=None, magic=b"GB2M", native=None):
         if block_size not in (256, 512):
             raise ValueError("Invalid inline frame size")
         super().__init__(count)
@@ -161,6 +161,7 @@ class InlineFrames(ShortFrames):
         if magic not in (b"GB2M", b"GB"):
             raise ValueError("Invalid inline frame magic")
         self.magic = magic
+        self.native = native
         self.HEADER_SIZE = len(magic) + 2
         self.FRAME = block_size + self.HEADER_SIZE + 6
         self.round_number = round_number
@@ -274,6 +275,21 @@ class InlineFrames(ShortFrames):
         walk(start, count, [])
         return paths[0] if len(paths) == 1 and not exhausted else None
 
+    def _candidate_list(self, key, span, *, staged=False, blocks=None):
+        # Keep the legacy partition and candidate rules, including the
+        # CRC-assisted partition search, unchanged. Native work is offered
+        # only for a complete header and exactly two payload deletions
+        # after the original candidate set is empty.
+        candidates = []
+        for index, frame, header, seed in span:
+            if blocks is not None and index in blocks:
+                continue
+            matches = self._variants(frame, header, seed, self.block_size)
+            if self.native is not None:
+                self.native.offer(key, index, frame, header, seed, matches, staged=staged)
+            candidates.append((index, len(frame), matches))
+        return candidates
+
     def observe_anchor(self, first, relative):
         """Stage bounded, uniquely framed gaps while the UART is receiving.
 
@@ -302,12 +318,13 @@ class InlineFrames(ShortFrames):
         if (span is not None and
                 sum(len(frame) == self.FRAME - 2 for _, frame, _, _ in span)
                 <= self.OVERLAP_MAX_DOUBLE):
-            self._staged[(first, left_rank, rank, left_at, at)] = [
-                (index, len(frame), self._variants(frame, header, seed, self.block_size))
-                for index, frame, header, seed in span]
+            key = (first, left_rank, rank, left_at, at)
+            self._staged[key] = self._candidate_list(key, span, staged=True)
         self.overlap_us += (time.perf_counter_ns() - started) // 1000
 
     def recover(self, first, blocks, *, ended=True):
+        if self.native is not None:
+            self.native.begin_recovery()
         attempted = recovered = 0
         if self.raw is None:
             return attempted, recovered
@@ -338,12 +355,13 @@ class InlineFrames(ShortFrames):
                             span = self._inline_span(first, start, right_at, positions,
                                                      max_loss=2, verify=True)
                     candidates = ([] if span is None else
-                                  [(index, len(frame), self._variants(frame, header, seed, self.block_size))
-                                   for index, frame, header, seed in span if index not in blocks])
+                                  self._candidate_list(key, span, blocks=blocks))
                 for index, frame_len, matches in candidates:
                     if index in blocks:
                         continue
                     attempted += 1
+                    if self.native is not None and not matches:
+                        matches = self.native.resolve(key, index, matches)
                     if len(matches) == 1:
                         blocks[index] = next(iter(matches))
                         recovered += 1
