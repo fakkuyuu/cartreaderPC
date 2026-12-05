@@ -502,8 +502,10 @@ static inline __attribute__((always_inline)) void gbaWriteFinalByte(uint8_t byte
   SREG = saved;
 }
 
-static void sendGbaCompactFastFrame(uint32_t block, uint8_t round, bool end,
-                                    void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
+template <bool DirectPayload>
+static inline __attribute__((always_inline)) void sendGbaCompactFrameImpl(
+    uint32_t block, uint8_t round, bool end,
+    void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), GbaCompactPayload compactPayload) {
   const uint8_t* const table = data + 16;
   const uint16_t packed = (uint16_t(block) & 1023U) |
                           (uint16_t(round) << 10) | (uint16_t(end) << 14);
@@ -524,25 +526,39 @@ static void sendGbaCompactFastFrame(uint32_t block, uint8_t round, bool end,
 
   if (!end) {
     const uint32_t payloadStart = micros();
-    beginBlock(block << 8);
-    uint8_t word[2];
-    uint8_t wordsLeft = 128;
-    // Exactly 128 word reads; preserve callback, byte order and timing
-    // instrumentation, but remove the inner byte loop and 16-bit counter.
-    do {
-      readWord(word);
-      const uint8_t low = word[0];
-      gbaWriteByteFast(low);
-      check = gbaRamCrc16(check, low, table);
-      const uint8_t high = word[1];
-      gbaWriteByteFast(high);
-      check = gbaRamCrc16(check, high, table);
-    } while (--wordsLeft);
+    if (!DirectPayload || !compactPayload(block << 8, check, table)) {
+      beginBlock(block << 8);
+      uint8_t word[2];
+      uint8_t wordsLeft = 128;
+      // Exactly 128 word reads; preserve callback, byte order and timing
+      // instrumentation, but remove the inner byte loop and 16-bit counter.
+      do {
+        readWord(word);
+        const uint8_t low = word[0];
+        gbaWriteByteFast(low);
+        check = gbaRamCrc16(check, low, table);
+        const uint8_t high = word[1];
+        gbaWriteByteFast(high);
+        check = gbaRamCrc16(check, high, table);
+      } while (--wordsLeft);
+    }
     gbaPayloadUs += micros() - payloadStart;
   }
   gbaWriteByteFast((uint8_t)check);
   if (end) gbaWriteFinalByte((uint8_t)(check >> 8));
   else gbaWriteByteFast((uint8_t)(check >> 8));
+}
+
+// Keep the ordinary compact sender specialized with no optional callback
+// or extra per-word test. Only negotiated mode 33 calls the direct variant.
+static void sendGbaCompactFastFrame(uint32_t block, uint8_t round, bool end,
+                                    void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
+  sendGbaCompactFrameImpl<false>(block, round, end, beginBlock, readWord, nullptr);
+}
+static void sendGbaCompactDirectFrame(uint32_t block, uint8_t round,
+                                     void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*),
+                                     GbaCompactPayload compactPayload) {
+  sendGbaCompactFrameImpl<true>(block, round, false, beginBlock, readWord, compactPayload);
 }
 
 // With a 128-byte bitmap the 132-byte response can overrun the normal
@@ -750,7 +766,8 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                              void (*roundStarted)(uint8_t) = nullptr,
                              bool fallbackBeforePayload = false,
                              void (*progress)(uint32_t) = nullptr,
-                             GbaRepairDigest repairDigest = nullptr) {
+                             GbaRepairDigest repairDigest = nullptr,
+                             GbaCompactPayload compactPayload = nullptr) {
   constexpr uint8_t gba256LargeWindowMode = 30;  // 1024 blocks of 256 bytes
   constexpr uint8_t gbaCompactMode = 31;        // same window, compact payload/end frames
   constexpr uint8_t gbaRepairMode = 33;         // compact8 with an optional digest query
@@ -779,6 +796,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
   const bool repair = wideGbaWindow && requestedMode == gbaRepairMode;
   const bool compact = repair || (wideGbaWindow && requestedMode == gbaCompactMode);
+  const bool directCompact = repair && compactPayload != nullptr;
   const bool large256GbaWindow = wideGbaWindow && (requestedMode == gba256LargeWindowMode || compact);
   const bool tinyGbaWindow = wideGbaWindow && !large256GbaWindow && requestedMode >= 25;
   const bool smallGbaWindow = wideGbaWindow && requestedMode >= 21;
@@ -862,7 +880,12 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
         uint8_t bits = mask[group];
         uint16_t offset = (uint16_t)group << 3;
         while (bits) {
-          if (bits & 1) sendFrame(first + offset, round, false, beginBlock, readWord);
+          if (bits & 1) {
+            if (directCompact)
+              sendGbaCompactDirectFrame(first + offset, round, beginBlock, readWord, compactPayload);
+            else
+              sendFrame(first + offset, round, false, beginBlock, readWord);
+          }
           ++offset;
           bits >>= 1;
         }
@@ -1254,10 +1277,10 @@ void PcFsFile::checkpointFrame(uint32_t expectedEnd) {
     finishCheckpoint(expectedEnd);
   }
 }
-bool PcFsFile::romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes, bool experimental, PcLink::GbaRepairDigest repairDigest) {
+bool PcFsFile::romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes, bool experimental, PcLink::GbaRepairDigest repairDigest, PcLink::GbaCompactPayload compactPayload) {
   if (!writable || !handle || pos || !length || length % 512) return false;
   if (!PcLink::gbaRetryTransfer(handle, length, beginBlock, readWord, experimental ? 13 : snes ? 11 : 0,
-                                nullptr, nullptr, false, nullptr, repairDigest)) return false;
+                                nullptr, nullptr, false, nullptr, repairDigest, compactPayload)) return false;
   pos = size = length;
   return true;
 }
