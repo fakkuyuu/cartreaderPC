@@ -26,16 +26,43 @@ class Call:
 
 class FakeLibrary:
     def __init__(self):
-        self.gba_rx_abi = Call(lambda: 2)
+        self.gba_rx_abi = Call(lambda: 3)
         self.gba_rx_overlapped_size = Call(lambda: ctypes.sizeof(Overlapped))
         self.gba_rx_stat_count = Call(lambda: len(STAT_NAMES))
         self.gba_rx_read = Call(self.read)
         self.gba_rx_read_drain = Call(self.read_drain)
         self.drain_calls = 0
+        self.packet_events = []
+        self.fail_begin = self.fail_end = False
+        self.gba_rx_timeouts_size = Call(lambda: 20)
+        self.gba_rx_packet_begin = Call(self.begin_packet)
+        self.gba_rx_packet_end = Call(self.end_packet)
+        self.gba_rx_read_packet = Call(self.read_packet)
         self.data = b""
         self.fail = False
         self.too_long = False
         self.addresses = []
+
+    def begin_packet(self, handle, saved, stats):
+        self.packet_events.append("begin")
+        saved[:] = [0, 0, 20, 7, 91]
+        if self.fail_begin:
+            stats[-1] = 87
+            return -1
+        return 0
+
+    def end_packet(self, handle, saved, stats):
+        self.packet_events.append("end")
+        if list(saved) != [0, 0, 20, 7, 91]:
+            raise AssertionError("saved timeouts changed")
+        if self.fail_end:
+            stats[-1] = 123
+            return -1
+        return 0
+
+    def read_packet(self, handle, ov, buf, capacity, stats):
+        self.packet_events.append("read")
+        return self.read(handle, ov, buf, capacity, stats)
 
     def read_drain(self, handle, ov, buf, capacity, stats):
         self.drain_calls += 1
@@ -92,9 +119,53 @@ class NativeRxTests(unittest.TestCase):
             self.assertEqual(profile["bytes"], 32)
             self.assertGreaterEqual(profile["process_cpu_us"], 0)
 
+    def test_packet_timeout_lifecycle_and_selection(self):
+        lib = FakeLibrary()
+        lib.data = bytes(range(32))
+        rx = NativeRx(BorrowedWire(), lib, drain=True, packet32=True)
+        with self.assertRaisesRegex(RuntimeError, "outside payload"):
+            rx.read()
+        rx.begin_payload()
+        rx.begin_payload()
+        self.assertEqual(rx.read(), lib.data)
+        self.assertEqual(rx.profile()["packet_timeout_active"], 1)
+        rx.end_payload()
+        rx.end_payload()
+        self.assertEqual(lib.packet_events, ["begin", "read", "end"])
+        self.assertEqual(lib.drain_calls, 0)
+        self.assertEqual(rx.profile()["packet32_mode"], 1)
+        self.assertEqual(rx.profile()["packet_timeout_active"], 0)
+        self.assertEqual(rx.profile()["drain_mode"], 0)
+        with self.assertRaisesRegex(RuntimeError, "outside payload"):
+            rx.read()
+
+    def test_packet_timeout_setup_and_restore_errors(self):
+        lib = FakeLibrary()
+        rx = NativeRx(BorrowedWire(), lib, packet32=True)
+        lib.fail_begin = True
+        with self.assertRaisesRegex(OSError, "setup failed.*87"):
+            rx.begin_payload()
+        rx.end_payload()
+        self.assertEqual(lib.packet_events, ["begin"])
+        lib.fail_begin = False
+        rx.begin_payload()
+        lib.fail_end = True
+        with self.assertRaisesRegex(OSError, "restore failed.*123"):
+            rx.end_payload()
+        self.assertEqual(rx.profile()["packet_timeout_active"], 1)
+        lib.fail_end = False
+        rx.end_payload()
+        self.assertEqual(rx.profile()["packet_timeout_active"], 0)
+
+    def test_packet_timeout_abi_mismatch(self):
+        lib = FakeLibrary()
+        lib.gba_rx_timeouts_size = Call(lambda: 1)
+        with self.assertRaisesRegex(ValueError, "COMMTIMEOUTS ABI mismatch"):
+            NativeRx(BorrowedWire(), lib, packet32=True)
+
     def test_old_dll_abi_refused(self):
         lib = FakeLibrary()
-        lib.gba_rx_abi = Call(lambda: 1)
+        lib.gba_rx_abi = Call(lambda: 2)
         with self.assertRaisesRegex(ValueError, "ABI mismatch"):
             NativeRx(BorrowedWire(), lib, drain=True)
         self.assertFalse(lib.addresses)
@@ -172,6 +243,54 @@ class NativeRxTests(unittest.TestCase):
                 self.assertGreater(reader.calls,1)
         self.assertEqual(results[0],results[1])
         self.assertEqual(results[1],(0,[retry_reply(255,0,128),retry_reply(0,0,128)],{0:data}))
+
+    def test_packet_timeout_restored_before_final_ack_and_on_failure(self):
+        data = payload(0)
+        raw = short_inline_frame(0,0,data)+short_inline_frame(0,0)
+        finish = b"GB2F"+struct.pack("<H",binascii.crc_hqx(b"GB2F",0xffff))
+        for fail in (False, True):
+            with self.subTest(fail=fail):
+                wire = ControlWire(frame(0xffffffff,0xff),[raw,finish],control_size=132)
+                class PacketReader:
+                    packet32 = True
+                    active = False
+                    def __init__(self):
+                        self.events = []
+                    def begin_payload(self):
+                        if self.active or wire.writes:
+                            raise AssertionError("setup must precede ready ACK")
+                        self.active = True
+                        self.events.append("begin")
+                    def end_payload(self):
+                        if self.active:
+                            if wire.writes != [retry_reply(255,0,128)]:
+                                raise AssertionError("restore must precede final ACK")
+                            self.events.append("end")
+                            self.active = False
+                    def read(self):
+                        if not self.active or len(wire.writes) != 1:
+                            raise AssertionError("packet read outside payload")
+                        if fail:
+                            raise OSError("injected read failure")
+                        return wire.read(32)
+                    def profile(self):
+                        return {"packet_timeout_active": int(self.active)}
+                reader, store, logs = PacketReader(), Store(), []
+                args = dict(block_size=512,window=1024,compact=True,crc_repair=True,
+                            inline_crc=True,fast_handoff=True,short_header=True,native_rx=reader)
+                with patch("gba_retry.time.sleep"):
+                    if fail:
+                        with self.assertRaisesRegex(OSError, "injected"):
+                            receive_dump(wire,store,1,512,logs.append,Event(),None,**args)
+                    else:
+                        _, retries = receive_dump(wire,store,1,512,logs.append,Event(),None,**args)
+                        self.assertEqual(retries, 0)
+                        self.assertEqual(store.contents, {0:data})
+                        self.assertEqual(wire.writes, [retry_reply(255,0,128),retry_reply(0,0,128)])
+                self.assertFalse(reader.active)
+                self.assertEqual(reader.events, ["begin","end"])
+                self.assertEqual(wire.baudrate,250000)
+                self.assertEqual(wire.timeout,0.125)
 
     def test_non_mode39_rejected_before_native_io(self):
         with self.assertRaisesRegex(ValueError,"requires mode 39"):

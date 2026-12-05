@@ -12,7 +12,7 @@ enum {
     LAST_ERROR, STAT_COUNT
 };
 
-EXPORT uint32_t gba_rx_abi(void) { return 2; }
+EXPORT uint32_t gba_rx_abi(void) { return 3; }
 EXPORT uint32_t gba_rx_overlapped_size(void) { return (uint32_t)sizeof(OVERLAPPED); }
 EXPORT uint32_t gba_rx_stat_count(void) { return STAT_COUNT; }
 
@@ -116,4 +116,58 @@ EXPORT int32_t gba_rx_read(HANDLE port, OVERLAPPED *ov, uint8_t *buffer,
 EXPORT int32_t gba_rx_read_drain(HANDLE port, OVERLAPPED *ov, uint8_t *buffer,
                                 uint32_t capacity, uint64_t *stats) {
     return read_chunk(port, ov, buffer, capacity, stats, 1);
+}
+
+/* Mode 39 only. The caller saves/restores COMMTIMEOUTS around payload I/O.
+ * Leave the write timeouts intact and never reconfigure baud, DCB or queues. */
+EXPORT uint32_t gba_rx_timeouts_size(void) { return (uint32_t)sizeof(COMMTIMEOUTS); }
+
+EXPORT int32_t gba_rx_packet_begin(HANDLE port, COMMTIMEOUTS *saved,
+                                  uint64_t *stats) {
+    COMMTIMEOUTS packet;
+    if (!GetCommTimeouts(port, saved)) {
+        stats[LAST_ERROR] = GetLastError();
+        return -1;
+    }
+    packet = *saved;
+    packet.ReadIntervalTimeout = 0;
+    packet.ReadTotalTimeoutMultiplier = 0;
+    packet.ReadTotalTimeoutConstant = 1;
+    if (!SetCommTimeouts(port, &packet)) {
+        stats[LAST_ERROR] = GetLastError();
+        return -1;
+    }
+    return 0;
+}
+
+EXPORT int32_t gba_rx_packet_end(HANDLE port, COMMTIMEOUTS *saved,
+                                uint64_t *stats) {
+    if (!SetCommTimeouts(port, saved)) {
+        stats[LAST_ERROR] = GetLastError();
+        return -1;
+    }
+    return 0;
+}
+
+/* Match the observed 32-byte USB delivery unit. Request at least 32 B,
+ * or the larger already queued amount, with one overlapped read. A short
+ * tail is returned after the driver's nominal 1 ms total timeout. */
+EXPORT int32_t gba_rx_read_packet(HANDLE port, OVERLAPPED *ov, uint8_t *buffer,
+                                 uint32_t capacity, uint64_t *stats) {
+    DWORD queued;
+    int32_t count;
+    ++stats[CALLS];
+    if (!capacity || capacity > INT32_MAX) {
+        stats[LAST_ERROR] = ERROR_INVALID_PARAMETER;
+        return -1;
+    }
+    if (!ResetEvent(ov->hEvent)) {
+        stats[LAST_ERROR] = GetLastError();
+        return -1;
+    }
+    if (!queue_size(port, &queued, stats)) return -1;
+    if (!queued) ++stats[EMPTY_QUEUE];
+    count = read_once(port, ov, buffer, queued < 32 ? 32 : queued, capacity, stats);
+    if (count == 0) ++stats[EMPTY_READS];
+    return count;
 }

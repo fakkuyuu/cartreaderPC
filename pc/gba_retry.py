@@ -318,6 +318,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     if native_rx is not None and not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA" and repair_capture_path is None):
         raise ValueError("Native RX requires mode 39 without repair capture")
     read_chunk = native_rx.read if native_rx is not None else None
+    packet_rx = native_rx if getattr(native_rx, "packet32", False) else None
     if native_repair is not None and not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA" and repair_capture_path is None):
         raise ValueError("Live native repair requires mode 39 without repair capture")
     capture = None
@@ -401,6 +402,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                 log(f"[{label} 2M] no ready marker; no ROM payload sent, returning to normal transfer\n")
                 return None
             raise ProtocolError("reader did not confirm the switch to 2M")
+        if packet_rx is not None:
+            phase = "setting native packet RX timeout"
+            packet_rx.begin_payload()
         phase = "sending the 2M ready acknowledgement"
         ready = retry_reply(0xff, 0, mask_bytes)
         if wire.write(ready) != len(ready):
@@ -556,6 +560,11 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                                 raise ProtocolError(f"{label} 2M file write failed at block {index}")
                             committed += block_size
                     commit_us += (time.perf_counter_ns() - commit_started) // 1000
+                if packet_rx is not None and not mask and first + count == total:
+                    # The final successful reply releases the reader to send
+                    # its handoff marker. Restore the original timeout first.
+                    phase = "restoring native packet RX timeout"
+                    packet_rx.end_payload()
                 request = retry_reply(round_number, mask, mask_bytes)
                 phase = f"sending reply (mask=0x{mask:04X})"
                 reply_started = time.perf_counter_ns()
@@ -601,8 +610,12 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         raise
     finally:
         restore_started = time.perf_counter_ns() if short_header else 0
-        wire.baudrate = previous_baud
-        wire.timeout = previous_timeout
+        try:
+            if packet_rx is not None:
+                packet_rx.end_payload()
+        finally:
+            wire.baudrate = previous_baud
+            wire.timeout = previous_timeout
         if short_header:
             host_restore_us = (time.perf_counter_ns() - restore_started) // 1000
     finished = time.perf_counter()

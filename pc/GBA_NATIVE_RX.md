@@ -125,3 +125,41 @@ Local C mock: 15 cases passed (baseline, 1+31 drain, queued input, timeout,
 empty drain, capacity, partial reads, pending reads, second-read failures,
 invalid counts and capacity). Linux mock only; real Windows DLL, EXE,
 full regression and hardware performance still need validation.
+
+## Packet32 / one ReadFile per typical delivery (ABI 3)
+
+Base: dcd0472eae095a3c3fb5d9179b1cf37a5e3b1f91. The drain experiment
+(132/134) returned almost entirely 32-byte chunks, used about 267k DLL
+calls vs 532k, and reduced process CPU from 9.656 to 7.602 s (medians,
+3 control / 2 drain measurements). Validated time was essentially unchanged
+at 43.913 s; wire deficits were not reduced. Keep drain as the control.
+
+Keep gba_2m_native_rx and gba_2m_native_rx_drain true. Toggle the new
+gba_2m_native_rx_packet32 setting (default false). When true it overrides
+drain and issues one overlapped ReadFile of at least 32 bytes (or the
+larger already queued amount, capped at buffer capacity). Only during
+mode-39 payload, after ready marker and before ready ACK, save the exact
+Win32 COMMTIMEOUTS, set read interval/multiplier to zero and total
+constant to 1 ms, leaving both write timeouts unchanged. Restore before
+the final successful ACK or on any exception/cancellation. Ready and
+handoff reads keep the existing settings. No baud/DCB/purge changes.
+The previous 512/1024-byte, 6-ms batching experiment is not repeated;
+this much smaller request is based on the observed delivery size.
+Unlike drain, this can wait briefly for a partial packet, including a
+short end marker. The actual wait depends on the Windows driver and timer
+granularity, not a guaranteed 1 ms ceiling. Do not assume speedup.
+
+Rebuild ABI 3 DLL and matching EXE, keeping Codex's local transfer timing
+fix. No AVR build/flash, Actions, protocol, repair, window, or serial
+adapter changes. Compare drain (packet32_mode=0, drain_mode=1) with packet32
+(packet32_mode=1, drain_mode=0) in alternating runs. Report Validated time,
+DLL calls, ReadFile calls, queue_checks, process_cpu_us, read_sizes_top,
+ended/timeout deficits, retries, end_timeouts, CRC32 and SHA256. Successful
+packet runs must show packet_timeout_active=0 at completion. Retain drain
+if packet32 adds latency, errors or losses without a clear CPU benefit.
+
+Local verification: the exact C source compiled with GCC -std=c11 -O3
+-Wall -Wextra -Werror against mock Win32 API (19 cases passed); exact
+Python wrapper syntax and six isolated fake-library tests passed.
+Added integration tests for timeout setup/restore order and read failure;
+full PC regression, Windows DLL/EXE build and hardware not run here.
