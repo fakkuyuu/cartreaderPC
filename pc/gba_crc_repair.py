@@ -50,13 +50,75 @@ class ShortFrames:
                     break
         return result
 
+    def _span(self, first, start, end, count):
+        """Find one unambiguous partition of an anchored, short missing run.
+
+        Each frame must be complete or exactly one byte short. Only exact
+        headers or a one-byte deletion of the expected header are allowed.
+        Full payloads must pass the original CRC16, and short payloads will
+        be reconstructed against their original CRC16 after the query.
+        Reject the entire span if its frame boundaries are ambiguous.
+        """
+        if not 1 <= count <= 8 or not count * 263 <= end - start <= count * 264:
+            return None
+        paths = []
+
+        def walk(index, at, remaining, frames):
+            if len(paths) > 1:
+                return
+            if not remaining:
+                if at == end:
+                    paths.append(frames)
+                return
+            header = b"GB2M" + struct.pack("<H", index & 1023)
+            seed = binascii.crc_hqx(struct.pack("<IBB", index, 0, 0), 0xffff)
+            for size in (264, 263):
+                after = at + size
+                if not (remaining - 1) * 263 <= end - after <= (remaining - 1) * 264:
+                    continue
+                frame = self.raw[at:after]
+                target = int.from_bytes(frame[-2:], "little")
+                variants = []
+                if frame[:6] == header:
+                    payload = bytes(frame[6:-2])
+                    if size == 263 or binascii.crc_hqx(payload, seed) == target:
+                        variants.append((payload, seed, target))
+                # Header deletion: the intact 256-byte payload and both
+                # original CRC16 bytes survive. Test all six deletion
+                # positions but keep only one copy of the same payload.
+                if size == 263 and any(frame[:5] == header[:i] + header[i+1:] for i in range(6)):
+                    payload = bytes(frame[5:-2])
+                    if binascii.crc_hqx(payload, seed) == target:
+                        variants.append((payload, seed, target))
+                if variants:
+                    walk(index + 1, after, remaining - 1,
+                         frames + [(index, tuple(variants))])
+
+        walk(first, start, count, [])
+        return paths[0] if len(paths) == 1 else None
+
     def prepare(self, first, blocks):
-        # Only scan boundaries before asking the AVR for CRC32.
+        # Mode 33 only. Validated starts and the CRC-checked end marker
+        # bound every missing run. Offset zero is the only possible start
+        # of a leading run; all frame lengths/headers must still match.
         result = {}
-        for index, args in self._short_candidates(first, blocks):
-            result[index] = args
-            if len(result) == MAX_QUERY:
-                break
+        if self.raw is None:
+            return result
+        left_index, left_at = -1, -264
+        for right_index, right_at in enumerate(self.anchors):
+            if right_at < 0:
+                continue
+            count = right_index - left_index - 1
+            start = left_at + 264
+            if count and 0 <= start <= right_at <= len(self.raw):
+                span = self._span(first + left_index + 1, start, right_at, count)
+                if span is not None:
+                    for index, variants in span:
+                        if index not in blocks:
+                            result[index] = variants
+                            if len(result) == MAX_QUERY:
+                                return result
+            left_index, left_at = right_index, right_at
         return result
 
 
@@ -79,6 +141,17 @@ def insertions(short, state, target):
         if pos < 255:
             state = shifted ^ TABLE[(state >> 8) ^ short[pos]]
     return options
+
+
+def prepared_options(variants):
+    """Return only candidates with the original full CRC16."""
+    result = set()
+    for payload, seed, target in variants:
+        if len(payload) == 255:
+            result.update(insertions(payload, seed, target))
+        elif len(payload) == 256 and binascii.crc_hqx(payload, seed) == target:
+            result.add(payload)
+    return result
 
 
 FAULT_MAGIC = b"GB2M\xff\xff"
@@ -119,7 +192,7 @@ def confirm(wire, first, options, request, blocks, stop, cancel, *, deferred=Fal
     if deferred:
         started = time.perf_counter_ns()
         # Retain even empty sets: all requested digests are in index order.
-        options = {index: insertions(*args) for index, args in options.items()}
+        options = {index: prepared_options(variants) for index, variants in options.items()}
         if profile is not None:
             profile["candidate_overlap_us"] += (time.perf_counter_ns() - started) // 1000
     receive_started = time.perf_counter_ns()
