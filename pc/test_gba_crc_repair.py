@@ -56,6 +56,64 @@ class RepairTests(unittest.TestCase):
                                             blocks, Event(), None), (1, None))
         self.assertEqual(blocks, {2: b"one"})
 
+    def test_deferred_candidates_preserve_digest_order_and_query_first(self):
+        first = 0
+        mask = (1 << 1) | (1 << 3)
+        data = bytes(range(256))
+        seed = binascii.crc_hqx(HEADER.pack(3, 0, 0), 0xffff)
+        target = binascii.crc_hqx(data, seed)
+        prepared = {1: (b"", 0, 0), 3: (data[:-1], seed, target)}
+        request = retry_reply(128, mask, 128)
+        wire = ControlWire(digest_reply(first, mask, [0, binascii.crc32(data)]))
+        real_insertions = repair.insertions
+
+        def checked_insertions(*args):
+            self.assertEqual(wire.writes, [request])
+            return real_insertions(*args)
+
+        blocks = {}
+        profile = {"candidate_overlap_us": 0, "digest_wait_us": 0}
+        with patch("gba_crc_repair.insertions", side_effect=checked_insertions), patch("gba_crc_repair.time.sleep"):
+            result = repair.confirm(wire, first, prepared, request, blocks,
+                                    Event(), None, deferred=True, profile=profile)
+        self.assertEqual(result, (1, None))
+        self.assertEqual(blocks, {3: data})
+
+    def test_validated_window_write_precedes_ack_and_short_write_is_fatal(self):
+        from io import BytesIO
+        from storage import Storage
+
+        payload = bytes(range(256))
+        stream = compact_frame(0, 0, payload) + compact_frame(1, 0, payload) + compact_frame(0, 0)
+        for short in (False, True):
+            with self.subTest(short=short):
+                wire = ControlWire(frame(0xffffffff, 0xff), [stream])
+                ready = retry_reply(255, 0, 128)
+                class CheckedFile(BytesIO):
+                    def write(self, data):
+                        self.assert_ready()
+                        return super().write(data[:-1] if short else data)
+                target = CheckedFile()
+                target.assert_ready = lambda: self.assertEqual(wire.writes, [ready])
+                store = Storage.__new__(Storage)
+                store.handles = {1: {"file": target, "write": True}}
+                progress = []
+                store.track_write = lambda entry, count: progress.append(count)
+                args = (wire, store, 1, 512, lambda _: None, Event(), None)
+                kwargs = dict(block_size=256, window=1024, compact=True, crc_repair=True)
+                with patch("gba_retry.time.sleep"):
+                    if short:
+                        with self.assertRaisesRegex(OSError, "short validated 2M window"):
+                            receive_dump(*args, **kwargs)
+                        self.assertEqual(wire.writes, [ready])
+                        self.assertEqual(progress, [])
+                    else:
+                        _, retries = receive_dump(*args, **kwargs)
+                        self.assertEqual(retries, 0)
+                        self.assertEqual(wire.writes, [ready, retry_reply(0, 0, 128)])
+                        self.assertEqual(target.getvalue(), payload * 2)
+                        self.assertEqual(progress, [512])
+
     def test_transfer_and_safe_fallback(self):
         # Generate reproducible nonperiodic data; no real ROM is a fixture.
         data = [b"".join(sha256(bytes([i, k])).digest() for k in range(8)) for i in range(5)]
