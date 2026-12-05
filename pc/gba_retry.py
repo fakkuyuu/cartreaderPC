@@ -33,6 +33,8 @@ GBA_INLINE_CRC32_512_MODE = 35
 GBA_INLINE_CRC32_512_LARGE_MODE = 37
 GBA_INLINE_CRC32_512_FAST_MODE = 38
 GBA_INLINE_CRC32_512_SHORT_MODE = 39
+# Opt-in common 64 KiB modes retain the legacy 12-byte CRC16 frame.
+COMMON_FAST_MODES = {40: "SNES", 41: "SNES", 42: "MD", 43: "N64"}
 GBA_FAST_FINISH_MAGIC = b"GB2F"
 COMPACT_HEADER = struct.Struct("<H")
 N64_HANDOFF_MAGIC = b"N64D"
@@ -40,8 +42,12 @@ N64_HANDOFF_ACK = b"N64A"
 
 
 def retry_window_bytes(mode, block_size, configured_window=65536):
-    """Negotiate explicit wider GBA modes, never expand legacy mode 0."""
-    if mode in (GBA_256B_1024BLOCK_WINDOW_MODE, GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE):
+    """Negotiate explicit wider modes, never expand legacy modes."""
+    if mode in COMMON_FAST_MODES:
+        if block_size != 512:
+            return 0
+        requested = 65536
+    elif mode in (GBA_256B_1024BLOCK_WINDOW_MODE, GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE):
         if block_size != 256:
             return 0
         requested = 262144
@@ -314,7 +320,12 @@ def receive_window(wire, first, count, round_number, blocks, stop, cancel, block
     return received, False
 
 
-def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False, short_header=False, repair_capture_path=None, native_repair=None, native_rx=None):
+def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512, window=16, label="GBA", *, expected_block=None, fallback_before_payload=False, completion_handshake=False, rx_trace_path=None, compact=False, crc_repair=False, legacy_repair=False, inline_crc=False, fast_handoff=False, short_header=False, repair_capture_path=None, native_repair=None, native_rx=None, common_fast=False):
+    if common_fast and not (label in COMMON_FAST_MODES.values() and
+                            (block_size, window) == (512, 128) and
+                            not (compact or crc_repair or inline_crc or fast_handoff or short_header) and
+                            (label != "N64" or completion_handshake)):
+        raise ValueError("Invalid common 2M fast mode")
     if native_rx is not None and not (short_header and fast_handoff and inline_crc and block_size == 512 and label == "GBA" and repair_capture_path is None):
         raise ValueError("Native RX requires mode 39 without repair capture")
     read_chunk = native_rx.read if native_rx is not None else None
@@ -365,14 +376,14 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     repair_profile = {"candidate_scan_us": 0, "candidate_overlap_us": 0,
                       "digest_wait_us": 0, "window_writes": 0}
     overlap_repair = crc_repair and not legacy_repair
-    commit_window = getattr(store, "commit_2m_window", None) if overlap_repair else None
+    commit_window = getattr(store, "commit_2m_window", None) if overlap_repair or common_fast else None
     ready_timeouts = reply_rounds = end_timeouts = 0
     timeout_missing_blocks = 0
     short_idle_timeouts = idle_timeout_nominal_ms = 0
     # Keep initial silence and ready negotiation at 450 ms. Shorten only
     # idle gaps after receiving data in GBA payload rounds.
     data_idle_ms = GBA_DATA_IDLE_MS if label == "GBA" else DEFAULT_IDLE_MS
-    rx_profile = dict.fromkeys(RX_PROFILE_KEYS, 0) if label == "GBA" else None
+    rx_profile = dict.fromkeys(RX_PROFILE_KEYS, 0) if label == "GBA" or label in COMMON_FAST_MODES.values() else None
     trace = [] if label == "GBA" and rx_trace_path is not None else None
     trace_epoch = time.perf_counter_ns() if trace is not None else 0
     commit_us = reply_write_us = 0
@@ -652,6 +663,8 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             " ".join(f"{key}={value}" for key, value in rx_profile.items()) + "\n")
     log(f"[{label} 2M] Validated {length} bytes, retransmitted {resends} blocks, "
         f"{elapsed:.3f} s\n")
+    if label in COMMON_FAST_MODES.values():
+        log(f"[{label} 2M common fast] active={int(common_fast)} window_writes={repair_profile['window_writes']}\n")
     if fast_handoff:
         log(f"[GBA 2M fast handoff] startup_us={startup_us} finalize_us={finalize_us} "
             f"confirmed={int(fast_confirmed)}\n")

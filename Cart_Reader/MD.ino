@@ -1322,17 +1322,25 @@ static uint32_t md2mWordAddress = 0;
 static uint8_t md2mChecksumSlot = 0;
 static uint16_t md2mChecksum = 0;
 static uint16_t md2mBlockChecksums[16];
+// Only the wide PC ROM dump allocates 128 slots. Old mode and low RAM
+// retain the original 16-slot array; no permanent 256-byte SRAM table.
+static uint16_t* md2mWideChecksums = nullptr;
+static uint16_t* md2mChecksums() {
+  return md2mWideChecksums ? md2mWideChecksums : md2mBlockChecksums;
+}
 static void beginMd2mBlock(uint32_t byteAddress) {
-  md2mChecksumSlot = (byteAddress >> 9) & 0x0F;
+  md2mChecksumSlot = (byteAddress >> 9) & (md2mWideChecksums ? 0x7F : 0x0F);
   // If this 512-byte frame is retried, replace its previous checksum sum.
-  md2mChecksum -= md2mBlockChecksums[md2mChecksumSlot];
-  md2mBlockChecksums[md2mChecksumSlot] = 0;
+  uint16_t* const sums = md2mChecksums();
+  md2mChecksum -= sums[md2mChecksumSlot];
+  sums[md2mChecksumSlot] = 0;
   md2mWordAddress = byteAddress >> 1;
 }
 static void md2mRoundStarted(uint8_t round) {
-  // A new 16-frame window starts at round zero. Keep accepted-frame sums
+  // A new window starts at round zero. Keep accepted-frame sums
   // during retries so a retransmitted frame replaces only its own sum.
-  if (round == 0) memset(md2mBlockChecksums, 0, sizeof(md2mBlockChecksums));
+  if (round == 0) memset(md2mChecksums(), 0,
+                         md2mWideChecksums ? 128 * sizeof(uint16_t) : sizeof(md2mBlockChecksums));
 }
 static void readMd2mWord(uint8_t* output) {
   const uint32_t address = md2mWordAddress++;
@@ -1359,7 +1367,7 @@ static void readMd2mWord(uint8_t* output) {
   // Legacy MD checksum skips the first 256 words (512 header bytes).
   if (address >= 256UL) {
     const uint16_t value = ((uint16_t)output[0] << 8) | output[1];
-    md2mBlockChecksums[md2mChecksumSlot] += value;
+    md2mChecksums()[md2mChecksumSlot] += value;
     md2mChecksum += value;
   }
 }
@@ -1501,9 +1509,20 @@ void readROM_MD() {
                             && cartSize <= 0x400000;
   if (md2mEligible) {
     md2mChecksum = 0;
-    memset(md2mBlockChecksums, 0, sizeof(md2mBlockChecksums));
+    // Only offer 64 KiB with enough RAM for independent retry checksums.
+    if (PcLink::sampleRam(PcLink::RAM_TRANSFER) >= 2048) {
+      md2mWideChecksums = static_cast<uint16_t*>(malloc(128 * sizeof(uint16_t)));
+      if (md2mWideChecksums && PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1536) {
+        free(md2mWideChecksums);
+        md2mWideChecksums = nullptr;
+      }
+    }
+    md2mRoundStarted(0);
     md2mTransferred = myFile.romRetry2M(cartSize, beginMd2mBlock, readMd2mWord,
-                                        PcLink::RETRY_PROFILE_MD, md2mRoundStarted);
+                                        md2mWideChecksums ? PcLink::RETRY_PROFILE_MD_WIDE : PcLink::RETRY_PROFILE_MD,
+                                        md2mRoundStarted);
+    free(md2mWideChecksums);
+    md2mWideChecksums = nullptr;
     if (md2mTransferred) calcCKS = md2mChecksum;
   }
 

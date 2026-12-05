@@ -15,7 +15,8 @@ enum RetryProfile : uint8_t {
   RETRY_PROFILE_BENCHMARK = 12,
   RETRY_PROFILE_SNES_EXPERIMENTAL = 13,
   RETRY_PROFILE_MD = 14,
-  RETRY_PROFILE_N64 = 15
+  RETRY_PROFILE_N64 = 15,
+  RETRY_PROFILE_MD_WIDE = 42  // caller owns 128 checksum slots; legacy fallback is safe
 };
 // Sampled heap/stack gap, not a stack watermark or total allocator free space.
 enum RamStage : uint8_t { RAM_MENU, RAM_PROTOCOL, RAM_LIST_OPEN, RAM_LIST_ENTRY,
