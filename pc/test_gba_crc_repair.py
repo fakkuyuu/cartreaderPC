@@ -89,6 +89,59 @@ class RepairTests(unittest.TestCase):
         for size in (0, 254, 256, 510, 512):
             self.assertEqual(repair.insertions(bytes(size), 0xffff, 0), set())
 
+    def test_mode35_timeout_repairs_only_bounded_interior(self):
+        data = [b"".join(sha256(bytes([i, k])).digest() for k in range(16))
+                for i in range(8)]
+        # Block 0 has no validated left anchor. Block 2 is bounded on both
+        # sides. Block 7 is complete but lacks a valid following marker.
+        frames = [inline_frame(i, 0, value) for i, value in enumerate(data)]
+        for i in (0, 2):
+            frames[i] = frames[i][:40] + frames[i][41:]
+        for ending in (b"", inline_frame(0, 0)[:6],
+                       inline_frame(0, 0)[:-1] + bytes([inline_frame(0, 0)[-1] ^ 1])):
+            with self.subTest(ending=ending):
+                retry = b"".join(inline_frame(i, 1, data[i]) for i in (0, 7))
+                wire = ControlWire(frame(0xffffffff, 0xff),
+                                   [b"".join(frames) + ending, retry + inline_frame(0, 1)],
+                                   control_size=68)
+                store, logs = Store(), []
+                with patch("gba_retry.time.sleep"), patch("gba_retry.time.monotonic", Clock().monotonic):
+                    _, retries = receive_dump(wire, store, 1, len(data)*512, logs.append,
+                                              Event(), None, block_size=512, window=512,
+                                              compact=True, crc_repair=True, inline_crc=True)
+                self.assertEqual(retries, 2)
+                self.assertEqual(wire.writes, [retry_reply(255, 0, 64),
+                                              retry_reply(0, (1 << 0) | (1 << 7), 64),
+                                              retry_reply(1, 0, 64)])
+                self.assertEqual(store.contents, {i*512: value for i, value in enumerate(data)})
+                self.assertIn("end_timeouts=1", "".join(logs))
+                self.assertIn("timeout_missing_blocks=2 ", "".join(logs))
+                self.assertIn("timeout_recovered=1 ", "".join(logs))
+
+    def test_mode35_timeout_does_not_invent_end_anchor(self):
+        data = bytes(range(256))*2
+        first = 512
+        short = inline_frame(first + 1, 0, data)
+        short = short[:40] + short[41:]
+        good = inline_frame(first, 0, data)
+        capture = repair.InlineFrames(2, 512)
+        capture.append(good + short)
+        capture.anchors[0] = 0
+        # Even a stale/artificial end anchor must not be used on timeout.
+        capture.anchors[2] = len(capture.raw)
+        blocks = {first: data}
+        self.assertEqual(capture.recover(first, blocks, ended=False), (0, 0))
+        self.assertNotIn(first + 1, blocks)
+
+    def test_mode35_timeout_without_validated_anchors_never_repairs(self):
+        data = bytes(range(256))*2
+        raw = inline_frame(0, 0, data)
+        capture = repair.InlineFrames(1, 512)
+        capture.append(raw[:40] + raw[41:])
+        blocks = {}
+        self.assertEqual(capture.recover(0, blocks, ended=False), (0, 0))
+        self.assertEqual(blocks, {})
+
     def test_mode35_window_and_two_half_windows(self):
         self.assertEqual(retry_window_bytes(35, 512, 262144), 262144)
         self.assertEqual(retry_window_bytes(35, 256, 262144), 0)
