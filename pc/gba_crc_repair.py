@@ -9,6 +9,14 @@ QUERY_ROUND = 0x80
 MAX_QUERY = 128
 TABLE = tuple(binascii.crc_hqx(bytes([b]), 0) for b in range(256))
 REVERSE = {crc & 255: i for i, crc in enumerate(TABLE)}
+# Host-only lookup tables. A is the linear CRC16 update with a zero byte.
+# INVERSE_ZERO[c] = A^-1(c); MOVE_ZERO[b] = A^-1(TABLE[b]) ^ TABLE[b].
+# About 2.5 MiB of Python objects, with no firmware RAM or wire-format change.
+INVERSE_ZERO = tuple((REVERSE[c & 255] << 8) |
+                     ((c ^ TABLE[REVERSE[c & 255]]) >> 8)
+                     for c in range(65536))
+MOVE_ZERO = tuple((b << 8) ^ TABLE[b] for b in range(256))
+BYTE_VALUES = tuple(bytes([b]) for b in range(256))
 
 
 class ShortFrames:
@@ -217,23 +225,30 @@ class InlineFrames(ShortFrames):
 
 
 def insertions(short, state, target):
-    """CRC16 state on either side determines at most one inserted byte per position."""
+    """Find exactly the same CRC16-compatible insertions in one reverse pass.
+
+    At insertion position p, delta is the required contribution of the
+    inserted byte, relative to inserting zero. It is valid precisely when
+    A^-1(delta) has a zero low byte; the high byte is the inserted value.
+    Moving the insertion one place left across byte b transforms delta
+    into A^-1(delta) ^ MOVE_ZERO[b]. Start at the end using the native
+    CRC16 routine rather than constructing forward/backward state arrays.
+    The caller must still confirm each candidate with the original CRC32.
+    """
     if len(short) not in (255, 511):
         return set()
-    backward = [target]
-    for byte in reversed(short):
-        index = REVERSE[target & 255]
-        target = ((index ^ byte) << 8) | ((target ^ TABLE[index]) >> 8)
-        backward.append(target)
+    delta = target ^ binascii.crc_hqx(b"\x00", binascii.crc_hqx(short, state))
     options = set()
-    for pos, wanted in enumerate(reversed(backward)):
-        shifted = (state << 8) & 65535
-        index = REVERSE[wanted & 255]
-        if shifted ^ TABLE[index] == wanted:
-            value = index ^ (state >> 8)
-            options.add(bytes(short[:pos]) + bytes([value]) + bytes(short[pos:]))
-        if pos < len(short):
-            state = shifted ^ TABLE[(state >> 8) ^ short[pos]]
+    pos = len(short)
+    for byte in reversed(short):
+        inverse = INVERSE_ZERO[delta]
+        if not inverse & 255:
+            options.add(bytes(short[:pos]) + BYTE_VALUES[inverse >> 8] + bytes(short[pos:]))
+        delta = inverse ^ MOVE_ZERO[byte]
+        pos -= 1
+    inverse = INVERSE_ZERO[delta]
+    if not inverse & 255:
+        options.add(BYTE_VALUES[inverse >> 8] + bytes(short))
     return options
 
 
