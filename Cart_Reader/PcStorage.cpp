@@ -815,6 +815,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   constexpr uint8_t gbaInlineMode = 34;         // 256 B, compact header + inline CRC32
   constexpr uint8_t gbaInline512Mode = 35;      // 512 B, 512 blocks / 256 KiB
   constexpr uint8_t gbaInline512LargeMode = 37; // 512 B, 1024 blocks / 512 KiB; 36 reserved
+  constexpr uint8_t gbaInline512FastMode = 38;  // mode 37 + fast startup/final confirmation
   const bool ramEligible = mode == RETRY_PROFILE_GBA && !roundStarted &&
                            !progress && !fallbackBeforePayload && !prefetchReader;
   // GBA modes 29..25 request 1024/512/256/128/64 blocks of 128 bytes.
@@ -832,7 +833,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       inlineTable = nullptr;
     }
   }
-  uint8_t requestedMode = inlineTable ? gbaInline512LargeMode : ramEligible ? gbaRepairMode :
+  uint8_t requestedMode = inlineTable ? gbaInline512FastMode : ramEligible ? gbaRepairMode :
                           mode == RETRY_PROFILE_GBA ? gba256LargeWindowMode : mode;
   uint16_t replyLength;
   for (;;) {
@@ -844,7 +845,9 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
         (replyLength == 2 && !data[0])) break;
     if (replyLength != 1 || data[0] != 1) stop();
     // Mode 32 requires a different handshake. Older hosts use tested compact8.
-    if (requestedMode == gbaInline512LargeMode) {
+    if (requestedMode == gbaInline512FastMode) {
+      requestedMode = gbaInline512LargeMode;
+    } else if (requestedMode == gbaInline512LargeMode) {
       requestedMode = gbaInline512Mode;
     } else if (requestedMode == gbaInline512Mode) {
       requestedMode = gbaInlineMode;
@@ -861,7 +864,8 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   }
   const bool wideGbaWindow = mode == RETRY_PROFILE_GBA && requestedMode != mode;
   const bool repair = wideGbaWindow && requestedMode == gbaRepairMode;
-  const bool inline512Large = wideGbaWindow && requestedMode == gbaInline512LargeMode;
+  const bool fastHandoff = wideGbaWindow && requestedMode == gbaInline512FastMode;
+  const bool inline512Large = fastHandoff || (wideGbaWindow && requestedMode == gbaInline512LargeMode);
   const bool inline512 = inline512Large || (wideGbaWindow && requestedMode == gbaInline512Mode);
   const bool inlineCrc = inline512 || (wideGbaWindow && requestedMode == gbaInlineMode);
   const bool compact = inlineCrc || repair || (wideGbaWindow && requestedMode == gbaCompactMode);
@@ -883,11 +887,15 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   uint8_t mask[128];
 
   Serial.flush();
-  delay(100);
+  // call() has already received and checked the entire old-baud reply.
+  // Retain 80 ms total before the first ready marker for mode 38, with
+  // the host's existing old-baud 50 ms guard and repeatable ready check.
+  // All other negotiated modes retain their measured 100 + 100 ms.
+  delay(fastHandoff ? 10 : 100);
   Serial.end();
   Serial.begin(2000000UL);
   activeBaud = 2000000UL;
-  delay(100);
+  delay(fastHandoff ? 70 : 100);
   if (directRx) UCSR0B &= ~_BV(RXCIE0);
   // Do not start reading the cartridge until the host has received a
   // CRC-checked marker at the new baud and acknowledged it.
@@ -994,6 +1002,15 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   // N64 requires both ends to confirm the final zero-mask before changing baud.
   if (mode == PcLink::RETRY_PROFILE_N64) gbaN64Handoff();
   const uint32_t streamUs = micros() - streamStart;
+  if (fastHandoff) {
+    // Every window, including the last, has now passed the complete
+    // zero-mask CRC check. Confirm that fact at 2 Mbps before returning.
+    // GB2F + little-endian CRC16(GB2F, 0xffff) == 49 83.
+    gbaWriteByteFast('G'); gbaWriteByteFast('B');
+    gbaWriteByteFast('2'); gbaWriteByteFast('F');
+    gbaWriteByteFast(0x49); gbaWriteFinalByte(0x83);
+    gbaFlushTx();
+  }
   if (inlineTable) free(inlineTable);
   if (measuredUs) *measuredUs = streamUs;
   delay(150);
