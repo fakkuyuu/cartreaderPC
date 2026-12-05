@@ -1134,6 +1134,20 @@ void readROM_GBA() {
   bool prefetched=false;
   uint16_t prefetchedBlocks=0;
 
+#if defined(HW3) && !defined(ENABLE_LCD)
+  // HW3's OLED is I2C. HW4/HW5 use a hardware-SPI LCD and must keep
+  // shared mode while their normal progress display is active.
+  // Only the physical GBA ROM writer is changed in this experiment.
+  bool restoreSharedSpi = false;
+  if (!myFile.isPc() && !PcLink::usingPcStorage()) {
+    const bool alreadyDedicated = sd.physicalDedicatedSpi();
+    if (!alreadyDedicated)
+      restoreSharedSpi = sd.setPhysicalDedicatedSpi(true);
+    PcConsole.print(F("[GBA SD SPI] dedicated="));
+    PcConsole.println((alreadyDedicated || restoreSharedSpi) ? 1 : 0);
+  }
+#endif
+
   // Read rom
   for (unsigned long myAddress = 0; myAddress < cartSize; myAddress += 512) {
     // Blink led
@@ -1176,8 +1190,18 @@ void readROM_GBA() {
     myFile.write(sdBuffer, 256);
   }
 
-  // Close the file:
+  // Close/sync the ROM while the same SPI mode is still active.
   closeCurrentFile();
+#if defined(HW3) && !defined(ENABLE_LCD)
+  if (restoreSharedSpi) {
+    if (!sd.setPhysicalDedicatedSpi(false)) {
+      // Do not silently continue with an unknown bus state or approve a dump.
+      print_FatalError(F("GBA SD SPI restore failed"));
+      return;
+    }
+    PcConsole.println(F("[GBA SD SPI] restored shared"));
+  }
+#endif
   PcLink::profileEnd();
   if(usePrefetch) {
     PcConsole.print(F("[Prefetch] GBA blocks=")); PcConsole.println(prefetchedBlocks);

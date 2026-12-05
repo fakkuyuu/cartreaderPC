@@ -182,6 +182,9 @@ class HybridSdFs {
   void selectPc();
   bool browserRequest(uint8_t chipSelect);
   void benchmarkPhysicalWrite(uint8_t chipSelect);
+  // Physical SD only. The caller must exclude other hardware SPI devices.
+  bool physicalDedicatedSpi();
+  bool setPhysicalDedicatedSpi(bool dedicated);
   bool copyPhysicalToPc(uint8_t chipSelect);
   bool listPhysicalPath(uint8_t chipSelect, const char* path);
   bool copyPhysicalPathToPc(uint8_t chipSelect, const char* path);

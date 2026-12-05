@@ -1990,6 +1990,15 @@ bool HybridSdFs::selectPhysical(uint8_t chipSelect) {
 }
 void HybridSdFs::selectPc() { if(PcLink::connected()) PcLink::setPcStorage(true); }
 
+bool HybridSdFs::physicalDedicatedSpi() {
+  return physicalReady && local.isDedicatedSpi();
+}
+bool HybridSdFs::setPhysicalDedicatedSpi(bool dedicated) {
+  // Allow restoration even if the host disconnected during the dump.
+  // Never initialize/reinitialize the card or change its SPI clock here.
+  return physicalReady && local.setDedicatedSpi(dedicated);
+}
+
 // Diagnostic only: bypass HybridFsFile/USB and exercise the real SD file API.
 // Do not change normal dump settings until the winning case is measured.
 static bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,
