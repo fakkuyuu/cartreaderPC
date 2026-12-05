@@ -305,10 +305,10 @@ class BoundaryTests(unittest.TestCase):
                                 (GBA_512BLOCK_WINDOW_MODE, 262144)):
             self.assertEqual(retry_window_bytes(mode, 512, 262144), requested)
             self.assertEqual(retry_window_bytes(mode, 512), requested if requested <= 65536 else 0)
-            for configured in (8192, 16384, 32768, 65536, 131072, 262144):
+            for configured in (8192, 16384, 32768, 65536, 131072, 262144, 524288):
                 expected = requested if configured >= requested else 0
                 self.assertEqual(retry_window_bytes(mode, 512, configured), expected)
-            for configured in (str(requested), 0, None, 524288):
+            for configured in (str(requested), 0, None, 1048576):
                 self.assertEqual(retry_window_bytes(mode, 512, configured), 0)
             for size in (256, 1024):
                 self.assertEqual(retry_window_bytes(mode, size), 0)
@@ -317,12 +317,12 @@ class BoundaryTests(unittest.TestCase):
         for mode in range(GBA_256B_WIDE_WINDOW_MODE,
                           GBA_256B_512BLOCK_WINDOW_MODE + 1):
             requested = 16384 << (mode - GBA_256B_WIDE_WINDOW_MODE)
-            for cap in (8192, 16384, 32768, 65536, 131072, 262144):
+            for cap in (8192, 16384, 32768, 65536, 131072, 262144, 524288):
                 self.assertEqual(retry_window_bytes(mode, 256, cap),
                                  requested if cap >= requested else 0)
                 for size in (512, 1024):
                     self.assertEqual(retry_window_bytes(mode, size, cap), 0)
-            for invalid in (None, True, str(requested), 0, 524288):
+            for invalid in (None, True, str(requested), 0, 1048576):
                 self.assertEqual(retry_window_bytes(mode, 256, invalid), 0)
         self.assertEqual(retry_window_bytes(0, 256, 131072), 8192)
         self.assertEqual(retry_window_bytes(GBA_256B_512BLOCK_WINDOW_MODE, 256, 262144),
@@ -332,12 +332,12 @@ class BoundaryTests(unittest.TestCase):
         for mode in range(GBA_128B_WIDE_WINDOW_MODE,
                           GBA_128B_1024BLOCK_WINDOW_MODE + 1):
             requested = 8192 << (mode - GBA_128B_WIDE_WINDOW_MODE)
-            for cap in (8192, 16384, 32768, 65536, 131072, 262144):
+            for cap in (8192, 16384, 32768, 65536, 131072, 262144, 524288):
                 self.assertEqual(retry_window_bytes(mode, 128, cap),
                                  requested if cap >= requested else 0)
                 for size in (256, 512, 1024):
                     self.assertEqual(retry_window_bytes(mode, size, cap), 0)
-            for invalid in (None, True, str(requested), 0, 524288):
+            for invalid in (None, True, str(requested), 0, 1048576):
                 self.assertEqual(retry_window_bytes(mode, 128, invalid), 0)
         for mode in (0, 9, 11, 12, 13, 14, 15, *range(16, 25)):
             self.assertEqual(retry_window_bytes(mode, 128, 131072), 0)
