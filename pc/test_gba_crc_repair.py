@@ -256,6 +256,63 @@ class RepairTests(unittest.TestCase):
                 self.assertEqual(blocks, {i: data[i] for i in range(last+1)})
                 self.assertEqual(capture.overlap_recovered, 0)
 
+    def test_mode37_negotiation_and_legacy_fallback(self):
+        self.assertEqual(retry_window_bytes(37, 512, 524288), 524288)
+        self.assertEqual(retry_window_bytes(35, 512, 524288), 262144)
+        self.assertEqual(retry_window_bytes(37, 512, 262144), 0)
+        self.assertEqual(retry_window_bytes(37, 256, 524288), 0)
+        self.assertEqual(retry_window_bytes(37, 1024, 524288), 0)
+        self.assertEqual(retry_window_bytes(37, 512, 1048576), 0)
+        self.assertEqual(retry_window_bytes(36, 512, 524288), 0)
+
+    def test_mode37_full_window_sparse_retry_partial_tail_and_bounded_writes(self):
+        # Cross the 10-bit index rollover, exercise bit 1023, and ensure
+        # that the host's 256 KiB storage contract survives a 512 KiB window.
+        data = [b"".join(sha256(struct.pack("<IH", i, k)).digest()
+                         for k in range(16)) for i in range(1027)]
+        initial = []
+        for i in range(1024):
+            raw = inline_frame(i, 0, data[i])
+            if i == 510:
+                raw = raw[:123] + raw[124:]
+            if i == 1023:
+                raw = raw[:-1] + bytes([raw[-1] ^ 1])
+            initial.append(raw)
+        retry = inline_frame(1023, 1, data[1023]) + inline_frame(0, 1)
+        tail = b"".join(inline_frame(i, 0, data[i]) for i in range(1024, 1027))
+        wire = ControlWire(frame(0xffffffff, 0xff),
+                           [b"".join(initial) + inline_frame(0, 0), retry,
+                            tail + inline_frame(1024, 0)], control_size=132)
+
+        class BoundedStore(Store):
+            def __init__(self):
+                super().__init__()
+                self.window_writes = []
+
+            def commit_2m_window(self, handle, offset, payload):
+                # The entire first window must be repaired before saving.
+                assert 0 < len(payload) <= 262144
+                assert len(payload) % 512 == 0
+                self.window_writes.append((offset, len(payload), len(wire.writes)))
+                for start in range(0, len(payload), 512):
+                    self.contents[offset + start] = payload[start:start+512]
+                return len(payload)
+
+        store, logs = BoundedStore(), []
+        with patch("gba_retry.time.sleep"):
+            _, retries = receive_dump(wire, store, 1, len(data)*512, logs.append,
+                                      Event(), None, block_size=512, window=1024,
+                                      compact=True, crc_repair=True, inline_crc=True)
+        self.assertEqual(retries, 1)
+        self.assertEqual(wire.writes, [retry_reply(255, 0, 128),
+                                      retry_reply(0, 1 << 1023, 128),
+                                      retry_reply(1, 0, 128),
+                                      retry_reply(0, 0, 128)])
+        self.assertEqual(store.window_writes, [(0, 262144, 2), (262144, 262144, 2),
+                                               (524288, 1536, 3)])
+        self.assertEqual(store.contents, {i*512: value for i, value in enumerate(data)})
+        self.assertIn("window_writes=2", "".join(logs))
+
     def test_mode35_window_and_two_half_windows(self):
         self.assertEqual(retry_window_bytes(35, 512, 262144), 262144)
         self.assertEqual(retry_window_bytes(35, 256, 262144), 0)
