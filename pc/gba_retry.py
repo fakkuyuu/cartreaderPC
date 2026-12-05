@@ -295,6 +295,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     queries = recovered = rejected_batches = 0
     inline_attempted = inline_recovered = 0
     inline_double_recovered = inline_retry_recovered = 0
+    inline_timeout_recovered = 0
     repair_profile = {"candidate_scan_us": 0, "candidate_overlap_us": 0,
                       "digest_wait_us": 0, "window_writes": 0}
     overlap_repair = crc_repair and not legacy_repair
@@ -384,13 +385,19 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
                         first_silent = event
                 if short_frames is not None and inline_crc:
                     scan_started = time.perf_counter_ns()
-                    if ended:
-                        attempted, fixed = short_frames.recover(first, blocks)
+                    if ended or (received and not reader_errors):
+                        # The receiver has finished waiting. On timeout,
+                        # repair only between validated data anchors.
+                        # Legacy digest-query modes retain their end-marker
+                        # requirement; no additional packet is sent here.
+                        attempted, fixed = short_frames.recover(first, blocks, ended=ended)
                         inline_attempted += attempted
                         inline_recovered += fixed
                         inline_double_recovered += short_frames.double_recovered
                         if round_number:
                             inline_retry_recovered += fixed
+                        if not ended:
+                            inline_timeout_recovered += fixed
                     repair_profile["candidate_scan_us"] += (time.perf_counter_ns() - scan_started) // 1000
                     mask = sum(1 << i for i in range(count) if first + i not in blocks)
                     missing = mask.bit_count()
@@ -517,6 +524,7 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         log(f"[GBA 2M CRC32 inline] attempted={inline_attempted} recovered={inline_recovered} "
             f"fallback={inline_attempted - inline_recovered} digest_queries=0 "
             f"double_recovered={inline_double_recovered} retry_recovered={inline_retry_recovered} "
+            f"timeout_recovered={inline_timeout_recovered} "
             f"repair_us={repair_profile['candidate_scan_us']} window_writes={repair_profile['window_writes']}\n")
     elif crc_repair:
         log(f"[GBA 2M CRC32 repair] queried={queries} recovered={recovered} "
