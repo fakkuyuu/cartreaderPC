@@ -123,6 +123,7 @@ class ConnectedSdTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             logs = []
             st = Storage(root, log=logs.append)
+            st.dispatch(1, b"")  # HELLO precedes console records on a real connection.
             for chunk in ("[Storage Mode] SD\r\n", "[+] Read ROM\r\n",
                           "[SD measure] ROM\r\n", "[", "*" * 19 + "]\r\n",
                           "[SD transfer]\tROM\t8388608\t425", "00000\t20000000\r\n"):

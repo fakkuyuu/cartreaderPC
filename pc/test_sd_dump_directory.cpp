@@ -29,7 +29,7 @@ struct Volume {
   }
 };
 int main() {
-  unsigned cases = 0;
+  unsigned cases = 0, leanCases = 0;
   for (unsigned mask = 0; mask < 256; ++mask) {
     const bool allow = mask & 1, initial = mask & 2, profile = mask & 4;
     Volume v = {initial, bool(mask & 8), bool(mask & 16), bool(mask & 32),
@@ -57,6 +57,15 @@ int main() {
       assert(v.dedicated == (initial || (changed && !v.leaveOk)));
       ++cases;
     }
+    // The clock-free overload must preserve every filesystem/SPI outcome.
+    // Profile is irrelevant here, so exercise each of the 128 states once.
+    if (!profile) {
+      v.dedicated = initial; v.trace.clear();
+      const auto result = sdPrepareDumpDirectory(v, "GBA/ROM/GAME/226", allow);
+      assert(result == status && v.trace == expected);
+      assert(v.dedicated == (initial || (changed && !v.leaveOk)));
+      ++leanCases;
+    }
   }
   unsigned pathCases = 0;
   auto check = [&](const char* cwd, const char* dir, const char* name, bool expected) {
@@ -69,6 +78,9 @@ int main() {
   check("/GBA/ROM/GAME/226", "GBA/ROM/GAME/226", "sub\\GAME.gba", false);
   check("/GBA/ROM/GAME/226", "GBA/ROM/GAME/226", ".", false);
   check("/GBA/ROM/GAME/226", "GBA/ROM/GAME/226", "..", false);
+  check("/GBA/ROM/GAME/226", "GBA/ROM/GAME/226", ".x", true);
+  check("/GBA/ROM/GAME/226", "GBA/ROM/GAME/226", "..x", true);
+  check("/GBA/ROM/GAME/226", "GBA/ROM/GAME/226", "...", true);
   check("/GBA/ROM/GAME/226", "GBA/ROM/GAME/226", "", false);
   check("/GBA/ROM/GAME/226", "GBA/ROM/GAME/226", nullptr, false);
   check(nullptr, "GBA/ROM/GAME/226", "GAME.gba", false);
@@ -80,5 +92,6 @@ int main() {
     check("/GBA/ROM/GAME/226", "GBA/ROM/GAME/226", name.c_str(),
           n + strlen("/GBA/ROM/GAME/226") + 2 <= 260);
   }
-  std::printf("PASS: %u directory setup and SPI restore cases; %u path checks\n", cases, pathCases);
+  std::printf("PASS: %u timed directory cases; %u clock-free directory cases; %u path checks\n",
+              cases, leanCases, pathCases);
 }

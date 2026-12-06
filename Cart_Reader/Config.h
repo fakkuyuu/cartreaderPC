@@ -574,6 +574,12 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_GBA_SD_SETUP_FAST_UI
 #define OPTION_GBA_SD_SETUP_FAST_UI 1
 #endif
+// Phase 20: compile out setup substage clocks/report/diagnostic fields.
+// Keep before_open_us, total/transfer/CRC timing and all three fast paths.
+// Set 1 to restore the phase 19 detailed setup measurement fields.
+#ifndef OPTION_GBA_SD_SETUP_DETAIL_PROFILE
+#define OPTION_GBA_SD_SETUP_DETAIL_PROFILE 0
+#endif
 // Phase 12: identical probes with indexed 8-bit word addresses.
 #ifndef OPTION_GBA_SD_SEQ_PROBE_INDEXED
 #define OPTION_GBA_SD_SEQ_PROBE_INDEXED 1

@@ -1219,14 +1219,20 @@ static void __attribute__((noinline)) createRomFile_GBA() {
 #ifdef ENABLE_GLOBAL_LOG
   logRomDumpStart();
 #endif
+#if OPTION_GBA_SD_SETUP_DETAIL_PROFILE
   const uint32_t pathFinished = setupProfile ? micros() : 0;
+#endif
   bool allowDedicated = false;
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SETUP_DEDICATED
   allowDedicated = !PcLink::usingPcStorage();
 #endif
+#if OPTION_GBA_SD_SETUP_DETAIL_PROFILE
   SdDumpDirReport dirReport;
   const SdDumpDirStatus status = sdPrepareDumpDirectory(sd, folder, allowDedicated,
       setupProfile, []() -> uint32_t { return micros(); }, dirReport);
+#else
+  const SdDumpDirStatus status = sdPrepareDumpDirectory(sd, folder, allowDedicated);
+#endif
   if (status != SD_DUMP_DIR_OK) {
     if (status == SD_DUMP_DIR_RESTORE_FAILED)
       print_FatalError(F("GBA SD setup SPI restore failed"));
@@ -1236,7 +1242,9 @@ static void __attribute__((noinline)) createRomFile_GBA() {
       print_FatalError(F("GBA ROM chdir failed"));
     return;
   }
+#if OPTION_GBA_SD_SETUP_DETAIL_PROFILE
   const uint32_t dirFinished = setupProfile ? micros() : 0;
+#endif
 #if OPTION_GBA_SD_SETUP_FAST_UI
   printAndIncrementFolder(true, setupProfile);
 #else
@@ -1244,13 +1252,18 @@ static void __attribute__((noinline)) createRomFile_GBA() {
 #endif
   if (setupProfile) {
     const uint32_t uiFinished = micros();
-    PcConsole.print(F("[GBA SD setup] before_open_us=")); PcConsole.print(uiFinished - setupStarted);
+    PcConsole.print(F("[GBA SD setup] before_open_us="));
+#if OPTION_GBA_SD_SETUP_DETAIL_PROFILE
+    PcConsole.print(uiFinished - setupStarted);
     PcConsole.print(F(" path_log_us=")); PcConsole.print(pathFinished - setupStarted);
     PcConsole.print(F(" mkdir_us=")); PcConsole.print(dirReport.mkdirUs);
     PcConsole.print(F(" chdir_us=")); PcConsole.print(dirReport.chdirUs);
     PcConsole.print(F(" ui_us=")); PcConsole.print(uiFinished - dirFinished);
     PcConsole.print(F(" switch_other_us=")); PcConsole.print(dirFinished - pathFinished - dirReport.mkdirUs - dirReport.chdirUs);
     PcConsole.print(F(" dedicated=")); PcConsole.println(dirReport.dedicated);
+#else
+    PcConsole.println(uiFinished - setupStarted);
+#endif
   }
   // The native working directory is known because chdir succeeded above.
   // Avoid traversing the entire root path again when opening the ROM.
