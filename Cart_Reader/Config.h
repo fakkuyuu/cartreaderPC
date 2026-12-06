@@ -553,6 +553,14 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_SD_LOG_BULK
 #define OPTION_SD_LOG_BULK 1
 #endif
+// Phase 33: retain exact parser state for the open append-only global log.
+// 0 restores the full-file scan at every ROM save.
+#ifndef OPTION_SD_LOG_INCREMENTAL
+#define OPTION_SD_LOG_INCREMENTAL 1
+#endif
+#if OPTION_SD_LOG_INCREMENTAL != 0 && OPTION_SD_LOG_INCREMENTAL != 1
+#error OPTION_SD_LOG_INCREMENTAL must be 0 or 1.
+#endif
 // Phase 17: retain all progress characters, PC flushes, and log syncs;
 // only HW3 OLED transfer frequency changes (every fourth star).
 #ifndef OPTION_GBA_SD_SPARSE_PANEL

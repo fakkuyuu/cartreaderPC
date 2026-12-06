@@ -2,6 +2,14 @@
 #pragma once
 #include <stdint.h>
 
+// A reset/changed total must still reach the original state machine.
+// Otherwise no work is needed until the next cached threshold or completion.
+static inline bool sdProgressUpdateDue(uint32_t processed, uint32_t total,
+    uint32_t cachedTotal, uint8_t previous, uint32_t nextThreshold) {
+  return !processed || total != cachedTotal ||
+      (previous < 20 && (processed >= total || processed >= nextThreshold));
+}
+
 // Keep all progress messages and log writes. Only physical panel refresh
 // may be deferred; refresh at every fourth step and always at completion.
 static inline bool sdProgressPanelDue(uint8_t previous, uint8_t current,

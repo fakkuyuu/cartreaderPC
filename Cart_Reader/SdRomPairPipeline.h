@@ -38,7 +38,9 @@ static inline void sdRomSendPair512(const uint8_t* src, uint8_t* dst,
 struct SdRomPairPipeline {
   uint8_t* extra = nullptr;
   uint8_t* data = nullptr;
+#if !defined(OPTION_VERBOSE_PROFILE) || OPTION_VERBOSE_PROFILE
   uint32_t fused = 0, misses = 0;
+#endif
   bool ready = false;
   void resetBank(uint8_t* base) { data = base; ready = false; }
 

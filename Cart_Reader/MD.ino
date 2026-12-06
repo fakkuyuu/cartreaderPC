@@ -1403,11 +1403,7 @@ static void readMd2mWord(uint8_t* output) {
 
 // Read a 256-word block for ordinary standalone MD ROMs.
 // Keep the cartridge control-signal order and access NOPs unchanged.
-static inline __attribute__((always_inline)) void readMdSdPair_MD(uint32_t address, byte* buffer) {
-  PORTF = address & 0xFF;
-  PORTK = (address >> 8) & 0xFF;
-  PORTL = (address >> 16) & 0xFF;
-
+static inline __attribute__((always_inline)) void readMdSdLatchedPair_MD(byte* buffer) {
   NOP;
   PORTH &= ~(1 << 3);
   PORTH &= ~(1 << 6);
@@ -1429,7 +1425,29 @@ static inline __attribute__((always_inline)) void readMdSdPair_MD(uint32_t addre
   PORTJ |= (1 << 1);
   PORTG |= (1 << 5);
 }
+static inline __attribute__((always_inline)) void readMdSdPair_MD(uint32_t address, byte* buffer) {
+  PORTF = address & 0xFF;
+  PORTK = (address >> 8) & 0xFF;
+  PORTL = (address >> 16) & 0xFF;
+  readMdSdLatchedPair_MD(buffer);
+}
 static uint16_t __attribute__((noinline)) readMdSdBlock_MD(uint32_t address, uint16_t checksum, byte* buffer) {
+#if OPTION_SD_FASTCRC_PHASE33
+  // Both callers use 256-word-aligned blocks of ordinary MD ROMs.
+  // Keep a guarded legacy path for any future unaligned caller.
+  if (!(address & 255UL)) {
+    PORTK = uint8_t(address >> 8);
+    PORTL = uint8_t(address >> 16);
+    uint8_t low = 0;
+    do {
+      PORTF = low;
+      readMdSdLatchedPair_MD(buffer);
+      checksum += (uint16_t(buffer[0]) << 8) | buffer[1];
+      buffer += 2;
+    } while (++low);
+    return checksum;
+  }
+#endif
   for (uint16_t wordIndex = 0; wordIndex < 256; ++wordIndex, ++address, buffer += 2) {
     readMdSdPair_MD(address, buffer);
     checksum += ((uint16_t)buffer[0] << 8) | (uint16_t)buffer[1];

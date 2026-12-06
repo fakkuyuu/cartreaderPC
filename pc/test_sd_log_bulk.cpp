@@ -84,5 +84,42 @@ int main(){
     if(mode==6){out.syncOk=false;assert(!sdLogCopy(in,out,buffer,0,1200));}
     ++cases;
   }
+  // Every append boundary, including partial OSCR prefix and CR/LF.
+  for (unsigned trial=0; trial<200; ++trial) {
+    std::string s;
+    for (unsigned j=0; j<1200; ++j) {
+      const unsigned v=rng()%16;
+      if(v==0)s+="OSCR";
+      else if(v==1)s+="\r\n";
+      else if(v==2)s+='\r';
+      else if(v==3)s+='\n';
+      else s+=char(rng()&255);
+    }
+    File in; SdLogLastHeader cache; uint32_t start=0, scanned=0;
+    for (size_t pos=0; pos<s.size();) {
+      size_t count=std::min<size_t>(1+rng()%99,s.size()-pos);
+      in.data.append(s,pos,count); pos+=count;
+      unsigned oldCalls=in.calls;
+      assert(sdLogFindStartCached(in,buffer,uint32_t(pos),start,cache,scanned));
+      assert(start==original(in.data)&&scanned==count&&in.calls-oldCalls==(count+511)/512);
+      ++cases;
+    }
+    unsigned oldCalls=in.calls;
+    assert(sdLogFindStartCached(in,buffer,uint32_t(in.data.size()),start,cache,scanned));
+    assert(start==original(in.data)&&!scanned&&in.calls==oldCalls);
+    // Truncation, read error, retry, and reopen of another equal-sized file.
+    in.data="OSCR new\r\n";
+    assert(sdLogFindStartCached(in,buffer,uint32_t(in.data.size()),start,cache,scanned));
+    assert(start==original(in.data)&&scanned==in.data.size());
+    in.data+="OSCR again\r\n"; in.failRead=int(in.calls);
+    assert(!sdLogFindStartCached(in,buffer,uint32_t(in.data.size()),start,cache,scanned));
+    in.failRead=-1;
+    assert(sdLogFindStartCached(in,buffer,uint32_t(in.data.size()),start,cache,scanned));
+    assert(start==original(in.data)&&scanned==in.data.size());
+    cache=SdLogLastHeader(); in.data=std::string(in.data.size(),'x');
+    assert(sdLogFindStartCached(in,buffer,uint32_t(in.data.size()),start,cache,scanned));
+    assert(start==original(in.data)&&scanned==in.data.size());
+    cases+=4;
+  }
   printf("PASS: %u log scan/copy parity and error cases\n",cases);
 }

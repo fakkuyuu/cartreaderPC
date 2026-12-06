@@ -196,6 +196,9 @@ FsFile myFile;
 // it out of HybridFsFile avoids a second PC file object and preserves RAM for
 // the 512-byte ROM transfer cache.
 PhysicalFsFile myLog;
+#if OPTION_SD_LOG_BULK && OPTION_SD_LOG_INCREMENTAL
+static SdLogLastHeader sdLogScanCache;
+#endif
 bool dont_log = false;
 #endif
 
@@ -1489,13 +1492,19 @@ static void __attribute__((noinline)) writeSdOtherPrefetch(SdRomPairPipeline& pi
 }
 static void __attribute__((noinline)) finishSdOtherPrefetch(SdRomPairPipeline& pipeline,
                                                            const SdRomFastStream& stream) {
+#if OPTION_VERBOSE_PROFILE
   const bool enabled = pipeline.extra != nullptr;
+#endif
   free(pipeline.extra); pipeline.extra = nullptr;
-  if (OPTION_VERBOSE_PROFILE && stream.total && PcLink::connected()) {
+#if OPTION_VERBOSE_PROFILE
+  if (stream.total && PcLink::connected()) {
     PcConsole.print(F("[SD ROM pipeline] enabled=")); PcConsole.print(enabled);
     pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), pipeline.fused);
     pcPrintSdMetricLine(SD_SHARED_FLASH(misses), pipeline.misses);
   }
+#else
+  (void)stream;
+#endif
 }
 #endif
 
@@ -2634,10 +2643,16 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc) {
   draw_progressbar(processed, total, reportToPc, false);
 }
 
+// The same cached thresholds serve the legacy and SD fast progress paths.
+static uint8_t progressPrevious;
+static uint32_t progressCachedTotal, progressUnit, progressNextThreshold;
+
 void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool sparsePanel) {
   uint8_t current, i;
-  static uint8_t previous;
-  static uint32_t cachedTotal, unit, nextThreshold;
+  uint8_t& previous = progressPrevious;
+  uint32_t& cachedTotal = progressCachedTotal;
+  uint32_t& unit = progressUnit;
+  uint32_t& nextThreshold = progressNextThreshold;
   uint8_t steps = 20;
 
   // Reset and changed-size paths share the cached threshold calculation.
@@ -2687,7 +2702,11 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool 
 
 // Keep all console/log progress marks; only defer OLED/LCD refresh.
 // Offline and PC transport retain the old progress pacing.
-static inline void drawSdRomProgress(uint32_t processed, uint32_t total) {
+static void __attribute__((noinline)) drawSdRomProgress(uint32_t processed, uint32_t total) {
+  // Most sectors do not emit a new star. Avoid checking PC/display mode
+  // and calling the full progress renderer on those sectors.
+  if (!sdProgressUpdateDue(processed, total, progressCachedTotal,
+                           progressPrevious, progressNextThreshold)) return;
 #if OPTION_SD_ROM_SPARSE_PROGRESS
   draw_progressbar(processed, total, true, sdVerifyFastDisplay());
 #else
@@ -3153,6 +3172,9 @@ void setup() {
       EEPROM_writeAnything(0, foldern);
       myLog.rename(folder);
       myLog.close();
+#if OPTION_SD_LOG_BULK && OPTION_SD_LOG_INCREMENTAL
+      sdLogScanCache = SdLogLastHeader();
+#endif
       if (!myLog.open("OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
         fatalSdError();
       }
@@ -3340,12 +3362,21 @@ void save_log() {
   const bool profileLog = OPTION_VERBOSE_PROFILE && PcLink::connected();
   const uint32_t scanStarted = profileLog ? micros() : 0;
   if (!myLog.sync()) {
+#if OPTION_SD_LOG_INCREMENTAL
+    sdLogScanCache = SdLogLastHeader();
+#endif
     print_Error(F("SD log sync failed"));
     return;
   }
   const uint32_t logLength = myLog.fileSize();
-  uint32_t copyStart = 0;
-  if (!sdLogFindStart(myLog, sdBuffer, logLength, copyStart)) {
+  uint32_t copyStart = 0, scanBytes = logLength;
+#if OPTION_SD_LOG_INCREMENTAL
+  const bool scanned = sdLogFindStartCached(myLog, sdBuffer, logLength, copyStart,
+                                           sdLogScanCache, scanBytes);
+#else
+  const bool scanned = sdLogFindStart(myLog, sdBuffer, logLength, copyStart);
+#endif
+  if (!scanned) {
     myLog.seekSet(logLength);
     print_Error(F("SD log scan failed"));
     return;
@@ -3371,7 +3402,7 @@ void save_log() {
   }
   if (profileLog) {
     const uint32_t copyUs = micros() - copyStarted;
-    pcPrintSdMetric(F("[SD log bulk] scan_bytes="), logLength);
+    pcPrintSdMetric(F("[SD log bulk] scan_bytes="), scanBytes);
     pcPrintSdMetric(F(" copy_bytes="), logLength - copyStart);
     pcPrintSdMetric(F(" scan_us="), scanUs);
     pcPrintSdMetricLine(F(" copy_us="), copyUs);
@@ -4359,6 +4390,10 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
       if (incomingByte == 'I') {
         if (sd.selectPhysical(SS)) {
 #ifdef ENABLE_GLOBAL_LOG
+#if OPTION_SD_LOG_BULK && OPTION_SD_LOG_INCREMENTAL
+          // Storage selection may change the physical file identity.
+          sdLogScanCache = SdLogLastHeader();
+#endif
           if (loggingEnabled && !myLog) {
             if (myLog.open("/OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
               myLog.print(F("OSCR ")); myLog.println(FS(FSTRING_VERSION));

@@ -160,24 +160,30 @@ gbaSdFastCrcSend512:
 
 // Aligned 512-byte sector = two 256-byte pages; set high address once
 // per page. Initial and next-page setup occurs before the read strobe.
-    .macro PAGE_START
+    .macro PAGE_START counted=1
     ldi r24,2
     mov r5,r24
+    .if \counted
     ldi r24,64
+    .endif
     sts 0x108,r21
     rjmp 3f
 2:  STATUS
 3:
     .endm
-    .macro PAGE_END name
+    .macro PAGE_END name,counted=1
+    .if \counted
     dec r24
+    .endif
     breq 4f
     rjmp 2b
 4:  dec r5
     breq 5f
     inc r21
     sts 0x108,r21
+    .if \counted
     ldi r24,64
+    .endif
     rjmp 2b
 5:  RETURN \name
     .endm
@@ -217,7 +223,13 @@ gbaSdFastCrcSend512:
     .endm
     BEGIN gbSdFastCrcSend512
     RD_SETUP
+#if OPTION_SD_FASTCRC_PHASE33
+    // Driver arms only 512-byte-aligned addresses; the fourth INC of
+    // each group already supplies Z when the 256-byte page wraps.
+    PAGE_START 0
+#else
     PAGE_START
+#endif
     GB r16,r17,r18,r19
     STATUS
     GB r17,r18,r19,r16
@@ -225,19 +237,30 @@ gbaSdFastCrcSend512:
     GB r18,r19,r16,r17
     STATUS
     GB r19,r16,r17,r18
+#if OPTION_SD_FASTCRC_PHASE33
+    PAGE_END gbSdFastCrcSend512,0
+#else
     PAGE_END gbSdFastCrcSend512
+#endif
 
 // MD: same CE/RD/PJ/PG ordering and one address settle NOP. Cache
 // PH/PJ latch values once per sector; upper address ports set by caller.
     .macro MD_FIRST a,b,c,d
     START
     out 0x11,r20
+#if OPTION_SD_FASTCRC_PHASE33
+    // Fill the original one-cycle address settle with the outgoing sum.
+    add r11,r22
+#else
     nop
+#endif
     sts 0x102,r3
     sts 0x102,r5
     sts 0x105,r7
     cbi 0x14,5
+#if !OPTION_SD_FASTCRC_PHASE33
     add r11,r22
+#endif
     CRC \a,\b,\c,\d,r15
     in r23,0x00
     st Y+,r23
@@ -247,12 +270,19 @@ gbaSdFastCrcSend512:
     sts 0x102,r2
     sts 0x105,r8
     sbi 0x14,5
+#if !OPTION_SD_FASTCRC_PHASE33
     inc r20
+#endif
     .endm
     .macro MD_SECOND a,b,c,d
     START
     SUMLOW
     CRC \a,\b,\c,\d,r15
+#if OPTION_SD_FASTCRC_PHASE33
+    // Aligned sector is exactly one 256-word page. Keep Z from INC
+    // until the loop branch after the second word.
+    inc r20
+#endif
     .endm
     BEGIN mdSdFastCrcSend512
     push r6
@@ -272,7 +302,9 @@ gbaSdFastCrcSend512:
     mov r8,r23
     andi r23,0xfd
     mov r7,r23
+#if !OPTION_SD_FASTCRC_PHASE33
     ldi r24,128
+#endif
     rjmp 3f
 2:  STATUS
 3:
@@ -283,7 +315,9 @@ gbaSdFastCrcSend512:
     MD_FIRST r18,r19,r16,r17
     STATUS
     MD_SECOND r19,r16,r17,r18
+#if !OPTION_SD_FASTCRC_PHASE33
     dec r24
+#endif
     breq 4f
     rjmp 2b
 4:  pop r8

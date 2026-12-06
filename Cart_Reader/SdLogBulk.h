@@ -43,6 +43,7 @@ class SdLogLastHeader {
       if (cr) state = 5;
     }
   }
+  uint32_t scannedBytes() const { return position; }
   uint32_t copyStart() const {
     const uint32_t end = (state >= 4 && match) ? position : last;
     return end >= 16 ? end - 16 : 0;
@@ -59,6 +60,34 @@ static bool sdLogFindStart(File& file, uint8_t* buffer, uint32_t length, uint32_
     scan.feedBlock(buffer, count);
     length -= count;
   }
+  start = scan.copyStart();
+  return true;
+}
+
+// Resume exactly at the previous EOF, including partial prefix/CR state.
+// Only valid for the same open append-only file; the owner resets on reopen.
+template<class File>
+static bool sdLogFindStartCached(File& file, uint8_t* buffer, uint32_t length,
+    uint32_t& start, SdLogLastHeader& cache, uint32_t& scanned) {
+  if (length < cache.scannedBytes()) cache = SdLogLastHeader();
+  SdLogLastHeader scan = cache;
+  const uint32_t offset = scan.scannedBytes();
+  scanned = length - offset;
+  if (!file.seekSet(offset)) {
+    cache = SdLogLastHeader();
+    return false;
+  }
+  uint32_t remaining = scanned;
+  while (remaining) {
+    const size_t count = remaining < 512 ? size_t(remaining) : 512;
+    if (file.read(buffer, count) != int(count)) {
+      cache = SdLogLastHeader();
+      return false;
+    }
+    scan.feedBlock(buffer, count);
+    remaining -= count;
+  }
+  cache = scan;
   start = scan.copyStart();
   return true;
 }

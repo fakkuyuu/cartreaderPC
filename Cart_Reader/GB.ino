@@ -1145,6 +1145,29 @@ static void readRomBlock_GB(word romAddress, uint8_t* buffer) {
     buffer[i] = readByte_GB(romAddress + i);
   }
 }
+#if SD_OTHER_PREFETCH_ENABLED && OPTION_GB_SD_AVR && OPTION_SD_FASTCRC_PHASE33
+// Only the aligned, ordinary-mapper physical SD pipeline uses this reader.
+// Preserve all three four-NOP timing intervals and the RD strobe order.
+// Set the upper address and input pullups once per page/sector.
+static void __attribute__((noinline)) readSdPrefetchBlock_GB(word address, uint8_t* buffer) {
+  DDRC = 0;
+  PORTC = 0xff;
+  uint8_t high = uint8_t(address >> 8);
+  for (uint8_t page = 0; page < 2; ++page) {
+    PORTK = high++;
+    uint8_t low = 0;
+    do {
+      PORTF = low;
+      __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+      PORTH &= ~(1 << 6);
+      __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+      *buffer++ = PINC;
+      PORTH |= (1 << 6);
+      __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    } while (++low);
+  }
+}
+#endif
 static void dumpRomBlock_GB(word romAddress) {
   readRomBlock_GB(romAddress, sdBuffer);
   writeSdBufferBlock();
@@ -1307,10 +1330,18 @@ void readROM_GB() {
     while (romAddress <= endAddress) {
 #if SD_OTHER_PREFETCH_ENABLED
       if (pipeline.extra) {
-        if (!pipeline.ready) readRomBlock_GB(romAddress, pipeline.data);
-        const uint32_t next = uint32_t(romAddress) + 512UL;
+        if (!pipeline.ready) {
+#if OPTION_GB_SD_AVR && OPTION_SD_FASTCRC_PHASE33
+          readSdPrefetchBlock_GB(romAddress, pipeline.data);
+#else
+          readRomBlock_GB(romAddress, pipeline.data);
+#endif
+        }
+        // All ROM bank end addresses are 0x3fff, 0x5fff or 0x7fff,
+        // and every iteration starts at a 512-byte boundary.
+        const word next = romAddress + 512U;
         writeSdOtherPrefetch(pipeline, stream, scope, next,
-            next + 511UL <= endAddress,
+            next <= endAddress,
 #if OPTION_GB_SD_AVR
             nullptr, SD_PAIR_BYTES, sendRomSector_GB);
 #else

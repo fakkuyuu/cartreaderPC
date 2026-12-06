@@ -65,7 +65,10 @@ int main(){
         auto finish=[&](size_t n){bool result=f.hook.finish(n);pending=nullptr;return result;};
         assert(p.write(f,stream,a,start+offset+512,more,mode,arm,finish,update));
         if(more){if(f.mode==0)++expectedFused;else ++expectedMisses;}
-        assert(p.fused==expectedFused&&p.misses==expectedMisses&&!pending);
+#if !defined(OPTION_VERBOSE_PROFILE) || OPTION_VERBOSE_PROFILE
+        assert(p.fused==expectedFused&&p.misses==expectedMisses);
+#endif
+        assert(!pending);
       }
       assert(!p.ready);
     }
