@@ -722,11 +722,11 @@ uint32_t calculateCRC(FsFile& infile) {
   if (profile) {
     const uint32_t elapsed = micros() - passStarted;
     PcConsole.print(F("[SD CRC32 profile] dedicated=")); PcConsole.print(dedicated);
-    PcConsole.print(F(" table=")); PcConsole.print(usedRam ? F("RAM") : F("FLASH"));
-    PcConsole.print(F(" bytes=")); PcConsole.print(result.bytes);
-    PcConsole.print(F(" read_us=")); PcConsole.print(result.readUs);
-    PcConsole.print(F(" crc_us=")); PcConsole.print(result.crcUs);
-    PcConsole.print(F(" elapsed_us=")); PcConsole.print(elapsed);
+    PcConsole.print(F(" table=")); PcConsole.print(usedRam ? SD_SHARED_FLASH(ramName) : SD_SHARED_FLASH(flashName));
+    pcPrintSdMetric(SD_SHARED_FLASH(bytes), result.bytes);
+    pcPrintSdMetric(SD_SHARED_FLASH(readUs), result.readUs);
+    pcPrintSdMetric(F(" crc_us="), result.crcUs);
+    pcPrintSdMetric(SD_SHARED_FLASH(elapsedUs), elapsed);
     PcConsole.print(F(" complete=")); PcConsole.print(result.complete);
     PcConsole.print(F(" restored=")); PcConsole.print(restored);
     PcConsole.print(F(" rx="));
@@ -735,15 +735,15 @@ uint32_t calculateCRC(FsFile& infile) {
 #else
     PcConsole.print(F("SDFAT"));
 #endif
-    PcConsole.print(F(" fused_blocks=")); PcConsole.print(fusedBlocks);
+    pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), fusedBlocks);
 #if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
-    PcConsole.print(F(" aligned_blocks=")); PcConsole.print(alignedBlocks);
+    pcPrintSdMetric(F(" aligned_blocks="), alignedBlocks);
 #endif
-    PcConsole.print(F(" fallback_bytes=")); PcConsole.print(result.bytes - fusedBlocks * 512UL);
+    pcPrintSdMetric(F(" fallback_bytes="), result.bytes - fusedBlocks * 512UL);
 #if defined(__AVR__) && defined(__AVR_HAVE_MUL__) && OPTION_SD_CRC32_AVR_ASM
-    PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("AVR4") : F("FLASH"));
+    PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("AVR4") : SD_SHARED_FLASH(flashName));
 #else
-    PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("C") : F("FLASH"));
+    PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("C") : SD_SHARED_FLASH(flashName));
 #endif
 #if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
     PcConsole.print(F("[SD CRC32 alignment] status=")); PcConsole.print(alignment.status);
@@ -1071,14 +1071,14 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
         standaloneVerified();
         if (tailProfile) {
           const uint32_t tailEnd = micros();
-          PcConsole.print(F("[SD CRC tail us] display=")); PcConsole.print(tailDisplay - tailStart);
-          PcConsole.print(F(" root=")); PcConsole.print(tailRoot - tailDisplay);
-          PcConsole.print(F(" lookup=")); PcConsole.print(tailMatch - tailRoot);
-          PcConsole.print(F(" db_close_header=")); PcConsole.print(tailClosed - tailMatch);
-          PcConsole.print(F(" arrow_display=")); PcConsole.print(tailArrow - tailClosed);
-          PcConsole.print(F(" name_emit=")); PcConsole.print(tailName - tailArrow);
-          PcConsole.print(F(" rename_finish=")); PcConsole.print(tailEnd - tailName);
-          PcConsole.print(F(" total=")); PcConsole.println(tailEnd - tailStart);
+          pcPrintSdMetric(F("[SD CRC tail us] display="), tailDisplay - tailStart);
+          pcPrintSdMetric(F(" root="), tailRoot - tailDisplay);
+          pcPrintSdMetric(F(" lookup="), tailMatch - tailRoot);
+          pcPrintSdMetric(F(" db_close_header="), tailClosed - tailMatch);
+          pcPrintSdMetric(F(" arrow_display="), tailArrow - tailClosed);
+          pcPrintSdMetric(F(" name_emit="), tailName - tailArrow);
+          pcPrintSdMetric(F(" rename_finish="), tailEnd - tailName);
+          pcPrintSdMetricLine(F(" total="), tailEnd - tailStart);
         }
         return 1;
         break;
@@ -1272,12 +1272,12 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
   } else {
 #if OPTION_SD_ROM_COMMON_SETUP
     if (!PcLink::usingPcStorage() && !strcmp(subfolder, "ROM")) {
-      const int len = snprintf_P(folder, sizeof(folder), PSTR("%s/%s/%s/%d"),
+      const int len = snprintf_P(folder, sizeof(folder), SdSharedFlashText::folderFormat,
                                  system, subfolder, gameName, foldern);
       if (len < 0 || len >= (int)sizeof(folder)) fatalSdError();
     } else
 #endif
-      sprintf_P(folder, PSTR("%s/%s/%s/%d"), system, subfolder, gameName, foldern);
+      sprintf_P(folder, SdSharedFlashText::folderFormat, system, subfolder, gameName, foldern);
   }
 #ifdef ENABLE_GLOBAL_LOG
   if (subfolder && !strcmp(subfolder, "ROM"))
@@ -1362,13 +1362,13 @@ static void __attribute__((noinline)) beginSdRomWrite(SdRomWriteScope& scope, ui
     print_FatalError(F("SD ROM reserve/restore failed"));
   if (PcLink::connected()) {
     PcConsole.print(F("[SD ROM write] preallocate=")); PcConsole.print(uint8_t(status));
-    PcConsole.print(F(" dedicated=")); PcConsole.print(sd.physicalDedicatedSpi());
-    PcConsole.print(F(" prep_us=")); PcConsole.println(micros() - started);
+    PcConsole.print(SD_SHARED_FLASH(dedicated)); PcConsole.print(sd.physicalDedicatedSpi());
+    PcConsole.print(SD_SHARED_FLASH(prepUs)); PcConsole.println(micros() - started);
   }
 }
 static void __attribute__((noinline)) finishSdRomWrite(SdRomWriteScope& scope) {
   if (!scope.finish(myFile, sd))
-    print_FatalError(F("SD ROM size/close/restore failed"));
+    print_FatalError(SD_SHARED_FLASH(romCloseFailed));
 }
 #endif
 
@@ -1401,7 +1401,7 @@ static void __attribute__((noinline)) writeSdFastStream(SdRomFastStream& stream,
 static void __attribute__((noinline)) finishSdFastStream(SdRomFastStream& stream,
                                                        SdRomWriteScope& scope) {
   if (!stream.total) {
-    if (!scope.finish(myFile, sd)) print_FatalError(F("SD ROM size/close/restore failed"));
+    if (!scope.finish(myFile, sd)) print_FatalError(SD_SHARED_FLASH(romCloseFailed));
     return;
   }
   const bool complete = stream.complete(stream.total);
@@ -1410,7 +1410,7 @@ static void __attribute__((noinline)) finishSdFastStream(SdRomFastStream& stream
   if (!complete || !closed) print_FatalError(F("SD FASTCRC incomplete/close failed"));
   PcConsole.print(F("[SD FASTCRC] mode=FAST readback=0 bytes="));
   PcConsole.println(stream.bytes);
-  println_Msg(F("FASTCRC: no SD reread"));
+  println_Msg(SD_SHARED_FLASH(fastNoReread));
 }
 #endif
 
@@ -1493,8 +1493,8 @@ static void __attribute__((noinline)) finishSdOtherPrefetch(SdRomPairPipeline& p
   free(pipeline.extra); pipeline.extra = nullptr;
   if (stream.total && PcLink::connected()) {
     PcConsole.print(F("[SD ROM pipeline] enabled=")); PcConsole.print(enabled);
-    PcConsole.print(F(" fused_blocks=")); PcConsole.print(pipeline.fused);
-    PcConsole.print(F(" misses=")); PcConsole.println(pipeline.misses);
+    pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), pipeline.fused);
+    pcPrintSdMetricLine(SD_SHARED_FLASH(misses), pipeline.misses);
   }
 }
 #endif
@@ -3371,10 +3371,10 @@ void save_log() {
   }
   if (profileLog) {
     const uint32_t copyUs = micros() - copyStarted;
-    PcConsole.print(F("[SD log bulk] scan_bytes=")); PcConsole.print(logLength);
-    PcConsole.print(F(" copy_bytes=")); PcConsole.print(logLength - copyStart);
-    PcConsole.print(F(" scan_us=")); PcConsole.print(scanUs);
-    PcConsole.print(F(" copy_us=")); PcConsole.println(copyUs);
+    pcPrintSdMetric(F("[SD log bulk] scan_bytes="), logLength);
+    pcPrintSdMetric(F(" copy_bytes="), logLength - copyStart);
+    pcPrintSdMetric(F(" scan_us="), scanUs);
+    pcPrintSdMetricLine(F(" copy_us="), copyUs);
   }
 #else
   myLog.flush();

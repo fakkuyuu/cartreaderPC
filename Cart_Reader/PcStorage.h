@@ -230,3 +230,30 @@ class PcSerial : public Stream {
   void flush() override;
 };
 extern PcSerial PcConsole;
+
+// Cold diagnostic text shared across the sketch and PcStorage.cpp.
+namespace SdSharedFlashText {
+extern const char benchSkipLowRam[] PROGMEM;
+extern const char fusedBlocks[] PROGMEM;
+extern const char fastNoReread[] PROGMEM;
+extern const char gbaFastIncomplete[] PROGMEM;
+extern const char romCloseFailed[] PROGMEM;
+extern const char prepUs[] PROGMEM;
+extern const char misses[] PROGMEM;
+extern const char elapsedUs[] PROGMEM;
+extern const char dedicated[] PROGMEM;
+extern const char flashName[] PROGMEM;
+extern const char folderFormat[] PROGMEM;
+extern const char readUs[] PROGMEM;
+extern const char bytes[] PROGMEM;
+extern const char ramName[] PROGMEM;
+extern const char offName[] PROGMEM;
+}
+
+#define SD_SHARED_FLASH(name) \
+  (reinterpret_cast<const __FlashStringHelper*>(SdSharedFlashText::name))
+
+// Preserve exact decimal field output; never use these in the transfer kernels.
+void pcPrintSdMetric(const __FlashStringHelper* label, uint32_t value) __attribute__((noinline, noclone));
+void pcPrintSdMetricLine(const __FlashStringHelper* label, uint32_t value) __attribute__((noinline, noclone));
+

@@ -114,11 +114,11 @@ void gbaMenu() {
       if (!PcLink::usingPcStorage()) {
 #if OPTION_GBA_SD_CRC_MODE == 1
         // A fixed FAST physical dump must never silently use NORMAL.
-        if (!fastDone) print_FatalError(F("GBA FASTCRC incomplete/close failed"));
-        println_Msg(F("FASTCRC: no SD reread"));
+        if (!fastDone) print_FatalError(SD_SHARED_FLASH(gbaFastIncomplete));
+        println_Msg(SD_SHARED_FLASH(fastNoReread));
         const bool headerOk = compare_checksum_GBA();
 #elif OPTION_GBA_SD_CRC_MODE == 2
-        if (fastDone) println_Msg(F("FASTCRC: no SD reread"));
+        if (fastDone) println_Msg(SD_SHARED_FLASH(fastNoReread));
         const bool headerOk = compare_checksum_GBA(fastDone);
 #else
         compare_checksum_GBA();
@@ -1342,7 +1342,7 @@ static void __attribute__((noinline)) createRomFile_GBA() {
     PcConsole.print(F(" chdir_us=")); PcConsole.print(dirReport.chdirUs);
     PcConsole.print(F(" ui_us=")); PcConsole.print(uiFinished - dirFinished);
     PcConsole.print(F(" switch_other_us=")); PcConsole.print(dirFinished - pathFinished - dirReport.mkdirUs - dirReport.chdirUs);
-    PcConsole.print(F(" dedicated=")); PcConsole.println(dirReport.dedicated);
+    PcConsole.print(SD_SHARED_FLASH(dedicated)); PcConsole.println(dirReport.dedicated);
 #else
     PcConsole.println(uiFinished - setupStarted);
 #endif
@@ -1741,15 +1741,15 @@ void readROM_GBA() {
   PcLink::profileEnd();
 #if OPTION_GBA_SD_CRC_MODE != 0
   if (fastEnabled && !fastValid)
-    print_FatalError(F("GBA FASTCRC incomplete/close failed"));
+    print_FatalError(SD_SHARED_FLASH(gbaFastIncomplete));
 #endif
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
   if (seqAttempted) {
 #if OPTION_GBA_SD_PREALLOCATE
     PcConsole.print(F("[GBA SD preallocate] status=")); PcConsole.print(uint8_t(preallocStatus));
-    PcConsole.print(F(" prep_us=")); PcConsole.println(preallocUs);
+    pcPrintSdMetricLine(SD_SHARED_FLASH(prepUs), preallocUs);
 #endif
-    PcConsole.print(F("[GBA SD seq] blocks=")); PcConsole.print(seqBlocks);
+    pcPrintSdMetric(F("[GBA SD seq] blocks="), seqBlocks);
     PcConsole.print(F(" full_probes=")); PcConsole.print(seqFullProbes);
     PcConsole.print(F(" fallback=")); PcConsole.print(seqActive ? 0 : 1);
 #if OPTION_GBA_SD_SEQ_PROBE_INDEXED
@@ -1762,8 +1762,8 @@ void readROM_GBA() {
 #endif
 #if OPTION_GBA_SD_WRITE_PREFETCH
     PcConsole.print(F("[GBA SD write prefetch] enabled=")); PcConsole.print(sdPrefetchEnabled);
-    PcConsole.print(F(" blocks=")); PcConsole.print(sdPrefetchBlocks);
-    PcConsole.print(F(" misses=")); PcConsole.print(sdPrefetchMisses);
+    pcPrintSdMetric(F(" blocks="), sdPrefetchBlocks);
+    pcPrintSdMetric(SD_SHARED_FLASH(misses), sdPrefetchMisses);
 #if OPTION_GBA_SD_CRC_MODE == 1
     PcConsole.println(F(" engine=FASTCRC"));
 #else
@@ -1797,9 +1797,9 @@ void readROM_GBA() {
 #if OPTION_GBA_SD_CRC_MODE != 0
   if (fastEnabled) {
     fastRaw = fastCrc.raw;
-    PcConsole.print(F("[GBA SD FASTCRC] mode=FAST readback=0 bytes=")); PcConsole.print(fastCrc.bytes);
-    PcConsole.print(F(" fused_blocks=")); PcConsole.print(fastFusedBlocks);
-    PcConsole.print(F(" plain_blocks=")); PcConsole.println(fastCrc.bytes / 512UL - fastFusedBlocks);
+    pcPrintSdMetric(F("[GBA SD FASTCRC] mode=FAST readback=0 bytes="), fastCrc.bytes);
+    pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), fastFusedBlocks);
+    pcPrintSdMetricLine(F(" plain_blocks="), fastCrc.bytes / 512UL - fastFusedBlocks);
     return true;
   }
   return false;

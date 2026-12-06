@@ -1558,6 +1558,34 @@ static bool path(uint8_t op, const char* p) {
 }
 }
 PcSerial PcConsole;
+
+namespace SdSharedFlashText {
+const char benchSkipLowRam[] PROGMEM = "[SD bench] SKIP low RAM";
+const char fusedBlocks[] PROGMEM = " fused_blocks=";
+const char fastNoReread[] PROGMEM = "FASTCRC: no SD reread";
+const char gbaFastIncomplete[] PROGMEM = "GBA FASTCRC incomplete/close failed";
+const char romCloseFailed[] PROGMEM = "SD ROM size/close/restore failed";
+const char prepUs[] PROGMEM = " prep_us=";
+const char misses[] PROGMEM = " misses=";
+const char elapsedUs[] PROGMEM = " elapsed_us=";
+const char dedicated[] PROGMEM = " dedicated=";
+const char flashName[] PROGMEM = "FLASH";
+const char folderFormat[] PROGMEM = "%s/%s/%s/%d";
+const char readUs[] PROGMEM = " read_us=";
+const char bytes[] PROGMEM = " bytes=";
+const char ramName[] PROGMEM = "RAM";
+const char offName[] PROGMEM = "OFF";
+}
+
+void pcPrintSdMetric(const __FlashStringHelper* label, uint32_t value) {
+  PcConsole.print(label);
+  PcConsole.print(value);
+}
+void pcPrintSdMetricLine(const __FlashStringHelper* label, uint32_t value) {
+  PcConsole.print(label);
+  PcConsole.println(value);
+}
+
 static uint8_t* sharedFileCache = nullptr;
 static PcFsFile* sharedFileOwner = nullptr;
 void PcFsFile::claimCache() {
@@ -2142,24 +2170,24 @@ bool HybridSdFs::setPhysicalDedicatedSpi(bool dedicated) {
 static bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,
                              bool dedicated, bool preallocate) {
   PcConsole.print(F("[SD bench] chunk=")); PcConsole.print(chunk);
-  PcConsole.print(F(" dedicated=")); PcConsole.print(dedicated);
+  PcConsole.print(SD_SHARED_FLASH(dedicated)); PcConsole.print(dedicated);
   PcConsole.print(F(" prealloc=")); PcConsole.println(preallocate);
   ::FsFile file;
   uint8_t* buffer = sdBuffer;
   // Keep at least 1280 B sampled gap for the filesystem calls and interrupts.
   if (chunk > 512) {
     if (PcLink::sampleRam(PcLink::RAM_TRANSFER) < (int16_t)(chunk + 1282U)) {
-      PcConsole.println(F("[SD bench] SKIP low RAM"));
+      PcConsole.println(SD_SHARED_FLASH(benchSkipLowRam));
       return true;
     }
     buffer = static_cast<uint8_t*>(malloc(chunk));
     if (!buffer || PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
       free(buffer);
-      PcConsole.println(F("[SD bench] SKIP low RAM"));
+      PcConsole.println(SD_SHARED_FLASH(benchSkipLowRam));
       return true;
     }
   } else if (PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
-    PcConsole.println(F("[SD bench] SKIP low RAM"));
+    PcConsole.println(SD_SHARED_FLASH(benchSkipLowRam));
     return true;
   }
   if (volume.isDedicatedSpi() != dedicated && !volume.setDedicatedSpi(dedicated)) {
@@ -2176,12 +2204,12 @@ static bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,
   // Numeric status: 0 verified/removed, 1 open, 2 preallocate,
   // 3 write/sync, 4 close, 5 verify, 6 cleanup.
   PcConsole.print(F("[SD bench] status=")); PcConsole.print(result.status);
-  PcConsole.print(F(" bytes=")); PcConsole.print(result.bytes);
-  PcConsole.print(F(" prep_us=")); PcConsole.print(result.prepUs);
-  PcConsole.print(F(" write_us=")); PcConsole.print(result.writeUs);
-  PcConsole.print(F(" elapsed_us=")); PcConsole.print(result.elapsedUs);
-  PcConsole.print(F(" verify_us=")); PcConsole.print(result.verifyUs);
-  PcConsole.print(F(" read_us=")); PcConsole.print(result.readUs);
+  pcPrintSdMetric(SD_SHARED_FLASH(bytes), result.bytes);
+  pcPrintSdMetric(SD_SHARED_FLASH(prepUs), result.prepUs);
+  pcPrintSdMetric(F(" write_us="), result.writeUs);
+  pcPrintSdMetric(SD_SHARED_FLASH(elapsedUs), result.elapsedUs);
+  pcPrintSdMetric(F(" verify_us="), result.verifyUs);
+  pcPrintSdMetric(SD_SHARED_FLASH(readUs), result.readUs);
   if (result.status == SD_BENCH_OK && result.writeUs && result.elapsedUs) {
     // 4096 * 1,000,000 fits in uint32_t. Report only verified writes.
     PcConsole.print(F(" write_KiB_s="));

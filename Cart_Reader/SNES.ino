@@ -407,7 +407,7 @@ void snesMenu() {
           if (!PcLink::usingPcStorage()) {
 #if OPTION_SNES_SD_FASTCRC
             if (fastDone) {
-              println_Msg(F("FASTCRC: no SD reread"));
+              println_Msg(SD_SHARED_FLASH(fastNoReread));
               // Preserve the legacy policy: report an internal checksum
               // error, but still perform DB lookup. print_Error marks the
               // SD result as failed and stops offline Auto.
@@ -1641,8 +1641,8 @@ static bool readFastRomBanks_SNES(const SnesSdFastRomPlan& plan, SnesSdFastCrcSt
   const bool enabled = extra != nullptr;
   free(extra);
   PcConsole.print(F("[SNES SD pipeline] enabled=")); PcConsole.print(enabled);
-  PcConsole.print(F(" fused_blocks=")); PcConsole.print(fused);
-  PcConsole.print(F(" misses=")); PcConsole.println(misses);
+  pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), fused);
+  pcPrintSdMetricLine(SD_SHARED_FLASH(misses), misses);
 #endif
   return ok;
 }

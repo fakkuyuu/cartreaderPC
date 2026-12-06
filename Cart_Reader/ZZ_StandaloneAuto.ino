@@ -88,10 +88,10 @@ void sdHostFinish() {
   if (sdHost.kind == 1) {
     PcConsole.print(F("[SD verify us] crc_post="));
     PcConsole.print(sdHost.crcUs);
-    PcConsole.print(F(" db_lookup=")); PcConsole.println(sdHost.dbUs);
+    pcPrintSdMetricLine(F(" db_lookup="), sdHost.dbUs);
     if (sdHost.crcTable) {
       PcConsole.print(F("[SD CRC32] table="));
-      PcConsole.println(sdHost.crcTable == 2 ? F("RAM") : F("FLASH"));
+      PcConsole.println(sdHost.crcTable == 2 ? SD_SHARED_FLASH(ramName) : SD_SHARED_FLASH(flashName));
     }
   }
   sdHost.kind = 0;
@@ -110,7 +110,6 @@ static bool standaloneIs(const __FlashStringHelper* value, const __FlashStringHe
   while (true) { char x=pgm_read_byte(a++), y=pgm_read_byte(b++); if(x!=y) return false; if(!x) return true; }
 }
 static const __FlashStringHelper* standaloneLabel(uint8_t target, bool compact) {
-  static const char off[] PROGMEM = "OFF";
   static const char swapped[] PROGMEM = "PCE swapped";
   static const char unswapped[] PROGMEM = "PCE not swapped";
   static const char snes[] PROGMEM = "SNES/SFC";
@@ -118,7 +117,7 @@ static const __FlashStringHelper* standaloneLabel(uint8_t target, bool compact) 
   static const char md[] PROGMEM = "MD/Genesis";
   static const char ws[] PROGMEM = "WS (3V)";
   static const char* const labels[] PROGMEM = {
-    off, SharedFlashText::textGameBoyColor, SharedFlashText::textGBAdvance3V,
+    SdSharedFlashText::offName, SharedFlashText::textGameBoyColor, SharedFlashText::textGBAdvance3V,
     modeItem2, modeItem3, modeItem4, modeItem5, swapped, unswapped, modeItem8,
     snes, n64, md, ws
   };
@@ -335,7 +334,7 @@ bool standaloneHold(uint8_t target, bool& presetChanged, bool allowAuto) {
         display.print(F("Auto: ")); display.print(standaloneLabel(target, true));
       } else if(state==1 || state==2) {
         display.print(FS(standaloneBootLabel));
-        display.print(target==standalonePreset ? F("OFF") : standaloneLabel(target, true));
+        display.print(target==standalonePreset ? SD_SHARED_FLASH(offName) : standaloneLabel(target, true));
       }
       display.updateDisplay();
     }
