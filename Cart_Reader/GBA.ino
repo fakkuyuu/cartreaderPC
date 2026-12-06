@@ -1205,7 +1205,7 @@ static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint32_t* tabl
 
 // GBA ROM-only folder handling. Keep the global log timestamp from
 // createFolder(), but stop before opening a ROM if mkdir/chdir fails.
-static void createRomFile_GBA() {
+static void __attribute__((noinline)) createRomFile_GBA() {
   const bool setupProfile = PcLink::connected() && !PcLink::usingPcStorage();
   const uint32_t setupStarted = setupProfile ? micros() : 0;
   setOutputFileName(romName, "gba");
@@ -1219,18 +1219,47 @@ static void createRomFile_GBA() {
 #ifdef ENABLE_GLOBAL_LOG
   logRomDumpStart();
 #endif
-  // mkdir can fail when an SD directory already exists; allow that case.
-  if (!sd.mkdir(folder, true) && !sd.exists(folder)) {
-    print_FatalError(F("GBA ROM mkdir failed"));
+  const uint32_t pathFinished = setupProfile ? micros() : 0;
+  bool allowDedicated = false;
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SETUP_DEDICATED
+  allowDedicated = !PcLink::usingPcStorage();
+#endif
+  SdDumpDirReport dirReport;
+  const SdDumpDirStatus status = sdPrepareDumpDirectory(sd, folder, allowDedicated,
+      setupProfile, []() -> uint32_t { return micros(); }, dirReport);
+  if (status != SD_DUMP_DIR_OK) {
+    if (status == SD_DUMP_DIR_RESTORE_FAILED)
+      print_FatalError(F("GBA SD setup SPI restore failed"));
+    else if (status == SD_DUMP_DIR_MKDIR_FAILED)
+      print_FatalError(F("GBA ROM mkdir failed"));
+    else
+      print_FatalError(F("GBA ROM chdir failed"));
+    return;
   }
-  if (!sd.chdir(folder)) {
-    print_FatalError(F("GBA ROM chdir failed"));
-  }
+  const uint32_t dirFinished = setupProfile ? micros() : 0;
+#if OPTION_GBA_SD_SETUP_FAST_UI
+  printAndIncrementFolder(true, setupProfile);
+#else
   printAndIncrementFolder(true);
+#endif
   if (setupProfile) {
-    const uint32_t setupUs = micros() - setupStarted;
-    PcConsole.print(F("[GBA SD setup] before_open_us=")); PcConsole.println(setupUs);
+    const uint32_t uiFinished = micros();
+    PcConsole.print(F("[GBA SD setup] before_open_us=")); PcConsole.print(uiFinished - setupStarted);
+    PcConsole.print(F(" path_log_us=")); PcConsole.print(pathFinished - setupStarted);
+    PcConsole.print(F(" mkdir_us=")); PcConsole.print(dirReport.mkdirUs);
+    PcConsole.print(F(" chdir_us=")); PcConsole.print(dirReport.chdirUs);
+    PcConsole.print(F(" ui_us=")); PcConsole.print(uiFinished - dirFinished);
+    PcConsole.print(F(" switch_other_us=")); PcConsole.print(dirFinished - pathFinished - dirReport.mkdirUs - dirReport.chdirUs);
+    PcConsole.print(F(" dedicated=")); PcConsole.println(dirReport.dedicated);
   }
+  // The native working directory is known because chdir succeeded above.
+  // Avoid traversing the entire root path again when opening the ROM.
+#if OPTION_GBA_SD_SETUP_RELATIVE_OPEN
+  if (!PcLink::usingPcStorage()) {
+    if (!myFile.openPhysicalDumpFile(folder, fileName)) fatalSdError();
+    return;
+  }
+#endif
   if (!openNamedOutputFile()) {
     fatalSdError();
   }

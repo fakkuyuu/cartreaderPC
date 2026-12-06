@@ -148,6 +148,8 @@ class HybridFsFile : public Stream {
   HybridFsFile& operator=(HybridFsFile&& other);
   using Print::write;
   bool open(const char* path, uint8_t flags = O_READ);
+  // Scoped native relative creation: caller must have successfully changed to directory.
+  bool openPhysicalDumpFile(const char* directory, const char* name);
   bool openNext(HybridFsFile* dir, uint8_t flags = O_READ);
   void close(); void flush(); bool sync();
   operator bool() const;

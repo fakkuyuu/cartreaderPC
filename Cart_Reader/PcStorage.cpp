@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "PcStorage.h"
 #include "SdWriteBench.h"
+#include "SdDumpDirectory.h"
 #undef FsFile
 #undef SdFile
 #undef SdFs
@@ -1885,6 +1886,17 @@ bool HybridFsFile::open(const char* path,uint8_t flags) {
   // O_RDWR and O_WRONLY are distinct access modes in SdFat, not
   // independent read/write bits. Use the successfully opened file's state.
   if (opened && local.isFile() && local.isWritable()) sdHostFileOpened(this, path);
+  return opened;
+}
+bool HybridFsFile::openPhysicalDumpFile(const char* directory, const char* name) {
+  // Only used immediately after a checked HybridSdFs::chdir(directory).
+  // Do not route database/PC opens or general relative-path calls here.
+  if (PcLink::usingPcStorage() || !physicalVolume ||
+      !sdDumpCwdMatches(physicalCwd, directory, name)) return false;
+  close();
+  pc = false;
+  const bool opened = openPhysicalFile(local, name, O_RDWR | O_CREAT);
+  if (opened && local.isFile() && local.isWritable()) sdHostFileOpened(this, name);
   return opened;
 }
 bool HybridFsFile::openNext(HybridFsFile* dir,uint8_t flags) {

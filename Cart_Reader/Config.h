@@ -561,6 +561,19 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
 #define OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR 1
 #endif
+// Phase 19: HW3 folder metadata operations can use dedicated SPI while
+// no display transfers occur; restore the original mode before UI/open.
+#ifndef OPTION_GBA_SD_SETUP_DEDICATED
+#define OPTION_GBA_SD_SETUP_DEDICATED 1
+#endif
+// Reuse the checked native working directory for GBA output creation only.
+#ifndef OPTION_GBA_SD_SETUP_RELATIVE_OPEN
+#define OPTION_GBA_SD_SETUP_RELATIVE_OPEN 1
+#endif
+// Skip the legacy connected serial wait at the saving-folder display.
+#ifndef OPTION_GBA_SD_SETUP_FAST_UI
+#define OPTION_GBA_SD_SETUP_FAST_UI 1
+#endif
 // Phase 12: identical probes with indexed 8-bit word addresses.
 #ifndef OPTION_GBA_SD_SEQ_PROBE_INDEXED
 #define OPTION_GBA_SD_SEQ_PROBE_INDEXED 1

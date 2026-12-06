@@ -66,6 +66,7 @@
 #include "SdCrcAlignedTable.h"
 #include "SdLogBulk.h"
 #include "SdProgressPanel.h"
+#include "SdDumpDirectory.h"
 #include "BootDumpCursor.h"
 
 void getCartInfo_MD() __attribute__((noinline));
@@ -1192,16 +1193,21 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
   sd.chdir(folder);
 }
 
-void printAndIncrementFolder(bool displayClear = false) {
+void printAndIncrementFolder(bool displayClear, bool fastSdDisplay) {
   // Save location
   if (displayClear) {
     display_Clear();
   }
   showSavingFolderLine();
-  display_Update();
+  if (fastSdDisplay) updateSdVerifyDisplay();
+  else display_Update();
   // write new folder number back to eeprom
   foldern = foldern + 1;
   EEPROM_writeAnything(0, foldern);
+}
+
+void printAndIncrementFolder(bool displayClear = false) {
+  printAndIncrementFolder(displayClear, false);
 }
 
 void createFolderAndOpenFile(const char* system, const char* subfolder, const char* gameName, const char* fileSuffix) {
