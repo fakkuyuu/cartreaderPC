@@ -1921,7 +1921,7 @@ void HybridFsFile::close() {
     local.close();
   }
 }
-#if defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0
+#if SD_STREAM_FASTCRC_ENABLED
 bool HybridFsFile::closePhysicalDumpChecked() {
   if (pc || !local.isOpen() || !local.isWritable()) return false;
   const bool tracked = sdHostFileActive(this);

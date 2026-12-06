@@ -3,6 +3,12 @@
 //******************************************
 #ifdef ENABLE_SNES
 
+#if OPTION_SNES_SD_FASTCRC
+#include "SnesSdFastCrc.h"
+static bool tryFastROM_SNES(SnesSdFastCrcState& state);
+static boolean compareChecksumValue_SNES(uint16_t value, bool supplied);
+#endif
+
 /******************************************
   Defines
  *****************************************/
@@ -390,14 +396,37 @@ void snesMenu() {
           changeToStorageRoot();
           // start reading from cart
           sdHostBegin(1);
-          readROM_SNES();
+          const bool fullProfile = PcLink::connected() && !PcLink::usingPcStorage();
+          const uint32_t fullStarted = fullProfile ? micros() : 0;
+#if OPTION_SNES_SD_FASTCRC
+          SnesSdFastCrcState fastCrc;
+          const bool fastDone = tryFastROM_SNES(fastCrc);
+          if (!fastDone)
+#endif
+            readROM_SNES();
           if (!PcLink::usingPcStorage()) {
-            compare_checksum();
-            compareCRC("snes.txt", 0, 1, 0);
+#if OPTION_SNES_SD_FASTCRC
+            if (fastDone) {
+              println_Msg(F("FASTCRC: no SD reread"));
+              // Preserve the legacy policy: report an internal checksum
+              // error, but still perform DB lookup. print_Error marks the
+              // SD result as failed and stops offline Auto.
+              compareChecksumValue_SNES(fastCrc.checksum(), true);
+              compareCRCWithSource("snes.txt", fastCrc.raw, 1, 0, true);
+            } else
+#endif
+            {
+              compare_checksum();
+              compareCRC("snes.txt", 0, 1, 0);
+            }
           }
 #ifdef ENABLE_GLOBAL_LOG
           save_log();
 #endif
+          if (fullProfile) {
+            const uint32_t elapsed = micros() - fullStarted;
+            PcConsole.print(F("[SNES SD total] elapsed_us=")); PcConsole.println(elapsed);
+          }
           sdHostFinish();
           display_Update();
         } else {
@@ -710,8 +739,15 @@ byte readBank_SNES(byte myBank, word myAddress) {
   return tempByte;
 }
 
+#if OPTION_SNES_SD_FASTCRC
+static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress,
+                              SnesSdFastCrcState* fast = nullptr) __attribute__((noinline));
+static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress,
+                              SnesSdFastCrcState* fast) {
+#else
 static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress) __attribute__((noinline));
 static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress) {
+#endif
   uint16_t c = 0;
   uint16_t currByte = initialAddress;
 
@@ -748,7 +784,17 @@ static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi
         c++;
         currByte++;
       }
-      file->write(sdBuffer, 512);
+#if OPTION_SNES_SD_FASTCRC
+      if (fast) {
+        if (!fast->writeSector(*file, sdBuffer, [](const uint8_t* data, uint32_t raw) {
+              return sdFastCrcUpdate512(data, raw, PcLink::crc32FlashTable());
+            })) {
+          file->closePhysicalDumpChecked();
+          print_FatalError(F("SNES FASTCRC write failed"));
+        }
+      } else
+#endif
+        file->write(sdBuffer, 512);
       blinkLED();
 
       // exit while(1) loop once the uint16_t currByte overflows from 0xffff to 0 (current bank is done)
@@ -1328,12 +1374,20 @@ unsigned int calc_checksum(char* fileName, char* folder) {
   }
 }
 
+#if OPTION_SNES_SD_FASTCRC
+static boolean compareChecksumValue_SNES(uint16_t value, bool supplied) {
+#else
 boolean compare_checksum() {
+#endif
   print_Msg(F("Checksum... "));
   display_Update();
 
   char calcsumStr[5];
+#if OPTION_SNES_SD_FASTCRC
+  formatFixedHex(calcsumStr, supplied ? value : calc_checksum(fileName, folder), 4);
+#else
   formatFixedHex(calcsumStr, calc_checksum(fileName, folder), 4);
+#endif
   print_Msg(calcsumStr);
 
   if (strcmp(calcsumStr, checksumStr) == 0) {
@@ -1346,6 +1400,12 @@ boolean compare_checksum() {
     return 0;
   }
 }
+
+#if OPTION_SNES_SD_FASTCRC
+boolean compare_checksum() {
+  return compareChecksumValue_SNES(0, false);
+}
+#endif
 
 // Read rom to SD card
 static uint16_t sharedRetryAddressR40_SNES;
@@ -1492,6 +1552,44 @@ static bool isSplitLoRomChecksum() {
   if (checksumStr[0]=='C') return strcmp_P(checksumStr+1,PSTR("C86"))==0;
   return strcmp_P(checksumStr,PSTR("A77B"))==0;
 }
+
+#if OPTION_SNES_SD_FASTCRC
+static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
+  if (PcLink::usingPcStorage()) return false;
+  SnesSdFastRomPlan plan;
+  if (!snesSdFastRomPlan(romType == LO, romType == HI, NP, romChips,
+                         numBanks, romSize,
+                         romType == LO && numBanks == 96 && isSplitLoRomChecksum(), plan)) {
+    PcConsole.println(F("[SNES SD FASTCRC] mode=NORMAL reason=unsupported_layout"));
+    return false;
+  }
+
+  // Do not fall back after opening/writing a file. Validate a new empty
+  // physical destination and the original volume-root directory first.
+  setBusInput_SNES();
+  createFolder("SNES", "ROM", romName, "sfc");
+  if (!sd.chdir(folder)) fatalSdError();
+  printAndIncrementFolder(true);
+  if (!openNamedOutputFile() || myFile.isPc() ||
+      myFile.curPosition() != 0 || myFile.fileSize() != 0)
+    print_FatalError(F("SNES FASTCRC invalid output"));
+
+  state.begin(plan.size);
+  sdHostCrcTable(false);
+  if (romType == HI) {
+    println_Msg(FS(SharedFlashText::textDumpingHiRom));
+    display_Update();
+  }
+  // Use the original GPIO reads, six NOPs, bank order, and display/LED
+  // scheduling. No new SPI mode, prefetch buffer, or table allocation.
+  readRomBanks_SNES(plan.firstBank, plan.endBank, &myFile, plan.firstAddress, &state);
+  if (!state.closeComplete(myFile, plan.size))
+    print_FatalError(F("SNES FASTCRC incomplete/close failed"));
+  PcConsole.print(F("[SNES SD FASTCRC] mode=FAST readback=0 bytes="));
+  PcConsole.println(state.bytes);
+  return true;
+}
+#endif
 
 void readROM_SNES() {
   // Set control

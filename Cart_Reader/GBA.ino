@@ -1650,11 +1650,7 @@ void readROM_GBA() {
       } else
 #endif
       {
-#if defined(__AVR_ATmega2560__)
-        nextRaw = gbaSdFastCrcFlash512(fastData, fastCrc.raw, fastTable);
-#else
-        nextRaw = updatePhysicalCRC(fastData, 512, fastCrc.raw, nullptr, fastTable);
-#endif
+        nextRaw = sdFastCrcUpdate512(fastData, fastCrc.raw, fastTable);
       }
       fastCrc.accept(nextRaw);
     }
@@ -1724,10 +1720,7 @@ void readROM_GBA() {
 #if OPTION_GBA_SD_CRC_MODE != 0
   bool fastValid = false;
   if (fastEnabled) {
-    const bool complete = fastCrc.complete(cartSize) && myFile.curPosition() == cartSize &&
-                          myFile.fileSize() == cartSize;
-    const bool closed = myFile.closePhysicalDumpChecked();
-    fastValid = complete && closed;
+    fastValid = fastCrc.closeComplete(myFile, cartSize);
   } else
 #endif
     closeCurrentFile();

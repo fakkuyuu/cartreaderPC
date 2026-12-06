@@ -596,6 +596,21 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #if OPTION_GBA_SD_CRC_MODE != 0 && OPTION_GBA_SD_CRC_MODE != 1 && OPTION_GBA_SD_CRC_MODE != 2
 #error OPTION_GBA_SD_CRC_MODE must be 0, 1 or 2.
 #endif
+// Phase 23/24: ordinary SNES LoROM/HiROM physical-SD FASTCRC.
+// 0 = original full readbacks; 1 = checksum + CRC of outgoing bytes.
+// Unsupported layouts keep NORMAL. PC storage is unchanged.
+// FAST does not verify all bytes after they have been saved to SD.
+#ifndef OPTION_SNES_SD_FASTCRC
+#define OPTION_SNES_SD_FASTCRC 0
+#endif
+#if OPTION_SNES_SD_FASTCRC != 0 && OPTION_SNES_SD_FASTCRC != 1
+#error OPTION_SNES_SD_FASTCRC must be 0 or 1.
+#endif
+#if (defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0) || (defined(ENABLE_SNES) && OPTION_SNES_SD_FASTCRC)
+#define SD_STREAM_FASTCRC_ENABLED 1
+#else
+#define SD_STREAM_FASTCRC_ENABLED 0
+#endif
 // Phase 12: identical probes with indexed 8-bit word addresses.
 #ifndef OPTION_GBA_SD_SEQ_PROBE_INDEXED
 #define OPTION_GBA_SD_SEQ_PROBE_INDEXED 1

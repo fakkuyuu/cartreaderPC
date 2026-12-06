@@ -63,6 +63,12 @@
 #include "ConnectedReaderDisplay.h"
 #include "SdCrcReadback.h"
 #include "SdCrc32Avr.h"
+#if SD_STREAM_FASTCRC_ENABLED
+#include "SdFastCrc.h"
+#endif
+#if defined(ENABLE_SNES) && OPTION_SNES_SD_FASTCRC
+#include "SnesSdFastCrc.h"
+#endif
 #include "SdCrcAlignedTable.h"
 #include "SdLogBulk.h"
 #include "SdProgressPanel.h"
@@ -581,6 +587,19 @@ static uint32_t updatePhysicalCRC(const byte* buffer, size_t length, uint32_t cr
   return crc;
 }
 
+#if SD_STREAM_FASTCRC_ENABLED
+// GBA and SNES share the existing Flash CRC kernel and table; the GBA
+// send/prefetch fusion is deliberately left unchanged.
+static inline uint32_t sdFastCrcUpdate512(const uint8_t* data, uint32_t raw,
+                                         const uint32_t* table) {
+#if defined(__AVR_ATmega2560__)
+  return gbaSdFastCrcFlash512(data, raw, table);
+#else
+  return updatePhysicalCRC(data, 512, raw, nullptr, table);
+#endif
+}
+#endif
+
 uint32_t calculateCRC(FsFile& infile) {
   // Preserve the existing remote/short CRC algorithm and PC transport.
   if (infile.isPc()) {
@@ -886,7 +905,7 @@ static void updateSdVerifyDisplay() {
 }
 
 // Calculate CRC32 if needed and compare it to CRC read from database
-#if defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0
+#if SD_STREAM_FASTCRC_ENABLED
 boolean compareCRCWithSource(const char* database, uint32_t crc32sum, boolean renamerom, int offset,
                              bool supplied) {
 #else
@@ -899,7 +918,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
   print_Msg(F("CRC32... "));
   updateSdVerifyDisplay();
 
-#if defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0
+#if SD_STREAM_FASTCRC_ENABLED
   if (!supplied) {
 #else
   if (crc32sum == 0) {
@@ -1026,7 +1045,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
   return 0;
 }
 
-#if defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0
+#if SD_STREAM_FASTCRC_ENABLED
 // Legacy callers retain the raw-zero sentinel. FASTCRC uses the explicit
 // source flag, including the valid raw CRC value zero (final FFFFFFFF).
 boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, int offset) {
