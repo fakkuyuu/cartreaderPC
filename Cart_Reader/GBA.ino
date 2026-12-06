@@ -943,7 +943,13 @@ struct GbaSdWriteBus {
 };
 static void sendPrefetchSd_GBA(const uint8_t* src, uint8_t* dst, uint32_t address) {
   GbaSdWriteBus bus;
+#if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
+  bus.begin(address);
+  gbaSdWriteBurst512Avr(src, dst);
+  bus.end();
+#else
   gbaSdWriteBurst512(src, dst, address, bus);
+#endif
 }
 #endif
 #endif
@@ -1373,7 +1379,12 @@ void readROM_GBA() {
 #if OPTION_GBA_SD_WRITE_PREFETCH
     PcConsole.print(F("[GBA SD write prefetch] enabled=")); PcConsole.print(sdPrefetchEnabled);
     PcConsole.print(F(" blocks=")); PcConsole.print(sdPrefetchBlocks);
-    PcConsole.print(F(" misses=")); PcConsole.println(sdPrefetchMisses);
+    PcConsole.print(F(" misses=")); PcConsole.print(sdPrefetchMisses);
+#if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
+    PcConsole.println(F(" engine=AVR"));
+#else
+    PcConsole.println(F(" engine=C"));
+#endif
 #endif
   }
 #endif

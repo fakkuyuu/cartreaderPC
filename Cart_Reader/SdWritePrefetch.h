@@ -3,6 +3,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#if defined(__AVR_ATmega2560__)
+// The caller latches the aligned cartridge address and owns both buffers.
+extern "C" void gbaSdWriteBurst512Avr(const uint8_t* src, uint8_t* dst);
+#endif
+
 // One candidate per file.write call. Only an exact direct 512-byte data
 // send may perform cartridge prefetch; metadata and cached sends must not.
 typedef void (*SdWritePrefetchFn)(const uint8_t*, uint8_t*, uint32_t);

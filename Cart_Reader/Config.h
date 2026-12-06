@@ -521,6 +521,11 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_GBA_SD_WRITE_PREFETCH
 #define OPTION_GBA_SD_WRITE_PREFETCH 1
 #endif
+// Phase 11: AVR assembly for the existing phase 10 fused sector loop.
+// Set 0 to compare with the original C++ loop; other guards stay unchanged.
+#ifndef OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
+#define OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM 1
+#endif
 
 /****/
 
