@@ -738,6 +738,21 @@ uint32_t* acquireSdCrc32RamTable() {
   return table;
 }
 
+#if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
+uint32_t* acquireSdCrc32AlignedRamTable(void*& allocation) {
+  uint32_t* table = sdCrcTryAlignedTable(allocation,
+      []() { return sampleRam(RAM_TRANSFER); },
+      [](size_t n) { return malloc(n); },
+      [](void* p) { free(p); },
+      [](uint32_t* p) { memcpy_P(p, gbaRepairCrc32Table, sizeof(gbaRepairCrc32Table)); });
+  if (table) return table;
+  // Preserve the original 1024-byte allocation and Flash fallback.
+  table = acquireSdCrc32RamTable();
+  allocation = table;
+  return table;
+}
+#endif
+
 // Experimental mode 34. Retain the original random-address reader.
 // CRC16 covers the absolute header and payload. CRC32 covers the payload.
 // End markers retain the original 8-byte compact format.
@@ -2036,10 +2051,11 @@ bool HybridSdFs::takePhysicalCrcPipeline(const uint8_t* data, size_t count, uint
   return false;
 #endif
 }
-uint32_t HybridSdFs::endPhysicalCrcPipeline() {
+uint32_t HybridSdFs::endPhysicalCrcPipeline(uint32_t* aligned) {
 #if SPI_DRIVER_SELECT == 3
-  return sdCrcSpiDriver.endReadback();
+  return sdCrcSpiDriver.endReadback(aligned);
 #else
+  if (aligned) *aligned = 0;
   return 0;
 #endif
 }

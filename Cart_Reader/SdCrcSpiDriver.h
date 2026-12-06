@@ -29,7 +29,7 @@ class SdCrcSpiDriver : public SdSpiBaseClass {
   bool takeReadback(const uint8_t* data, size_t count, uint32_t& crc) {
     return pipeline.take(data, count, crc);
   }
-  uint32_t endReadback() { return pipeline.end(); }
+  uint32_t endReadback(uint32_t* aligned = nullptr) { return pipeline.end(aligned); }
   uint8_t receive() override { return SPI.transfer(0xff); }
   uint8_t receive(uint8_t* dst, size_t count) override {
     if (!count) return 0;

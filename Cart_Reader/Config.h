@@ -511,6 +511,11 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_SD_CRC32_PIPELINE
 #define OPTION_SD_CRC32_PIPELINE 1
 #endif
+// Phase 14: aligned 8-byte fused CRC readback core at fastest hardware SPI.
+// Extra RAM is temporary (at most 255 bytes); retain original fallback.
+#ifndef OPTION_SD_CRC32_FUSED_ALIGNED
+#define OPTION_SD_CRC32_FUSED_ALIGNED 1
+#endif
 // Phase 9: experimental GBA sequential cartridge reads during physical SD
 // dumps on dedicated HW3 with the external SPI driver. 0 is the phase 8 A/B.
 #ifndef OPTION_GBA_SD_SEQ_READ

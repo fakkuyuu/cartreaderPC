@@ -602,7 +602,16 @@ uint32_t calculateCRC(FsFile& infile) {
     restoreSharedSpi = sd.setPhysicalDedicatedSpi(true);
 #endif
   const bool dedicated = sd.physicalDedicatedSpi();
-  uint32_t* ramTable = PcLink::acquireSdCrc32RamTable();
+  void* ramAllocation = nullptr;
+  uint32_t* ramTable;
+#if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
+  if (dedicated) ramTable = PcLink::acquireSdCrc32AlignedRamTable(ramAllocation);
+  else
+#endif
+  {
+    ramTable = PcLink::acquireSdCrc32RamTable();
+    ramAllocation = ramTable;
+  }
   const uint32_t* flashTable = ramTable ? nullptr : PcLink::crc32FlashTable();
   sdHostCrcTable(ramTable != nullptr);
   const bool usedRam = ramTable != nullptr;
@@ -622,8 +631,9 @@ uint32_t calculateCRC(FsFile& infile) {
       }
 #endif
       );
-  const uint32_t fusedBlocks = sd.endPhysicalCrcPipeline();
-  if (ramTable) free(ramTable);
+  uint32_t alignedBlocks = 0;
+  const uint32_t fusedBlocks = sd.endPhysicalCrcPipeline(&alignedBlocks);
+  if (ramAllocation) free(ramAllocation);
 
   // Stop the dedicated read transaction and restore the bus before any
   // display/log/database operation, even when the file read failed.
@@ -645,6 +655,9 @@ uint32_t calculateCRC(FsFile& infile) {
     PcConsole.print(F("SDFAT"));
 #endif
     PcConsole.print(F(" fused_blocks=")); PcConsole.print(fusedBlocks);
+#if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
+    PcConsole.print(F(" aligned_blocks=")); PcConsole.print(alignedBlocks);
+#endif
     PcConsole.print(F(" fallback_bytes=")); PcConsole.print(result.bytes - fusedBlocks * 512UL);
 #if defined(__AVR__) && defined(__AVR_HAVE_MUL__) && OPTION_SD_CRC32_AVR_ASM
     PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("AVR4") : F("FLASH"));
