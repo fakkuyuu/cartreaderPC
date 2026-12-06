@@ -6,6 +6,7 @@
 #if defined(__AVR_ATmega2560__)
 // The caller latches the aligned cartridge address and owns both buffers.
 extern "C" void gbaSdWriteBurst512Avr(const uint8_t* src, uint8_t* dst);
+extern "C" void gbaSdWriteBurst512AvrFast(const uint8_t* src, uint8_t* dst);
 #endif
 
 // One candidate per file.write call. Only an exact direct 512-byte data

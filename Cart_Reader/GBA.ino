@@ -5,6 +5,9 @@
 
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
 #include "GbaSdSeqProbe.h"
+#if OPTION_GBA_SD_SEQ_PROBE_INDEXED
+#include "GbaSdSeqIndexedProbe.h"
+#endif
 #if OPTION_GBA_SD_WRITE_PREFETCH
 #include "SdWritePrefetch.h"
 #endif
@@ -876,6 +879,31 @@ static void readRomBlock_GBA(uint32_t byteAddress) {
 }
 
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+#if OPTION_GBA_SD_SEQ_PROBE_INDEXED
+// Identical random GPIO transaction to readWord_GBA, but the upper word
+// address bytes are computed only once per aligned 512-byte probe block.
+static inline __attribute__((always_inline)) uint16_t readWordIndexedSd_GBA(
+    uint8_t low, uint8_t mid, uint8_t high) {
+  DDRF=0xFF;
+  DDRK=0xFF;
+  DDRC=0xFF;
+  PORTF=low;
+  PORTK=mid;
+  PORTC=high;
+  PORTH &= ~(1 << 3);
+  PORTF=0;
+  PORTK=0;
+  DDRF=0;
+  DDRK=0;
+  PORTH &= ~(1 << 6);
+  __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+  const uint8_t upper=PINK;
+  const uint8_t lower=PINF;
+  PORTH |= (1 << 6);
+  PORTH |= (1 << 3);
+  return uint16_t(lower) | (uint16_t(upper) << 8);
+}
+#endif
 // Physical SD experiment: latch the aligned word address once per 512 B.
 // Both RD low and RD high retain at least four explicit wait cycles;
 // do not cross a 128 KiB boundary or change the random reader.
@@ -945,7 +973,11 @@ static void sendPrefetchSd_GBA(const uint8_t* src, uint8_t* dst, uint32_t addres
   GbaSdWriteBus bus;
 #if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
   bus.begin(address);
+#if OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR
+  gbaSdWriteBurst512AvrFast(src, dst);
+#else
   gbaSdWriteBurst512Avr(src, dst);
+#endif
   bus.end();
 #else
   gbaSdWriteBurst512(src, dst, address, bus);
@@ -1270,7 +1302,17 @@ void readROM_GBA() {
 #endif
         readRomBlockSeq_GBA(myAddress, seqData);
       const bool fullProbe = gbaSdSeqFullProbe(myAddress);
-      if (!gbaSdSeqVerify(seqData, myAddress, fullProbe, readWord_GBA)) {
+#if OPTION_GBA_SD_SEQ_PROBE_INDEXED
+      const uint32_t wordAddress = myAddress >> 1;
+      const uint8_t mid = uint8_t(wordAddress >> 8), high = uint8_t(wordAddress >> 16);
+      const bool verified = !(myAddress & 511UL) &&
+          gbaSdSeqVerifyIndexed(seqData, fullProbe, [mid, high](uint8_t low) {
+            return readWordIndexedSd_GBA(low, mid, high);
+          });
+#else
+      const bool verified = gbaSdSeqVerify(seqData, myAddress, fullProbe, readWord_GBA);
+#endif
+      if (!verified) {
         // Never keep earlier sampled blocks after detecting incompatibility.
         // Rewrite the entire file using only the original random reader.
         PcLink::profileReadEnd(readStart);
@@ -1375,13 +1417,22 @@ void readROM_GBA() {
   if (seqAttempted) {
     PcConsole.print(F("[GBA SD seq] blocks=")); PcConsole.print(seqBlocks);
     PcConsole.print(F(" full_probes=")); PcConsole.print(seqFullProbes);
-    PcConsole.print(F(" fallback=")); PcConsole.println(seqActive ? 0 : 1);
+    PcConsole.print(F(" fallback=")); PcConsole.print(seqActive ? 0 : 1);
+#if OPTION_GBA_SD_SEQ_PROBE_INDEXED
+    PcConsole.println(F(" probe=INDEX8"));
+#else
+    PcConsole.println(F(" probe=ORIG"));
+#endif
 #if OPTION_GBA_SD_WRITE_PREFETCH
     PcConsole.print(F("[GBA SD write prefetch] enabled=")); PcConsole.print(sdPrefetchEnabled);
     PcConsole.print(F(" blocks=")); PcConsole.print(sdPrefetchBlocks);
     PcConsole.print(F(" misses=")); PcConsole.print(sdPrefetchMisses);
 #if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
+#if OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR
+    PcConsole.println(F(" engine=AVR2"));
+#else
     PcConsole.println(F(" engine=AVR"));
+#endif
 #else
     PcConsole.println(F(" engine=C"));
 #endif

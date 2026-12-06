@@ -526,6 +526,15 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
 #define OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM 1
 #endif
+// Phase 12: schedule two words per loop and clear SPIF by the next
+// SPDR write. Set 0 for the phase 11 assembly.
+#ifndef OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR
+#define OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR 1
+#endif
+// Phase 12: identical probes with indexed 8-bit word addresses.
+#ifndef OPTION_GBA_SD_SEQ_PROBE_INDEXED
+#define OPTION_GBA_SD_SEQ_PROBE_INDEXED 1
+#endif
 
 /****/
 
