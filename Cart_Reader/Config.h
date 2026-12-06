@@ -631,6 +631,14 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #if OPTION_SD_OTHER_FASTCRC != 0 && OPTION_SD_OTHER_FASTCRC != 1
 #error OPTION_SD_OTHER_FASTCRC must be 0 or 1.
 #endif
+// Phase 27: pairwise SPI/CRC/ROM prefetch, sharing one callback across
+// GB/GBC, MD and SMS/GG/SG1000. HW3 dedicated SPI and checked reserve only.
+#ifndef OPTION_SD_OTHER_PREFETCH
+#define OPTION_SD_OTHER_PREFETCH 1
+#endif
+#if OPTION_SD_OTHER_PREFETCH != 0 && OPTION_SD_OTHER_PREFETCH != 1
+#error OPTION_SD_OTHER_PREFETCH must be 0 or 1.
+#endif
 #if OPTION_SD_OTHER_FASTCRC && (defined(ENABLE_GBX) || defined(ENABLE_MD) || defined(ENABLE_SMS))
 #define SD_OTHER_FASTCRC_ENABLED 1
 #else

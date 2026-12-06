@@ -1139,16 +1139,22 @@ void getCartInfo_GB() {
   ROM functions
 *****************************************/
 // Read ROM
-static void readRomBlock_GB(word romAddress) __attribute__((noinline));
-static void readRomBlock_GB(word romAddress) {
+static void readRomBlock_GB(word romAddress, uint8_t* buffer) __attribute__((noinline));
+static void readRomBlock_GB(word romAddress, uint8_t* buffer) {
   for (int i = 0; i < 512; i++) {
-    sdBuffer[i] = readByte_GB(romAddress + i);
+    buffer[i] = readByte_GB(romAddress + i);
   }
 }
 static void dumpRomBlock_GB(word romAddress) {
-  readRomBlock_GB(romAddress);
+  readRomBlock_GB(romAddress, sdBuffer);
   writeSdBufferBlock();
 }
+#if SD_OTHER_PREFETCH_ENABLED
+static void readRomPair_GB(uint32_t address, uint8_t* buffer) {
+  buffer[0] = readByte_GB(word(address));
+  buffer[1] = readByte_GB(word(address + 1));
+}
+#endif
 
 static void __attribute__((noinline)) writeMbc6ModeR61_GB(byte a) {
   writeByte_GB(0x2800, a);
@@ -1186,6 +1192,10 @@ void readROM_GB() {
     beginSdRomWrite(scope, totalProgressBar);
 #endif
   }
+#endif
+#if SD_OTHER_PREFETCH_ENABLED
+  SdRomPairPipeline pipeline;
+  beginSdOtherPrefetch(pipeline, stream, scope);
 #endif
   startProgressBar(totalProgressBar);
 
@@ -1280,10 +1290,23 @@ void readROM_GB() {
     }
 
     // Read banks and save to SD
+#if SD_OTHER_PREFETCH_ENABLED
+    pipeline.resetBank(sdBuffer);
+#endif
     while (romAddress <= endAddress) {
+#if SD_OTHER_PREFETCH_ENABLED
+      if (pipeline.extra) {
+        if (!pipeline.ready) readRomBlock_GB(romAddress, pipeline.data);
+        const uint32_t next = uint32_t(romAddress) + 512UL;
+        writeSdOtherPrefetch(pipeline, stream, scope, next,
+            next + 511UL <= endAddress, readRomPair_GB, SD_PAIR_BYTES);
+      } else
+#endif
 #if OPTION_SD_OTHER_FASTCRC
-      readRomBlock_GB(romAddress);
-      writeSdFastStream(stream, scope, sdBuffer, 512, true);
+      {
+        readRomBlock_GB(romAddress, sdBuffer);
+        writeSdFastStream(stream, scope, sdBuffer, 512, true);
+      }
 #else
       dumpRomBlock_GB(romAddress);
 #endif
@@ -1294,6 +1317,9 @@ void readROM_GB() {
   }
 
   // Close the file:
+#if SD_OTHER_PREFETCH_ENABLED
+  finishSdOtherPrefetch(pipeline, stream);
+#endif
 #if OPTION_SD_OTHER_FASTCRC
   finishSdFastStream(stream, scope);
 #elif OPTION_SD_ROM_WRITE_FAST

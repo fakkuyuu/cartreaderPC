@@ -1403,37 +1403,44 @@ static void readMd2mWord(uint8_t* output) {
 
 // Read a 256-word block for ordinary standalone MD ROMs.
 // Keep the cartridge control-signal order and access NOPs unchanged.
+static inline __attribute__((always_inline)) void readMdSdPair_MD(uint32_t address, byte* buffer) {
+  PORTF = address & 0xFF;
+  PORTK = (address >> 8) & 0xFF;
+  PORTL = (address >> 16) & 0xFF;
+
+  NOP;
+  PORTH &= ~(1 << 3);
+  PORTH &= ~(1 << 6);
+  PORTJ &= ~(1 << 1);
+  PORTG &= ~(1 << 5);
+
+  NOP;
+  NOP;
+  NOP;
+  NOP;
+  NOP;
+  NOP;
+
+  *buffer++ = PINA;
+  *buffer++ = PINC;
+
+  PORTH |= (1 << 3);
+  PORTH |= (1 << 6);
+  PORTJ |= (1 << 1);
+  PORTG |= (1 << 5);
+}
 static uint16_t __attribute__((noinline)) readMdSdBlock_MD(uint32_t address, uint16_t checksum, byte* buffer) {
-  for (uint16_t wordIndex = 0; wordIndex < 256; ++wordIndex, ++address) {
-    PORTF = address & 0xFF;
-    PORTK = (address >> 8) & 0xFF;
-    PORTL = (address >> 16) & 0xFF;
-
-    NOP;
-    PORTH &= ~(1 << 3);
-    PORTH &= ~(1 << 6);
-    PORTJ &= ~(1 << 1);
-    PORTG &= ~(1 << 5);
-
-    NOP;
-    NOP;
-    NOP;
-    NOP;
-    NOP;
-    NOP;
-
-    *buffer++ = PINA;
-    *buffer++ = PINC;
-
-    PORTH |= (1 << 3);
-    PORTH |= (1 << 6);
-    PORTJ |= (1 << 1);
-    PORTG |= (1 << 5);
-
-    checksum += ((uint16_t)buffer[-2] << 8) | (uint16_t)buffer[-1];
+  for (uint16_t wordIndex = 0; wordIndex < 256; ++wordIndex, ++address, buffer += 2) {
+    readMdSdPair_MD(address, buffer);
+    checksum += ((uint16_t)buffer[0] << 8) | (uint16_t)buffer[1];
   }
   return checksum;
 }
+#if SD_OTHER_PREFETCH_ENABLED
+static void readRomPair_MD(uint32_t address, uint8_t* buffer) {
+  readMdSdPair_MD(address >> 1, buffer);
+}
+#endif
 
 static void showChecksumMismatch_MD(uint16_t checksum, bool newline) __attribute__((noinline));
 static void showChecksumMismatch_MD(uint16_t checksum, bool newline) {
@@ -1577,6 +1584,23 @@ void readROM_MD() {
   }
 #endif
   if (!md2mTransferred && useMdStandaloneFastPath) {
+#if SD_OTHER_PREFETCH_ENABLED
+    SdRomPairPipeline pipeline;
+    beginSdOtherPrefetch(pipeline, stream, scope);
+    if (pipeline.extra) {
+      pipeline.resetBank(sdBuffer);
+      for (uint32_t offset = 0; offset < cartSize; offset += 512UL) {
+        if (!(offset & 32767UL)) blinkLED();
+        if (!pipeline.ready) readMdSdBlock_MD(offset >> 1, 0, pipeline.data);
+        writeSdOtherPrefetch(pipeline, stream, scope, offset + 512UL,
+            offset + 512UL < cartSize, readRomPair_MD, SD_PAIR_BE16);
+        if (!((offset + 512UL) & 1023UL))
+          draw_progressbar(offset + 512UL, totalProgressBar);
+      }
+      calcCKS = stream.sum;
+    } else
+#endif
+    {
     // Allocate the 1 KiB batching buffer only for this MD standalone SD dump.
     // If allocation fails, retain the original 512-byte writes using sdBuffer.
     byte* mdBatchBuffer = (byte*)malloc(1024);
@@ -1616,6 +1640,10 @@ void readROM_MD() {
     }
 
     free(mdBatchBuffer);
+    }
+#if SD_OTHER_PREFETCH_ENABLED
+    finishSdOtherPrefetch(pipeline, stream);
+#endif
   } else if (!md2mTransferred) {
 
   for (unsigned long currBuffer = 0; currBuffer < cartSize / 2; currBuffer += 512) {

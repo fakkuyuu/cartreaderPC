@@ -82,6 +82,18 @@ static void writeSdFastStream(SdRomFastStream& stream, SdRomWriteScope& scope,
                               const uint8_t* data, uint16_t count, bool sumBytes);
 static void finishSdFastStream(SdRomFastStream& stream, SdRomWriteScope& scope);
 #endif
+#if SD_OTHER_FASTCRC_ENABLED && OPTION_SD_ROM_WRITE_FAST && OPTION_SD_OTHER_PREFETCH && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && defined(__AVR_ATmega2560__)
+#define SD_OTHER_PREFETCH_ENABLED 1
+#include "SdRomPairPipeline.h"
+static void beginSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastStream& stream,
+                                 const SdRomWriteScope& scope);
+static void writeSdOtherPrefetch(SdRomPairPipeline& pipeline, SdRomFastStream& stream,
+                                 SdRomWriteScope& scope, uint32_t nextAddress, bool more,
+                                 SdRomReadPair readPair, SdRomPairSum sumMode);
+static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastStream& stream);
+#else
+#define SD_OTHER_PREFETCH_ENABLED 0
+#endif
 #include "SdCrcAlignedTable.h"
 #include "SdLogBulk.h"
 #include "SdProgressPanel.h"
@@ -1390,6 +1402,85 @@ static void __attribute__((noinline)) finishSdFastStream(SdRomFastStream& stream
   PcConsole.print(F("[SD FASTCRC] mode=FAST readback=0 bytes="));
   PcConsole.println(stream.bytes);
   println_Msg(F("FASTCRC: no SD reread"));
+}
+#endif
+
+#if SD_OTHER_PREFETCH_ENABLED
+// The SD driver invokes this synchronously only for the armed direct
+// sector send. The cartridge read function retains the original GPIO
+// sequencing, delays and adapter handling; no mapper writes occur here.
+struct SdRomPairSpi {
+  void start(uint8_t value) { SPDR = value; }
+  void wait() { while (!(SPSR & _BV(SPIF))) {} }
+  void end() { (void)SPDR; }
+};
+struct SdRomPairContext {
+  SdRomReadPair readPair;
+  SdFastCrcCandidate* candidate;
+  SdRomPairSum mode;
+};
+static SdRomPairContext* sdRomPairContext;
+static void sendSdRomPair512(const uint8_t* src, uint8_t* dst, uint32_t address) {
+  SdRomPairSpi bus;
+  const uint32_t* table = PcLink::crc32FlashTable();
+  sdRomSendPair512(src, dst, address, *sdRomPairContext->candidate,
+      sdRomPairContext->mode, bus, sdRomPairContext->readPair,
+      [table](uint32_t raw, uint8_t value) {
+        return crc32TableByte<false>(raw, value, table);
+      });
+}
+static void __attribute__((noinline)) beginSdOtherPrefetch(SdRomPairPipeline& pipeline,
+    const SdRomFastStream& stream, const SdRomWriteScope& scope) {
+  if (stream.total && scope.expected == stream.total && sd.physicalDedicatedSpi() &&
+      PcLink::sampleRam(PcLink::RAM_TRANSFER) >= 1794) {
+    pipeline.extra = static_cast<uint8_t*>(malloc(512));
+    if (pipeline.extra && PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
+      free(pipeline.extra); pipeline.extra = nullptr;
+    }
+  }
+}
+static void __attribute__((noinline)) writeSdOtherPrefetch(SdRomPairPipeline& pipeline,
+    SdRomFastStream& stream, SdRomWriteScope& scope, uint32_t nextAddress, bool more,
+    SdRomReadPair readPair, SdRomPairSum sumMode) {
+  SdRomPairContext context{readPair, nullptr, sumMode};
+  const bool ok = pipeline.write(myFile, stream, sdBuffer, nextAddress, more, sumMode,
+    [&context](const uint8_t* src, uint8_t* dst, uint32_t address, SdFastCrcCandidate& candidate) {
+      context.candidate = &candidate;
+      sdRomPairContext = &context;
+      sd.preparePhysicalWritePrefetch(src, dst, address, sendSdRomPair512);
+    },
+    [](size_t written) {
+      const bool hit = sd.finishPhysicalWritePrefetch(written);
+      sdRomPairContext = nullptr;
+      return hit;
+    },
+    [](const uint8_t* data, uint32_t raw, uint16_t& sum, SdRomPairSum mode) {
+      sum = 0;
+#if defined(ENABLE_GBX)
+      if (mode == SD_PAIR_BYTES) return sdFastCrcSumUpdate512(data, raw, sum);
+#endif
+#if defined(ENABLE_MD)
+      if (mode == SD_PAIR_BE16)
+        for (uint16_t i = 0; i < 512; i += 2)
+          sum += (uint16_t(data[i]) << 8) | data[i + 1];
+#endif
+      return sdFastCrcUpdate512(data, raw, PcLink::crc32FlashTable());
+    });
+  if (!ok) {
+    free(pipeline.extra); pipeline.extra = nullptr;
+    scope.finish(myFile, sd);
+    print_FatalError(F("SD FASTCRC pipeline write failed"));
+  }
+}
+static void __attribute__((noinline)) finishSdOtherPrefetch(SdRomPairPipeline& pipeline,
+                                                           const SdRomFastStream& stream) {
+  const bool enabled = pipeline.extra != nullptr;
+  free(pipeline.extra); pipeline.extra = nullptr;
+  if (stream.total && PcLink::connected()) {
+    PcConsole.print(F("[SD ROM pipeline] enabled=")); PcConsole.print(enabled);
+    PcConsole.print(F(" fused_blocks=")); PcConsole.print(pipeline.fused);
+    PcConsole.print(F(" misses=")); PcConsole.println(pipeline.misses);
+  }
 }
 #endif
 

@@ -444,16 +444,22 @@ void manual_selectRomSize() {
 //******************************************
 //  Read ROM and save it to the SD card
 //******************************************
-static void readBlock_SMS(word start) __attribute__((noinline));
-static void readBlock_SMS(word start) {
+static void readBlock_SMS(word start, uint8_t* buffer) __attribute__((noinline));
+static void readBlock_SMS(word start, uint8_t* buffer) {
   for (int currByte = 0; currByte < 512; currByte++) {
-    sdBuffer[currByte] = readByte_SMS(start + currByte);
+    buffer[currByte] = readByte_SMS(start + currByte);
   }
 }
 static void readSaveBlockR38_SMS(word start) {
-  readBlock_SMS(start);
+  readBlock_SMS(start, sdBuffer);
   writeSdBufferBlock();
 }
+#if SD_OTHER_PREFETCH_ENABLED
+static void readRomPair_SMS(uint32_t address, uint8_t* buffer) {
+  buffer[0] = readByte_SMS(word(address));
+  buffer[1] = readByte_SMS(word(address + 1));
+}
+#endif
 
 void readROM_SMS() {
   sdHostBegin(1);
@@ -498,6 +504,10 @@ void readROM_SMS() {
 #endif
   }
 #endif
+#if SD_OTHER_PREFETCH_ENABLED
+  SdRomPairPipeline pipeline;
+  beginSdOtherPrefetch(pipeline, stream, scope);
+#endif
   startProgressBar(totalProgressBar);
 
   for (byte currBank = 0x0; currBank < (cartSize / bankSize); currBank++) {
@@ -510,10 +520,24 @@ void readROM_SMS() {
     blinkLED();
 
     // Read 16KB from slot 2 which starts at 0x8000
+#if SD_OTHER_PREFETCH_ENABLED
+    pipeline.resetBank(sdBuffer);
+#endif
     for (word currBuffer = 0; currBuffer < bankSize; currBuffer += 512) {
+#if SD_OTHER_PREFETCH_ENABLED
+      if (pipeline.extra) {
+        const uint16_t address = ((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000U) + currBuffer;
+        if (!pipeline.ready) readBlock_SMS(address, pipeline.data);
+        writeSdOtherPrefetch(pipeline, stream, scope, uint32_t(address) + 512UL,
+            uint32_t(currBuffer) + 1024UL <= bankSize &&
+            uint32_t(address) + 1023UL <= 65535UL, readRomPair_SMS, SD_PAIR_NONE);
+      } else
+#endif
 #if OPTION_SD_OTHER_FASTCRC
-      readBlock_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer);
-      writeSdFastStream(stream, scope, sdBuffer, 512, false);
+      {
+        readBlock_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer, sdBuffer);
+        writeSdFastStream(stream, scope, sdBuffer, 512, false);
+      }
 #else
       readSaveBlockR38_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer);
 #endif
@@ -525,6 +549,9 @@ void readROM_SMS() {
   }
 
   // Close file
+#if SD_OTHER_PREFETCH_ENABLED
+  finishSdOtherPrefetch(pipeline, stream);
+#endif
 #if OPTION_SD_OTHER_FASTCRC
   finishSdFastStream(stream, scope);
 #elif OPTION_SD_ROM_WRITE_FAST
