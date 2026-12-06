@@ -77,7 +77,15 @@ void gbaMenu() {
         compareCRC("gba.txt", 0, 1, 0);
       }
 #ifdef ENABLE_GLOBAL_LOG
-      save_log();
+      {
+        const bool profileLog = PcLink::connected() && !PcLink::usingPcStorage();
+        const uint32_t logStarted = profileLog ? micros() : 0;
+        save_log();
+        if (profileLog) {
+          const uint32_t logUs = micros() - logStarted;
+          PcConsole.print(F("[GBA SD log us] save=")); PcConsole.println(logUs);
+        }
+      }
 #endif
       // Prints string out of the common strings array either with or without newline
       sdHostFinish();

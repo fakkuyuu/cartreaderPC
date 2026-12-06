@@ -739,12 +739,12 @@ uint32_t* acquireSdCrc32RamTable() {
 }
 
 #if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
-uint32_t* acquireSdCrc32AlignedRamTable(void*& allocation) {
+uint32_t* acquireSdCrc32AlignedRamTable(void*& allocation, SdCrcAlignmentReport& report) {
   uint32_t* table = sdCrcTryAlignedTable(allocation,
       []() { return sampleRam(RAM_TRANSFER); },
       [](size_t n) { return malloc(n); },
       [](void* p) { free(p); },
-      [](uint32_t* p) { memcpy_P(p, gbaRepairCrc32Table, sizeof(gbaRepairCrc32Table)); });
+      [](uint32_t* p) { memcpy_P(p, gbaRepairCrc32Table, sizeof(gbaRepairCrc32Table)); }, &report);
   if (table) return table;
   // Preserve the original 1024-byte allocation and Flash fallback.
   table = acquireSdCrc32RamTable();
@@ -2051,11 +2051,12 @@ bool HybridSdFs::takePhysicalCrcPipeline(const uint8_t* data, size_t count, uint
   return false;
 #endif
 }
-uint32_t HybridSdFs::endPhysicalCrcPipeline(uint32_t* aligned) {
+uint32_t HybridSdFs::endPhysicalCrcPipeline(uint32_t* aligned, uint8_t* spi) {
 #if SPI_DRIVER_SELECT == 3
-  return sdCrcSpiDriver.endReadback(aligned);
+  return sdCrcSpiDriver.endReadback(aligned, spi);
 #else
   if (aligned) *aligned = 0;
+  if (spi) *spi = 255;
   return 0;
 #endif
 }

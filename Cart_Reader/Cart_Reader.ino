@@ -63,6 +63,7 @@
 #include "ConnectedReaderDisplay.h"
 #include "SdCrcReadback.h"
 #include "SdCrc32Avr.h"
+#include "SdCrcAlignedTable.h"
 #include "BootDumpCursor.h"
 
 void getCartInfo_MD() __attribute__((noinline));
@@ -605,7 +606,8 @@ uint32_t calculateCRC(FsFile& infile) {
   void* ramAllocation = nullptr;
   uint32_t* ramTable;
 #if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
-  if (dedicated) ramTable = PcLink::acquireSdCrc32AlignedRamTable(ramAllocation);
+  SdCrcAlignmentReport alignment = {-32768, -32768, 0};
+  if (dedicated) ramTable = PcLink::acquireSdCrc32AlignedRamTable(ramAllocation, alignment);
   else
 #endif
   {
@@ -632,7 +634,11 @@ uint32_t calculateCRC(FsFile& infile) {
 #endif
       );
   uint32_t alignedBlocks = 0;
-  const uint32_t fusedBlocks = sd.endPhysicalCrcPipeline(&alignedBlocks);
+  uint8_t spiCode = 255;
+  const uint32_t fusedBlocks = sd.endPhysicalCrcPipeline(&alignedBlocks, &spiCode);
+#if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
+  const uint16_t tableLow = ramTable ? uint8_t(reinterpret_cast<uintptr_t>(ramTable)) : 256;
+#endif
   if (ramAllocation) free(ramAllocation);
 
   // Stop the dedicated read transaction and restore the bus before any
@@ -663,6 +669,13 @@ uint32_t calculateCRC(FsFile& infile) {
     PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("AVR4") : F("FLASH"));
 #else
     PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("C") : F("FLASH"));
+#endif
+#if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
+    PcConsole.print(F("[SD CRC32 alignment] status=")); PcConsole.print(alignment.status);
+    PcConsole.print(F(" gap_before=")); PcConsole.print(alignment.before);
+    PcConsole.print(F(" gap_after=")); PcConsole.print(alignment.after);
+    PcConsole.print(F(" table_lo=")); PcConsole.print(tableLow);
+    PcConsole.print(F(" spi_code=")); PcConsole.println(spiCode);
 #endif
   }
   if (!restored || !result.complete) {
@@ -874,9 +887,13 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
     // Convert precalculated crc to string
     formatFixedHex(crcStr, ~crc32sum, 8);
   }
+  // Time the post-CRC stages without printing diagnostics until completion.
+  const bool tailProfile = PcLink::connected();
+  const uint32_t tailStart = tailProfile ? micros() : 0;
   // Print checksum
   print_Msg(crcStr);
   display_Update();
+  const uint32_t tailDisplay = tailProfile ? micros() : 0;
 
   //Search for CRC32 in file
   char gamename[96];
@@ -884,6 +901,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 
   //go to root
   resetStorageDirectory();
+  const uint32_t tailRoot = tailProfile ? micros() : 0;
   const uint32_t dbStarted = sdHostPhaseStart();
   if (myFile.open(database, O_READ)) {
     seekDbRecordFast(myFile, 0, crcStr);
@@ -897,6 +915,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
       //if checksum search successful, rename the file and end search
       if (strcmp(crc_search, crcStr) == 0) {
         sdHostPhaseEnd(dbStarted, true);
+        const uint32_t tailMatch = tailProfile ? micros() : 0;
 
 #ifdef ENABLE_NES
         if ((mode == CORE_NES) && (offset != 0)) {
@@ -931,11 +950,15 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
           closeCurrentFile();
         }
 #endif  // ENABLE_NES
+        const uint32_t tailClosed = tailProfile ? micros() : 0;
         print_Msg(F(" -> "));
         display_Update();
+        const uint32_t tailArrow = tailProfile ? micros() : 0;
+        uint32_t tailName = tailArrow;
 
         if (renamerom) {
           println_Msg(gamename);
+          tailName = tailProfile ? micros() : 0;
 
           // Rename file to database name
           sd.chdir(folder);
@@ -949,6 +972,17 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
           printOkLine();
         }
         standaloneVerified();
+        if (tailProfile) {
+          const uint32_t tailEnd = micros();
+          PcConsole.print(F("[SD CRC tail us] display=")); PcConsole.print(tailDisplay - tailStart);
+          PcConsole.print(F(" root=")); PcConsole.print(tailRoot - tailDisplay);
+          PcConsole.print(F(" lookup=")); PcConsole.print(tailMatch - tailRoot);
+          PcConsole.print(F(" db_close_header=")); PcConsole.print(tailClosed - tailMatch);
+          PcConsole.print(F(" arrow_display=")); PcConsole.print(tailArrow - tailClosed);
+          PcConsole.print(F(" name_emit=")); PcConsole.print(tailName - tailArrow);
+          PcConsole.print(F(" rename_finish=")); PcConsole.print(tailEnd - tailName);
+          PcConsole.print(F(" total=")); PcConsole.println(tailEnd - tailStart);
+        }
         return 1;
         break;
       }

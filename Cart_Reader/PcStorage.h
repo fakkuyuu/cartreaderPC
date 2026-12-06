@@ -7,6 +7,7 @@
 // Preserve native SdFat types before the OSCR compatibility macros below.
 using PhysicalFsFile = ::FsFile;
 using PhysicalSdFs = ::SdFs;
+struct SdCrcAlignmentReport;
 namespace PcLink {
 // GBA-only repair digest callback, with a temporary 256-entry RAM CRC32 table.
 using GbaRepairDigest = uint32_t (*)(uint32_t, const uint32_t*);
@@ -34,7 +35,7 @@ bool hasHostSnesLookup();
 // Shared existing IEEE byte table. RAM copy is scoped to a local CRC pass.
 const uint32_t* crc32FlashTable();
 uint32_t* acquireSdCrc32RamTable();
-uint32_t* acquireSdCrc32AlignedRamTable(void*& allocation);
+uint32_t* acquireSdCrc32AlignedRamTable(void*& allocation, SdCrcAlignmentReport& report);
 uint32_t hostTime();
 void writeDumpTimestamp(Print& target, const __FlashStringHelper* label, uint32_t stamp);
 bool takeCancelRequest();
@@ -192,7 +193,7 @@ class HybridSdFs {
   void beginPhysicalCrcPipeline(const uint32_t* table);
   void preparePhysicalCrcPipeline(uint8_t* dst, size_t count, uint32_t crc);
   bool takePhysicalCrcPipeline(const uint8_t* data, size_t count, uint32_t& crc);
-  uint32_t endPhysicalCrcPipeline(uint32_t* aligned = nullptr);
+  uint32_t endPhysicalCrcPipeline(uint32_t* aligned = nullptr, uint8_t* spi = nullptr);
   void preparePhysicalWritePrefetch(const uint8_t* src, uint8_t* dst, uint32_t next,
       void (*run)(const uint8_t*, uint8_t*, uint32_t));
   bool finishPhysicalWritePrefetch(size_t written);
