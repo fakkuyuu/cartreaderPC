@@ -62,6 +62,7 @@
 #include "StandaloneAuto.h"
 #include "ConnectedReaderDisplay.h"
 #include "SdCrcReadback.h"
+#include "SdCrc32Avr.h"
 #include "BootDumpCursor.h"
 
 void getCartInfo_MD() __attribute__((noinline));
@@ -565,7 +566,7 @@ static uint32_t updatePhysicalCRC(const byte* buffer, size_t length, uint32_t cr
                                   const uint32_t* ramTable, const uint32_t* flashTable) {
   const byte* end = buffer + length;
   if (ramTable) {
-    while (buffer != end) crc = crc32TableByte<true>(crc, *buffer++, ramTable);
+    return sdCrc32RamUpdate(buffer, length, crc, ramTable);
   } else if (flashTable) {
     while (buffer != end) crc = crc32TableByte<false>(crc, *buffer++, flashTable);
   } else {
@@ -625,7 +626,12 @@ uint32_t calculateCRC(FsFile& infile) {
     PcConsole.print(F(" crc_us=")); PcConsole.print(result.crcUs);
     PcConsole.print(F(" elapsed_us=")); PcConsole.print(elapsed);
     PcConsole.print(F(" complete=")); PcConsole.print(result.complete);
-    PcConsole.print(F(" restored=")); PcConsole.println(restored);
+    PcConsole.print(F(" restored=")); PcConsole.print(restored);
+#if defined(__AVR__) && defined(__AVR_HAVE_MUL__) && OPTION_SD_CRC32_AVR_ASM
+    PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("AVR4") : F("FLASH"));
+#else
+    PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("C") : F("FLASH"));
+#endif
   }
   if (!restored || !result.complete) {
     infile.close();

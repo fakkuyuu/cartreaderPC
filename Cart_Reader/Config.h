@@ -500,6 +500,11 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_SD_CRC32_DEDICATED_SPI
 #define OPTION_SD_CRC32_DEDICATED_SPI 1
 #endif
+// Experiment: four-byte AVR assembly loop for physical CRC32 RAM table.
+// Set to 0 for an otherwise identical C implementation A/B build.
+#ifndef OPTION_SD_CRC32_AVR_ASM
+#define OPTION_SD_CRC32_AVR_ASM 1
+#endif
 
 /****/
 
