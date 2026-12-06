@@ -2749,7 +2749,7 @@ void readRom_N64() {
     writeSdBufferBlock();
 
     processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    drawSdRomProgress(processedProgressBar, totalProgressBar);
 
     // Pull ale_H(PC1) high
     PORTC |= (1 << 1);
@@ -2795,6 +2795,26 @@ static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader,
   if (Ram || calculateOnReader) oldcrc32 = crc;
 }
 
+#if SD_N64_PREFETCH_ENABLED
+static void sendRomSector_N64(const uint8_t* src, uint8_t* dst, uint32_t address,
+                              SdFastCrcCandidate& candidate) {
+  // Preserve both ALE transitions and the original sector latch.
+  setAddress_N64(address);
+  NOP;
+  candidate.raw = n64SdFastCrcSend512(src, dst, 0,
+      candidate.raw, PcLink::crc32FlashTable(), &candidate.sum);
+}
+static void readSdRomSector_N64(uint32_t address, uint8_t* dst) {
+  setAddress_N64(address);
+  NOP;
+  for (uint16_t i = 0; i < 512; i += 2) {
+    const uint16_t word = readWord_N64();
+    dst[i] = uint8_t(word >> 8);
+    dst[i + 1] = uint8_t(word);
+  }
+}
+#endif
+
 // dumping rom fast
 uint32_t readRom_N64() {
   // Get name, add extension and convert to char array for sd lib
@@ -2835,10 +2855,47 @@ uint32_t readRom_N64() {
     return oldcrc32;
   }
 
+#if SD_N64_PREFETCH_ENABLED
+  SdRomFastStream stream;
+  // Initialize before reservation, which may change physical file length.
+  // Keep exact length, alignment and absolute-address overflow guards.
+  if (calculateOnReader && totalBytes && !(romBase & 511UL) &&
+      !(totalBytes & 1023UL) && romBase <= 0xffffffffUL - totalBytes)
+    stream.begin(myFile, totalBytes);
+#endif
 #if OPTION_SD_ROM_WRITE_FAST
   SdRomWriteScope scope;
   if (totalBytes && romBase <= 0xffffffffUL - totalBytes)
     beginSdRomWrite(scope, totalBytes);
+#endif
+#if SD_N64_PREFETCH_ENABLED
+  SdRomPairPipeline pipeline;
+  beginSdOtherPrefetch(pipeline, stream, scope);
+  if (pipeline.extra) {
+    sdHostCrcTable(false);
+    pipeline.resetBank(sdBuffer);
+    for (uint32_t offset = 0; offset < totalBytes; offset += 512UL) {
+      const uint32_t address = romBase + offset;
+      if (!(address & 16383UL)) blinkLED();
+      if (!pipeline.ready) readSdRomSector_N64(address, pipeline.data);
+      const bool more = totalBytes - offset > 512UL;
+      // The next absolute address is latched inside the synchronous
+      // driver callback, never for cached/metadata sends.
+      writeSdOtherPrefetch(pipeline, stream, scope, address + 512UL,
+          more, nullptr, SD_PAIR_NONE, sendRomSector_N64);
+      if (!((offset + 512UL) & 1023UL))
+        drawSdRomProgress(offset + 512UL, totalProgressBar);
+    }
+    finishSdOtherPrefetch(pipeline, stream);
+    const bool complete = stream.complete(totalBytes);
+    const bool closed = scope.finish(myFile, sd);
+    if (!complete || !closed)
+      print_FatalError(F("N64 SD FASTCRC incomplete/close failed"));
+    PcLink::profileEnd();
+    return stream.raw;
+  }
+  // If prefetch RAM is unavailable, use the original RAM-table reader.
+  finishSdOtherPrefetch(pipeline, stream);
 #endif
   // Allocate only after the PC retry path has returned or been refused.
   // Local CRC uses the full RAM table; if unavailable, the same Flash
@@ -2867,7 +2924,7 @@ uint32_t readRom_N64() {
     }
 
     processedProgressBar += 1024;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    drawSdRomProgress(processedProgressBar, totalProgressBar);
   }
 
   if (ramTable) free(ramTable);

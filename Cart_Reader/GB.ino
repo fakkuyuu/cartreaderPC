@@ -1150,10 +1150,21 @@ static void dumpRomBlock_GB(word romAddress) {
   writeSdBufferBlock();
 }
 #if SD_OTHER_PREFETCH_ENABLED
+#if OPTION_GB_SD_AVR
+static void sendRomSector_GB(const uint8_t* src, uint8_t* dst, uint32_t address,
+                             SdFastCrcCandidate& candidate) {
+  // Mapper registers were set by the enclosing bank loop.
+  DDRC = 0;
+  PORTC = 0xff;
+  candidate.raw = gbSdFastCrcSend512(src, dst, uint16_t(address),
+      candidate.raw, PcLink::crc32FlashTable(), &candidate.sum);
+}
+#else
 static void readRomPair_GB(uint32_t address, uint8_t* buffer) {
   buffer[0] = readByte_GB(word(address));
   buffer[1] = readByte_GB(word(address + 1));
 }
+#endif
 #endif
 
 static void __attribute__((noinline)) writeMbc6ModeR61_GB(byte a) {
@@ -1299,7 +1310,12 @@ void readROM_GB() {
         if (!pipeline.ready) readRomBlock_GB(romAddress, pipeline.data);
         const uint32_t next = uint32_t(romAddress) + 512UL;
         writeSdOtherPrefetch(pipeline, stream, scope, next,
-            next + 511UL <= endAddress, readRomPair_GB, SD_PAIR_BYTES);
+            next + 511UL <= endAddress,
+#if OPTION_GB_SD_AVR
+            nullptr, SD_PAIR_BYTES, sendRomSector_GB);
+#else
+            readRomPair_GB, SD_PAIR_BYTES);
+#endif
       } else
 #endif
 #if OPTION_SD_OTHER_FASTCRC
@@ -1312,7 +1328,7 @@ void readROM_GB() {
 #endif
       romAddress += 512;
       processedProgressBar += 512;
-      draw_progressbar(processedProgressBar, totalProgressBar);
+      drawSdRomProgress(processedProgressBar, totalProgressBar);
     }
   }
 

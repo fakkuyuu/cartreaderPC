@@ -1437,9 +1437,22 @@ static uint16_t __attribute__((noinline)) readMdSdBlock_MD(uint32_t address, uin
   return checksum;
 }
 #if SD_OTHER_PREFETCH_ENABLED
+#if OPTION_MD_SD_AVR
+static void sendRomSector_MD(const uint8_t* src, uint8_t* dst, uint32_t address,
+                             SdFastCrcCandidate& candidate) {
+  // The driver only accepts aligned 512-byte offsets; word addresses
+  // therefore fit exactly within one 256-word PORTF sweep.
+  const uint32_t wordAddress = address >> 1;
+  PORTK = uint8_t(wordAddress >> 8);
+  PORTL = uint8_t(wordAddress >> 16);
+  candidate.raw = mdSdFastCrcSend512(src, dst, uint16_t(wordAddress),
+      candidate.raw, PcLink::crc32FlashTable(), &candidate.sum);
+}
+#else
 static void readRomPair_MD(uint32_t address, uint8_t* buffer) {
   readMdSdPair_MD(address >> 1, buffer);
 }
+#endif
 #endif
 
 static void showChecksumMismatch_MD(uint16_t checksum, bool newline) __attribute__((noinline));
@@ -1593,9 +1606,14 @@ void readROM_MD() {
         if (!(offset & 32767UL)) blinkLED();
         if (!pipeline.ready) readMdSdBlock_MD(offset >> 1, 0, pipeline.data);
         writeSdOtherPrefetch(pipeline, stream, scope, offset + 512UL,
-            offset + 512UL < cartSize, readRomPair_MD, SD_PAIR_BE16);
+            offset + 512UL < cartSize,
+#if OPTION_MD_SD_AVR
+            nullptr, SD_PAIR_BE16, sendRomSector_MD);
+#else
+            readRomPair_MD, SD_PAIR_BE16);
+#endif
         if (!((offset + 512UL) & 1023UL))
-          draw_progressbar(offset + 512UL, totalProgressBar);
+          drawSdRomProgress(offset + 512UL, totalProgressBar);
       }
       calcCKS = stream.sum;
     } else
@@ -1636,7 +1654,7 @@ void readROM_MD() {
       }
 
       processedProgressBar += 1024;
-      draw_progressbar(processedProgressBar, totalProgressBar);
+      drawSdRomProgress(processedProgressBar, totalProgressBar);
     }
 
     free(mdBatchBuffer);
@@ -1664,7 +1682,7 @@ void readROM_MD() {
 
     // update progress bar
     processedProgressBar += 1024;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    drawSdRomProgress(processedProgressBar, totalProgressBar);
   }
   if (SnKmode >= 2) {
     for (unsigned long currBuffer = 0; currBuffer < cartSizeLockon / 2; currBuffer += 512) {
@@ -1677,7 +1695,7 @@ void readROM_MD() {
 
       // update progress bar
       processedProgressBar += 1024;
-      draw_progressbar(processedProgressBar, totalProgressBar);
+      drawSdRomProgress(processedProgressBar, totalProgressBar);
     }
   }
   if (SnKmode == 3) {
@@ -1691,13 +1709,13 @@ void readROM_MD() {
 
       // update progress bar
       processedProgressBar += 1024;
-      draw_progressbar(processedProgressBar, totalProgressBar);
+      drawSdRomProgress(processedProgressBar, totalProgressBar);
     }
   }
   } // End of the original reader path when the MD 2 Mbps profile is unavailable.
   if (md2mTransferred) {
     processedProgressBar = totalProgressBar;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    drawSdRomProgress(processedProgressBar, totalProgressBar);
   }
 
 #if OPTION_SD_OTHER_FASTCRC

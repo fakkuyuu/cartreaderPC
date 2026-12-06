@@ -84,15 +84,24 @@ static void finishSdFastStream(SdRomFastStream& stream, SdRomWriteScope& scope);
 #endif
 #if SD_OTHER_FASTCRC_ENABLED && OPTION_SD_ROM_WRITE_FAST && OPTION_SD_OTHER_PREFETCH && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && defined(__AVR_ATmega2560__)
 #define SD_OTHER_PREFETCH_ENABLED 1
+#else
+#define SD_OTHER_PREFETCH_ENABLED 0
+#endif
+#if SD_N64_STREAM_ENABLED && OPTION_SD_ROM_WRITE_FAST && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && defined(__AVR_ATmega2560__)
+#define SD_N64_PREFETCH_ENABLED 1
+#else
+#define SD_N64_PREFETCH_ENABLED 0
+#endif
+#if SD_OTHER_PREFETCH_ENABLED || SD_N64_PREFETCH_ENABLED
 #include "SdRomPairPipeline.h"
+typedef void (*SdRomSectorKernel)(const uint8_t*, uint8_t*, uint32_t, SdFastCrcCandidate&);
 static void beginSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastStream& stream,
                                  const SdRomWriteScope& scope);
 static void writeSdOtherPrefetch(SdRomPairPipeline& pipeline, SdRomFastStream& stream,
                                  SdRomWriteScope& scope, uint32_t nextAddress, bool more,
-                                 SdRomReadPair readPair, SdRomPairSum sumMode);
+                                 SdRomReadPair readPair, SdRomPairSum sumMode,
+                                 SdRomSectorKernel kernel = nullptr);
 static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastStream& stream);
-#else
-#define SD_OTHER_PREFETCH_ENABLED 0
 #endif
 #include "SdCrcAlignedTable.h"
 #include "SdLogBulk.h"
@@ -1405,7 +1414,7 @@ static void __attribute__((noinline)) finishSdFastStream(SdRomFastStream& stream
 }
 #endif
 
-#if SD_OTHER_PREFETCH_ENABLED
+#if SD_OTHER_PREFETCH_ENABLED || SD_N64_PREFETCH_ENABLED
 // The SD driver invokes this synchronously only for the armed direct
 // sector send. The cartridge read function retains the original GPIO
 // sequencing, delays and adapter handling; no mapper writes occur here.
@@ -1418,9 +1427,14 @@ struct SdRomPairContext {
   SdRomReadPair readPair;
   SdFastCrcCandidate* candidate;
   SdRomPairSum mode;
+  SdRomSectorKernel kernel;
 };
 static SdRomPairContext* sdRomPairContext;
 static void sendSdRomPair512(const uint8_t* src, uint8_t* dst, uint32_t address) {
+  if (sdRomPairContext->kernel) {
+    sdRomPairContext->kernel(src, dst, address, *sdRomPairContext->candidate);
+    return;
+  }
   SdRomPairSpi bus;
   const uint32_t* table = PcLink::crc32FlashTable();
   sdRomSendPair512(src, dst, address, *sdRomPairContext->candidate,
@@ -1441,8 +1455,8 @@ static void __attribute__((noinline)) beginSdOtherPrefetch(SdRomPairPipeline& pi
 }
 static void __attribute__((noinline)) writeSdOtherPrefetch(SdRomPairPipeline& pipeline,
     SdRomFastStream& stream, SdRomWriteScope& scope, uint32_t nextAddress, bool more,
-    SdRomReadPair readPair, SdRomPairSum sumMode) {
-  SdRomPairContext context{readPair, nullptr, sumMode};
+    SdRomReadPair readPair, SdRomPairSum sumMode, SdRomSectorKernel kernel) {
+  SdRomPairContext context{readPair, nullptr, sumMode, kernel};
   const bool ok = pipeline.write(myFile, stream, sdBuffer, nextAddress, more, sumMode,
     [&context](const uint8_t* src, uint8_t* dst, uint32_t address, SdFastCrcCandidate& candidate) {
       context.candidate = &candidate;
@@ -1456,7 +1470,7 @@ static void __attribute__((noinline)) writeSdOtherPrefetch(SdRomPairPipeline& pi
     },
     [](const uint8_t* data, uint32_t raw, uint16_t& sum, SdRomPairSum mode) {
       sum = 0;
-#if defined(ENABLE_GBX)
+#if defined(ENABLE_GBX) && OPTION_SD_OTHER_FASTCRC
       if (mode == SD_PAIR_BYTES) return sdFastCrcSumUpdate512(data, raw, sum);
 #endif
 #if defined(ENABLE_MD)
@@ -2668,6 +2682,16 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool 
     if (reportToPc) updateProgressDisplay(refreshPanel);
     else updateProgressDisplayLocal();
   }
+}
+
+// Keep all console/log progress marks; only defer OLED/LCD refresh.
+// Offline and PC transport retain the old progress pacing.
+static inline void drawSdRomProgress(uint32_t processed, uint32_t total) {
+#if OPTION_SD_ROM_SPARSE_PROGRESS
+  draw_progressbar(processed, total, true, sdVerifyFastDisplay());
+#else
+  draw_progressbar(processed, total);
+#endif
 }
 
 /******************************************

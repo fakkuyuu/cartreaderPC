@@ -639,12 +639,32 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #if OPTION_SD_OTHER_PREFETCH != 0 && OPTION_SD_OTHER_PREFETCH != 1
 #error OPTION_SD_OTHER_PREFETCH must be 0 or 1.
 #endif
+// Phase 28: specialized per-sector AVR kernels. GB/MD option-off retains
+// phase 27 C++; N64 option-off retains the existing RAM/Flash CRC reader.
+// These kernels require the same dedicated HW3 / SPI driver 3 guard.
+#ifndef OPTION_GB_SD_AVR
+#define OPTION_GB_SD_AVR 1
+#endif
+#ifndef OPTION_MD_SD_AVR
+#define OPTION_MD_SD_AVR 1
+#endif
+#ifndef OPTION_N64_SD_PREFETCH
+#define OPTION_N64_SD_PREFETCH 1
+#endif
+#ifndef OPTION_SD_ROM_SPARSE_PROGRESS
+#define OPTION_SD_ROM_SPARSE_PROGRESS 1
+#endif
+#if defined(ENABLE_N64) && defined(OPTION_N64_FASTCRC) && OPTION_N64_SD_PREFETCH
+#define SD_N64_STREAM_ENABLED 1
+#else
+#define SD_N64_STREAM_ENABLED 0
+#endif
 #if OPTION_SD_OTHER_FASTCRC && (defined(ENABLE_GBX) || defined(ENABLE_MD) || defined(ENABLE_SMS))
 #define SD_OTHER_FASTCRC_ENABLED 1
 #else
 #define SD_OTHER_FASTCRC_ENABLED 0
 #endif
-#if (defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0) || (defined(ENABLE_SNES) && OPTION_SNES_SD_FASTCRC) || SD_OTHER_FASTCRC_ENABLED
+#if (defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0) || (defined(ENABLE_SNES) && OPTION_SNES_SD_FASTCRC) || SD_OTHER_FASTCRC_ENABLED || SD_N64_STREAM_ENABLED
 #define SD_STREAM_FASTCRC_ENABLED 1
 #else
 #define SD_STREAM_FASTCRC_ENABLED 0
