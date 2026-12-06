@@ -11,7 +11,7 @@ enum SdWriteBenchStatus : uint8_t {
   SD_BENCH_WRITE, SD_BENCH_CLOSE, SD_BENCH_VERIFY, SD_BENCH_CLEANUP
 };
 struct SdWriteBenchResult {
-  uint32_t bytes, prepUs, writeUs, elapsedUs, verifyUs;
+  uint32_t bytes, prepUs, writeUs, elapsedUs, verifyUs, readUs;
   SdWriteBenchStatus status;
 };
 
@@ -24,7 +24,7 @@ static SdWriteBenchResult runSdWriteBench(File& file, Volume& volume,
     const char* path, uint8_t* buffer, uint16_t chunk, uint8_t* verify,
     uint32_t total, bool preallocate, uint8_t createFlags, uint8_t readFlags,
     Clock now) {
-  SdWriteBenchResult result = {0, 0, 0, 0, 0, SD_BENCH_OK};
+  SdWriteBenchResult result = {0, 0, 0, 0, 0, 0, SD_BENCH_OK};
   // Only aligned, nonempty full-chunk writes are valid.
   if (!chunk || (chunk & 511U) || !total || total % chunk) {
     result.status = SD_BENCH_WRITE;
@@ -80,7 +80,10 @@ static SdWriteBenchResult runSdWriteBench(File& file, Volume& volume,
     } else {
       if (file.fileSize() != total) result.status = SD_BENCH_VERIFY;
       for (uint32_t sector = 0; result.status == SD_BENCH_OK && sector < (total >> 9); ++sector) {
-        if (file.read(verify, 512) != 512) {
+        const uint32_t readStarted = now();
+        const int count = file.read(verify, 512);
+        result.readUs += now() - readStarted;
+        if (count != 512) {
           result.status = SD_BENCH_VERIFY;
           break;
         }

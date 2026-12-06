@@ -73,6 +73,7 @@ int main() {
         assert(res.status==SD_BENCH_OK && res.bytes==8192 && !v.exists && v.removes==1);
         assert(res.writeUs==8192U/chunk*100+20 && res.elapsedUs==res.writeUs);
         assert(res.verifyUs==8192/512*20+10);
+        assert(res.readUs==8192/512*20);
         ++cases;
       }
     }

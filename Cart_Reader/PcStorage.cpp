@@ -2043,12 +2043,17 @@ static bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,
   PcConsole.print(F(" write_us=")); PcConsole.print(result.writeUs);
   PcConsole.print(F(" elapsed_us=")); PcConsole.print(result.elapsedUs);
   PcConsole.print(F(" verify_us=")); PcConsole.print(result.verifyUs);
+  PcConsole.print(F(" read_us=")); PcConsole.print(result.readUs);
   if (result.status == SD_BENCH_OK && result.writeUs && result.elapsedUs) {
     // 4096 * 1,000,000 fits in uint32_t. Report only verified writes.
     PcConsole.print(F(" write_KiB_s="));
     PcConsole.print(4096000000UL / result.writeUs);
     PcConsole.print(F(" elapsed_KiB_s="));
     PcConsole.print(4096000000UL / result.elapsedUs);
+    if (result.readUs) {
+      PcConsole.print(F(" read_KiB_s="));
+      PcConsole.print(4096000000UL / result.readUs);
+    }
   }
   PcConsole.println();
   // A fragmented/full card can reject contiguous allocation without being

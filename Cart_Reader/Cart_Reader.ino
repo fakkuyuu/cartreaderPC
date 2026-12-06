@@ -61,6 +61,7 @@
 #include "OSCR.h"
 #include "StandaloneAuto.h"
 #include "ConnectedReaderDisplay.h"
+#include "SdCrcReadback.h"
 #include "BootDumpCursor.h"
 
 void getCartInfo_MD() __attribute__((noinline));
@@ -574,18 +575,64 @@ static uint32_t updatePhysicalCRC(const byte* buffer, size_t length, uint32_t cr
 }
 
 uint32_t calculateCRC(FsFile& infile) {
-  int32_t byte_count;
-  uint32_t crc = 0xFFFFFFFF;
-  uint32_t* ramTable = infile.isPc() ? nullptr : PcLink::acquireSdCrc32RamTable();
-  const uint32_t* flashTable = infile.isPc() || ramTable ? nullptr : PcLink::crc32FlashTable();
-  if (!infile.isPc()) sdHostCrcTable(ramTable != nullptr);
-  while ((byte_count = infile.read(sdBuffer, sizeof(sdBuffer))) > 0) {
-    crc = updatePhysicalCRC(sdBuffer, byte_count, crc, ramTable, flashTable);
+  // Preserve the existing remote/short CRC algorithm and PC transport.
+  if (infile.isPc()) {
+    int32_t byte_count;
+    uint32_t crc = 0xFFFFFFFF;
+    while ((byte_count = infile.read(sdBuffer, sizeof(sdBuffer))) > 0)
+      crc = updateCRC(sdBuffer, byte_count, crc);
+    return ~crc;
   }
+
+  const bool profile = PcLink::connected();
+  const uint32_t passStarted = profile ? micros() : 0;
+  const uint32_t size = infile.fileSize();
+  const uint32_t position = infile.curPosition();
+  if (position > size) {
+    infile.close();
+    print_FatalError(F("SD CRC32 invalid position"));
+  }
+
+  bool restoreSharedSpi = false;
+#if defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_DEDICATED_SPI
+  // The standard HW3 OLED is I2C. No display or other filesystem access
+  // occurs inside the full readback loop. Preserve the original SPI clock.
+  if (!sd.physicalDedicatedSpi())
+    restoreSharedSpi = sd.setPhysicalDedicatedSpi(true);
+#endif
+  const bool dedicated = sd.physicalDedicatedSpi();
+  uint32_t* ramTable = PcLink::acquireSdCrc32RamTable();
+  const uint32_t* flashTable = ramTable ? nullptr : PcLink::crc32FlashTable();
+  sdHostCrcTable(ramTable != nullptr);
+  const bool usedRam = ramTable != nullptr;
+  const SdCrcReadResult result = readSdCrc32(infile, sdBuffer, sizeof(sdBuffer),
+      size - position, profile,
+      [ramTable, flashTable](const uint8_t* data, size_t length, uint32_t crc) {
+        return updatePhysicalCRC(data, length, crc, ramTable, flashTable);
+      },
+      []() -> uint32_t { return micros(); });
   if (ramTable) free(ramTable);
-  // Never approve a partially read physical file as a verified dump.
-  if (byte_count < 0 && !infile.isPc()) sdHostError();
-  return ~crc;
+
+  // Stop the dedicated read transaction and restore the bus before any
+  // display/log/database operation, even when the file read failed.
+  const bool restored = !restoreSharedSpi || sd.setPhysicalDedicatedSpi(false);
+  if (profile) {
+    const uint32_t elapsed = micros() - passStarted;
+    PcConsole.print(F("[SD CRC32 profile] dedicated=")); PcConsole.print(dedicated);
+    PcConsole.print(F(" table=")); PcConsole.print(usedRam ? F("RAM") : F("FLASH"));
+    PcConsole.print(F(" bytes=")); PcConsole.print(result.bytes);
+    PcConsole.print(F(" read_us=")); PcConsole.print(result.readUs);
+    PcConsole.print(F(" crc_us=")); PcConsole.print(result.crcUs);
+    PcConsole.print(F(" elapsed_us=")); PcConsole.print(elapsed);
+    PcConsole.print(F(" complete=")); PcConsole.print(result.complete);
+    PcConsole.print(F(" restored=")); PcConsole.println(restored);
+  }
+  if (!restored || !result.complete) {
+    infile.close();
+    // A failed/incomplete read is never passed to the database as a CRC.
+    print_FatalError(restored ? F("SD CRC32 read incomplete") : F("SD CRC32 SPI restore failed"));
+  }
+  return result.crc;
 }
 
 // Calculate rom's CRC32 from SD
@@ -595,7 +642,10 @@ uint32_t calculateCRC(char* fileName, char* folder, unsigned long offset) {
 
   sd.chdir(folder);
   if (infile.open(fileName, O_READ)) {
-    infile.seek(offset);
+    if (!infile.seek(offset) && !infile.isPc()) {
+      infile.close();
+      print_FatalError(F("SD CRC32 seek failed"));
+    }
     result = calculateCRC(infile);
     infile.close();
     return result;

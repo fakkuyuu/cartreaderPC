@@ -495,6 +495,12 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 
 #define OPTION_N64_FASTCRC
 
+// Experiment: dedicated SPI only during full physical CRC32 readback on HW3.
+// Set to 0 for the profiled shared-SPI A/B build. HW4/HW5 remain shared.
+#ifndef OPTION_SD_CRC32_DEDICATED_SPI
+#define OPTION_SD_CRC32_DEDICATED_SPI 1
+#endif
+
 /****/
 
 /* [ N64 Core: Log Summary ---------------------------------------- ]
