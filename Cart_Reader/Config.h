@@ -556,6 +556,11 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR
 #define OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR 1
 #endif
+// Phase 18: overlap both stores with the second SPI byte; adapt polling
+// schedule on the first late SPIF. Set 0 for the phase 12 AVR2 kernel.
+#ifndef OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
+#define OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR 1
+#endif
 // Phase 12: identical probes with indexed 8-bit word addresses.
 #ifndef OPTION_GBA_SD_SEQ_PROBE_INDEXED
 #define OPTION_GBA_SD_SEQ_PROBE_INDEXED 1

@@ -74,9 +74,17 @@ void gbaMenu() {
       const bool fullProfile = PcLink::connected() && !PcLink::usingPcStorage();
       const uint32_t fullStarted = fullProfile ? micros() : 0;
       readROM_GBA();
+      if (fullProfile) {
+        const uint32_t elapsed = micros() - fullStarted;
+        PcConsole.print(F("[GBA SD stage] readrom_end_us=")); PcConsole.println(elapsed);
+      }
       changeToStorageRoot();
       if (!PcLink::usingPcStorage()) {
         compare_checksum_GBA();
+        if (fullProfile) {
+          const uint32_t elapsed = micros() - fullStarted;
+          PcConsole.print(F("[GBA SD stage] checksum_end_us=")); PcConsole.println(elapsed);
+        }
         compareCRC("gba.txt", 0, 1, 0);
       }
 #ifdef ENABLE_GLOBAL_LOG
@@ -985,12 +993,20 @@ struct GbaSdWriteBus {
   }
   inline __attribute__((always_inline)) void end() { PORTH |= (1 << 3); }
 };
+#if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM && OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR && OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
+// At most 65535 next-block prefetches in a 32 MiB GBA dump.
+static uint16_t gbaSdEarlyPollBlocks = 0;
+#endif
 static void sendPrefetchSd_GBA(const uint8_t* src, uint8_t* dst, uint32_t address) {
   GbaSdWriteBus bus;
 #if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
   bus.begin(address);
 #if OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR
+#if OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
+  if (gbaSdWriteBurst512AvrScheduled(src, dst)) ++gbaSdEarlyPollBlocks;
+#else
   gbaSdWriteBurst512AvrFast(src, dst);
+#endif
 #else
   gbaSdWriteBurst512Avr(src, dst);
 #endif
@@ -1190,6 +1206,8 @@ static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint32_t* tabl
 // GBA ROM-only folder handling. Keep the global log timestamp from
 // createFolder(), but stop before opening a ROM if mkdir/chdir fails.
 static void createRomFile_GBA() {
+  const bool setupProfile = PcLink::connected() && !PcLink::usingPcStorage();
+  const uint32_t setupStarted = setupProfile ? micros() : 0;
   setOutputFileName(romName, "gba");
   EEPROM_readAnything(0, foldern);
   // The fixed directory components stay in flash, not AVR SRAM.
@@ -1209,6 +1227,10 @@ static void createRomFile_GBA() {
     print_FatalError(F("GBA ROM chdir failed"));
   }
   printAndIncrementFolder(true);
+  if (setupProfile) {
+    const uint32_t setupUs = micros() - setupStarted;
+    PcConsole.print(F("[GBA SD setup] before_open_us=")); PcConsole.println(setupUs);
+  }
   if (!openNamedOutputFile()) {
     fatalSdError();
   }
@@ -1313,6 +1335,9 @@ void readROM_GBA() {
   const bool sdPrefetchEnabled = extra != nullptr;
   bool sdPrefetched = false;
   uint32_t sdPrefetchBlocks = 0, sdPrefetchMisses = 0;
+#if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM && OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR && OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
+  gbaSdEarlyPollBlocks = 0;
+#endif
 #endif
 #endif
 
@@ -1498,7 +1523,11 @@ void readROM_GBA() {
     PcConsole.print(F(" misses=")); PcConsole.print(sdPrefetchMisses);
 #if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
 #if OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR
+#if OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
+    PcConsole.print(F(" engine=AVR3 early_poll_blocks=")); PcConsole.println(gbaSdEarlyPollBlocks);
+#else
     PcConsole.println(F(" engine=AVR2"));
+#endif
 #else
     PcConsole.println(F(" engine=AVR"));
 #endif
