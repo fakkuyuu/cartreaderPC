@@ -64,6 +64,7 @@
 #include "SdCrcReadback.h"
 #include "SdCrc32Avr.h"
 #include "SdCrcAlignedTable.h"
+#include "SdLogBulk.h"
 #include "BootDumpCursor.h"
 
 void getCartInfo_MD() __attribute__((noinline));
@@ -3019,6 +3020,47 @@ void wait() {
 void save_log() {
   if (PcLink::usingPcStorage() || !loggingEnabled || !myLog) return;
   PcLink::writeDumpTimestamp(myLog, FS(SharedFlashText::textDumpFinished), PcLink::hostTime());
+#if OPTION_SD_LOG_BULK
+  const bool profileLog = PcLink::connected();
+  const uint32_t scanStarted = profileLog ? micros() : 0;
+  if (!myLog.sync()) {
+    print_Error(F("SD log sync failed"));
+    return;
+  }
+  const uint32_t logLength = myLog.fileSize();
+  uint32_t copyStart = 0;
+  if (!sdLogFindStart(myLog, sdBuffer, logLength, copyStart)) {
+    myLog.seekSet(logLength);
+    print_Error(F("SD log scan failed"));
+    return;
+  }
+  const uint32_t scanUs = profileLog ? micros() - scanStarted : 0;
+  const uint32_t copyStarted = profileLog ? micros() : 0;
+  if (!sd.chdir(folder)) {
+    myLog.seekSet(logLength);
+    print_Error(F("SD log directory failed"));
+    return;
+  }
+  setOutputFileName(romName, "txt");
+  if (!openNamedOutputFile()) {
+    fatalSdError();
+    return;
+  }
+  const bool copied = sdLogCopy(myLog, myFile, sdBuffer, copyStart, logLength);
+  closeCurrentFile();
+  if (!copied) {
+    myLog.seekSet(logLength);
+    print_Error(F("SD log copy failed"));
+    return;
+  }
+  if (profileLog) {
+    const uint32_t copyUs = micros() - copyStarted;
+    PcConsole.print(F("[SD log bulk] scan_bytes=")); PcConsole.print(logLength);
+    PcConsole.print(F(" copy_bytes=")); PcConsole.print(logLength - copyStart);
+    PcConsole.print(F(" scan_us=")); PcConsole.print(scanUs);
+    PcConsole.print(F(" copy_us=")); PcConsole.println(copyUs);
+  }
+#else
   myLog.flush();
   // Last found position
   uint64_t lastPosition = 0;
@@ -3089,6 +3131,7 @@ void save_log() {
   }
   // Close the file:
   closeCurrentFile();
+#endif
 }
 #endif
 

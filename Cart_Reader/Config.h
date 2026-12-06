@@ -516,6 +516,16 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_SD_CRC32_FUSED_ALIGNED
 #define OPTION_SD_CRC32_FUSED_ALIGNED 1
 #endif
+// Phase 16: size the aligned table from an ordinary allocation probe.
+// Keep 1024 B sampled post-allocation gap; 0 restores phase 15 allocation.
+#ifndef OPTION_SD_CRC32_COMPACT_ALIGN
+#define OPTION_SD_CRC32_COMPACT_ALIGN 1
+#endif
+// Phase 16: preserve existing global log extraction, but scan/copy by block.
+// 0 restores byte-at-a-time legacy log processing.
+#ifndef OPTION_SD_LOG_BULK
+#define OPTION_SD_LOG_BULK 1
+#endif
 // Phase 9: experimental GBA sequential cartridge reads during physical SD
 // dumps on dedicated HW3 with the external SPI driver. 0 is the phase 8 A/B.
 #ifndef OPTION_GBA_SD_SEQ_READ

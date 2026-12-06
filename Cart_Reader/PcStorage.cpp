@@ -16,6 +16,9 @@
 #endif
 #include <SPI.h>
 #include "SdCrcSpiDriver.h"
+#if OPTION_SD_CRC32_FUSED_ALIGNED && OPTION_SD_CRC32_COMPACT_ALIGN
+#include "SdCrcCompactTable.h"
+#endif
 static SdCrcSpiDriver sdCrcSpiDriver;
 #endif
 #ifdef ENABLE_GBX
@@ -740,11 +743,19 @@ uint32_t* acquireSdCrc32RamTable() {
 
 #if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
 uint32_t* acquireSdCrc32AlignedRamTable(void*& allocation, SdCrcAlignmentReport& report) {
+#if OPTION_SD_CRC32_COMPACT_ALIGN
+  uint32_t* table = sdCrcTryCompactTable(allocation,
+      []() { return sampleRam(RAM_TRANSFER); },
+      [](size_t n) { return malloc(n); },
+      [](void* p) { free(p); },
+      [](uint32_t* p) { memcpy_P(p, gbaRepairCrc32Table, sizeof(gbaRepairCrc32Table)); }, report);
+#else
   uint32_t* table = sdCrcTryAlignedTable(allocation,
       []() { return sampleRam(RAM_TRANSFER); },
       [](size_t n) { return malloc(n); },
       [](void* p) { free(p); },
       [](uint32_t* p) { memcpy_P(p, gbaRepairCrc32Table, sizeof(gbaRepairCrc32Table)); }, &report);
+#endif
   if (table) return table;
   // Preserve the original 1024-byte allocation and Flash fallback.
   table = acquireSdCrc32RamTable();
