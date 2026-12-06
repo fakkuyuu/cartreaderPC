@@ -1,0 +1,11 @@
+# Phase 9: sequential GBA ROM reads for physical SD
+
+Base d55221b28ed86c1ac2f911cd82316bac3026e311 (phase 8). Separate experiment, no Actions, same EXE. Preserve phase 8 full SD readback and FUSED CRC32; no FASTCRC, SD clock or PC protocol change. Only enable sequential ROM reads for HW3 without SPI LCD, physical dedicated SD and SPI_DRIVER_SELECT=3, using OPTION_GBA_SD_SEQ_READ=1. Set it to 0 for a phase 8 A/B. Use the same global external-driver build flags as phase 8.
+
+## Design
+Read a 512-byte aligned block with a single CS latch and 256 RD pulses, four explicit wait NOPs on each RD phase. Never cross a 128 KiB boundary. Check first four blocks and both sides of each 128 KiB boundary against all 256 random reads; check five words in all other blocks. On mismatch disable bursts, rewind the output file and overwrite from the start with the original random reader; stop on rewind failure. The existing 32 MiB EEPROM padding is unchanged. No added 512 B buffer or CRC table. PC 2M/PC storage and HW5 unchanged. Sampling is NOT proof of complete cartridge-side correctness: compare full SHA-256 with known-good random dump before accepting, including other cartridges/repros. The independent saved-file CRC32 verification remains mandatory. On fallback, measured transfer time includes the discarded attempt; do not use it for speed comparisons.
+
+## Tests
+Host g++ -std=c++11 -O2 -Wall -Wextra -Werror -I Cart_Reader pc/test_gba_sd_seq_probe.cpp: 66563 probe/boundary/corruption cases passed. This tests the portable guard logic, not GPIO timing, SD rewind on real hardware, or full firmware; no AVR-GCC/Arduino toolchain here. Inspect compiled AVR loop and run full HW3/HW5 builds locally. 
+## Hardware
+GBA Rockman EXE2 Japan 8 MiB, phase 8 ROM/209 baseline: transfer 29.652716 s, SD write+close 13.236328 s, read+other 16.416388 s, CRC readback 14.723356 s, CRC32 98E4F096. Expect [GBA SD seq] blocks=16384 full_probes=131 fallback=0 and [SD CRC32 profile] rx=FUSED fused_blocks=16384 fallback_bytes=0 complete=1 restored=1. Run three repeats, compare byte-for-byte SHA-256 against phase 8; test additional cartridges and 32 MiB padding. If mismatch or regression, use OPTION_GBA_SD_SEQ_READ=0 and keep phase 8. No actual speed measured yet.

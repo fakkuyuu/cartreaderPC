@@ -3,6 +3,10 @@
 //******************************************
 #ifdef ENABLE_GBX
 
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+#include "GbaSdSeqProbe.h"
+#endif
+
 /******************************************
    Menu
  *****************************************/
@@ -868,6 +872,39 @@ static void readRomBlock_GBA(uint32_t byteAddress) {
   }
 }
 
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+// Physical SD experiment: latch the aligned word address once per 512 B.
+// Both RD low and RD high retain at least four explicit wait cycles;
+// do not cross a 128 KiB boundary or change the random reader.
+static void readRomBlockSeq_GBA(uint32_t byteAddress) {
+  const uint32_t wordAddress = byteAddress >> 1;
+  DDRF=0xFF;
+  DDRK=0xFF;
+  DDRC=0xFF;
+  PORTF=uint8_t(wordAddress);
+  PORTK=uint8_t(wordAddress >> 8);
+  PORTC=uint8_t(wordAddress >> 16);
+  PORTH &= ~(1 << 3);
+  PORTF=0;
+  PORTK=0;
+  DDRF=0;
+  DDRK=0;
+  uint8_t* output=sdBuffer;
+  uint8_t remaining=0;  // unsigned wrap: exactly 256 words
+  do {
+    PORTH &= ~(1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    const uint8_t upper=PINK;
+    const uint8_t lower=PINF;
+    PORTH |= (1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    *output++=lower;
+    *output++=upper;
+  } while (--remaining);
+  PORTH |= (1 << 3);
+}
+#endif
+
 // Cooperative prefetch: one complete transaction, with CS/RD released on return.
 // Only used for PC ROM reads; the original block reader remains the fallback.
 static uint8_t prefetchLowGBA, prefetchMidGBA, prefetchHighGBA;
@@ -1148,13 +1185,44 @@ void readROM_GBA() {
   }
 #endif
 
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+  bool seqActive = !myFile.isPc() && !PcLink::usingPcStorage() &&
+                   sd.physicalDedicatedSpi() && !(cartSize & 511UL);
+  const bool seqAttempted = seqActive;
+  uint32_t seqBlocks = 0;
+  uint16_t seqFullProbes = 0;
+#endif
+
   // Read rom
-  for (unsigned long myAddress = 0; myAddress < cartSize; myAddress += 512) {
+  for (unsigned long myAddress = 0; myAddress < cartSize;) {
     // Blink led
     if (myAddress % 16384 == 0)
       blinkLED();
 
     uint32_t readStart=PcLink::profileReadStart();
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+    if (seqActive) {
+      readRomBlockSeq_GBA(myAddress);
+      const bool fullProbe = gbaSdSeqFullProbe(myAddress);
+      if (!gbaSdSeqVerify(sdBuffer, myAddress, fullProbe, readWord_GBA)) {
+        // Never keep earlier sampled blocks after detecting incompatibility.
+        // Rewrite the entire file using only the original random reader.
+        PcLink::profileReadEnd(readStart);
+        seqActive = false;
+        PcConsole.print(F("[GBA SD seq] mismatch_address="));
+        PcConsole.println(myAddress);
+        if (!myFile.seek(0)) {
+          print_FatalError(F("GBA SD sequential rewind failed"));
+        }
+        myAddress = 0;
+        processedProgressBar = 0;
+        startProgressBar(totalProgressBar);
+        continue;
+      }
+      ++seqBlocks;
+      if (fullProbe) ++seqFullProbes;
+    } else
+#endif
     if(!prefetched) readRomBlock_GBA(myAddress);
     prefetched=false;
     PcLink::profileReadEnd(readStart);
@@ -1179,6 +1247,7 @@ void readROM_GBA() {
 
     processedProgressBar += 512;
     draw_progressbar(processedProgressBar, totalProgressBar);
+    myAddress += 512;
   }
 
   // Fix unmapped ROM area of cartridges with 32 MB ROM + EEPROM save type
@@ -1203,6 +1272,13 @@ void readROM_GBA() {
   }
 #endif
   PcLink::profileEnd();
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+  if (seqAttempted) {
+    PcConsole.print(F("[GBA SD seq] blocks=")); PcConsole.print(seqBlocks);
+    PcConsole.print(F(" full_probes=")); PcConsole.print(seqFullProbes);
+    PcConsole.print(F(" fallback=")); PcConsole.println(seqActive ? 0 : 1);
+  }
+#endif
   if(usePrefetch) {
     PcConsole.print(F("[Prefetch] GBA blocks=")); PcConsole.println(prefetchedBlocks);
   }
