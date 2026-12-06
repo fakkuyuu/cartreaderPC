@@ -690,7 +690,12 @@ static bool __attribute__((noinline)) gbaRetryMask(uint8_t round, uint8_t maskBy
 }
 
 // Reflected IEEE CRC32 byte contributions for the GBA repair reply.
+// No second table: align the existing interleaved table only for HW3.
+#if OPTION_SD_FASTCRC_TIGHT && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3
+static const uint32_t gbaRepairCrc32Table[256] PROGMEM __attribute__((aligned(256))) = {
+#else
 static const uint32_t gbaRepairCrc32Table[256] PROGMEM = {
+#endif
   0x00000000UL, 0x77073096UL, 0xEE0E612CUL, 0x990951BAUL, 0x076DC419UL, 0x706AF48FUL, 0xE963A535UL, 0x9E6495A3UL,
   0x0EDB8832UL, 0x79DCB8A4UL, 0xE0D5E91EUL, 0x97D2D988UL, 0x09B64C2BUL, 0x7EB17CBDUL, 0xE7B82D07UL, 0x90BF1D91UL,
   0x1DB71064UL, 0x6AB020F2UL, 0xF3B97148UL, 0x84BE41DEUL, 0x1ADAD47DUL, 0x6DDDE4EBUL, 0xF4D4B551UL, 0x83D385C7UL,
@@ -2101,11 +2106,17 @@ uint32_t HybridSdFs::endPhysicalCrcPipeline(uint32_t* aligned, uint8_t* spi) {
 }
 
 void HybridSdFs::preparePhysicalWritePrefetch(const uint8_t* src, uint8_t* dst,
-    uint32_t next, void (*run)(const uint8_t*, uint8_t*, uint32_t)) {
+    uint32_t next, void (*run)(const uint8_t*, uint8_t*, uint32_t), bool tight) {
 #if SPI_DRIVER_SELECT == 3
-  sdCrcSpiDriver.prepareWritePrefetch(physicalDedicatedSpi() ? src : nullptr, dst, next, run);
+#if OPTION_SD_FASTCRC_TIGHT && defined(HW3) && !defined(ENABLE_LCD)
+  // The tight kernel requires an aligned near-PROGMEM table. If the
+  // linked alignment is unexpected, decline the hook; ordinary write and
+  // the existing unaligned plain CRC update remain available.
+  if (tight && (reinterpret_cast<uintptr_t>(PcLink::crc32FlashTable()) & 255U)) src = nullptr;
+#endif
+  sdCrcSpiDriver.prepareWritePrefetch(physicalDedicatedSpi() ? src : nullptr, dst, next, run, tight);
 #else
-  (void)src; (void)dst; (void)next; (void)run;
+  (void)src; (void)dst; (void)next; (void)run; (void)tight;
 #endif
 }
 bool HybridSdFs::finishPhysicalWritePrefetch(size_t written) {

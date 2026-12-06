@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "SdFastCrcTightConfig.h"
 #if defined(__AVR_ATmega2560__)
 // Reuse the existing near-PROGMEM interleaved IEEE CRC32 table.
 // Raw CRC register roles rotate each byte; no extra RAM table is needed.
@@ -46,6 +47,7 @@ gbaSdFastCrcFlash512:
     ret
     .size gbaSdFastCrcFlash512, .-gbaSdFastCrcFlash512
 
+#if !OPTION_SD_FASTCRC_TIGHT
     .section .text.gbaSdFastCrcSend512,"ax",@progbits
     .global gbaSdFastCrcSend512
     .type gbaSdFastCrcSend512, @function
@@ -101,4 +103,5 @@ gbaSdFastCrcSend512:
     pop r28
     ret
     .size gbaSdFastCrcSend512, .-gbaSdFastCrcSend512
+#endif
 #endif

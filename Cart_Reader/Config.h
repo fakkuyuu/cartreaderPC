@@ -7,6 +7,10 @@
 #ifndef CONFIG_H_
 #define CONFIG_H_
 
+// Phase 29: shared C++/assembly option; edit the shared header or pass
+// -DOPTION_SD_FASTCRC_TIGHT=0 to all compilation units for the phase 28 path.
+#include "SdFastCrcTightConfig.h"
+
 // Optional AVR GCC 15.2 size tuning (round 35, HW3, base 3b962cb):
 // Append -fno-tree-tail-merge -fno-split-wide-types to C, C++ and link flags.
 // Tested with -mcall-prologues (C/C++) and -Wl,--relax -flto-partition=none (link).

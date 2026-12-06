@@ -1,0 +1,325 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "SdFastCrcTightConfig.h"
+#if defined(__AVR_ATmega2560__) && OPTION_SD_FASTCRC_TIGHT
+// Only invoked through a dedicated physical SD callback checked at send
+// time for SPI master, MSB first, mode 0, F_CPU/2. Every inter-byte path
+// has >=18 cycles before STATUS; read SPSR to acknowledge SPIF before
+// the next SPDR write. Final transfer still polls and drains SPDR.
+// The shared IEEE Flash table is 256-byte aligned, near PROGMEM.
+// Cartridge GPIO is exclusively owned by the synchronous dump. No ISR
+// may change these latch values, as required by the cartridge bus itself.
+    .macro STATUS
+    in r0,0x2d
+    .endm
+    .macro DRAIN
+1:  in r0,0x2d
+    sbrs r0,7
+    rjmp 1b
+    in r0,0x2e
+    .endm
+    .macro CRC_INDEX a
+    eor \a,r22
+    mul \a,r25
+    .endm
+    .macro CRC_LOAD a,b,c,d,base
+    movw r30,r0
+    add r31,\base
+    lpm r22,Z+
+    eor \b,r22
+    lpm r22,Z+
+    eor \c,r22
+    lpm r22,Z+
+    eor \d,r22
+    lpm \a,Z
+    .endm
+    .macro CRC a,b,c,d,base
+    CRC_INDEX \a
+    CRC_LOAD \a,\b,\c,\d,\base
+    .endm
+    .macro START
+    ld r22,X+
+    out 0x2e,r22
+    .endm
+    .macro RD_SETUP
+    lds r23,0x102
+    ori r23,0x40
+    mov r2,r23
+    andi r23,0xbf
+    mov r3,r23
+    .endm
+    .macro RDLOW
+    sts 0x102,r3
+    .endm
+    .macro RDHIGH
+    sts 0x102,r2
+    .endm
+
+// GBA: original ABI: source, destination, raw CRC, table. Original
+// address latch and data-direction setup are in the caller.
+    .section .text.gbaSdFastCrcSend512,"ax",@progbits
+    .global gbaSdFastCrcSend512
+    .type gbaSdFastCrcSend512,@function
+    .macro GBA_FIRST a,b,c,d
+    START
+    RDLOW
+    CRC \a,\b,\c,\d,r17
+    lds r23,0x106
+    in r22,0x0f
+    st Y+,r22
+    st Y+,r23
+    RDHIGH
+    .endm
+    .macro GBA_SECOND a,b,c,d
+    START
+    CRC \a,\b,\c,\d,r17
+    .endm
+gbaSdFastCrcSend512:
+    push r2
+    push r3
+    push r28
+    push r29
+    movw r26,r24
+    movw r28,r22
+    RD_SETUP
+    ldi r25,4
+    ldi r24,128
+    rjmp 3f
+2:  STATUS
+3:
+    GBA_FIRST r18,r19,r20,r21
+    STATUS
+    GBA_SECOND r19,r20,r21,r18
+    STATUS
+    GBA_FIRST r20,r21,r18,r19
+    STATUS
+    GBA_SECOND r21,r18,r19,r20
+    dec r24
+    breq 4f
+    rjmp 2b
+4:  DRAIN
+    movw r22,r18
+    movw r24,r20
+    clr r1
+    pop r29
+    pop r28
+    pop r3
+    pop r2
+    ret
+    .size gbaSdFastCrcSend512,.-gbaSdFastCrcSend512
+
+// Other four kernels retain the phase 26/28 ABI: src r25:r24, dst
+// r23:r22, address r21:r20, CRC r19:r16, table r15:r14, sum* r13:r12.
+// r4 is a dedicated zero register, not r1 (MUL clobbers r1).
+    .macro BEGIN name
+    .section .text.\name,"ax",@progbits
+    .global \name
+    .type \name,@function
+\name:
+    push r2
+    push r3
+    push r4
+    push r5
+    push r10
+    push r11
+    push r16
+    push r17
+    push r28
+    push r29
+    clr r4
+    clr r10
+    clr r11
+    movw r26,r24
+    movw r28,r22
+    ldi r25,4
+    .endm
+    .macro RETURN name
+    DRAIN
+    movw r26,r12
+    st X+,r10
+    st X,r11
+    movw r22,r16
+    movw r24,r18
+    clr r1
+    pop r29
+    pop r28
+    pop r17
+    pop r16
+    pop r11
+    pop r10
+    pop r5
+    pop r4
+    pop r3
+    pop r2
+    ret
+    .size \name,.-\name
+    .endm
+    .macro SUMLOW
+    add r10,r22
+    adc r11,r4
+    .endm
+
+// Aligned 512-byte sector = two 256-byte pages; set high address once
+// per page. Initial and next-page setup occurs before the read strobe.
+    .macro PAGE_START
+    ldi r24,2
+    mov r5,r24
+    ldi r24,64
+    sts 0x108,r21
+    rjmp 3f
+2:  STATUS
+3:
+    .endm
+    .macro PAGE_END name
+    dec r24
+    breq 4f
+    rjmp 2b
+4:  dec r5
+    breq 5f
+    inc r21
+    sts 0x108,r21
+    ldi r24,64
+    rjmp 2b
+5:  RETURN \name
+    .endm
+    .macro SNES a,b,c,d
+    START
+    out 0x11,r20
+    SUMLOW
+    CRC \a,\b,\c,\d,r15
+    in r23,0x06
+    st Y+,r23
+    inc r20
+    .endm
+    BEGIN snesSdFastCrcSend512
+    PAGE_START
+    SNES r16,r17,r18,r19
+    STATUS
+    SNES r17,r18,r19,r16
+    STATUS
+    SNES r18,r19,r16,r17
+    STATUS
+    SNES r19,r16,r17,r18
+    PAGE_END snesSdFastCrcSend512
+
+// GB: replace the four address-settling NOPs with outgoing sum and
+// CRC index generation (5 cycles). CRC loads provide the RD-low delay.
+    .macro GB a,b,c,d
+    START
+    out 0x11,r20
+    SUMLOW
+    CRC_INDEX \a
+    RDLOW
+    CRC_LOAD \a,\b,\c,\d,r15
+    in r23,0x06
+    st Y+,r23
+    RDHIGH
+    inc r20
+    .endm
+    BEGIN gbSdFastCrcSend512
+    RD_SETUP
+    PAGE_START
+    GB r16,r17,r18,r19
+    STATUS
+    GB r17,r18,r19,r16
+    STATUS
+    GB r18,r19,r16,r17
+    STATUS
+    GB r19,r16,r17,r18
+    PAGE_END gbSdFastCrcSend512
+
+// MD: same CE/RD/PJ/PG ordering and one address settle NOP. Cache
+// PH/PJ latch values once per sector; upper address ports set by caller.
+    .macro MD_FIRST a,b,c,d
+    START
+    out 0x11,r20
+    nop
+    sts 0x102,r3
+    sts 0x102,r5
+    sts 0x105,r7
+    cbi 0x14,5
+    add r11,r22
+    CRC \a,\b,\c,\d,r15
+    in r23,0x00
+    st Y+,r23
+    in r23,0x06
+    st Y+,r23
+    sts 0x102,r6
+    sts 0x102,r2
+    sts 0x105,r8
+    sbi 0x14,5
+    inc r20
+    .endm
+    .macro MD_SECOND a,b,c,d
+    START
+    SUMLOW
+    CRC \a,\b,\c,\d,r15
+    .endm
+    BEGIN mdSdFastCrcSend512
+    push r6
+    push r7
+    push r8
+    lds r23,0x102
+    ori r23,0x48
+    mov r2,r23
+    andi r23,0xf7
+    mov r3,r23
+    andi r23,0xbf
+    mov r5,r23
+    ori r23,0x08
+    mov r6,r23
+    lds r23,0x105
+    ori r23,0x02
+    mov r8,r23
+    andi r23,0xfd
+    mov r7,r23
+    ldi r24,128
+    rjmp 3f
+2:  STATUS
+3:
+    MD_FIRST r16,r17,r18,r19
+    STATUS
+    MD_SECOND r17,r18,r19,r16
+    STATUS
+    MD_FIRST r18,r19,r16,r17
+    STATUS
+    MD_SECOND r19,r16,r17,r18
+    dec r24
+    breq 4f
+    rjmp 2b
+4:  pop r8
+    pop r7
+    pop r6
+    RETURN mdSdFastCrcSend512
+
+// N64: existing ALE/latch setup remains in caller. Preserve big-endian
+// PINK then PINF read order and the original RD minimum low interval.
+    .macro N64_FIRST a,b,c,d
+    START
+    RDLOW
+    CRC \a,\b,\c,\d,r15
+    lds r23,0x106
+    st Y+,r23
+    in r23,0x0f
+    st Y+,r23
+    RDHIGH
+    .endm
+    BEGIN n64SdFastCrcSend512
+    RD_SETUP
+    ldi r24,128
+    rjmp 3f
+2:  STATUS
+3:
+    N64_FIRST r16,r17,r18,r19
+    STATUS
+    START
+    CRC r17,r18,r19,r16,r15
+    STATUS
+    N64_FIRST r18,r19,r16,r17
+    STATUS
+    START
+    CRC r19,r16,r17,r18,r15
+    dec r24
+    breq 4f
+    rjmp 2b
+4:  RETURN n64SdFastCrcSend512
+#endif

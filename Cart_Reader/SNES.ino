@@ -1608,7 +1608,7 @@ static bool readFastRomBanks_SNES(const SnesSdFastRomPlan& plan, SnesSdFastCrcSt
       uint8_t* next = data == sdBuffer ? extra : sdBuffer;
       if (arm) {
         snesSdCandidate = &candidate;
-        sd.preparePhysicalWritePrefetch(data, next, nextAddress, sendPrefetchFastSd_SNES);
+        sd.preparePhysicalWritePrefetch(data, next, nextAddress, sendPrefetchFastSd_SNES, OPTION_SD_FASTCRC_TIGHT);
       }
 #endif
       const size_t written = myFile.write(data, 512);

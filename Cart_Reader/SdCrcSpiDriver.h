@@ -8,11 +8,15 @@
 // 2011-2025 Bill Greiman, under the MIT license (notice below).
 #include "SdCrcPipeline.h"
 #include "SdWritePrefetch.h"
+#include "SdFastCrcTightConfig.h"
 
 class SdCrcSpiDriver : public SdSpiBaseClass {
   SPISettings settings;
   SdCrcPipeline pipeline;
   SdWritePrefetch writePrefetch;
+#if OPTION_SD_FASTCRC_TIGHT && defined(HW3) && !defined(ENABLE_LCD)
+  bool tightWritePrefetch = false;
+#endif
  public:
   void setSckSpeed(uint32_t hz) override {
     settings = SPISettings(hz, MSBFIRST, SPI_MODE0);
@@ -48,13 +52,33 @@ class SdCrcSpiDriver : public SdSpiBaseClass {
     return 0;
   }
   void prepareWritePrefetch(const uint8_t* src, uint8_t* dst, uint32_t next,
-                            SdWritePrefetchFn run) {
+                            SdWritePrefetchFn run, bool tight = false) {
+#if OPTION_SD_FASTCRC_TIGHT && defined(HW3) && !defined(ENABLE_LCD)
+    tightWritePrefetch = tight && src;
+#else
+    (void)tight;
+#endif
     writePrefetch.arm(src, dst, next, run);
   }
-  bool finishWritePrefetch(size_t written) { return writePrefetch.finish(written); }
+  bool finishWritePrefetch(size_t written) {
+#if OPTION_SD_FASTCRC_TIGHT && defined(HW3) && !defined(ENABLE_LCD)
+    tightWritePrefetch = false;
+#endif
+    return writePrefetch.finish(written);
+  }
   void send(uint8_t value) override { SPI.transfer(value); }
   void send(const uint8_t* src, size_t count) override {
     if (!count) return;
+#if OPTION_SD_FASTCRC_TIGHT && defined(HW3) && !defined(ENABLE_LCD)
+    // Test the live peripheral AFTER SdFat activates the transaction.
+    // SPCR 0x50 = SPI enabled, master, MSB first, mode 0, no SPI IRQ,
+    // SPR1:0=0; SPSR bit 0 (SPI2X) selects F_CPU/2. Otherwise invalidate
+    // the candidate and let the regular writer/plain CRC handle it.
+    if (tightWritePrefetch && (SPCR != 0x50 || !(SPSR & 1U))) {
+      writePrefetch.clear();
+      tightWritePrefetch = false;
+    }
+#endif
     if (writePrefetch.send(src, count)) return;
     SPDR = *src++;
     while (--count) {

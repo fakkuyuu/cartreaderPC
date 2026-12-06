@@ -1461,7 +1461,8 @@ static void __attribute__((noinline)) writeSdOtherPrefetch(SdRomPairPipeline& pi
     [&context](const uint8_t* src, uint8_t* dst, uint32_t address, SdFastCrcCandidate& candidate) {
       context.candidate = &candidate;
       sdRomPairContext = &context;
-      sd.preparePhysicalWritePrefetch(src, dst, address, sendSdRomPair512);
+      sd.preparePhysicalWritePrefetch(src, dst, address, sendSdRomPair512,
+                                      OPTION_SD_FASTCRC_TIGHT && context.kernel != nullptr);
     },
     [](size_t written) {
       const bool hit = sd.finishPhysicalWritePrefetch(written);

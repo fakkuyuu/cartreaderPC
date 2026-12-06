@@ -1591,14 +1591,14 @@ void readROM_GBA() {
 #if OPTION_GBA_SD_CRC_MODE == 1
       if (more) {
         gbaFastCrcCandidate = fastCrc.raw;
-        sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchFastCrcSd_GBA);
+        sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchFastCrcSd_GBA, OPTION_SD_FASTCRC_TIGHT);
       }
 #elif OPTION_GBA_SD_CRC_MODE == 2
       if (more) {
 #if defined(__AVR_ATmega2560__)
         if (fastEnabled) {
           gbaFastCrcCandidate = fastCrc.raw;
-          sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchFastCrcSd_GBA);
+          sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchFastCrcSd_GBA, OPTION_SD_FASTCRC_TIGHT);
         } else
 #endif
           sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchSd_GBA);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#if defined(__AVR_ATmega2560__)
+#include "SdFastCrcTightConfig.h"
+#if defined(__AVR_ATmega2560__) && !OPTION_SD_FASTCRC_TIGHT
 // ATmega2560, near-PROGMEM IEEE CRC table. One sector per call.
 // src r25:r24, dst r23:r22, address r21:r20, raw r19:r16,
 // table r15:r14, sum* r13:r12. ABI callee-saved registers preserved.

@@ -199,7 +199,7 @@ class HybridSdFs {
   bool takePhysicalCrcPipeline(const uint8_t* data, size_t count, uint32_t& crc);
   uint32_t endPhysicalCrcPipeline(uint32_t* aligned = nullptr, uint8_t* spi = nullptr);
   void preparePhysicalWritePrefetch(const uint8_t* src, uint8_t* dst, uint32_t next,
-      void (*run)(const uint8_t*, uint8_t*, uint32_t));
+      void (*run)(const uint8_t*, uint8_t*, uint32_t), bool tight = false);
   bool finishPhysicalWritePrefetch(size_t written);
   bool copyPhysicalToPc(uint8_t chipSelect);
   bool listPhysicalPath(uint8_t chipSelect, const char* path);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "SdFastCrcTightConfig.h"
 #if defined(__AVR_ATmega2560__)
 // Shared CRC32 + unsigned byte sum. The sum is modulo 65536. CRC uses
 // the existing near-PROGMEM interleaved IEEE table, no RAM table needed.
@@ -59,6 +60,7 @@ sdFastCrcSumFlash512:
     ret
     .size sdFastCrcSumFlash512,.-sdFastCrcSumFlash512
 
+#if !OPTION_SD_FASTCRC_TIGHT
     .macro WAIT
 1:  in r0,0x2d
     sbrs r0,7
@@ -125,4 +127,5 @@ snesSdFastCrcSend512:
     pop r10
     ret
     .size snesSdFastCrcSend512,.-snesSdFastCrcSend512
+#endif
 #endif
