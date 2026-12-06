@@ -886,8 +886,12 @@ static void updateSdVerifyDisplay() {
 }
 
 // Calculate CRC32 if needed and compare it to CRC read from database
+#if defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0
 boolean compareCRCWithSource(const char* database, uint32_t crc32sum, boolean renamerom, int offset,
                              bool supplied) {
+#else
+boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, int offset) {
+#endif
   // The host computes CRC and searches its local database when the completed
   // file is closed. Never read the dumped ROM or database back over USB.
   if (PcLink::usingPcStorage()) return true;
@@ -895,7 +899,11 @@ boolean compareCRCWithSource(const char* database, uint32_t crc32sum, boolean re
   print_Msg(F("CRC32... "));
   updateSdVerifyDisplay();
 
+#if defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0
   if (!supplied) {
+#else
+  if (crc32sum == 0) {
+#endif
     //go to root
     resetStorageDirectory();
     // Calculate CRC32
@@ -1018,11 +1026,13 @@ boolean compareCRCWithSource(const char* database, uint32_t crc32sum, boolean re
   return 0;
 }
 
+#if defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0
 // Legacy callers retain the raw-zero sentinel. FASTCRC uses the explicit
 // source flag, including the valid raw CRC value zero (final FFFFFFFF).
 boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, int offset) {
   return compareCRCWithSource(database, crc32sum, renamerom, offset, crc32sum != 0);
 }
+#endif
 
 //******************************************
 // Math Functions

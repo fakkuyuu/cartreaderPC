@@ -580,11 +580,21 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_GBA_SD_SETUP_DETAIL_PROFILE
 #define OPTION_GBA_SD_SETUP_DETAIL_PROFILE 0
 #endif
-// Phase 21: selectable GBA physical-SD FASTCRC. NORMAL is the reset default.
-// FAST checks the outgoing file bytes and DB, not a complete SD readback.
-// Set 0 to remove the extra menu and FASTCRC code from the build.
-#ifndef OPTION_GBA_SD_FASTCRC
-#define OPTION_GBA_SD_FASTCRC 1
+// Phase 22: choose the GBA physical-SD CRC mode at build time.
+// 0 = NORMAL fixed (full SD readback; omit FASTCRC code).
+// 1 = FAST fixed (outgoing CRC + DB; no full SD readback).
+// 2 = menu selection (reset default NORMAL, as in phase 21).
+// PC storage and other cores keep their existing behavior.
+// An explicit new mode overrides the legacy OPTION_GBA_SD_FASTCRC switch.
+#ifndef OPTION_GBA_SD_CRC_MODE
+#if defined(OPTION_GBA_SD_FASTCRC) && !OPTION_GBA_SD_FASTCRC
+#define OPTION_GBA_SD_CRC_MODE 0
+#else
+#define OPTION_GBA_SD_CRC_MODE 2
+#endif
+#endif
+#if OPTION_GBA_SD_CRC_MODE != 0 && OPTION_GBA_SD_CRC_MODE != 1 && OPTION_GBA_SD_CRC_MODE != 2
+#error OPTION_GBA_SD_CRC_MODE must be 0, 1 or 2.
 #endif
 // Phase 12: identical probes with indexed 8-bit word addresses.
 #ifndef OPTION_GBA_SD_SEQ_PROBE_INDEXED

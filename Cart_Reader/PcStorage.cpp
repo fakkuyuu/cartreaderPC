@@ -1921,6 +1921,7 @@ void HybridFsFile::close() {
     local.close();
   }
 }
+#if defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0
 bool HybridFsFile::closePhysicalDumpChecked() {
   if (pc || !local.isOpen() || !local.isWritable()) return false;
   const bool tracked = sdHostFileActive(this);
@@ -1935,6 +1936,7 @@ bool HybridFsFile::closePhysicalDumpChecked() {
   }
   return ok;
 }
+#endif
 void HybridFsFile::flush() { if(pc) remote.flush(); else local.flush(); }
 bool HybridFsFile::sync() { return pc ? remote.sync() : local.sync(); }
 HybridFsFile::operator bool() const { return pc ? (bool)remote : (bool)local; }

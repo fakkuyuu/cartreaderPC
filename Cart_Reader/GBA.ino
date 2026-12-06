@@ -3,16 +3,22 @@
 //******************************************
 #ifdef ENABLE_GBX
 
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE != 0
 #include "GbaSdFastCrc.h"
+bool readROM_GBA(uint32_t& fastRaw);
+#else
+void readROM_GBA();
+#endif
+#if OPTION_GBA_SD_CRC_MODE == 2
+boolean compare_checksum_GBA(bool strict);
 static bool gbaFastCrcSelected = false;
 static const char gbaCrcMode[] PROGMEM = "CRC Mode";
 static const char gbaCrcNormal[] PROGMEM = "NORMAL (readback)";
 static const char gbaCrcFast[] PROGMEM = "FAST (no readback)";
 static const char* const gbaCrcModes[] PROGMEM = { gbaCrcNormal, gbaCrcFast };
+#else
+boolean compare_checksum_GBA();
 #endif
-bool readROM_GBA(uint32_t& fastRaw);
-boolean compare_checksum_GBA(bool strict);
 
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
 #include "GbaSdSeqProbe.h"
@@ -32,7 +38,7 @@ boolean compare_checksum_GBA(bool strict);
 static const char gbaRomFolderFormat[] PROGMEM = "GBA/ROM/%s/%d";
 static const char* const menuOptionsGBA[] PROGMEM = {
   FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceSavetype, FSTRING_RESET
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE == 2
   , gbaCrcMode
 #endif
 };
@@ -67,13 +73,12 @@ void gbaMenu() {
   // create menu with title and 5 options to choose from
   unsigned char mainMenu;
   // Copy menuOptions out of progmem
+#if OPTION_GBA_SD_CRC_MODE == 2
   mainMenu = chooseFlashMenuOption(FS(SharedFlashText::textGBACartReader), menuOptionsGBA,
-#if OPTION_GBA_SD_FASTCRC
-                                   PcLink::usingPcStorage() ? 5 : 6
+                                   PcLink::usingPcStorage() ? 5 : 6);
 #else
-                                   5
+  mainMenu = chooseFlashMenuOption(FS(SharedFlashText::textGBACartReader), menuOptionsGBA, 5);
 #endif
-                                   );
 
   // wait for user choice to come back from the question box menu
   switch (mainMenu) {
@@ -95,25 +100,44 @@ void gbaMenu() {
       {
       const bool fullProfile = PcLink::connected() && !PcLink::usingPcStorage();
       const uint32_t fullStarted = fullProfile ? micros() : 0;
+#if OPTION_GBA_SD_CRC_MODE != 0
       uint32_t fastRaw = 0;
       const bool fastDone = readROM_GBA(fastRaw);
+#else
+      readROM_GBA();
+#endif
       if (fullProfile) {
         const uint32_t elapsed = micros() - fullStarted;
         PcConsole.print(F("[GBA SD stage] readrom_end_us=")); PcConsole.println(elapsed);
       }
       changeToStorageRoot();
       if (!PcLink::usingPcStorage()) {
+#if OPTION_GBA_SD_CRC_MODE == 1
+        // A fixed FAST physical dump must never silently use NORMAL.
+        if (!fastDone) print_FatalError(F("GBA FASTCRC incomplete/close failed"));
+        println_Msg(F("FASTCRC: no SD reread"));
+        const bool headerOk = compare_checksum_GBA();
+#elif OPTION_GBA_SD_CRC_MODE == 2
         if (fastDone) println_Msg(F("FASTCRC: no SD reread"));
         const bool headerOk = compare_checksum_GBA(fastDone);
+#else
+        compare_checksum_GBA();
+#endif
         if (fullProfile) {
           const uint32_t elapsed = micros() - fullStarted;
           PcConsole.print(F("[GBA SD stage] checksum_end_us=")); PcConsole.println(elapsed);
         }
+#if OPTION_GBA_SD_CRC_MODE == 1
+        if (headerOk) compareCRCWithSource("gba.txt", fastRaw, 1, 0, true);
+#elif OPTION_GBA_SD_CRC_MODE == 2
         if (fastDone) {
           if (headerOk) compareCRCWithSource("gba.txt", fastRaw, 1, 0, true);
         } else {
           compareCRC("gba.txt", 0, 1, 0);
         }
+#else
+        compareCRC("gba.txt", 0, 1, 0);
+#endif
       }
 #ifdef ENABLE_GLOBAL_LOG
       {
@@ -281,7 +305,7 @@ void gbaMenu() {
     case 4:
       resetArduino();
       break;
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE == 2
     case 5:
       if (!PcLink::usingPcStorage()) {
         const uint8_t selected = chooseFlashMenuOption(
@@ -1035,11 +1059,13 @@ struct GbaSdWriteBus {
   }
   inline __attribute__((always_inline)) void end() { PORTH |= (1 << 3); }
 };
+#if OPTION_GBA_SD_CRC_MODE != 1
 #if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM && OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR && OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
 // At most 65535 next-block prefetches in a 32 MiB GBA dump.
 static uint16_t gbaSdEarlyPollBlocks = 0;
 #endif
-#if OPTION_GBA_SD_FASTCRC && defined(__AVR_ATmega2560__)
+#endif
+#if OPTION_GBA_SD_CRC_MODE != 0 && defined(__AVR_ATmega2560__)
 // Speculative candidate: only accept if the driver reports exactly one
 // matching send and a full 512-byte write. Never carry it across a rewind.
 static uint32_t gbaFastCrcCandidate;
@@ -1051,6 +1077,7 @@ static void sendPrefetchFastCrcSd_GBA(const uint8_t* src, uint8_t* dst, uint32_t
   bus.end();
 }
 #endif
+#if OPTION_GBA_SD_CRC_MODE != 1
 static void sendPrefetchSd_GBA(const uint8_t* src, uint8_t* dst, uint32_t address) {
   GbaSdWriteBus bus;
 #if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
@@ -1069,6 +1096,7 @@ static void sendPrefetchSd_GBA(const uint8_t* src, uint8_t* dst, uint32_t addres
   gbaSdWriteBurst512(src, dst, address, bus);
 #endif
 }
+#endif
 #endif
 #endif
 
@@ -1340,8 +1368,11 @@ static void showRomPadding_GBA(byte value) {
 }
 
 // Dump ROM
+#if OPTION_GBA_SD_CRC_MODE != 0
 bool readROM_GBA(uint32_t& fastRaw) {
-  (void)fastRaw;
+#else
+void readROM_GBA() {
+#endif
   createRomFile_GBA();
   const bool needsPadding = cartSize == 0x2000000 && (saveType == 1 || saveType == 2);
   if (needsPadding && myFile.isPc()) {
@@ -1373,20 +1404,32 @@ bool readROM_GBA(uint32_t& fastRaw) {
       showRomPadding_GBA(retryPaddingByteGBA);
     }
     closeCurrentFile();
+#if OPTION_GBA_SD_CRC_MODE != 0
     return false;
+#else
+    return;
+#endif
   }
   PcLink::profileBegin();
 
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE != 0
+#if OPTION_GBA_SD_CRC_MODE == 1
+  const bool fastEnabled = !myFile.isPc() && !PcLink::usingPcStorage();
+  if (fastEnabled && (!cartSize || (cartSize & 511UL)))
+    print_FatalError(F("GBA FASTCRC unsupported size"));
+#else
   const bool fastEnabled = gbaFastCrcSelected && !myFile.isPc() &&
       !PcLink::usingPcStorage() && cartSize && !(cartSize & 511UL);
+#endif
   GbaSdFastCrcState fastCrc;
   fastCrc.reset();
   uint32_t fastFusedBlocks = 0;
   const uint32_t* fastTable = fastEnabled ? PcLink::crc32FlashTable() : nullptr;
   if (fastEnabled) sdHostCrcTable(false);
+#if OPTION_GBA_SD_CRC_MODE == 2
   else if (gbaFastCrcSelected && !PcLink::usingPcStorage())
     PcConsole.println(F("[GBA SD FASTCRC] mode=NORMAL reason=unsupported_size"));
+#endif
 #endif
 
   //Initialize progress bar
@@ -1414,8 +1457,14 @@ bool readROM_GBA(uint32_t& fastRaw) {
 #endif
 
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+#if OPTION_GBA_SD_CRC_MODE == 1
+  // Fixed FAST: this path is physical SD only and the size was validated.
+  // The PC fallback never enters it, so the normal AVR writer is dead code.
+  bool seqActive = fastEnabled && sd.physicalDedicatedSpi();
+#else
   bool seqActive = !myFile.isPc() && !PcLink::usingPcStorage() &&
                    sd.physicalDedicatedSpi() && !(cartSize & 511UL);
+#endif
   const bool seqAttempted = seqActive;
   uint32_t seqBlocks = 0;
   uint16_t seqFullProbes = 0;
@@ -1444,8 +1493,10 @@ bool readROM_GBA(uint32_t& fastRaw) {
   const bool sdPrefetchEnabled = extra != nullptr;
   bool sdPrefetched = false;
   uint32_t sdPrefetchBlocks = 0, sdPrefetchMisses = 0;
+#if OPTION_GBA_SD_CRC_MODE != 1
 #if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM && OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR && OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
   gbaSdEarlyPollBlocks = 0;
+#endif
 #endif
 #endif
 #endif
@@ -1492,7 +1543,7 @@ bool readROM_GBA(uint32_t& fastRaw) {
           print_FatalError(F("GBA SD sequential rewind failed"));
         }
         myAddress = 0;
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE != 0
         if (fastEnabled) {
           fastCrc.reset();
           fastFusedBlocks = 0;
@@ -1510,7 +1561,7 @@ bool readROM_GBA(uint32_t& fastRaw) {
     prefetched=false;
     PcLink::profileReadEnd(readStart);
 
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE != 0
     uint8_t* fastData = sdBuffer;
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
     if (seqActive) fastData = seqData;
@@ -1537,8 +1588,14 @@ bool readROM_GBA(uint32_t& fastRaw) {
       // Ping-pong buffers: never write into storage still owned by SdFat.
       uint8_t* next = seqData == sdBuffer ? extra : sdBuffer;
       const bool more = myAddress + 512UL < cartSize;
+#if OPTION_GBA_SD_CRC_MODE == 1
       if (more) {
-#if OPTION_GBA_SD_FASTCRC && defined(__AVR_ATmega2560__)
+        gbaFastCrcCandidate = fastCrc.raw;
+        sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchFastCrcSd_GBA);
+      }
+#elif OPTION_GBA_SD_CRC_MODE == 2
+      if (more) {
+#if defined(__AVR_ATmega2560__)
         if (fastEnabled) {
           gbaFastCrcCandidate = fastCrc.raw;
           sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchFastCrcSd_GBA);
@@ -1546,14 +1603,21 @@ bool readROM_GBA(uint32_t& fastRaw) {
 #endif
           sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchSd_GBA);
       }
+#else
+      if (more) sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchSd_GBA);
+#endif
       const size_t written = myFile.write(seqData, 512);
       sdPrefetched = sd.finishPhysicalWritePrefetch(written);
       if (written != 512) {
         free(extra);
         print_FatalError(F("GBA SD prefetch write failed"));
       }
-#if OPTION_GBA_SD_FASTCRC && defined(__AVR_ATmega2560__)
+#if OPTION_GBA_SD_CRC_MODE == 1
+      fastFused = more && sdPrefetched;
+#elif OPTION_GBA_SD_CRC_MODE == 2
+#if defined(__AVR_ATmega2560__)
       fastFused = fastEnabled && more && sdPrefetched;
+#endif
 #endif
       if (more) {
         if (sdPrefetched) ++sdPrefetchBlocks;
@@ -1568,14 +1632,14 @@ bool readROM_GBA(uint32_t& fastRaw) {
         print_FatalError(F("GBA SD preallocated write failed"));
     } else
 #endif
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE != 0
     if (fastEnabled) {
       if (myFile.write(sdBuffer, 512) != 512)
         print_FatalError(F("GBA FASTCRC write failed"));
     } else
 #endif
     writeSdBufferBlock();
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE != 0
     if (fastEnabled) {
       // fastData is still the just-written source, not the next buffer.
       uint32_t nextRaw;
@@ -1625,13 +1689,13 @@ bool readROM_GBA(uint32_t& fastRaw) {
     print_FatalError(F("GBA SD preallocated length mismatch"));
 #endif
 
+  // Fix unmapped ROM area of cartridges with 32 MB ROM + EEPROM save type
+#if OPTION_GBA_SD_CRC_MODE != 0
   // FAST has already fixed the final block, after its original probe.
-  // NORMAL keeps the existing post-write read/patch path unchanged.
-#if OPTION_GBA_SD_FASTCRC
   if (fastEnabled && needsPadding) showRomPadding_GBA(fastCrc.paddingByte);
   if (!fastEnabled && needsPadding) {
 #else
-  if (needsPadding) {
+  if ((cartSize == 0x2000000) && ((saveType == 1) || (saveType == 2))) {
 #endif
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
     if (preallocated) {
@@ -1657,7 +1721,7 @@ bool readROM_GBA(uint32_t& fastRaw) {
   }
 
   // Close/sync the ROM while the same SPI mode is still active.
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE != 0
   bool fastValid = false;
   if (fastEnabled) {
     const bool complete = fastCrc.complete(cartSize) && myFile.curPosition() == cartSize &&
@@ -1672,13 +1736,17 @@ bool readROM_GBA(uint32_t& fastRaw) {
     if (!sd.setPhysicalDedicatedSpi(false)) {
       // Do not silently continue with an unknown bus state or approve a dump.
       print_FatalError(F("GBA SD SPI restore failed"));
+#if OPTION_GBA_SD_CRC_MODE != 0
       return false;
+#else
+      return;
+#endif
     }
     PcConsole.println(F("[GBA SD SPI] restored shared"));
   }
 #endif
   PcLink::profileEnd();
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE != 0
   if (fastEnabled && !fastValid)
     print_FatalError(F("GBA FASTCRC incomplete/close failed"));
 #endif
@@ -1703,7 +1771,10 @@ bool readROM_GBA(uint32_t& fastRaw) {
     PcConsole.print(F("[GBA SD write prefetch] enabled=")); PcConsole.print(sdPrefetchEnabled);
     PcConsole.print(F(" blocks=")); PcConsole.print(sdPrefetchBlocks);
     PcConsole.print(F(" misses=")); PcConsole.print(sdPrefetchMisses);
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE == 1
+    PcConsole.println(F(" engine=FASTCRC"));
+#else
+#if OPTION_GBA_SD_CRC_MODE == 2
     if (fastEnabled) PcConsole.println(F(" engine=FASTCRC"));
     else {
 #endif
@@ -1720,8 +1791,9 @@ bool readROM_GBA(uint32_t& fastRaw) {
 #else
     PcConsole.println(F(" engine=C"));
 #endif
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE == 2
     }
+#endif
 #endif
 #endif
   }
@@ -1729,7 +1801,7 @@ bool readROM_GBA(uint32_t& fastRaw) {
   if(usePrefetch) {
     PcConsole.print(F("[Prefetch] GBA blocks=")); PcConsole.println(prefetchedBlocks);
   }
-#if OPTION_GBA_SD_FASTCRC
+#if OPTION_GBA_SD_CRC_MODE != 0
   if (fastEnabled) {
     fastRaw = fastCrc.raw;
     PcConsole.print(F("[GBA SD FASTCRC] mode=FAST readback=0 bytes=")); PcConsole.print(fastCrc.bytes);
@@ -1737,12 +1809,16 @@ bool readROM_GBA(uint32_t& fastRaw) {
     PcConsole.print(F(" plain_blocks=")); PcConsole.println(fastCrc.bytes / 512UL - fastFusedBlocks);
     return true;
   }
-#endif
   return false;
+#endif
 }
 
 // Calculate the checksum of the dumped rom
+#if OPTION_GBA_SD_CRC_MODE == 2
 boolean compare_checksum_GBA(bool strict) {
+#else
+boolean compare_checksum_GBA() {
+#endif
   print_Msg(FS(FSTRING_CHECKSUM));
   updateSdVerifyDisplay();
 
@@ -1751,23 +1827,42 @@ boolean compare_checksum_GBA(bool strict) {
   // last used rom folder
   EEPROM_readAnything(0, foldern);
   sprintf_P(folder, gbaRomFolderFormat, romName, foldern - 1);
+#if OPTION_GBA_SD_CRC_MODE == 0
+  sd.chdir(folder);
+#else
+#if OPTION_GBA_SD_CRC_MODE == 1
+  if (!sd.chdir(folder)) {
+#else
   if (!sd.chdir(folder) && strict) {
+#endif
     print_Error(F("GBA FASTCRC header directory"));
     return 0;
   }
+#endif
 
   // If file exists
   if (myFile.open(fileName, O_READ)) {
-    // FAST still requires a complete header read from the saved file.
+    // Read rom header
+#if OPTION_GBA_SD_CRC_MODE == 2
     if (strict) {
+#endif
+#if OPTION_GBA_SD_CRC_MODE != 0
+      // FAST requires a complete header read from the saved file.
       if (myFile.read(sdBuffer, 512) != 512) {
         closeCurrentFile();
         print_Error(F("GBA FASTCRC header read failed"));
         return 0;
       }
+#endif
+#if OPTION_GBA_SD_CRC_MODE == 2
     } else {
+#endif
+#if OPTION_GBA_SD_CRC_MODE != 1
       readSdBufferBlock();
+#endif
+#if OPTION_GBA_SD_CRC_MODE == 2
     }
+#endif
     closeCurrentFile();
 
     // Calculate Checksum and turn into string
