@@ -2,6 +2,7 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 // Match the old scan, including its CR + one-byte skip, four-byte prefix
 // consumption and end-of-file handling. No new log format or range.
@@ -25,6 +26,23 @@ class SdLogLastHeader {
       ++state;
     }
   }
+  // The old parser ignores body bytes until CR. Scan that run in one call,
+  // preserving prefix consumption, cross-block CR state and EOF behavior.
+  void feedBlock(const uint8_t* data, size_t length) {
+    while (length) {
+      if (state != 4) {
+        feed(*data++);
+        --length;
+        continue;
+      }
+      const uint8_t* cr = static_cast<const uint8_t*>(memchr(data, '\r', length));
+      const size_t used = cr ? size_t(cr - data) + 1 : length;
+      position += used;
+      data += used;
+      length -= used;
+      if (cr) state = 5;
+    }
+  }
   uint32_t copyStart() const {
     const uint32_t end = (state >= 4 && match) ? position : last;
     return end >= 16 ? end - 16 : 0;
@@ -38,7 +56,7 @@ static bool sdLogFindStart(File& file, uint8_t* buffer, uint32_t length, uint32_
   while (length) {
     const size_t count = length < 512 ? size_t(length) : 512;
     if (file.read(buffer, count) != int(count)) return false;
-    for (size_t i=0; i<count; ++i) scan.feed(buffer[i]);
+    scan.feedBlock(buffer, count);
     length -= count;
   }
   start = scan.copyStart();

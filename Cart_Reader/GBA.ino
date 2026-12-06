@@ -70,6 +70,9 @@ void gbaMenu() {
         cartSize *= 0x100000;
       clearAndRootDirectory();
       sdHostBegin(1);
+      {
+      const bool fullProfile = PcLink::connected() && !PcLink::usingPcStorage();
+      const uint32_t fullStarted = fullProfile ? micros() : 0;
       readROM_GBA();
       changeToStorageRoot();
       if (!PcLink::usingPcStorage()) {
@@ -87,6 +90,11 @@ void gbaMenu() {
         }
       }
 #endif
+      if (fullProfile) {
+        const uint32_t fullUs = micros() - fullStarted;
+        PcConsole.print(F("[GBA SD total] elapsed_us=")); PcConsole.println(fullUs);
+      }
+      }
       // Prints string out of the common strings array either with or without newline
       sdHostFinish();
       promptAndWaitForButton();
@@ -1410,7 +1418,11 @@ void readROM_GBA() {
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_COARSE_PROGRESS
     if (!seqActive || gbaSdProgressDue(processedProgressBar, totalProgressBar))
 #endif
+#if defined(HW3) && defined(ENABLE_OLED) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_SPARSE_PANEL
+      draw_progressbar(processedProgressBar, totalProgressBar, true, seqActive);
+#else
       draw_progressbar(processedProgressBar, totalProgressBar);
+#endif
     myAddress += 512;
   }
 
@@ -1477,6 +1489,9 @@ void readROM_GBA() {
 #else
     PcConsole.println(F(" probe=ORIG"));
 #endif
+#if OPTION_GBA_SD_SPARSE_PANEL && defined(ENABLE_OLED)
+    PcConsole.print(F("[GBA SD progress] panel_stride=")); PcConsole.println(seqActive ? 4 : 1);
+#endif
 #if OPTION_GBA_SD_WRITE_PREFETCH
     PcConsole.print(F("[GBA SD write prefetch] enabled=")); PcConsole.print(sdPrefetchEnabled);
     PcConsole.print(F(" blocks=")); PcConsole.print(sdPrefetchBlocks);
@@ -1501,7 +1516,7 @@ void readROM_GBA() {
 // Calculate the checksum of the dumped rom
 boolean compare_checksum_GBA() {
   print_Msg(FS(FSTRING_CHECKSUM));
-  display_Update();
+  updateSdVerifyDisplay();
 
   setOutputFileName(romName, "gba");
 
@@ -1523,7 +1538,7 @@ boolean compare_checksum_GBA() {
 
     if (strcmp(calcChecksumStr, checksumStr) == 0) {
       println_Msg(FS(SharedFlashText::textOK));
-      display_Update();
+      updateSdVerifyDisplay();
       return 1;
     } else {
       showInvalidChecksumTail();

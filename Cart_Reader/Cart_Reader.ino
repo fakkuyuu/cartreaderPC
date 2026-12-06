@@ -65,6 +65,7 @@
 #include "SdCrc32Avr.h"
 #include "SdCrcAlignedTable.h"
 #include "SdLogBulk.h"
+#include "SdProgressPanel.h"
 #include "BootDumpCursor.h"
 
 void getCartInfo_MD() __attribute__((noinline));
@@ -497,6 +498,8 @@ void resetArduino(void) {
 
 // Progressbar
 void draw_progressbar(uint32_t processedsize, uint32_t totalsize, bool reportToPc);
+void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool sparsePanel);
+static void updateDisplay(bool waitForSerial, bool refreshPanel);
 void blinkLEDLocal();
 
 // used by MD and NES modules
@@ -868,6 +871,19 @@ fallback:
   file.seekSet(0);
 }
 
+// Connected SD verification only: console packets are ordered and flushed by
+// PcSerial; display/SD operations remain synchronous. Preserve offline pacing.
+static bool sdVerifyFastDisplay() {
+#if OPTION_SD_VERIFY_NO_SERIAL_DELAY
+  return PcLink::connected() && !PcLink::usingPcStorage();
+#else
+  return false;
+#endif
+}
+static void updateSdVerifyDisplay() {
+  updateDisplay(!sdVerifyFastDisplay(), true);
+}
+
 // Calculate CRC32 if needed and compare it to CRC read from database
 boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, int offset) {
   // The host computes CRC and searches its local database when the completed
@@ -875,7 +891,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
   if (PcLink::usingPcStorage()) return true;
   char crcStr[9];
   print_Msg(F("CRC32... "));
-  display_Update();
+  updateSdVerifyDisplay();
 
   if (crc32sum == 0) {
     //go to root
@@ -893,7 +909,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
   const uint32_t tailStart = tailProfile ? micros() : 0;
   // Print checksum
   print_Msg(crcStr);
-  display_Update();
+  updateSdVerifyDisplay();
   const uint32_t tailDisplay = tailProfile ? micros() : 0;
 
   //Search for CRC32 in file
@@ -953,7 +969,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 #endif  // ENABLE_NES
         const uint32_t tailClosed = tailProfile ? micros() : 0;
         print_Msg(F(" -> "));
-        display_Update();
+        updateSdVerifyDisplay();
         const uint32_t tailArrow = tailProfile ? micros() : 0;
         uint32_t tailName = tailArrow;
 
@@ -963,7 +979,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 
           // Rename file to database name
           sd.chdir(folder);
-          delay(100);
+          if (!sdVerifyFastDisplay()) delay(100);
           if (myFile.open(fileName, O_READ)) {
             if (!myFile.rename(gamename) && strcasecmp(fileName, gamename) != 0) sdHostError();
             // Close the file:
@@ -2289,13 +2305,11 @@ void aboutScreen() {
 /******************************************
   Progressbar
 *****************************************/
-static void updateDisplay(bool waitForSerial);
-
-static void updateProgressDisplay() {
+static void updateProgressDisplay(bool refreshPanel) {
 #ifdef PC_MENU
   if (PcLink::usingPcStorage()) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
-    display.updateDisplay();
+    if (refreshPanel) display.updateDisplay();
 #endif
 #ifdef ENABLE_SERIAL
     PcConsole.flush();
@@ -2303,7 +2317,7 @@ static void updateProgressDisplay() {
     return;
   }
 #endif
-  updateDisplay(false);
+  updateDisplay(false, refreshPanel);
 }
 
 // Refresh only the reader's physical display. Do not flush PcConsole while
@@ -2331,6 +2345,10 @@ void draw_progressbar(uint32_t processed, uint32_t total) {
 }
 
 void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc) {
+  draw_progressbar(processed, total, reportToPc, false);
+}
+
+void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool sparsePanel) {
   uint8_t current, i;
   static uint8_t previous;
   static uint32_t cachedTotal, unit, nextThreshold;
@@ -2346,7 +2364,7 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc) {
   }
   if (processed == 0) {
     progressbarMessage(F("["), false, reportToPc);
-    if (reportToPc) updateProgressDisplay();
+    if (reportToPc) updateProgressDisplay(true);
     else updateProgressDisplayLocal();
     return;
   }
@@ -2371,10 +2389,12 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc) {
         progressbarMessage(F("*"), false, reportToPc);
       }
     }
+    // Keep every PC/log progress update; defer only the panel transfer.
+    const bool refreshPanel = sdProgressPanelDue(previous, current, steps, sparsePanel);
     //update previous "*" status
     previous = current;
     //Update display
-    if (reportToPc) updateProgressDisplay();
+    if (reportToPc) updateProgressDisplay(refreshPanel);
     else updateProgressDisplayLocal();
   }
 }
@@ -3805,9 +3825,11 @@ void readerConnectionDisplayRefresh() {
 #endif
 }
 
-static void updateDisplay(bool waitForSerial) {
+static void updateDisplay(bool waitForSerial, bool refreshPanel) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
-  display.updateDisplay();
+  if (refreshPanel) display.updateDisplay();
+#else
+  (void)refreshPanel;
 #endif
 #ifdef ENABLE_SERIAL
   // Progress bars use short, non-newline writes. Push them immediately so the
@@ -3831,7 +3853,7 @@ void promptAndWaitForButton() {
 }
 
 void display_Update() {
-  updateDisplay(true);
+  updateDisplay(true, true);
 }
 
 void display_Clear() {

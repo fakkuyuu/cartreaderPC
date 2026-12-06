@@ -526,6 +526,16 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_SD_LOG_BULK
 #define OPTION_SD_LOG_BULK 1
 #endif
+// Phase 17: retain all progress characters, PC flushes, and log syncs;
+// only HW3 OLED transfer frequency changes (every fourth star).
+#ifndef OPTION_GBA_SD_SPARSE_PANEL
+#define OPTION_GBA_SD_SPARSE_PANEL 1
+#endif
+// Phase 17: skip legacy 100 ms waits in connected physical SD verification.
+// Standalone pacing and menu/error paths remain unchanged.
+#ifndef OPTION_SD_VERIFY_NO_SERIAL_DELAY
+#define OPTION_SD_VERIFY_NO_SERIAL_DELAY 1
+#endif
 // Phase 9: experimental GBA sequential cartridge reads during physical SD
 // dumps on dedicated HW3 with the external SPI driver. 0 is the phase 8 A/B.
 #ifndef OPTION_GBA_SD_SEQ_READ
