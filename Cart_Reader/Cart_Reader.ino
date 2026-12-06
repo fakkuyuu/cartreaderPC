@@ -661,7 +661,7 @@ uint32_t calculateCRC(FsFile& infile) {
     return ~crc;
   }
 
-  const bool profile = PcLink::connected();
+  const bool profile = OPTION_VERBOSE_PROFILE && PcLink::connected();
   const uint32_t passStarted = profile ? micros() : 0;
   const uint32_t size = infile.fileSize();
   const uint32_t position = infile.curPosition();
@@ -985,7 +985,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
     formatFixedHex(crcStr, ~crc32sum, 8);
   }
   // Time the post-CRC stages without printing diagnostics until completion.
-  const bool tailProfile = PcLink::connected();
+  const bool tailProfile = OPTION_VERBOSE_PROFILE && PcLink::connected();
   const uint32_t tailStart = tailProfile ? micros() : 0;
   // Print checksum
   print_Msg(crcStr);
@@ -1356,11 +1356,11 @@ static void __attribute__((noinline)) beginSdRomWrite(SdRomWriteScope& scope, ui
 #else
   const bool allowDedicated = false;
 #endif
-  const uint32_t started = micros();
+  const uint32_t started = OPTION_VERBOSE_PROFILE ? micros() : 0;
   const GbaSdPreallocStatus status = scope.begin(myFile, sd, bytes, allowDedicated);
   if (status == GBA_SD_PREALLOC_FAILED)
     print_FatalError(F("SD ROM reserve/restore failed"));
-  if (PcLink::connected()) {
+  if (OPTION_VERBOSE_PROFILE && PcLink::connected()) {
     PcConsole.print(F("[SD ROM write] preallocate=")); PcConsole.print(uint8_t(status));
     PcConsole.print(SD_SHARED_FLASH(dedicated)); PcConsole.print(sd.physicalDedicatedSpi());
     PcConsole.print(SD_SHARED_FLASH(prepUs)); PcConsole.println(micros() - started);
@@ -1491,7 +1491,7 @@ static void __attribute__((noinline)) finishSdOtherPrefetch(SdRomPairPipeline& p
                                                            const SdRomFastStream& stream) {
   const bool enabled = pipeline.extra != nullptr;
   free(pipeline.extra); pipeline.extra = nullptr;
-  if (stream.total && PcLink::connected()) {
+  if (OPTION_VERBOSE_PROFILE && stream.total && PcLink::connected()) {
     PcConsole.print(F("[SD ROM pipeline] enabled=")); PcConsole.print(enabled);
     pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), pipeline.fused);
     pcPrintSdMetricLine(SD_SHARED_FLASH(misses), pipeline.misses);
@@ -3337,7 +3337,7 @@ void save_log() {
   if (PcLink::usingPcStorage() || !loggingEnabled || !myLog) return;
   PcLink::writeDumpTimestamp(myLog, FS(SharedFlashText::textDumpFinished), PcLink::hostTime());
 #if OPTION_SD_LOG_BULK
-  const bool profileLog = PcLink::connected();
+  const bool profileLog = OPTION_VERBOSE_PROFILE && PcLink::connected();
   const uint32_t scanStarted = profileLog ? micros() : 0;
   if (!myLog.sync()) {
     print_Error(F("SD log sync failed"));

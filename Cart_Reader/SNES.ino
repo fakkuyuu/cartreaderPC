@@ -396,7 +396,7 @@ void snesMenu() {
           changeToStorageRoot();
           // start reading from cart
           sdHostBegin(1);
-          const bool fullProfile = PcLink::connected() && !PcLink::usingPcStorage();
+          const bool fullProfile = OPTION_VERBOSE_PROFILE && PcLink::connected() && !PcLink::usingPcStorage();
           const uint32_t fullStarted = fullProfile ? micros() : 0;
 #if OPTION_SNES_SD_FASTCRC
           SnesSdFastCrcState fastCrc;
@@ -1619,9 +1619,9 @@ static bool readFastRomBanks_SNES(const SnesSdFastRomPlan& plan, SnesSdFastCrcSt
       if (written != 512) { ok = false; break; }
 #if SNES_SD_FUSED_PREFETCH
       if (ready) {
-        ++fused;
+        if (OPTION_VERBOSE_PROFILE) ++fused;
       } else {
-        if (arm) ++misses;
+        if (OPTION_VERBOSE_PROFILE && arm) ++misses;
 #else
       {
 #endif
@@ -1640,9 +1640,11 @@ static bool readFastRomBanks_SNES(const SnesSdFastRomPlan& plan, SnesSdFastCrcSt
 #if SNES_SD_FUSED_PREFETCH
   const bool enabled = extra != nullptr;
   free(extra);
-  PcConsole.print(F("[SNES SD pipeline] enabled=")); PcConsole.print(enabled);
-  pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), fused);
-  pcPrintSdMetricLine(SD_SHARED_FLASH(misses), misses);
+  if (OPTION_VERBOSE_PROFILE) {
+    PcConsole.print(F("[SNES SD pipeline] enabled=")); PcConsole.print(enabled);
+    pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), fused);
+    pcPrintSdMetricLine(SD_SHARED_FLASH(misses), misses);
+  }
 #endif
   return ok;
 }

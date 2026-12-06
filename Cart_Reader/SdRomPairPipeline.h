@@ -56,9 +56,14 @@ struct SdRomPairPipeline {
     const size_t written = file.write(data, 512);
     ready = armed && finish(written);
     if (written != 512) return false;
-    if (ready) ++fused;
-    else {
+    if (ready) {
+#if !defined(OPTION_VERBOSE_PROFILE) || OPTION_VERBOSE_PROFILE
+      ++fused;
+#endif
+    } else {
+#if !defined(OPTION_VERBOSE_PROFILE) || OPTION_VERBOSE_PROFILE
       if (armed) ++misses;
+#endif
       candidate.raw = update(data, stream.raw, candidate.sum, mode);
     }
     // Mega Drive's internal checksum omits the first 512-byte header.

@@ -98,7 +98,7 @@ void gbaMenu() {
       clearAndRootDirectory();
       sdHostBegin(1);
       {
-      const bool fullProfile = PcLink::connected() && !PcLink::usingPcStorage();
+      const bool fullProfile = OPTION_VERBOSE_PROFILE && PcLink::connected() && !PcLink::usingPcStorage();
       const uint32_t fullStarted = fullProfile ? micros() : 0;
 #if OPTION_GBA_SD_CRC_MODE != 0
       uint32_t fastRaw = 0;
@@ -141,7 +141,7 @@ void gbaMenu() {
       }
 #ifdef ENABLE_GLOBAL_LOG
       {
-        const bool profileLog = PcLink::connected() && !PcLink::usingPcStorage();
+        const bool profileLog = OPTION_VERBOSE_PROFILE && PcLink::connected() && !PcLink::usingPcStorage();
         const uint32_t logStarted = profileLog ? micros() : 0;
         save_log();
         if (profileLog) {
@@ -1288,7 +1288,8 @@ static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint32_t* tabl
 // GBA ROM-only folder handling. Keep the global log timestamp from
 // createFolder(), but stop before opening a ROM if mkdir/chdir fails.
 static void __attribute__((noinline)) createRomFile_GBA() {
-  const bool setupProfile = PcLink::connected() && !PcLink::usingPcStorage();
+  const bool connectedSd = PcLink::connected() && !PcLink::usingPcStorage();
+  const bool setupProfile = OPTION_VERBOSE_PROFILE && connectedSd;
   const uint32_t setupStarted = setupProfile ? micros() : 0;
   setOutputFileName(romName, "gba");
   EEPROM_readAnything(0, foldern);
@@ -1301,14 +1302,14 @@ static void __attribute__((noinline)) createRomFile_GBA() {
 #ifdef ENABLE_GLOBAL_LOG
   logRomDumpStart();
 #endif
-#if OPTION_GBA_SD_SETUP_DETAIL_PROFILE
+#if OPTION_VERBOSE_PROFILE && OPTION_GBA_SD_SETUP_DETAIL_PROFILE
   const uint32_t pathFinished = setupProfile ? micros() : 0;
 #endif
   bool allowDedicated = false;
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SETUP_DEDICATED
   allowDedicated = !PcLink::usingPcStorage();
 #endif
-#if OPTION_GBA_SD_SETUP_DETAIL_PROFILE
+#if OPTION_VERBOSE_PROFILE && OPTION_GBA_SD_SETUP_DETAIL_PROFILE
   SdDumpDirReport dirReport;
   const SdDumpDirStatus status = sdPrepareDumpDirectory(sd, folder, allowDedicated,
       setupProfile, []() -> uint32_t { return micros(); }, dirReport);
@@ -1324,18 +1325,18 @@ static void __attribute__((noinline)) createRomFile_GBA() {
       print_FatalError(F("GBA ROM chdir failed"));
     return;
   }
-#if OPTION_GBA_SD_SETUP_DETAIL_PROFILE
+#if OPTION_VERBOSE_PROFILE && OPTION_GBA_SD_SETUP_DETAIL_PROFILE
   const uint32_t dirFinished = setupProfile ? micros() : 0;
 #endif
 #if OPTION_GBA_SD_SETUP_FAST_UI
-  printAndIncrementFolder(true, setupProfile);
+  printAndIncrementFolder(true, connectedSd);
 #else
   printAndIncrementFolder(true);
 #endif
   if (setupProfile) {
     const uint32_t uiFinished = micros();
     PcConsole.print(F("[GBA SD setup] before_open_us="));
-#if OPTION_GBA_SD_SETUP_DETAIL_PROFILE
+#if OPTION_VERBOSE_PROFILE && OPTION_GBA_SD_SETUP_DETAIL_PROFILE
     PcConsole.print(uiFinished - setupStarted);
     PcConsole.print(F(" path_log_us=")); PcConsole.print(pathFinished - setupStarted);
     PcConsole.print(F(" mkdir_us=")); PcConsole.print(dirReport.mkdirUs);
@@ -1451,8 +1452,10 @@ void readROM_GBA() {
     const bool alreadyDedicated = sd.physicalDedicatedSpi();
     if (!alreadyDedicated)
       restoreSharedSpi = sd.setPhysicalDedicatedSpi(true);
+#if OPTION_VERBOSE_PROFILE
     PcConsole.print(F("[GBA SD SPI] dedicated="));
     PcConsole.println((alreadyDedicated || restoreSharedSpi) ? 1 : 0);
+#endif
   }
 #endif
 
@@ -1473,9 +1476,9 @@ void readROM_GBA() {
   GbaSdPreallocStatus preallocStatus = GBA_SD_PREALLOC_SKIP;
   uint32_t preallocUs = 0;
   if (seqActive) {
-    const uint32_t started = micros();
+    const uint32_t started = OPTION_VERBOSE_PROFILE ? micros() : 0;
     preallocStatus = myFile.preallocatePhysicalRom(cartSize);
-    preallocUs = micros() - started;
+    if (OPTION_VERBOSE_PROFILE) preallocUs = micros() - started;
     if (preallocStatus == GBA_SD_PREALLOC_FAILED)
       print_FatalError(F("GBA SD preallocate failed; disable option"));
   }
@@ -1553,8 +1556,10 @@ void readROM_GBA() {
         startProgressBar(totalProgressBar);
         continue;
       }
-      ++seqBlocks;
-      if (fullProbe) ++seqFullProbes;
+      if (OPTION_VERBOSE_PROFILE) {
+        ++seqBlocks;
+        if (fullProbe) ++seqFullProbes;
+      }
     } else
 #endif
     if(!prefetched) readRomBlock_GBA(myAddress);
@@ -1620,8 +1625,10 @@ void readROM_GBA() {
 #endif
 #endif
       if (more) {
-        if (sdPrefetched) ++sdPrefetchBlocks;
-        else ++sdPrefetchMisses;
+        if (OPTION_VERBOSE_PROFILE) {
+          if (sdPrefetched) ++sdPrefetchBlocks;
+          else ++sdPrefetchMisses;
+        }
         seqData = next;
       }
     } else
@@ -1646,7 +1653,7 @@ void readROM_GBA() {
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_WRITE_PREFETCH && defined(__AVR_ATmega2560__)
       if (fastFused) {
         nextRaw = gbaFastCrcCandidate;
-        ++fastFusedBlocks;
+        if (OPTION_VERBOSE_PROFILE) ++fastFusedBlocks;
       } else
 #endif
       {
@@ -1735,7 +1742,9 @@ void readROM_GBA() {
       return;
 #endif
     }
+#if OPTION_VERBOSE_PROFILE
     PcConsole.println(F("[GBA SD SPI] restored shared"));
+#endif
   }
 #endif
   PcLink::profileEnd();
@@ -1744,7 +1753,7 @@ void readROM_GBA() {
     print_FatalError(SD_SHARED_FLASH(gbaFastIncomplete));
 #endif
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
-  if (seqAttempted) {
+  if (OPTION_VERBOSE_PROFILE && seqAttempted) {
 #if OPTION_GBA_SD_PREALLOCATE
     PcConsole.print(F("[GBA SD preallocate] status=")); PcConsole.print(uint8_t(preallocStatus));
     pcPrintSdMetricLine(SD_SHARED_FLASH(prepUs), preallocUs);
@@ -1797,9 +1806,13 @@ void readROM_GBA() {
 #if OPTION_GBA_SD_CRC_MODE != 0
   if (fastEnabled) {
     fastRaw = fastCrc.raw;
+#if OPTION_VERBOSE_PROFILE
     pcPrintSdMetric(F("[GBA SD FASTCRC] mode=FAST readback=0 bytes="), fastCrc.bytes);
     pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), fastFusedBlocks);
     pcPrintSdMetricLine(F(" plain_blocks="), fastCrc.bytes / 512UL - fastFusedBlocks);
+#else
+    pcPrintSdMetricLine(F("[GBA SD FASTCRC] mode=FAST readback=0 bytes="), fastCrc.bytes);
+#endif
     return true;
   }
   return false;

@@ -499,6 +499,18 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 
 #define OPTION_N64_FASTCRC
 
+// Phase 31: optional detailed SD diagnostics, not the PC wire protocol.
+// 0: compact daily build; 1: retain phase 30 SD profiling output.
+// May be overridden with -DOPTION_VERBOSE_PROFILE=0 or =1.
+// SD transfer/result, CRC/checksum, error reporting and explicit SD bench
+// remain available in both modes. Existing hardware/FASTCRC options are independent.
+#ifndef OPTION_VERBOSE_PROFILE
+#define OPTION_VERBOSE_PROFILE 0
+#endif
+#if OPTION_VERBOSE_PROFILE != 0 && OPTION_VERBOSE_PROFILE != 1
+#error OPTION_VERBOSE_PROFILE must be 0 or 1.
+#endif
+
 // Experiment: dedicated SPI only during full physical CRC32 readback on HW3.
 // Set to 0 for the profiled shared-SPI A/B build. HW4/HW5 remain shared.
 #ifndef OPTION_SD_CRC32_DEDICATED_SPI
