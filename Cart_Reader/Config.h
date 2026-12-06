@@ -499,16 +499,27 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 
 #define OPTION_N64_FASTCRC
 
-// Phase 31: optional detailed SD diagnostics, not the PC wire protocol.
-// 0: compact daily build; 1: retain phase 30 SD profiling output.
+// Phase 31/32: optional detailed SD and PC diagnostics, not the wire protocol.
+// 0: compact daily build; 1: retain detailed SD and PC profiling output.
 // May be overridden with -DOPTION_VERBOSE_PROFILE=0 or =1.
-// SD transfer/result, CRC/checksum, error reporting and explicit SD bench
-// remain available in both modes. Existing hardware/FASTCRC options are independent.
+// SD transfer/result, PC file validation, CRC/checksum, RAM safety checks,
+// error reporting and actual transfer/benchmark timing remain available.
+// Existing hardware/FASTCRC options are independent.
 #ifndef OPTION_VERBOSE_PROFILE
 #define OPTION_VERBOSE_PROFILE 0
 #endif
 #if OPTION_VERBOSE_PROFILE != 0 && OPTION_VERBOSE_PROFILE != 1
 #error OPTION_VERBOSE_PROFILE must be 0 or 1.
+#endif
+
+// Phase 32: the temporary-file SD write benchmark is optional.
+// Defaults to the verbose build; override independently when needed.
+// Command Z still replies and returns to the menu when disabled.
+#ifndef OPTION_SD_WRITE_BENCH
+#define OPTION_SD_WRITE_BENCH OPTION_VERBOSE_PROFILE
+#endif
+#if OPTION_SD_WRITE_BENCH != 0 && OPTION_SD_WRITE_BENCH != 1
+#error OPTION_SD_WRITE_BENCH must be 0 or 1.
 #endif
 
 // Experiment: dedicated SPI only during full physical CRC32 readback on HW3.

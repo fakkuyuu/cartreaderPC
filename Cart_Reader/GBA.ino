@@ -1281,7 +1281,7 @@ static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint32_t* tabl
       return reference;
     }
   }
-  ++repairSeqBlocksGBA;
+  if (OPTION_VERBOSE_PROFILE) ++repairSeqBlocksGBA;
   return digest;
 }
 
@@ -1386,14 +1386,14 @@ void readROM_GBA() {
     retryPaddingGBA=true;
   }
   repairSeqProbeGBA = 0;
-  repairSeqBlocksGBA = 0;
+  if (OPTION_VERBOSE_PROFILE) repairSeqBlocksGBA = 0;
   repairSeqFallbackGBA = false;
   const bool retrySucceeded=myFile.romRetry2M(cartSize, beginRetryBlock_GBA, prefetchWordGBA,
                                              false, false, repairDigestBlock_GBA);
   retryPaddingGBA=false;
   retryPaddingBlockGBA=false;
   if (retrySucceeded) {
-    if (repairSeqBlocksGBA || repairSeqFallbackGBA) {
+    if (OPTION_VERBOSE_PROFILE && (repairSeqBlocksGBA || repairSeqFallbackGBA)) {
       PcConsole.print(F("[GBA 2M CRC32 repair] seq_blocks="));
       PcConsole.print(repairSeqBlocksGBA);
       PcConsole.print(F(" seq_probes="));
@@ -1666,7 +1666,7 @@ void readROM_GBA() {
     if(tryPrefetch) {
       // Consume before progress/LED console messages reuse PcLink::data.
       prefetched=PcLink::finishPrefetch(sdBuffer);
-      if(prefetched) ++prefetchedBlocks;
+      if(OPTION_VERBOSE_PROFILE && prefetched) ++prefetchedBlocks;
     }
 
     processedProgressBar += 512;
@@ -1800,7 +1800,7 @@ void readROM_GBA() {
 #endif
   }
 #endif
-  if(usePrefetch) {
+  if(OPTION_VERBOSE_PROFILE && usePrefetch) {
     PcConsole.print(F("[Prefetch] GBA blocks=")); PcConsole.println(prefetchedBlocks);
   }
 #if OPTION_GBA_SD_CRC_MODE != 0

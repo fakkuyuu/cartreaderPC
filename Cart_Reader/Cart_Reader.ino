@@ -4325,20 +4325,14 @@ static void rebootAfterPcBenchmark() {
 
 static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
                                     bool &bootHeaderSelected, uint8_t &pcButtonEvent) {
-      if (incomingByte == 'T' || incomingByte == 'Y' || incomingByte == 'W') {
-        PcLink::transmitTest(incomingByte == 'Y', incomingByte == 'W');
-        PcLink::menuReady();
-    return 1;
-      }
-      if (incomingByte == 'Z') {
-        sd.benchmarkPhysicalWrite(SS);
+      // These commands all finish at the same idle numbered menu.
+      if (incomingByte == 'T' || incomingByte == 'Y' || incomingByte == 'W' ||
+          incomingByte == 'Z' || incomingByte == 'H') {
+        if (incomingByte == 'Z') sd.benchmarkPhysicalWrite(SS);
+        else if (incomingByte == 'H') sd.copyPhysicalToPc(SS);
+        else PcLink::transmitTest(incomingByte == 'Y', incomingByte == 'W');
         PcLink::menuReady();
         return 1;
-      }
-      if (incomingByte == 'H') {
-        sd.copyPhysicalToPc(SS);
-        PcLink::menuReady();
-    return 1;
       }
       if (incomingByte == 'K') {
         unsigned long deadline = millis() + 3000UL;

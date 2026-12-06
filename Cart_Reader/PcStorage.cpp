@@ -469,9 +469,10 @@ static inline __attribute__((always_inline)) uint16_t gbaRamCrc16(
   memcpy(&contribution, table + (uint16_t(index) << 1), sizeof(contribution));
   return (uint16_t)(c << 8) ^ contribution;
 }
-template <uint16_t FrameSize, bool RamTable = false>
-static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
-                              void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
+// Shared legacy GB2M header: identical wire bytes and CRC seed for all
+// frame sizes. Do not touch the compact/direct 2M payload loops.
+static uint16_t __attribute__((noinline, noclone)) sendLegacyRetryHeader(
+    uint32_t block, uint8_t round, bool end) {
   uint8_t header[6];
   put32(header, block);
   header[4] = round;
@@ -482,10 +483,17 @@ static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
     gbaWriteByte(byte);
     check = crc(check, byte);
   }
+  return check;
+}
+
+template <uint16_t FrameSize, bool RamTable = false>
+static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
+                              void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
+  uint16_t check = sendLegacyRetryHeader(block, round, end);
   if (!end) {
     const uint8_t* const table = RamTable ? data + 16 : nullptr;
     const uint32_t address = block * FrameSize;
-    const uint32_t payloadStart = micros();
+    const uint32_t payloadStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
     for (uint16_t offset = 0; offset < FrameSize; offset += 512) {
       beginBlock(address + offset);
       for (uint16_t wordIndex = 0; wordIndex < (FrameSize < 512 ? FrameSize : 512) / 2; ++wordIndex) {
@@ -498,7 +506,7 @@ static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
         }
       }
     }
-    gbaPayloadUs += micros() - payloadStart;
+    if (OPTION_VERBOSE_PROFILE) gbaPayloadUs += micros() - payloadStart;
   }
   gbaWriteByte((uint8_t)check);
   gbaWriteByte((uint8_t)(check >> 8));
@@ -541,7 +549,7 @@ static void sendCommonFastFrame512(uint32_t block, uint8_t round, bool end,
     check = gbaRamCrc16(check, byte, table);
   }
   if (!end) {
-    const uint32_t payloadStart = micros();
+    const uint32_t payloadStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
     beginBlock(block << 9);
     uint8_t word[2];
     uint8_t wordsLeft = 0;  // unsigned wrap: exactly 256 iterations
@@ -554,7 +562,7 @@ static void sendCommonFastFrame512(uint32_t block, uint8_t round, bool end,
       gbaWriteByteFast(high);
       check = gbaRamCrc16(check, high, table);
     } while (--wordsLeft);
-    gbaPayloadUs += micros() - payloadStart;
+    if (OPTION_VERBOSE_PROFILE) gbaPayloadUs += micros() - payloadStart;
   }
   gbaWriteByteFast(uint8_t(check));
   if (end) gbaWriteFinalByte(uint8_t(check >> 8));
@@ -584,7 +592,7 @@ static void sendGbaCompactFastFrame(uint32_t block, uint8_t round, bool end,
 
   // The short-magic specialization is used exclusively for mode 39 end markers.
   if (!ShortMagic && !end) {
-    const uint32_t payloadStart = micros();
+    const uint32_t payloadStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
     beginBlock(block << 8);
     uint8_t word[2];
     uint8_t wordsLeft = 128;
@@ -599,7 +607,7 @@ static void sendGbaCompactFastFrame(uint32_t block, uint8_t round, bool end,
       gbaWriteByteFast(high);
       check = gbaRamCrc16(check, high, table);
     } while (--wordsLeft);
-    gbaPayloadUs += micros() - payloadStart;
+    if (OPTION_VERBOSE_PROFILE) gbaPayloadUs += micros() - payloadStart;
   }
   gbaWriteByteFast((uint8_t)check);
   if (end) gbaWriteFinalByte((uint8_t)(check >> 8));
@@ -795,7 +803,7 @@ static void __attribute__((noinline)) sendGbaInlineCrc32Frame(
   check = gbaRamCrc16(check, round, table16);
   check = gbaRamCrc16(check, 0, table16);
 
-  const uint32_t payloadStart = micros();
+  const uint32_t payloadStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
   uint32_t digest = 0xffffffffUL;
   static_assert(FrameSize == 256 || FrameSize == 512, "inline CRC frame size");
   beginBlock(block * FrameSize);
@@ -822,7 +830,7 @@ static void __attribute__((noinline)) sendGbaInlineCrc32Frame(
     check = gbaRamCrc16(check, high, table16);
     digest = gbaInlineCrc32(digest, high, table32);
   } while (--wordsLeft);
-  gbaPayloadUs += micros() - payloadStart;
+  if (OPTION_VERBOSE_PROFILE) gbaPayloadUs += micros() - payloadStart;
 
   digest = ~digest;
   gbaWriteByteFast(uint8_t(check));
@@ -854,7 +862,7 @@ static void __attribute__((noinline)) sendMdInlineCrc32FastFrame(
   check = gbaRamCrc16(check, round, table16);
   check = gbaRamCrc16(check, 0, table16);
 
-  const uint32_t payloadStart = micros();
+  const uint32_t payloadStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
   beginBlock(block << 9);
   // The absolute word address is block << 8. Change the two upper
   // ports while the cartridge read strobes are inactive.
@@ -893,7 +901,7 @@ static void __attribute__((noinline)) sendMdInlineCrc32FastFrame(
     sum += (uint16_t(high) << 8) | low;
   } while (++address);
   ::finishRetryBlock_MD(sum);
-  gbaPayloadUs += micros() - payloadStart;
+  if (OPTION_VERBOSE_PROFILE) gbaPayloadUs += micros() - payloadStart;
 
   digest = ~digest;
   gbaWriteByteFast(uint8_t(check));
@@ -1182,7 +1190,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     memcpy_P(inlineTable, gbaRepairCrc32Table, sizeof(gbaRepairCrc32Table));
     ramCrcMinGap = sampleRam(RAM_TRANSFER);
   }
-  gbaPayloadUs = 0;
+  if (OPTION_VERBOSE_PROFILE) gbaPayloadUs = 0;
   uint32_t replyUs = 0;
   uint32_t repairUs = 0;
   uint16_t repairRamBatches = 0, repairFlashBatches = 0;
@@ -1226,11 +1234,11 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       }
       sendFrame(first, round, true, beginBlock, readWord);
       gbaFlushTx();
-      const uint32_t replyStart = micros();
+      const uint32_t replyStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
       bool query = false;
       pending = gbaRetryMask(round, maskBytes, count, mask, repair || inlineCrc, repair && round == 0 ? &query : nullptr);
       if (query) {
-        const uint32_t digestStart = micros();
+        const uint32_t digestStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
         if (repairDigest && sampleRam(RAM_TRANSFER) >= 2048) {
           const int16_t gap = sendGbaRepairDigestsRam(first, mask, beginBlock, readWord, repairDigest);
           if (gap < repairRamGap) repairRamGap = gap;
@@ -1239,10 +1247,10 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
           sendGbaRepairDigests(first, mask, beginBlock, readWord);
           ++repairFlashBatches;
         }
-        repairUs += micros() - digestStart;
+        if (OPTION_VERBOSE_PROFILE) repairUs += micros() - digestStart;
         pending = gbaRetryMask(round, maskBytes, count, mask, repair);
       }
-      replyUs += micros() - replyStart;
+      if (OPTION_VERBOSE_PROFILE) replyUs += micros() - replyStart;
     }
     if (progress) progress((first + count) << frameShift);
     if (ramCrc) {
@@ -1276,6 +1284,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   Serial.begin(safeBaud);
   activeBaud = safeBaud;
   delay(100);
+#if OPTION_VERBOSE_PROFILE
   PcConsole.print(mode == PcLink::RETRY_PROFILE_N64 ? F("[N64") : mode == PcLink::RETRY_PROFILE_MD ? F("[MD") : mode == PcLink::RETRY_PROFILE_SNES || mode == PcLink::RETRY_PROFILE_SNES_EXPERIMENTAL ? F("[SNES") : mode == PcLink::RETRY_PROFILE_BENCHMARK ? F("[Benchmark") : F("[GBA"));
   PcConsole.print(F(" 2M profile] payload_us="));
   PcConsole.print(gbaPayloadUs);
@@ -1329,6 +1338,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
       PcConsole.println(compact ? 1 : 0);
     } else PcConsole.println();
   }
+#endif
   return true;
 }
 
@@ -2165,6 +2175,7 @@ bool HybridSdFs::setPhysicalDedicatedSpi(bool dedicated) {
   return physicalReady && local.setDedicatedSpi(dedicated);
 }
 
+#if OPTION_SD_WRITE_BENCH
 // Diagnostic only: bypass HybridFsFile/USB and exercise the real SD file API.
 // Do not change normal dump settings until the winning case is measured.
 static bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,
@@ -2257,6 +2268,11 @@ void HybridSdFs::benchmarkPhysicalWrite(uint8_t chipSelect) {
   }
   PcConsole.println(ok ? F("[SD bench] complete") : F("[SD bench] stopped"));
 }
+#else
+void HybridSdFs::benchmarkPhysicalWrite(uint8_t) {
+  PcConsole.println(F("[SD bench] disabled in this build"));
+}
+#endif
 static bool sdBrowserFailure(const __FlashStringHelper* message) {
   PcConsole.print(F("[SD Browser] "));
   PcConsole.println(message);
