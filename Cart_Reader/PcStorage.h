@@ -150,6 +150,8 @@ class HybridFsFile : public Stream {
   bool open(const char* path, uint8_t flags = O_READ);
   // Scoped native relative creation: caller must have successfully changed to directory.
   bool openPhysicalDumpFile(const char* directory, const char* name);
+  // FASTCRC must not approve a dump after a sync or close failure.
+  bool closePhysicalDumpChecked();
   bool openNext(HybridFsFile* dir, uint8_t flags = O_READ);
   void close(); void flush(); bool sync();
   operator bool() const;

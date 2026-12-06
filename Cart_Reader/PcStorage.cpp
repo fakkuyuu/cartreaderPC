@@ -1921,6 +1921,20 @@ void HybridFsFile::close() {
     local.close();
   }
 }
+bool HybridFsFile::closePhysicalDumpChecked() {
+  if (pc || !local.isOpen() || !local.isWritable()) return false;
+  const bool tracked = sdHostFileActive(this);
+  const uint32_t started = tracked ? micros() : 0;
+  const uint32_t size = local.fileSize();
+  bool ok = local.sync() && !local.getWriteError();
+  if (!local.close()) ok = false;
+  if (tracked) sdHostFileClosed(started, size, ok);
+  else if (standaloneFileTracking()) {
+    if (ok) standaloneFileClosed(size);
+    else standaloneError();
+  }
+  return ok;
+}
 void HybridFsFile::flush() { if(pc) remote.flush(); else local.flush(); }
 bool HybridFsFile::sync() { return pc ? remote.sync() : local.sync(); }
 HybridFsFile::operator bool() const { return pc ? (bool)remote : (bool)local; }
