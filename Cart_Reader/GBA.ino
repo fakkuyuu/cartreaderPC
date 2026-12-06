@@ -5,6 +5,9 @@
 
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
 #include "GbaSdSeqProbe.h"
+#if OPTION_GBA_SD_WRITE_PREFETCH
+#include "SdWritePrefetch.h"
+#endif
 #endif
 
 /******************************************
@@ -876,7 +879,7 @@ static void readRomBlock_GBA(uint32_t byteAddress) {
 // Physical SD experiment: latch the aligned word address once per 512 B.
 // Both RD low and RD high retain at least four explicit wait cycles;
 // do not cross a 128 KiB boundary or change the random reader.
-static void readRomBlockSeq_GBA(uint32_t byteAddress) {
+static void readRomBlockSeq_GBA(uint32_t byteAddress, uint8_t* output) {
   const uint32_t wordAddress = byteAddress >> 1;
   DDRF=0xFF;
   DDRK=0xFF;
@@ -889,7 +892,6 @@ static void readRomBlockSeq_GBA(uint32_t byteAddress) {
   PORTK=0;
   DDRF=0;
   DDRK=0;
-  uint8_t* output=sdBuffer;
   uint8_t remaining=0;  // unsigned wrap: exactly 256 words
   do {
     PORTH &= ~(1 << 6);
@@ -903,6 +905,47 @@ static void readRomBlockSeq_GBA(uint32_t byteAddress) {
   } while (--remaining);
   PORTH |= (1 << 3);
 }
+#if OPTION_GBA_SD_WRITE_PREFETCH
+// HW3 cartridge bus and hardware SPI use disjoint GPIO. Keep the same
+// address latch and RD delays as the phase 9 reader, never cross 128 KiB.
+struct GbaSdWriteBus {
+  inline __attribute__((always_inline)) void begin(uint32_t byteAddress) {
+    const uint32_t wordAddress = byteAddress >> 1;
+    DDRF=0xFF;
+    DDRK=0xFF;
+    DDRC=0xFF;
+    PORTF=uint8_t(wordAddress);
+    PORTK=uint8_t(wordAddress >> 8);
+    PORTC=uint8_t(wordAddress >> 16);
+    PORTH &= ~(1 << 3);
+    PORTF=0;
+    PORTK=0;
+    DDRF=0;
+    DDRK=0;
+  }
+  inline __attribute__((always_inline)) void start(uint8_t value) { SPDR=value; }
+  inline __attribute__((always_inline)) void wait() {
+    while (!(SPSR & _BV(SPIF))) {}
+    (void)SPDR;
+  }
+  inline __attribute__((always_inline)) uint16_t readWord() {
+    PORTH &= ~(1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    const uint8_t upper=PINK;
+    const uint8_t lower=PINF;
+    PORTH |= (1 << 6);
+    return uint16_t(lower) | (uint16_t(upper) << 8);
+  }
+  inline __attribute__((always_inline)) void highDelay() {
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+  }
+  inline __attribute__((always_inline)) void end() { PORTH |= (1 << 3); }
+};
+static void sendPrefetchSd_GBA(const uint8_t* src, uint8_t* dst, uint32_t address) {
+  GbaSdWriteBus bus;
+  gbaSdWriteBurst512(src, dst, address, bus);
+}
+#endif
 #endif
 
 // Cooperative prefetch: one complete transaction, with CS/RD released on return.
@@ -1191,6 +1234,20 @@ void readROM_GBA() {
   const bool seqAttempted = seqActive;
   uint32_t seqBlocks = 0;
   uint16_t seqFullProbes = 0;
+  uint8_t* seqData = sdBuffer;
+#if OPTION_GBA_SD_WRITE_PREFETCH
+  uint8_t* extra = nullptr;
+  if (seqActive && PcLink::sampleRam(PcLink::RAM_TRANSFER) >= 1794) {
+    extra = static_cast<uint8_t*>(malloc(512));
+    if (extra && PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
+      free(extra);
+      extra = nullptr;
+    }
+  }
+  const bool sdPrefetchEnabled = extra != nullptr;
+  bool sdPrefetched = false;
+  uint32_t sdPrefetchBlocks = 0, sdPrefetchMisses = 0;
+#endif
 #endif
 
   // Read rom
@@ -1202,13 +1259,23 @@ void readROM_GBA() {
     uint32_t readStart=PcLink::profileReadStart();
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
     if (seqActive) {
-      readRomBlockSeq_GBA(myAddress);
+#if OPTION_GBA_SD_WRITE_PREFETCH
+      if (!sdPrefetched)
+#endif
+        readRomBlockSeq_GBA(myAddress, seqData);
       const bool fullProbe = gbaSdSeqFullProbe(myAddress);
-      if (!gbaSdSeqVerify(sdBuffer, myAddress, fullProbe, readWord_GBA)) {
+      if (!gbaSdSeqVerify(seqData, myAddress, fullProbe, readWord_GBA)) {
         // Never keep earlier sampled blocks after detecting incompatibility.
         // Rewrite the entire file using only the original random reader.
         PcLink::profileReadEnd(readStart);
         seqActive = false;
+#if OPTION_GBA_SD_WRITE_PREFETCH
+        sd.finishPhysicalWritePrefetch(0);
+        free(extra);
+        extra = nullptr;
+        sdPrefetched = false;
+#endif
+        seqData = sdBuffer;
         PcConsole.print(F("[GBA SD seq] mismatch_address="));
         PcConsole.println(myAddress);
         if (!myFile.seek(0)) {
@@ -1238,6 +1305,26 @@ void readROM_GBA() {
       prefetchHighGBA=(uint8_t)(nextWord>>16);
       PcLink::preparePrefetch(prefetchWordGBA);
     }
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_WRITE_PREFETCH
+    if (seqActive && extra) {
+      // The driver only arms for the exact source pointer and full sector.
+      // Ping-pong buffers: never write into storage still owned by SdFat.
+      uint8_t* next = seqData == sdBuffer ? extra : sdBuffer;
+      const bool more = myAddress + 512UL < cartSize;
+      if (more) sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchSd_GBA);
+      const size_t written = myFile.write(seqData, 512);
+      sdPrefetched = sd.finishPhysicalWritePrefetch(written);
+      if (written != 512) {
+        free(extra);
+        print_FatalError(F("GBA SD prefetch write failed"));
+      }
+      if (more) {
+        if (sdPrefetched) ++sdPrefetchBlocks;
+        else ++sdPrefetchMisses;
+        seqData = next;
+      }
+    } else
+#endif
     writeSdBufferBlock();
     if(tryPrefetch) {
       // Consume before progress/LED console messages reuse PcLink::data.
@@ -1249,6 +1336,12 @@ void readROM_GBA() {
     draw_progressbar(processedProgressBar, totalProgressBar);
     myAddress += 512;
   }
+
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_WRITE_PREFETCH
+  // Disarm before freeing; padding, close and readback use the original buffer.
+  sd.finishPhysicalWritePrefetch(0);
+  free(extra);
+#endif
 
   // Fix unmapped ROM area of cartridges with 32 MB ROM + EEPROM save type
   if ((cartSize == 0x2000000) && ((saveType == 1) || (saveType == 2))) {
@@ -1277,6 +1370,11 @@ void readROM_GBA() {
     PcConsole.print(F("[GBA SD seq] blocks=")); PcConsole.print(seqBlocks);
     PcConsole.print(F(" full_probes=")); PcConsole.print(seqFullProbes);
     PcConsole.print(F(" fallback=")); PcConsole.println(seqActive ? 0 : 1);
+#if OPTION_GBA_SD_WRITE_PREFETCH
+    PcConsole.print(F("[GBA SD write prefetch] enabled=")); PcConsole.print(sdPrefetchEnabled);
+    PcConsole.print(F(" blocks=")); PcConsole.print(sdPrefetchBlocks);
+    PcConsole.print(F(" misses=")); PcConsole.println(sdPrefetchMisses);
+#endif
   }
 #endif
   if(usePrefetch) {

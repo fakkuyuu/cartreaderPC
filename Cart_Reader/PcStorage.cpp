@@ -2040,6 +2040,23 @@ uint32_t HybridSdFs::endPhysicalCrcPipeline() {
 #endif
 }
 
+void HybridSdFs::preparePhysicalWritePrefetch(const uint8_t* src, uint8_t* dst,
+    uint32_t next, void (*run)(const uint8_t*, uint8_t*, uint32_t)) {
+#if SPI_DRIVER_SELECT == 3
+  sdCrcSpiDriver.prepareWritePrefetch(physicalDedicatedSpi() ? src : nullptr, dst, next, run);
+#else
+  (void)src; (void)dst; (void)next; (void)run;
+#endif
+}
+bool HybridSdFs::finishPhysicalWritePrefetch(size_t written) {
+#if SPI_DRIVER_SELECT == 3
+  return sdCrcSpiDriver.finishWritePrefetch(written);
+#else
+  (void)written;
+  return false;
+#endif
+}
+
 bool HybridSdFs::physicalDedicatedSpi() {
   return physicalReady && local.isDedicatedSpi();
 }

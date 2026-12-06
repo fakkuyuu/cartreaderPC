@@ -7,16 +7,18 @@
 // receive/send loops below follow the SdFat AVR driver, copyright (c)
 // 2011-2025 Bill Greiman, under the MIT license (notice below).
 #include "SdCrcPipeline.h"
+#include "SdWritePrefetch.h"
 
 class SdCrcSpiDriver : public SdSpiBaseClass {
   SPISettings settings;
   SdCrcPipeline pipeline;
+  SdWritePrefetch writePrefetch;
  public:
   void setSckSpeed(uint32_t hz) override {
     settings = SPISettings(hz, MSBFIRST, SPI_MODE0);
   }
-  void begin(SdSpiConfig) override { pipeline.begin(nullptr); SPI.begin(); }
-  void end() override { pipeline.begin(nullptr); SPI.end(); }
+  void begin(SdSpiConfig) override { pipeline.begin(nullptr); writePrefetch.clear(); SPI.begin(); }
+  void end() override { pipeline.begin(nullptr); writePrefetch.clear(); SPI.end(); }
   void activate() override { SPI.beginTransaction(settings); }
   void deactivate() override { SPI.endTransaction(); }
 
@@ -45,9 +47,15 @@ class SdCrcSpiDriver : public SdSpiBaseClass {
     *dst = SPDR;
     return 0;
   }
+  void prepareWritePrefetch(const uint8_t* src, uint8_t* dst, uint32_t next,
+                            SdWritePrefetchFn run) {
+    writePrefetch.arm(src, dst, next, run);
+  }
+  bool finishWritePrefetch(size_t written) { return writePrefetch.finish(written); }
   void send(uint8_t value) override { SPI.transfer(value); }
   void send(const uint8_t* src, size_t count) override {
     if (!count) return;
+    if (writePrefetch.send(src, count)) return;
     SPDR = *src++;
     while (--count) {
       const uint8_t value = *src++;

@@ -516,6 +516,11 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_GBA_SD_SEQ_READ
 #define OPTION_GBA_SD_SEQ_READ 1
 #endif
+// Phase 10: overlap the next sequential GBA sector with the current SD send.
+// Requires phase 9 plus a temporary 512-byte buffer. 0 keeps phase 9.
+#ifndef OPTION_GBA_SD_WRITE_PREFETCH
+#define OPTION_GBA_SD_WRITE_PREFETCH 1
+#endif
 
 /****/
 
