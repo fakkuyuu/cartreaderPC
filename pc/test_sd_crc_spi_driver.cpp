@@ -39,9 +39,12 @@ static struct MockSPI {
 } SPI;
 #include "SdCrcSpiDriver.h"
 static unsigned asmCalls=0;
-extern "C" void sdSpiReceive512Avr(uint8_t* dst) {
+static uint32_t table[256];
+extern "C" uint32_t sdSpiReceiveCrc512Avr(uint8_t* dst, uint32_t crc, const uint32_t* t) {
+  assert(t == table);
   ++asmCalls;
   memset(dst, 0x42, 512);
+  return crc ^ 0x12345678UL;
 }
 int main() {
   SdCrcSpiDriver driver;
@@ -61,14 +64,18 @@ int main() {
   unsigned cases=0;
   const size_t sizes[]={0,1,16,511,512,513};
   for (bool fast : {false,true}) {
-    driver.beginReadback(fast);
+    driver.beginReadback(fast ? table : nullptr);
     unsigned expectedBlocks=0;
     for (size_t count : sizes) {
       const unsigned before=asmCalls;
       memset(buffer,0x33,sizeof(buffer));
+      uint32_t crc=0xabcdef01UL;
+      driver.prepareReadback(buffer+1,count,crc);
       assert(spi.receive(buffer+1,count)==0);
       const bool used=fast && count==512;
       assert(asmCalls==before+unsigned(used));
+      assert(driver.takeReadback(buffer+1,count,crc)==used);
+      assert(crc==(used ? (0xabcdef01UL ^ 0x12345678UL) : 0xabcdef01UL));
       expectedBlocks+=unsigned(used);
       assert(buffer[0]==0x33 && buffer[count+1]==0x33);
       for(size_t i=0;i<count;++i) assert(buffer[i+1]==(used?0x42:255));
@@ -79,7 +86,8 @@ int main() {
     assert(spi.receive(buffer+1,512)==0 && asmCalls==before);
     ++cases;
   }
-  driver.beginReadback(true);
+  driver.beginReadback(table);
+  driver.prepareReadback(buffer+1,512,0);
   spi.receive(buffer+1,512);
   spi.deactivate();
   spi.end();

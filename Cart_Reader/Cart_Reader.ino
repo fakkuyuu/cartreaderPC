@@ -606,14 +606,23 @@ uint32_t calculateCRC(FsFile& infile) {
   const uint32_t* flashTable = ramTable ? nullptr : PcLink::crc32FlashTable();
   sdHostCrcTable(ramTable != nullptr);
   const bool usedRam = ramTable != nullptr;
-  sd.beginPhysicalCrcFastReceive();
+  sd.beginPhysicalCrcPipeline(ramTable);
   const SdCrcReadResult result = readSdCrc32(infile, sdBuffer, sizeof(sdBuffer),
       size - position, profile,
       [ramTable, flashTable](const uint8_t* data, size_t length, uint32_t crc) {
+#if SPI_DRIVER_SELECT == 3
+        if (sd.takePhysicalCrcPipeline(data, length, crc)) return crc;
+#endif
         return updatePhysicalCRC(data, length, crc, ramTable, flashTable);
       },
-      []() -> uint32_t { return micros(); });
-  const uint32_t fastRxBlocks = sd.endPhysicalCrcFastReceive();
+      []() -> uint32_t { return micros(); }
+#if SPI_DRIVER_SELECT == 3
+      , [](uint8_t* dst, size_t count, uint32_t crc) {
+        sd.preparePhysicalCrcPipeline(dst, count, crc);
+      }
+#endif
+      );
+  const uint32_t fusedBlocks = sd.endPhysicalCrcPipeline();
   if (ramTable) free(ramTable);
 
   // Stop the dedicated read transaction and restore the bus before any
@@ -631,11 +640,12 @@ uint32_t calculateCRC(FsFile& infile) {
     PcConsole.print(F(" restored=")); PcConsole.print(restored);
     PcConsole.print(F(" rx="));
 #if SPI_DRIVER_SELECT == 3
-    PcConsole.print(fastRxBlocks ? F("AVR8") : F("EXT-C"));
+    PcConsole.print(fusedBlocks ? F("FUSED") : F("EXT-C"));
 #else
     PcConsole.print(F("SDFAT"));
 #endif
-    PcConsole.print(F(" rx_blocks=")); PcConsole.print(fastRxBlocks);
+    PcConsole.print(F(" fused_blocks=")); PcConsole.print(fusedBlocks);
+    PcConsole.print(F(" fallback_bytes=")); PcConsole.print(result.bytes - fusedBlocks * 512UL);
 #if defined(__AVR__) && defined(__AVR_HAVE_MUL__) && OPTION_SD_CRC32_AVR_ASM
     PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("AVR4") : F("FLASH"));
 #else

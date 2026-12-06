@@ -12,7 +12,7 @@
 #include "Config.h"
 #if SPI_DRIVER_SELECT == 3
 #if !defined(__AVR_ATmega2560__)
-#error Phase 7 external SPI driver is for ATmega2560 only
+#error Phase 8 external SPI driver is for ATmega2560 only
 #endif
 #include <SPI.h>
 #include "SdCrcSpiDriver.h"
@@ -2007,16 +2007,32 @@ bool HybridSdFs::selectPhysical(uint8_t chipSelect) {
 }
 void HybridSdFs::selectPc() { if(PcLink::connected()) PcLink::setPcStorage(true); }
 
-void HybridSdFs::beginPhysicalCrcFastReceive() {
-#if SPI_DRIVER_SELECT == 3
-#if defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_FAST_SPI
-  sdCrcSpiDriver.beginReadback(physicalReady && physicalDedicatedSpi());
+void HybridSdFs::beginPhysicalCrcPipeline(const uint32_t* table) {
+#if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE
+  sdCrcSpiDriver.beginReadback(physicalReady && physicalDedicatedSpi() ? table : nullptr);
 #else
-  sdCrcSpiDriver.beginReadback(false);
+  (void)table;
+#if SPI_DRIVER_SELECT == 3
+  sdCrcSpiDriver.beginReadback(nullptr);
 #endif
 #endif
 }
-uint32_t HybridSdFs::endPhysicalCrcFastReceive() {
+void HybridSdFs::preparePhysicalCrcPipeline(uint8_t* dst, size_t count, uint32_t crc) {
+#if SPI_DRIVER_SELECT == 3
+  sdCrcSpiDriver.prepareReadback(dst, count, crc);
+#else
+  (void)dst; (void)count; (void)crc;
+#endif
+}
+bool HybridSdFs::takePhysicalCrcPipeline(const uint8_t* data, size_t count, uint32_t& crc) {
+#if SPI_DRIVER_SELECT == 3
+  return sdCrcSpiDriver.takeReadback(data, count, crc);
+#else
+  (void)data; (void)count; (void)crc;
+  return false;
+#endif
+}
+uint32_t HybridSdFs::endPhysicalCrcPipeline() {
 #if SPI_DRIVER_SELECT == 3
   return sdCrcSpiDriver.endReadback();
 #else

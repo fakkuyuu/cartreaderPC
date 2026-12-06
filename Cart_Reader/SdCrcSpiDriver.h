@@ -6,31 +6,32 @@
 // Include after SdFat.h (SPI_DRIVER_SELECT=3) and SPI.h. The normal C
 // receive/send loops below follow the SdFat AVR driver, copyright (c)
 // 2011-2025 Bill Greiman, under the MIT license (notice below).
-extern "C" void sdSpiReceive512Avr(uint8_t* dst);
+#include "SdCrcPipeline.h"
 
 class SdCrcSpiDriver : public SdSpiBaseClass {
   SPISettings settings;
-  bool fast = false;
-  uint32_t blocks = 0;
+  SdCrcPipeline pipeline;
  public:
   void setSckSpeed(uint32_t hz) override {
     settings = SPISettings(hz, MSBFIRST, SPI_MODE0);
   }
-  void begin(SdSpiConfig) override { fast = false; blocks = 0; SPI.begin(); }
-  void end() override { fast = false; blocks = 0; SPI.end(); }
+  void begin(SdSpiConfig) override { pipeline.begin(nullptr); SPI.begin(); }
+  void end() override { pipeline.begin(nullptr); SPI.end(); }
   void activate() override { SPI.beginTransaction(settings); }
   void deactivate() override { SPI.endTransaction(); }
 
-  void beginReadback(bool enable) { fast = enable; blocks = 0; }
-  uint32_t endReadback() { fast = false; return blocks; }
+  void beginReadback(const uint32_t* table) { pipeline.begin(table); }
+  void prepareReadback(uint8_t* dst, size_t count, uint32_t crc) {
+    pipeline.prepare(dst, count, crc);
+  }
+  bool takeReadback(const uint8_t* data, size_t count, uint32_t& crc) {
+    return pipeline.take(data, count, crc);
+  }
+  uint32_t endReadback() { return pipeline.end(); }
   uint8_t receive() override { return SPI.transfer(0xff); }
   uint8_t receive(uint8_t* dst, size_t count) override {
     if (!count) return 0;
-    if (fast && count == 512) {
-      sdSpiReceive512Avr(dst);
-      ++blocks;
-      return 0;
-    }
+    if (pipeline.receive(dst, count)) return 0;
     // Preserve SdFat's original AVR C transfer loop outside the experiment.
     SPDR = 0xff;
     while (--count) {

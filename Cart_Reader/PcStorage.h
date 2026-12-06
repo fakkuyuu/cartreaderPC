@@ -185,9 +185,11 @@ class HybridSdFs {
   // Physical SD only. The caller must exclude other hardware SPI devices.
   bool physicalDedicatedSpi();
   bool setPhysicalDedicatedSpi(bool dedicated);
-  // Scoped external SPI receiver. No effect in standard SdFat builds.
-  void beginPhysicalCrcFastReceive();
-  uint32_t endPhysicalCrcFastReceive();
+  // Scoped receive/CRC pipeline. No effect in standard SdFat builds.
+  void beginPhysicalCrcPipeline(const uint32_t* table);
+  void preparePhysicalCrcPipeline(uint8_t* dst, size_t count, uint32_t crc);
+  bool takePhysicalCrcPipeline(const uint8_t* data, size_t count, uint32_t& crc);
+  uint32_t endPhysicalCrcPipeline();
   bool copyPhysicalToPc(uint8_t chipSelect);
   bool listPhysicalPath(uint8_t chipSelect, const char* path);
   bool copyPhysicalPathToPc(uint8_t chipSelect, const char* path);
