@@ -739,15 +739,8 @@ byte readBank_SNES(byte myBank, word myAddress) {
   return tempByte;
 }
 
-#if OPTION_SNES_SD_FASTCRC
-static bool readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress,
-                              SnesSdFastCrcState* fast = nullptr) __attribute__((noinline));
-static bool readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress,
-                              SnesSdFastCrcState* fast) {
-#else
 static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress) __attribute__((noinline));
 static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress) {
-#endif
   uint16_t c = 0;
   uint16_t currByte = initialAddress;
 
@@ -784,14 +777,7 @@ static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi
         c++;
         currByte++;
       }
-#if OPTION_SNES_SD_FASTCRC
-      if (fast) {
-        if (!fast->writeSector(*file, sdBuffer, [](const uint8_t* data, uint32_t raw) {
-              return sdFastCrcUpdate512(data, raw, PcLink::crc32FlashTable());
-            })) return false;
-      } else
-#endif
-        file->write(sdBuffer, 512);
+      file->write(sdBuffer, 512);
       blinkLED();
 
       // exit while(1) loop once the uint16_t currByte overflows from 0xffff to 0 (current bank is done)
@@ -801,9 +787,6 @@ static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi
     // update progress bar
     draw_progressbar((uint32_t)(++processedBanks) * 1024, totalProgressBar);
   }
-#if OPTION_SNES_SD_FASTCRC
-  return true;
-#endif
 }
 
 void readLoRomBanks(unsigned int start, unsigned int total, FsFile* file) {
@@ -1563,6 +1546,107 @@ static bool planLinearSdROM_SNES(SnesSdFastRomPlan& plan) {
 }
 #endif
 #if OPTION_SNES_SD_FASTCRC
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && defined(__AVR_ATmega2560__) && OPTION_SNES_SD_PREFETCH
+#define SNES_SD_FUSED_PREFETCH 1
+// Synchronous driver callback; the pointed-to candidate lives on the
+// calling stack until finishPhysicalWritePrefetch clears the hook.
+static SdFastCrcCandidate* snesSdCandidate;
+static void sendPrefetchFastSd_SNES(const uint8_t* src, uint8_t* dst, uint32_t address) {
+  snesSdCandidate->raw = snesSdFastCrcSend512(src, dst, uint16_t(address),
+      snesSdCandidate->raw, PcLink::crc32FlashTable(), &snesSdCandidate->sum);
+}
+#else
+#define SNES_SD_FUSED_PREFETCH 0
+#endif
+
+static bool readFastRomBanks_SNES(const SnesSdFastRomPlan& plan, SnesSdFastCrcState& state,
+                                  bool preallocated) {
+#if SNES_SD_FUSED_PREFETCH
+  uint8_t* extra = nullptr;
+  if (preallocated && sd.physicalDedicatedSpi() &&
+      PcLink::sampleRam(PcLink::RAM_TRANSFER) >= 1794) {
+    extra = static_cast<uint8_t*>(malloc(512));
+    if (extra && PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
+      free(extra); extra = nullptr;
+    }
+  }
+  uint32_t fused = 0, misses = 0;
+#else
+  (void)preallocated;
+#endif
+  const uint32_t progressTotal = uint32_t(plan.endBank - plan.firstBank) * 1024UL;
+  uint16_t processedBanks = 0;
+  startProgressBar(progressTotal);
+  bool ok = true;
+  for (uint16_t bank = plan.firstBank; ok && bank < plan.endBank; ++bank) {
+    PORTL = uint8_t(bank);
+    blinkLED();
+    uint16_t address = plan.firstAddress;
+    uint8_t* data = sdBuffer;
+#if SNES_SD_FUSED_PREFETCH
+    bool ready = false;
+#endif
+    do {
+#if SNES_SD_FUSED_PREFETCH
+      if (!ready)
+#endif
+      {
+        uint16_t a = address;
+        for (uint16_t c = 0; c < 512; ++c, ++a) {
+          PORTF = uint8_t(a);
+          PORTK = uint8_t(a >> 8);
+          NOP; NOP; NOP; NOP; NOP; NOP;
+          data[c] = PINC;
+        }
+      }
+      const uint16_t nextAddress = uint16_t(address + 512U);
+      if (!state.canAccept512(state.bytes, plan.size)) { ok = false; break; }
+      SdFastCrcCandidate candidate{state.raw, 0};
+#if SNES_SD_FUSED_PREFETCH
+      // Never prefetch across a bank boundary or beyond the file.
+      const bool arm = extra && nextAddress != 0 && state.bytes + 512UL < plan.size;
+      uint8_t* next = data == sdBuffer ? extra : sdBuffer;
+      if (arm) {
+        snesSdCandidate = &candidate;
+        sd.preparePhysicalWritePrefetch(data, next, nextAddress, sendPrefetchFastSd_SNES);
+      }
+#endif
+      const size_t written = myFile.write(data, 512);
+#if SNES_SD_FUSED_PREFETCH
+      ready = arm && sd.finishPhysicalWritePrefetch(written);
+      snesSdCandidate = nullptr;
+#endif
+      if (written != 512) { ok = false; break; }
+#if SNES_SD_FUSED_PREFETCH
+      if (ready) {
+        ++fused;
+      } else {
+        if (arm) ++misses;
+#else
+      {
+#endif
+        candidate.raw = sdFastCrcSumUpdate512(data, state.raw, candidate.sum);
+      }
+      state.acceptSector(candidate.raw, candidate.sum);
+#if SNES_SD_FUSED_PREFETCH
+      if (ready) data = next;
+#endif
+      blinkLED();
+      address = nextAddress;
+    } while (address != 0);
+    if (ok) draw_progressbar(uint32_t(++processedBanks) * 1024UL, progressTotal,
+                             true, sdVerifyFastDisplay());
+  }
+#if SNES_SD_FUSED_PREFETCH
+  const bool enabled = extra != nullptr;
+  free(extra);
+  PcConsole.print(F("[SNES SD pipeline] enabled=")); PcConsole.print(enabled);
+  PcConsole.print(F(" fused_blocks=")); PcConsole.print(fused);
+  PcConsole.print(F(" misses=")); PcConsole.println(misses);
+#endif
+  return ok;
+}
+
 static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
   if (PcLink::usingPcStorage()) return false;
   SnesSdFastRomPlan plan;
@@ -1593,10 +1677,13 @@ static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
     println_Msg(FS(SharedFlashText::textDumpingHiRom));
     display_Update();
   }
-  // Same GPIO reads, six NOPs and bank order. The scoped SD setup also
-  // restores the original SPI mode on errors, before fatal diagnostics.
-  const bool wrote = readRomBanks_SNES(plan.firstBank, plan.endBank, &myFile,
-                                       plan.firstAddress, &state);
+  // The fused callback retains the same bank/address order and uses
+  // CRC work for the six-NOP minimum settling interval.
+#if OPTION_SD_ROM_WRITE_FAST
+  const bool wrote = readFastRomBanks_SNES(plan, state, scope.expected != 0);
+#else
+  const bool wrote = readFastRomBanks_SNES(plan, state, false);
+#endif
   const bool complete = state.complete(plan.size);
 #if OPTION_SD_ROM_WRITE_FAST
   const bool closed = scope.expected ? scope.finish(myFile, sd) :

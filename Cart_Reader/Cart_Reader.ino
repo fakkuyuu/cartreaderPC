@@ -64,15 +64,23 @@
 #include "SdCrcReadback.h"
 #include "SdCrc32Avr.h"
 #if SD_STREAM_FASTCRC_ENABLED
-#include "SdFastCrc.h"
+#include "SdFastCrcFused.h"
 #endif
 #if defined(ENABLE_SNES) && (OPTION_SNES_SD_FASTCRC || OPTION_SD_ROM_WRITE_FAST)
 #include "SnesSdFastCrc.h"
 #endif
-#if OPTION_SD_ROM_WRITE_FAST
+#if OPTION_SD_ROM_WRITE_FAST || SD_OTHER_FASTCRC_ENABLED
 #include "SdRomWriteScope.h"
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
 static void beginSdRomWrite(SdRomWriteScope& scope, uint32_t bytes);
 static void finishSdRomWrite(SdRomWriteScope& scope);
+#endif
+#if SD_OTHER_FASTCRC_ENABLED
+static void beginSdFastStream(SdRomFastStream& stream, uint32_t bytes);
+static void writeSdFastStream(SdRomFastStream& stream, SdRomWriteScope& scope,
+                              const uint8_t* data, uint16_t count, bool sumBytes);
+static void finishSdFastStream(SdRomFastStream& stream, SdRomWriteScope& scope);
 #endif
 #include "SdCrcAlignedTable.h"
 #include "SdLogBulk.h"
@@ -122,7 +130,11 @@ void closeBlankAndClear() __attribute__((noinline));
 void showInvalidChecksumTail() __attribute__((noinline));
 void showUnknownFlashIdAndWait() __attribute__((noinline));
 void showTurnOffPowerAndUpdate() __attribute__((noinline));
+#if defined(ENABLE_MD) && OPTION_SD_OTHER_FASTCRC
+void readROM_MD(SdRomFastStream& stream) __attribute__((noinline));
+#else
 void readROM_MD() __attribute__((noinline));
+#endif
 void showRomNameAndSerial() __attribute__((noinline));
 void closeAndShowSramWritten() __attribute__((noinline));
 void showResettingAndUpdate() __attribute__((noinline));
@@ -603,6 +615,19 @@ static inline uint32_t sdFastCrcUpdate512(const uint8_t* data, uint32_t raw,
   return updatePhysicalCRC(data, 512, raw, nullptr, table);
 #endif
 }
+#if (defined(ENABLE_SNES) && OPTION_SNES_SD_FASTCRC) || (defined(ENABLE_GBX) && OPTION_SD_OTHER_FASTCRC)
+static inline uint32_t sdFastCrcSumUpdate512(const uint8_t* data, uint32_t raw,
+                                            uint16_t& sum) {
+  const uint32_t* table = PcLink::crc32FlashTable();
+#if defined(__AVR_ATmega2560__)
+  return sdFastCrcSumFlash512(data, raw, table, &sum);
+#else
+  sum = 0;
+  for (uint16_t i = 0; i < 512; ++i) sum += data[i];
+  return sdFastCrcUpdate512(data, raw, table);
+#endif
+}
+#endif
 #endif
 
 uint32_t calculateCRC(FsFile& infile) {
@@ -1323,6 +1348,48 @@ static void __attribute__((noinline)) beginSdRomWrite(SdRomWriteScope& scope, ui
 static void __attribute__((noinline)) finishSdRomWrite(SdRomWriteScope& scope) {
   if (!scope.finish(myFile, sd))
     print_FatalError(F("SD ROM size/close/restore failed"));
+}
+#endif
+
+#if SD_OTHER_FASTCRC_ENABLED
+static void beginSdFastStream(SdRomFastStream& stream, uint32_t bytes) {
+  if (!PcLink::usingPcStorage() && stream.begin(myFile, bytes))
+    sdHostCrcTable(false);
+}
+// Keep the exact legacy write call when FAST is not eligible. No global
+// observer and no effect on file writes outside these explicit ROM paths.
+static void __attribute__((noinline)) writeSdFastStream(SdRomFastStream& stream,
+    SdRomWriteScope& scope, const uint8_t* data, uint16_t count, bool sumBytes) {
+#if !defined(ENABLE_GBX)
+  (void)sumBytes;
+#endif
+  if (!stream.write(myFile, data, count, [sumBytes](const uint8_t* p, uint32_t raw, uint16_t& sum) {
+#if defined(ENABLE_GBX)
+        if (sumBytes) return sdFastCrcSumUpdate512(p, raw, sum);
+#else
+        (void)sumBytes;
+        (void)sum;
+#endif
+        return sdFastCrcUpdate512(p, raw, PcLink::crc32FlashTable());
+      })) {
+    if (scope.expected) scope.finish(myFile, sd);
+    else myFile.closePhysicalDumpChecked();
+    print_FatalError(F("SD FASTCRC write failed"));
+  }
+}
+static void __attribute__((noinline)) finishSdFastStream(SdRomFastStream& stream,
+                                                       SdRomWriteScope& scope) {
+  if (!stream.total) {
+    if (!scope.finish(myFile, sd)) print_FatalError(F("SD ROM size/close/restore failed"));
+    return;
+  }
+  const bool complete = stream.complete(stream.total);
+  const bool closed = scope.expected ? scope.finish(myFile, sd) :
+                                      stream.closeComplete(myFile, stream.total);
+  if (!complete || !closed) print_FatalError(F("SD FASTCRC incomplete/close failed"));
+  PcConsole.print(F("[SD FASTCRC] mode=FAST readback=0 bytes="));
+  PcConsole.println(stream.bytes);
+  println_Msg(F("FASTCRC: no SD reread"));
 }
 #endif
 

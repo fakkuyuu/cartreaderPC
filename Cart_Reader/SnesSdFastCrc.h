@@ -56,10 +56,13 @@ struct SnesSdFastCrcState : SdFastCrcState {
     // in the file CRC. All eligible mirror boundaries are sector aligned.
     uint16_t sum = 0;
     for (uint16_t i = 0; i < 512; ++i) sum += data[i];
+    acceptSector(update(data, raw), sum);
+    return true;
+  }
+  void acceptSector(uint32_t nextRaw, uint16_t sum) {
     if (bytes < mirrorStart) baseSum += sum;
     else mirrorSum += sum;
-    accept(update(data, raw));
-    return true;
+    accept(nextRaw);
   }
   uint16_t checksum() const {
     return uint16_t(uint32_t(baseSum) + uint32_t(mirrorSum) * mirrorCount);

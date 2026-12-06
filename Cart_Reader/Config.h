@@ -617,7 +617,26 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #if OPTION_SNES_SD_FASTCRC != 0 && OPTION_SNES_SD_FASTCRC != 1
 #error OPTION_SNES_SD_FASTCRC must be 0 or 1.
 #endif
-#if (defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0) || (defined(ENABLE_SNES) && OPTION_SNES_SD_FASTCRC)
+// Phase 26: fused SNES SPI write/CRC32/checksum/next-sector read.
+// Dedicated HW3 only; otherwise use the shared CRC+sum block kernel.
+#ifndef OPTION_SNES_SD_PREFETCH
+#define OPTION_SNES_SD_PREFETCH 1
+#endif
+// Phase 26: outgoing CRC for the audited GB/GBC, MD, SMS/GG/SG1000
+// sequential ROM paths. 0 keeps NORMAL full readback. PC and saves are
+// unchanged; unsupported mappers use the existing full readback path.
+#ifndef OPTION_SD_OTHER_FASTCRC
+#define OPTION_SD_OTHER_FASTCRC 1
+#endif
+#if OPTION_SD_OTHER_FASTCRC != 0 && OPTION_SD_OTHER_FASTCRC != 1
+#error OPTION_SD_OTHER_FASTCRC must be 0 or 1.
+#endif
+#if OPTION_SD_OTHER_FASTCRC && (defined(ENABLE_GBX) || defined(ENABLE_MD) || defined(ENABLE_SMS))
+#define SD_OTHER_FASTCRC_ENABLED 1
+#else
+#define SD_OTHER_FASTCRC_ENABLED 0
+#endif
+#if (defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0) || (defined(ENABLE_SNES) && OPTION_SNES_SD_FASTCRC) || SD_OTHER_FASTCRC_ENABLED
 #define SD_STREAM_FASTCRC_ENABLED 1
 #else
 #define SD_STREAM_FASTCRC_ENABLED 0

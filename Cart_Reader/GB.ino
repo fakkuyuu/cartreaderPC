@@ -3,6 +3,11 @@
 //******************************************
 #ifdef ENABLE_GBX
 
+#if OPTION_SD_OTHER_FASTCRC
+void readROM_GB(SdRomFastStream& stream);
+void compare_checksums_GB(const SdRomFastStream& stream);
+#endif
+
 /******************************************
    Variables
  *****************************************/
@@ -504,15 +509,24 @@ void gbMenu() {
   // wait for user choice to come back from the question box menu
   if (mainMenu <= 2) display_Clear();
   switch (mainMenu) {
-    case 0:
+    case 0: {
       // Change working dir to root
       changeToStorageRoot();
+      sdHostBegin(1);
+#if OPTION_SD_OTHER_FASTCRC
+      SdRomFastStream stream;
+      readROM_GB(stream);
+      if (!PcLink::usingPcStorage()) compare_checksums_GB(stream);
+#else
       readROM_GB();
       if (!PcLink::usingPcStorage()) compare_checksums_GB();
+#endif
 #ifdef ENABLE_GLOBAL_LOG
       save_log();
 #endif
+      sdHostFinish();
       break;
+    }
 
     case 1:
     case 2:
@@ -1125,11 +1139,14 @@ void getCartInfo_GB() {
   ROM functions
 *****************************************/
 // Read ROM
-static void dumpRomBlock_GB(word romAddress) __attribute__((noinline));
-static void dumpRomBlock_GB(word romAddress) {
+static void readRomBlock_GB(word romAddress) __attribute__((noinline));
+static void readRomBlock_GB(word romAddress) {
   for (int i = 0; i < 512; i++) {
     sdBuffer[i] = readByte_GB(romAddress + i);
   }
+}
+static void dumpRomBlock_GB(word romAddress) {
+  readRomBlock_GB(romAddress);
   writeSdBufferBlock();
 }
 
@@ -1138,7 +1155,11 @@ static void __attribute__((noinline)) writeMbc6ModeR61_GB(byte a) {
   writeByte_GB(0x3800, a);
 }
 
+#if OPTION_SD_OTHER_FASTCRC
+void readROM_GB(SdRomFastStream& stream) {
+#else
 void readROM_GB() {
+#endif
   // Get name, add extension and convert to char array for sd lib
   createFolderAndOpenFile("GB", "ROM", romName, "gb");
 
@@ -1149,7 +1170,7 @@ void readROM_GB() {
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
   uint32_t totalProgressBar = (uint32_t)(romBanks) * 16384;
-#if OPTION_SD_ROM_WRITE_FAST
+#if OPTION_SD_ROM_WRITE_FAST || OPTION_SD_OTHER_FASTCRC
   SdRomWriteScope scope;
   // Standard ROM/MBC1/MBC2/MBC3/MBC5 produce exactly romBanks * 16 KiB.
   // Unusual bank transformations (MMM01, MBC6, M161, etc.) stay legacy.
@@ -1157,7 +1178,14 @@ void readROM_GB() {
       (romType <= 3 || romType == 5 || romType == 6 ||
        (romType >= 0x0f && romType <= 0x13) ||
        (romType >= 0x19 && romType <= 0x1e));
-  if (linear) beginSdRomWrite(scope, totalProgressBar);
+  if (linear) {
+#if OPTION_SD_OTHER_FASTCRC
+    beginSdFastStream(stream, totalProgressBar);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+    beginSdRomWrite(scope, totalProgressBar);
+#endif
+  }
 #endif
   startProgressBar(totalProgressBar);
 
@@ -1253,7 +1281,12 @@ void readROM_GB() {
 
     // Read banks and save to SD
     while (romAddress <= endAddress) {
+#if OPTION_SD_OTHER_FASTCRC
+      readRomBlock_GB(romAddress);
+      writeSdFastStream(stream, scope, sdBuffer, 512, true);
+#else
       dumpRomBlock_GB(romAddress);
+#endif
       romAddress += 512;
       processedProgressBar += 512;
       draw_progressbar(processedProgressBar, totalProgressBar);
@@ -1261,7 +1294,9 @@ void readROM_GB() {
   }
 
   // Close the file:
-#if OPTION_SD_ROM_WRITE_FAST
+#if OPTION_SD_OTHER_FASTCRC
+  finishSdFastStream(stream, scope);
+#elif OPTION_SD_ROM_WRITE_FAST
   finishSdRomWrite(scope);
 #else
   closeCurrentFile();
@@ -1295,7 +1330,11 @@ unsigned int calc_checksum_GB(char* fileName) {
 }
 
 // Compare checksum
+#if OPTION_SD_OTHER_FASTCRC
+void compare_checksums_GB(const SdRomFastStream& stream) {
+#else
 void compare_checksums_GB() {
+#endif
   setOutputFileName(romName, "GB");
 
   // last used rom folder
@@ -1306,7 +1345,13 @@ void compare_checksums_GB() {
 
   // Internal ROM checksum
   char calcsumStr[5];
+#if OPTION_SD_OTHER_FASTCRC
+  const uint16_t actual = stream.total ?
+      uint16_t(stream.sum - eepbit[6] - eepbit[7]) : calc_checksum_GB(fileName);
+  formatFixedHex(calcsumStr, actual, 4);
+#else
   formatFixedHex(calcsumStr, calc_checksum_GB(fileName), 4);
+#endif
 
   print_Msg(FS(FSTRING_CHECKSUM));
   print_Msg(calcsumStr);
@@ -1315,7 +1360,11 @@ void compare_checksums_GB() {
   } else {
     showInvalidChecksumTail();
   }
-  compareCRC("gb.txt", 0, 1, 0);
+#if OPTION_SD_OTHER_FASTCRC
+  if (stream.total) compareCRCWithSource("gb.txt", stream.raw, 1, 0, true);
+  else
+#endif
+    compareCRC("gb.txt", 0, 1, 0);
   display_Update();
   //go to root
   resetStorageDirectory();

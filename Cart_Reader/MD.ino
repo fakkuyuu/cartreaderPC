@@ -360,7 +360,14 @@ void mdCartMenu() {
         if (realtec) {
           readRealtec_MD();
         } else {
+#if OPTION_SD_OTHER_FASTCRC
+          SdRomFastStream stream;
+          readROM_MD(stream);
+          if (stream.total) compareCRCWithSource("md.txt", stream.raw, 1, 0, true);
+          else
+#else
           readROM_MD();
+#endif
           // Calculate and compare CRC32 with database
           if (is32x)
             //database, crcString, renamerom, offset
@@ -1492,7 +1499,11 @@ static void readMdBufferBlockR83_MD(unsigned long addressBase, uint16_t* checksu
   }
 }
 
+#if OPTION_SD_OTHER_FASTCRC
+void readROM_MD(SdRomFastStream& stream) {
+#else
 void readROM_MD() {
+#endif
   // Checksum
   uint16_t calcCKS = 0;
   uint16_t calcCKSLockon = 0;
@@ -1554,10 +1565,16 @@ void readROM_MD() {
                                       && !is32x && !isSVP && SnKmode == 0
                                       && cartSize <= 0x400000;
 
-#if OPTION_SD_ROM_WRITE_FAST
+#if OPTION_SD_ROM_WRITE_FAST || OPTION_SD_OTHER_FASTCRC
   SdRomWriteScope scope;
-  if (!md2mTransferred && useMdStandaloneFastPath && !(cartSize & 1023UL))
+  if (!md2mTransferred && useMdStandaloneFastPath && !(cartSize & 1023UL)) {
+#if OPTION_SD_OTHER_FASTCRC
+    beginSdFastStream(stream, cartSize);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
     beginSdRomWrite(scope, cartSize);
+#endif
+  }
 #endif
   if (!md2mTransferred && useMdStandaloneFastPath) {
     // Allocate the 1 KiB batching buffer only for this MD standalone SD dump.
@@ -1578,12 +1595,20 @@ void readROM_MD() {
         if (currBuffer != 0 || half != 0) calcCKS = nextChecksum;
 
         if (!mdBatchBuffer) {
+#if OPTION_SD_OTHER_FASTCRC
+          writeSdFastStream(stream, scope, sdBuffer, 512, false);
+#else
           writeSdBufferBlock();
+#endif
         }
       }
 
       if (mdBatchBuffer) {
+#if OPTION_SD_OTHER_FASTCRC
+        writeSdFastStream(stream, scope, mdBatchBuffer, 1024, false);
+#else
         myFile.write(mdBatchBuffer, 1024);
+#endif
       }
 
       processedProgressBar += 1024;
@@ -1647,7 +1672,9 @@ void readROM_MD() {
     draw_progressbar(processedProgressBar, totalProgressBar);
   }
 
-#if OPTION_SD_ROM_WRITE_FAST
+#if OPTION_SD_OTHER_FASTCRC
+  finishSdFastStream(stream, scope);
+#elif OPTION_SD_ROM_WRITE_FAST
   finishSdRomWrite(scope);
 #else
   closeCurrentFile();

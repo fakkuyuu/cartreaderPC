@@ -444,15 +444,19 @@ void manual_selectRomSize() {
 //******************************************
 //  Read ROM and save it to the SD card
 //******************************************
-static void readSaveBlockR38_SMS(word start) __attribute__((noinline));
-static void readSaveBlockR38_SMS(word start) {
+static void readBlock_SMS(word start) __attribute__((noinline));
+static void readBlock_SMS(word start) {
   for (int currByte = 0; currByte < 512; currByte++) {
     sdBuffer[currByte] = readByte_SMS(start + currByte);
   }
+}
+static void readSaveBlockR38_SMS(word start) {
+  readBlock_SMS(start);
   writeSdBufferBlock();
 }
 
 void readROM_SMS() {
+  sdHostBegin(1);
   changeToStorageRoot();
   // Get name, add extension depending on the system and convert to char array for sd lib
   const char* system = system_sms ? "SMS" : (system_gg ? "GG" : "SG1000");
@@ -479,11 +483,20 @@ void readROM_SMS() {
   // Initialize progress bar
   uint32_t processedProgressBar = 0;
   uint32_t totalProgressBar = (uint32_t)(cartSize);
-#if OPTION_SD_ROM_WRITE_FAST
+#if OPTION_SD_OTHER_FASTCRC
+  SdRomFastStream stream;
+#endif
+#if OPTION_SD_ROM_WRITE_FAST || OPTION_SD_OTHER_FASTCRC
   SdRomWriteScope scope;
   if (bankSize && !(bankSize & 511U) && !(cartSize % bankSize) &&
-      cartSize / bankSize <= 255)
+      cartSize / bankSize <= 255) {
+#if OPTION_SD_OTHER_FASTCRC
+    beginSdFastStream(stream, totalProgressBar);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
     beginSdRomWrite(scope, totalProgressBar);
+#endif
+  }
 #endif
   startProgressBar(totalProgressBar);
 
@@ -498,7 +511,12 @@ void readROM_SMS() {
 
     // Read 16KB from slot 2 which starts at 0x8000
     for (word currBuffer = 0; currBuffer < bankSize; currBuffer += 512) {
+#if OPTION_SD_OTHER_FASTCRC
+      readBlock_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer);
+      writeSdFastStream(stream, scope, sdBuffer, 512, false);
+#else
       readSaveBlockR38_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer);
+#endif
     }
 
     // Update progress bar
@@ -507,18 +525,26 @@ void readROM_SMS() {
   }
 
   // Close file
-#if OPTION_SD_ROM_WRITE_FAST
+#if OPTION_SD_OTHER_FASTCRC
+  finishSdFastStream(stream, scope);
+#elif OPTION_SD_ROM_WRITE_FAST
   finishSdRomWrite(scope);
 #else
   closeCurrentFile();
 #endif
 
   // Compare dump checksum with database values
-  compareCRC(system_sms ? "sms.txt" : (system_gg ? "gg.txt" : "sg1000.txt"), 0, 1, 0);
+  const char* database = system_sms ? "sms.txt" : (system_gg ? "gg.txt" : "sg1000.txt");
+#if OPTION_SD_OTHER_FASTCRC
+  if (stream.total) compareCRCWithSource(database, stream.raw, 1, 0, true);
+  else
+#endif
+    compareCRC(database, 0, 1, 0);
 
 #ifdef ENABLE_GLOBAL_LOG
   save_log();
 #endif
+  sdHostFinish();
 
   printPressButtonPrompt();
 }
