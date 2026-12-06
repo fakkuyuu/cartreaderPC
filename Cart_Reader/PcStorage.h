@@ -2,6 +2,7 @@
 #pragma once
 #include <Arduino.h>
 #include <SdFat.h>
+#include "GbaSdPreallocate.h"
 
 // Preserve native SdFat types before the OSCR compatibility macros below.
 using PhysicalFsFile = ::FsFile;
@@ -150,6 +151,7 @@ class HybridFsFile : public Stream {
   operator bool() const;
   bool isOpen() const; bool isDir() const; bool isFile() const; bool isHidden() const;
   bool isPc() const { return pc; }
+  GbaSdPreallocStatus preallocatePhysicalRom(uint32_t size);
   bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes = false, bool experimental = false, PcLink::GbaRepairDigest repairDigest = nullptr) {
     return pc && remote.romRetry2M(length, beginBlock, readWord, snes, experimental, repairDigest);
   }

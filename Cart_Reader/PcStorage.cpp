@@ -1913,6 +1913,10 @@ size_t HybridFsFile::write(const uint8_t* src,size_t n) {
   sdHostWriteDone(started, n, count);
   return count;
 }
+GbaSdPreallocStatus HybridFsFile::preallocatePhysicalRom(uint32_t size) {
+  if (pc) return GBA_SD_PREALLOC_SKIP;
+  return gbaSdPreallocate(local, size);
+}
 bool HybridFsFile::seekSet(uint32_t p) { return pc ? remote.seekSet(p) : local.seekSet(p); }
 bool HybridFsFile::seek(uint32_t p) { return seekSet(p); }
 bool HybridFsFile::seekCur(int32_t p) { return pc ? remote.seekCur(p) : local.seekCur(p); }

@@ -535,6 +535,16 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_GBA_SD_SEQ_PROBE_INDEXED
 #define OPTION_GBA_SD_SEQ_PROBE_INDEXED 1
 #endif
+// Phase 13: reserve the empty physical GBA ROM file before dumping.
+// A failed attempted allocation is fatal; 0 restores phase 12 allocation.
+#ifndef OPTION_GBA_SD_PREALLOCATE
+#define OPTION_GBA_SD_PREALLOCATE 1
+#endif
+// Phase 13: check the existing 20-step progress renderer every 16 KiB
+// and at the exact end; original path and fallback are unchanged.
+#ifndef OPTION_GBA_SD_COARSE_PROGRESS
+#define OPTION_GBA_SD_COARSE_PROGRESS 1
+#endif
 
 /****/
 

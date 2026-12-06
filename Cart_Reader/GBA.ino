@@ -1273,6 +1273,18 @@ void readROM_GBA() {
   uint32_t seqBlocks = 0;
   uint16_t seqFullProbes = 0;
   uint8_t* seqData = sdBuffer;
+#if OPTION_GBA_SD_PREALLOCATE
+  GbaSdPreallocStatus preallocStatus = GBA_SD_PREALLOC_SKIP;
+  uint32_t preallocUs = 0;
+  if (seqActive) {
+    const uint32_t started = micros();
+    preallocStatus = myFile.preallocatePhysicalRom(cartSize);
+    preallocUs = micros() - started;
+    if (preallocStatus == GBA_SD_PREALLOC_FAILED)
+      print_FatalError(F("GBA SD preallocate failed; disable option"));
+  }
+  const bool preallocated = preallocStatus == GBA_SD_PREALLOC_READY;
+#endif
 #if OPTION_GBA_SD_WRITE_PREFETCH
   uint8_t* extra = nullptr;
   if (seqActive && PcLink::sampleRam(PcLink::RAM_TRANSFER) >= 1794) {
@@ -1373,6 +1385,12 @@ void readROM_GBA() {
       }
     } else
 #endif
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
+    if (preallocated) {
+      if (myFile.write(sdBuffer, 512) != 512)
+        print_FatalError(F("GBA SD preallocated write failed"));
+    } else
+#endif
     writeSdBufferBlock();
     if(tryPrefetch) {
       // Consume before progress/LED console messages reuse PcLink::data.
@@ -1381,7 +1399,10 @@ void readROM_GBA() {
     }
 
     processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_COARSE_PROGRESS
+    if (!seqActive || gbaSdProgressDue(processedProgressBar, totalProgressBar))
+#endif
+      draw_progressbar(processedProgressBar, totalProgressBar);
     myAddress += 512;
   }
 
@@ -1391,13 +1412,34 @@ void readROM_GBA() {
   free(extra);
 #endif
 
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
+  if (preallocated && (myFile.curPosition() != cartSize || myFile.fileSize() != cartSize))
+    print_FatalError(F("GBA SD preallocated length mismatch"));
+#endif
+
   // Fix unmapped ROM area of cartridges with 32 MB ROM + EEPROM save type
   if ((cartSize == 0x2000000) && ((saveType == 1) || (saveType == 2))) {
-    myFile.seek(0x1FFFEFF);
-    myFile.read(sdBuffer, 1);
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
+    if (preallocated) {
+      if (!myFile.seek(0x1FFFEFF) || myFile.read(sdBuffer, 1) != 1)
+        print_FatalError(F("GBA SD padding read failed"));
+    } else {
+#endif
+      myFile.seek(0x1FFFEFF);
+      myFile.read(sdBuffer, 1);
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
+    }
+#endif
     showRomPadding_GBA(sdBuffer[0]);
     memset(sdBuffer + 1, sdBuffer[0], 255);
-    myFile.write(sdBuffer, 256);
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
+    if (preallocated) {
+      if (myFile.write(sdBuffer, 256) != 256 || myFile.curPosition() != cartSize ||
+          myFile.fileSize() != cartSize)
+        print_FatalError(F("GBA SD padding write failed"));
+    } else
+#endif
+      myFile.write(sdBuffer, 256);
   }
 
   // Close/sync the ROM while the same SPI mode is still active.
@@ -1415,6 +1457,10 @@ void readROM_GBA() {
   PcLink::profileEnd();
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
   if (seqAttempted) {
+#if OPTION_GBA_SD_PREALLOCATE
+    PcConsole.print(F("[GBA SD preallocate] status=")); PcConsole.print(uint8_t(preallocStatus));
+    PcConsole.print(F(" prep_us=")); PcConsole.println(preallocUs);
+#endif
     PcConsole.print(F("[GBA SD seq] blocks=")); PcConsole.print(seqBlocks);
     PcConsole.print(F(" full_probes=")); PcConsole.print(seqFullProbes);
     PcConsole.print(F(" fallback=")); PcConsole.print(seqActive ? 0 : 1);
