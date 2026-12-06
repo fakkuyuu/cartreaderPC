@@ -505,6 +505,12 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #ifndef OPTION_SD_CRC32_AVR_ASM
 #define OPTION_SD_CRC32_AVR_ASM 1
 #endif
+// Phase 7: requires -DSPI_DRIVER_SELECT=3 for ALL C++ translation units,
+// including SdFat itself. Ordinary builds keep the native SdFat driver.
+// Set to 0 with the external driver for a like-for-like C receive A/B.
+#ifndef OPTION_SD_CRC32_FAST_SPI
+#define OPTION_SD_CRC32_FAST_SPI 1
+#endif
 
 /****/
 

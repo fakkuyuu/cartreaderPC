@@ -606,12 +606,14 @@ uint32_t calculateCRC(FsFile& infile) {
   const uint32_t* flashTable = ramTable ? nullptr : PcLink::crc32FlashTable();
   sdHostCrcTable(ramTable != nullptr);
   const bool usedRam = ramTable != nullptr;
+  sd.beginPhysicalCrcFastReceive();
   const SdCrcReadResult result = readSdCrc32(infile, sdBuffer, sizeof(sdBuffer),
       size - position, profile,
       [ramTable, flashTable](const uint8_t* data, size_t length, uint32_t crc) {
         return updatePhysicalCRC(data, length, crc, ramTable, flashTable);
       },
       []() -> uint32_t { return micros(); });
+  const uint32_t fastRxBlocks = sd.endPhysicalCrcFastReceive();
   if (ramTable) free(ramTable);
 
   // Stop the dedicated read transaction and restore the bus before any
@@ -627,6 +629,13 @@ uint32_t calculateCRC(FsFile& infile) {
     PcConsole.print(F(" elapsed_us=")); PcConsole.print(elapsed);
     PcConsole.print(F(" complete=")); PcConsole.print(result.complete);
     PcConsole.print(F(" restored=")); PcConsole.print(restored);
+    PcConsole.print(F(" rx="));
+#if SPI_DRIVER_SELECT == 3
+    PcConsole.print(fastRxBlocks ? F("AVR8") : F("EXT-C"));
+#else
+    PcConsole.print(F("SDFAT"));
+#endif
+    PcConsole.print(F(" rx_blocks=")); PcConsole.print(fastRxBlocks);
 #if defined(__AVR__) && defined(__AVR_HAVE_MUL__) && OPTION_SD_CRC32_AVR_ASM
     PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("AVR4") : F("FLASH"));
 #else

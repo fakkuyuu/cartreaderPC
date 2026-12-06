@@ -10,6 +10,14 @@
 #include <time.h>
 #include <avr/wdt.h>
 #include "Config.h"
+#if SPI_DRIVER_SELECT == 3
+#if !defined(__AVR_ATmega2560__)
+#error Phase 7 external SPI driver is for ATmega2560 only
+#endif
+#include <SPI.h>
+#include "SdCrcSpiDriver.h"
+static SdCrcSpiDriver sdCrcSpiDriver;
+#endif
 #ifdef ENABLE_GBX
 extern void prefetchWordGBA(uint8_t* output);
 extern uint16_t readRetryWordValue_GBA();
@@ -1930,14 +1938,23 @@ bool HybridSdFs::beginPhysical(uint8_t chipSelect) {
   // First use SdFat's original OSCR initialization and SPI speed.  Only fall
   // back after a real failure; running a healthy HW3 card at 1 MHz made the
   // 285 KB SNES database scan take far longer than upstream firmware.
+#if SPI_DRIVER_SELECT == 3
+  if(local.begin(SdSpiConfig(chipSelect, SHARED_SPI, SD_SCK_MHZ(50), &sdCrcSpiDriver))) {
+#else
   if(local.begin(chipSelect)) {
+#endif
     physicalReady=true; physicalVolume=&local; local.chvol(); return true;
   }
   for(uint8_t i=0; i<2; i++) {
     local.end();
     digitalWrite(chipSelect, HIGH);
     delay(50);
+#if SPI_DRIVER_SELECT == 3
+    if(local.begin(SdSpiConfig(chipSelect, SHARED_SPI,
+                              i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1), &sdCrcSpiDriver))) {
+#else
     if(local.begin(chipSelect, i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1))) {
+#endif
       physicalReady=true; physicalVolume=&local; local.chvol(); return true;
     }
   }
@@ -1989,6 +2006,23 @@ bool HybridSdFs::selectPhysical(uint8_t chipSelect) {
   PcLink::setPcStorage(false); return true;
 }
 void HybridSdFs::selectPc() { if(PcLink::connected()) PcLink::setPcStorage(true); }
+
+void HybridSdFs::beginPhysicalCrcFastReceive() {
+#if SPI_DRIVER_SELECT == 3
+#if defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_FAST_SPI
+  sdCrcSpiDriver.beginReadback(physicalReady && physicalDedicatedSpi());
+#else
+  sdCrcSpiDriver.beginReadback(false);
+#endif
+#endif
+}
+uint32_t HybridSdFs::endPhysicalCrcFastReceive() {
+#if SPI_DRIVER_SELECT == 3
+  return sdCrcSpiDriver.endReadback();
+#else
+  return 0;
+#endif
+}
 
 bool HybridSdFs::physicalDedicatedSpi() {
   return physicalReady && local.isDedicatedSpi();
