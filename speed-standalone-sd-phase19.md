@@ -13,3 +13,14 @@ Actually executed g++ -std=c++11 -O2 -Wall -Wextra -Werror pc/test_sd_dump_direc
 
 ## Hardware test
 Same HW3/card/EXE/ROM. Confirm expected folder and named .gba/.txt companion in it, unchanged CRC32 98E4F096 and independent SHA-256, ROM OK, fused/aligned blocks 16384, restore=1, no probe fallback/prefetch miss. Report full [GBA SD setup] line and existing timing/CRC/logs. Repeat on a fresh folder and many-entry folder; test FAT32/exFAT, existing directory, offline HW3, HW5, PC storage and 32 MiB EEPROM padding before adoption.
+
+## Local AVR build size (2026-12-06 JST)
+
+Compared phase 18 `c86ce87812f8f8924bdb90b7443e72808f07f29b` with phase 19 `82ddbccc6c8df5dd36b9a7f36e672f642d3c7290` using the same Arduino Mega 2560 Portable V15.5 build setup, AVR GCC 15.2, SdFat 2.3.0 and `-DSPI_DRIVER_SELECT=3` for the sketch and SdFat. The table lists whole-firmware size as reported by the Arduino builder. Static RAM is global storage measured at link time.
+
+| Hardware | Phase 18 Flash | Phase 19 Flash | Flash delta | Phase 18 static RAM | Phase 19 static RAM | RAM delta |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| HW3 | 194,866 B | 195,824 B | +958 B | 4,939 B | 4,943 B | +4 B |
+| HW5 | 190,120 B | 190,986 B | +866 B | 4,961 B | 4,965 B | +4 B |
+
+Both full AVR builds and all 825 local host cases passed. The HW3 image was uploaded with readback verification skipped. Use the phase 19 hardware timings and ROM verification together with these size deltas to decide adoption.
