@@ -1554,6 +1554,11 @@ void readROM_MD() {
                                       && !is32x && !isSVP && SnKmode == 0
                                       && cartSize <= 0x400000;
 
+#if OPTION_SD_ROM_WRITE_FAST
+  SdRomWriteScope scope;
+  if (!md2mTransferred && useMdStandaloneFastPath && !(cartSize & 1023UL))
+    beginSdRomWrite(scope, cartSize);
+#endif
   if (!md2mTransferred && useMdStandaloneFastPath) {
     // Allocate the 1 KiB batching buffer only for this MD standalone SD dump.
     // If allocation fails, retain the original 512-byte writes using sdBuffer.
@@ -1642,7 +1647,11 @@ void readROM_MD() {
     draw_progressbar(processedProgressBar, totalProgressBar);
   }
 
+#if OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
   // Reset SSF2 Banks
   if (cartSize > 0x400000) {
     writeSSF2PairR60_MD(6);

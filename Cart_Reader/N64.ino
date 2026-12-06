@@ -2704,10 +2704,10 @@ void readRom_N64() {
 
   // clear the screen
   // display_Clear();
-  printAndIncrementFolder();
+  showRomOutputFolder(false);
 
   // Open file on sd card
-  if (!openNamedOutputFile()) {
+  if (!openNamedRomOutputFile()) {
     fatalCreateFileError();
   }
 
@@ -2728,6 +2728,11 @@ void readRom_N64() {
     return;
   }
 
+#if OPTION_SD_ROM_WRITE_FAST
+  SdRomWriteScope scope;
+  if (totalBytes && romBase <= 0xffffffffUL - totalBytes)
+    beginSdRomWrite(scope, totalBytes);
+#endif
   for (unsigned long currByte = romBase; currByte < (romBase + (cartSize * 1024 * 1024)); currByte += 512) {
     // Blink led
     if ((currByte & 0x3FFF) == 0)
@@ -2750,7 +2755,11 @@ void readRom_N64() {
     PORTC |= (1 << 1);
   }
   // Close the file:
+#if OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
 }
 #else
 template <bool Ram>
@@ -2793,10 +2802,10 @@ uint32_t readRom_N64() {
 
   // clear the screen
   // display_Clear();
-  printAndIncrementFolder();
+  showRomOutputFolder(false);
 
   // Open file on sd card
-  if (!openNamedOutputFile()) {
+  if (!openNamedRomOutputFile()) {
     fatalCreateFileError();
   }
 
@@ -2826,6 +2835,11 @@ uint32_t readRom_N64() {
     return oldcrc32;
   }
 
+#if OPTION_SD_ROM_WRITE_FAST
+  SdRomWriteScope scope;
+  if (totalBytes && romBase <= 0xffffffffUL - totalBytes)
+    beginSdRomWrite(scope, totalBytes);
+#endif
   // Allocate only after the PC retry path has returned or been refused.
   // Local CRC uses the full RAM table; if unavailable, the same Flash
   // byte table is used. Keep address setup, reads, NOPs and writes intact.
@@ -2858,7 +2872,11 @@ uint32_t readRom_N64() {
 
   if (ramTable) free(ramTable);
   // Close the file:
+#if OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
 
   // Return checksum
   PcLink::profileEnd();

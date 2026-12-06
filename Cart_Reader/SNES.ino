@@ -740,9 +740,9 @@ byte readBank_SNES(byte myBank, word myAddress) {
 }
 
 #if OPTION_SNES_SD_FASTCRC
-static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress,
+static bool readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress,
                               SnesSdFastCrcState* fast = nullptr) __attribute__((noinline));
-static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress,
+static bool readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress,
                               SnesSdFastCrcState* fast) {
 #else
 static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* file, uint16_t initialAddress) __attribute__((noinline));
@@ -788,10 +788,7 @@ static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi
       if (fast) {
         if (!fast->writeSector(*file, sdBuffer, [](const uint8_t* data, uint32_t raw) {
               return sdFastCrcUpdate512(data, raw, PcLink::crc32FlashTable());
-            })) {
-          file->closePhysicalDumpChecked();
-          print_FatalError(F("SNES FASTCRC write failed"));
-        }
+            })) return false;
       } else
 #endif
         file->write(sdBuffer, 512);
@@ -804,6 +801,9 @@ static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi
     // update progress bar
     draw_progressbar((uint32_t)(++processedBanks) * 1024, totalProgressBar);
   }
+#if OPTION_SNES_SD_FASTCRC
+  return true;
+#endif
 }
 
 void readLoRomBanks(unsigned int start, unsigned int total, FsFile* file) {
@@ -1553,13 +1553,20 @@ static bool isSplitLoRomChecksum() {
   return strcmp_P(checksumStr,PSTR("A77B"))==0;
 }
 
+#if OPTION_SNES_SD_FASTCRC || OPTION_SD_ROM_WRITE_FAST
+static bool planLinearSdROM_SNES(SnesSdFastRomPlan& plan);
+static bool planLinearSdROM_SNES(SnesSdFastRomPlan& plan) {
+  return snesSdFastRomPlan(romType == LO, romType == HI, NP, romChips,
+                         numBanks, romSize,
+                         romType == LO && numBanks == 96 && isSplitLoRomChecksum(),
+                         plan, romType == SA);
+}
+#endif
 #if OPTION_SNES_SD_FASTCRC
 static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
   if (PcLink::usingPcStorage()) return false;
   SnesSdFastRomPlan plan;
-  if (!snesSdFastRomPlan(romType == LO, romType == HI, NP, romChips,
-                         numBanks, romSize,
-                         romType == LO && numBanks == 96 && isSplitLoRomChecksum(), plan)) {
+  if (!planLinearSdROM_SNES(plan)) {
     PcConsole.println(F("[SNES SD FASTCRC] mode=NORMAL reason=unsupported_layout"));
     return false;
   }
@@ -1568,22 +1575,36 @@ static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
   // physical destination and the original volume-root directory first.
   setBusInput_SNES();
   createFolder("SNES", "ROM", romName, "sfc");
+#if !OPTION_SD_ROM_COMMON_SETUP
   if (!sd.chdir(folder)) fatalSdError();
-  printAndIncrementFolder(true);
-  if (!openNamedOutputFile() || myFile.isPc() ||
+#endif
+  showRomOutputFolder(true);
+  if (!openNamedRomOutputFile() || myFile.isPc() ||
       myFile.curPosition() != 0 || myFile.fileSize() != 0)
     print_FatalError(F("SNES FASTCRC invalid output"));
 
+#if OPTION_SD_ROM_WRITE_FAST
+  SdRomWriteScope scope;
+  beginSdRomWrite(scope, plan.size);
+#endif
   state.begin(plan.size);
   sdHostCrcTable(false);
-  if (romType == HI) {
+  if (romType == HI || romType == SA) {
     println_Msg(FS(SharedFlashText::textDumpingHiRom));
     display_Update();
   }
-  // Use the original GPIO reads, six NOPs, bank order, and display/LED
-  // scheduling. No new SPI mode, prefetch buffer, or table allocation.
-  readRomBanks_SNES(plan.firstBank, plan.endBank, &myFile, plan.firstAddress, &state);
-  if (!state.closeComplete(myFile, plan.size))
+  // Same GPIO reads, six NOPs and bank order. The scoped SD setup also
+  // restores the original SPI mode on errors, before fatal diagnostics.
+  const bool wrote = readRomBanks_SNES(plan.firstBank, plan.endBank, &myFile,
+                                       plan.firstAddress, &state);
+  const bool complete = state.complete(plan.size);
+#if OPTION_SD_ROM_WRITE_FAST
+  const bool closed = scope.expected ? scope.finish(myFile, sd) :
+                                      state.closeComplete(myFile, plan.size);
+#else
+  const bool closed = state.closeComplete(myFile, plan.size);
+#endif
+  if (!wrote || !complete || !closed)
     print_FatalError(F("SNES FASTCRC incomplete/close failed"));
   PcConsole.print(F("[SNES SD FASTCRC] mode=FAST readback=0 bytes="));
   PcConsole.println(state.bytes);
@@ -1597,6 +1618,12 @@ void readROM_SNES() {
 
   // Get name, add extension and convert to char array for sd lib
   createFolderAndOpenFile("SNES", "ROM", romName, "sfc");
+#if OPTION_SD_ROM_WRITE_FAST
+  SdRomWriteScope scope;
+  SnesSdFastRomPlan plan;
+  if (!PcLink::usingPcStorage() && planLinearSdROM_SNES(plan))
+    beginSdRomWrite(scope, plan.size);
+#endif
 
   // SA-1 ROM is read linearly from banks C0-FF (64 KiB per bank).
   // The retry callback restores the exact bank/address for each 512-byte
@@ -1833,7 +1860,11 @@ void readROM_SNES() {
   }
 
   // Close the file:
+#if OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
 }
 
 /******************************************

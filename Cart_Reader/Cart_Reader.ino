@@ -66,8 +66,13 @@
 #if SD_STREAM_FASTCRC_ENABLED
 #include "SdFastCrc.h"
 #endif
-#if defined(ENABLE_SNES) && OPTION_SNES_SD_FASTCRC
+#if defined(ENABLE_SNES) && (OPTION_SNES_SD_FASTCRC || OPTION_SD_ROM_WRITE_FAST)
 #include "SnesSdFastCrc.h"
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+#include "SdRomWriteScope.h"
+static void beginSdRomWrite(SdRomWriteScope& scope, uint32_t bytes);
+static void finishSdRomWrite(SdRomWriteScope& scope);
 #endif
 #include "SdCrcAlignedTable.h"
 #include "SdLogBulk.h"
@@ -1219,11 +1224,30 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
   if (subfolder == NULL) {
     sprintf_P(folder, PSTR("%s/%s/%d"), system, gameName, foldern);
   } else {
-    sprintf_P(folder, PSTR("%s/%s/%s/%d"), system, subfolder, gameName, foldern);
+#if OPTION_SD_ROM_COMMON_SETUP
+    if (!PcLink::usingPcStorage() && !strcmp(subfolder, "ROM")) {
+      const int len = snprintf_P(folder, sizeof(folder), PSTR("%s/%s/%s/%d"),
+                                 system, subfolder, gameName, foldern);
+      if (len < 0 || len >= (int)sizeof(folder)) fatalSdError();
+    } else
+#endif
+      sprintf_P(folder, PSTR("%s/%s/%s/%d"), system, subfolder, gameName, foldern);
   }
 #ifdef ENABLE_GLOBAL_LOG
   if (subfolder && !strcmp(subfolder, "ROM"))
     logRomDumpStart();
+#endif
+#if OPTION_SD_ROM_COMMON_SETUP
+  if (subfolder && !strcmp(subfolder, "ROM") && !PcLink::usingPcStorage()) {
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3
+    const bool allowDedicated = true;
+#else
+    const bool allowDedicated = false;
+#endif
+    if (sdPrepareDumpDirectory(sd, folder, allowDedicated) != SD_DUMP_DIR_OK)
+      fatalSdError();
+    return;
+  }
 #endif
   sd.mkdir(folder, true);
   sd.chdir(folder);
@@ -1246,14 +1270,61 @@ void printAndIncrementFolder(bool displayClear = false) {
   printAndIncrementFolder(displayClear, false);
 }
 
+// Only call after createFolder(..., "ROM", ...) in the same operation.
+static void showRomOutputFolder(bool clear) {
+#if OPTION_SD_ROM_COMMON_SETUP
+  printAndIncrementFolder(clear, PcLink::connected() && !PcLink::usingPcStorage());
+#else
+  printAndIncrementFolder(clear);
+#endif
+}
+static bool openNamedRomOutputFile() {
+#if OPTION_SD_ROM_COMMON_SETUP
+  if (!PcLink::usingPcStorage()) return myFile.openPhysicalDumpFile(folder, fileName);
+#endif
+  return openNamedOutputFile();
+}
+
 void createFolderAndOpenFile(const char* system, const char* subfolder, const char* gameName, const char* fileSuffix) {
   createFolder(system, subfolder, gameName, fileSuffix);
+#if OPTION_SD_ROM_COMMON_SETUP
+  if (subfolder && !strcmp(subfolder, "ROM") && !PcLink::usingPcStorage()) {
+    showRomOutputFolder(true);
+    if (!openNamedRomOutputFile()) fatalSdError();
+    return;
+  }
+#endif
   printAndIncrementFolder(true);
 
   if (!openNamedOutputFile()) {
     fatalSdError();
   }
 }
+
+#if OPTION_SD_ROM_WRITE_FAST
+// Share the exact-length SD writer setup/teardown; no extra static buffer.
+static void __attribute__((noinline)) beginSdRomWrite(SdRomWriteScope& scope, uint32_t bytes) {
+  if (!bytes || PcLink::usingPcStorage()) return;
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3
+  const bool allowDedicated = true;
+#else
+  const bool allowDedicated = false;
+#endif
+  const uint32_t started = micros();
+  const GbaSdPreallocStatus status = scope.begin(myFile, sd, bytes, allowDedicated);
+  if (status == GBA_SD_PREALLOC_FAILED)
+    print_FatalError(F("SD ROM reserve/restore failed"));
+  if (PcLink::connected()) {
+    PcConsole.print(F("[SD ROM write] preallocate=")); PcConsole.print(uint8_t(status));
+    PcConsole.print(F(" dedicated=")); PcConsole.print(sd.physicalDedicatedSpi());
+    PcConsole.print(F(" prep_us=")); PcConsole.println(micros() - started);
+  }
+}
+static void __attribute__((noinline)) finishSdRomWrite(SdRomWriteScope& scope) {
+  if (!scope.finish(myFile, sd))
+    print_FatalError(F("SD ROM size/close/restore failed"));
+}
+#endif
 
 static bool pcDirectDatabaseSelection = false;
 static uint32_t pcDirectDatabaseOffset = 0;

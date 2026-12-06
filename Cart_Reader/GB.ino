@@ -1149,6 +1149,16 @@ void readROM_GB() {
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
   uint32_t totalProgressBar = (uint32_t)(romBanks) * 16384;
+#if OPTION_SD_ROM_WRITE_FAST
+  SdRomWriteScope scope;
+  // Standard ROM/MBC1/MBC2/MBC3/MBC5 produce exactly romBanks * 16 KiB.
+  // Unusual bank transformations (MMM01, MBC6, M161, etc.) stay legacy.
+  const bool linear = romBanks >= 2 &&
+      (romType <= 3 || romType == 5 || romType == 6 ||
+       (romType >= 0x0f && romType <= 0x13) ||
+       (romType >= 0x19 && romType <= 0x1e));
+  if (linear) beginSdRomWrite(scope, totalProgressBar);
+#endif
   startProgressBar(totalProgressBar);
 
   // M161 banks are double size and start with 0
@@ -1251,7 +1261,11 @@ void readROM_GB() {
   }
 
   // Close the file:
+#if OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
 }
 
 // Calculate checksum

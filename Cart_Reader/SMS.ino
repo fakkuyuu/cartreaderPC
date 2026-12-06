@@ -458,13 +458,13 @@ void readROM_SMS() {
   const char* system = system_sms ? "SMS" : (system_gg ? "GG" : "SG1000");
   const char* extension = system_sms ? "sms" : (system_gg ? "gg" : "sg");
   createFolder(system, "ROM", romName, extension);
-  printAndIncrementFolder(true);
+  showRomOutputFolder(true);
 
   printRomSizeLabel();
   showSizeP21_SMS();
 
   // Open file on sd card
-  if (!openNamedOutputFile()) {
+  if (!openNamedRomOutputFile()) {
     fatalSdError();
   }
 
@@ -479,6 +479,12 @@ void readROM_SMS() {
   // Initialize progress bar
   uint32_t processedProgressBar = 0;
   uint32_t totalProgressBar = (uint32_t)(cartSize);
+#if OPTION_SD_ROM_WRITE_FAST
+  SdRomWriteScope scope;
+  if (bankSize && !(bankSize & 511U) && !(cartSize % bankSize) &&
+      cartSize / bankSize <= 255)
+    beginSdRomWrite(scope, totalProgressBar);
+#endif
   startProgressBar(totalProgressBar);
 
   for (byte currBank = 0x0; currBank < (cartSize / bankSize); currBank++) {
@@ -501,7 +507,11 @@ void readROM_SMS() {
   }
 
   // Close file
+#if OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
 
   // Compare dump checksum with database values
   compareCRC(system_sms ? "sms.txt" : (system_gg ? "gg.txt" : "sg1000.txt"), 0, 1, 0);

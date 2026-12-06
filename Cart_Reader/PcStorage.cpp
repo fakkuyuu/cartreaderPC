@@ -1921,7 +1921,7 @@ void HybridFsFile::close() {
     local.close();
   }
 }
-#if SD_STREAM_FASTCRC_ENABLED
+#if SD_STREAM_FASTCRC_ENABLED || OPTION_SD_ROM_WRITE_FAST
 bool HybridFsFile::closePhysicalDumpChecked() {
   if (pc || !local.isOpen() || !local.isWritable()) return false;
   const bool tracked = sdHostFileActive(this);

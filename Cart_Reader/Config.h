@@ -596,7 +596,18 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #if OPTION_GBA_SD_CRC_MODE != 0 && OPTION_GBA_SD_CRC_MODE != 1 && OPTION_GBA_SD_CRC_MODE != 2
 #error OPTION_GBA_SD_CRC_MODE must be 0, 1 or 2.
 #endif
-// Phase 23/24: ordinary SNES LoROM/HiROM physical-SD FASTCRC.
+// Phase 25: apply GBA's checked directory/relative-open/fast UI setup to
+// all cores using the shared ROM creation functions. Physical SD only.
+#ifndef OPTION_SD_ROM_COMMON_SETUP
+#define OPTION_SD_ROM_COMMON_SETUP 1
+#endif
+// Exact-length sequential SD stream optimization, enabled only at audited
+// core call sites. Reserve a new empty file and use dedicated SPI on HW3.
+// HW5 retains shared SPI. Set 0 to keep the original writer.
+#ifndef OPTION_SD_ROM_WRITE_FAST
+#define OPTION_SD_ROM_WRITE_FAST 1
+#endif
+// Phase 23/24/25: ordinary SNES LoROM/HiROM and linear SA-1 physical-SD FASTCRC.
 // 0 = original full readbacks; 1 = checksum + CRC of outgoing bytes.
 // Unsupported layouts keep NORMAL. PC storage is unchanged.
 // FAST does not verify all bytes after they have been saved to SD.

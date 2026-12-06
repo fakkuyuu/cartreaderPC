@@ -7,12 +7,17 @@ struct SnesSdFastRomPlan {
   uint32_t size;
 };
 
-// Pilot: only ordinary LoROM/HiROM (ROM, RAM, battery RAM). Do not alter
-// any mapper, unusual split bank order, Nintendo Power, or special chip.
+// Ordinary LoROM/HiROM and linear SA-1 C0-FF ROM. Do not alter other
+// mappers, unusual split bank order or Nintendo Power.
 // The accepted plan is exactly the existing readLo/HiRomBanks order.
 static inline bool snesSdFastRomPlan(bool lo, bool hi, bool np, int chips,
                                      uint16_t banks, uint16_t mbit, bool split,
-                                     SnesSdFastRomPlan& plan) {
+                                     SnesSdFastRomPlan& plan, bool sa = false) {
+  if (sa) {
+    if (lo || hi || (chips != 52 && chips != 53)) return false;
+    hi = true;
+    chips = 0;
+  }
   if (lo == hi || np || chips < 0 || chips > 2 || !banks || !mbit ||
       mbit > 32 || (lo && banks == 96 && split)) return false;
   if (banks > (lo ? 128U : 64U)) return false;
