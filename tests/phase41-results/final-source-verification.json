@@ -1,0 +1,26 @@
+{
+  "base": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+  "published_commit": "8aab2c19f64056e0fb398d2750fe5b6dfc20bedf",
+  "firmware_commit": "0b38f7f9db0c68570d5a9f91ad02924eba37706c",
+  "checks": {
+    "base_ancestor": true,
+    "config_unchanged": true,
+    "pc_tree_unchanged": true,
+    "published_firmware_tree_matches_measured_commit": true
+  },
+  "published_tree": "b9869371237c4e9565d37d36b3ed4f5d873b1fb3",
+  "config_git_blob": "5df90bc756c3967ce211e52aff67e9db412deaab",
+  "firmware_git_tree": "b76620ecd2d309e69b360aa0fa541485d1ff5a22",
+  "pc_git_tree": "45800988b243c421672464216e492edf38d81b87",
+  "changed_paths": [
+    "Cart_Reader/Cart_Reader.ino",
+    "Cart_Reader/N64.ino",
+    "Cart_Reader/NES.ino",
+    "Cart_Reader/PcStorage.cpp",
+    "Cart_Reader/SNES.ino",
+    "tests/phase41-results/README.md",
+    "tests/phase41-results/integration.json",
+    "tests/phase41-results/request.json"
+  ],
+  "adopted_commit_count": 10
+}

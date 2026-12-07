@@ -1,0 +1,496 @@
+{
+  "guard_commit": "462cf8779ea0bd4e3ee376b4944142e42127d2a2",
+  "source_run_id": "47764075258",
+  "candidates": [
+    {
+      "id": "p41-core-bounded-save-title-cursor",
+      "head": "c645100f17b8fc1a838d3a80b4c390861ad5197d",
+      "flash_delta": -4,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "c645100f17b8fc1a838d3a80b4c390861ad5197d",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-core-bounded-save-title-cursor",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-core-flash-log-prefix",
+      "head": "d8d9f960bdeb8b0fd8f93cd87f175ba1560a096a",
+      "flash_delta": 4,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "d8d9f960bdeb8b0fd8f93cd87f175ba1560a096a",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-core-flash-log-prefix",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-core-selftest-pin-groups",
+      "head": "f18d67c6c977c51bdf47f87bfa52c8a2801f11b5",
+      "flash_delta": -10,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "f18d67c6c977c51bdf47f87bfa52c8a2801f11b5",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-core-selftest-pin-groups",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-gb-mapper-direct-labels",
+      "head": "d2d37901814c9f751d6e349acebb729ea9bf93b8",
+      "flash_delta": 14,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "d2d37901814c9f751d6e349acebb729ea9bf93b8",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-gb-mapper-direct-labels",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/GB.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-gba-header-error-outline",
+      "head": "a75105b20aa409d1b065231dfeb1791f61aa9290",
+      "flash_delta": 30,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "a75105b20aa409d1b065231dfeb1791f61aa9290",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-gba-header-error-outline",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/GBA.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-gba-save-flash-write-verify",
+      "head": "e616c96167b17974c49003607d1b8945c9076023",
+      "flash_delta": -24,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "e616c96167b17974c49003607d1b8945c9076023",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-gba-save-flash-write-verify",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/GBA.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-md-size-byte-match",
+      "head": "443687ea26f0dd6e043b392f9b3231750506423a",
+      "flash_delta": 6,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "443687ea26f0dd6e043b392f9b3231750506423a",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-md-size-byte-match",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/MD.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-n64-controller-state-guard",
+      "head": "4011921603a8a5ea38d0ef3ff921ba7d9f4330bb",
+      "flash_delta": -112,
+      "ram_delta": -16,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "4011921603a8a5ea38d0ef3ff921ba7d9f4330bb",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-n64-controller-state-guard",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/N64.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-n64-eeprom-page-setup",
+      "head": "e27fe5a77bfcfffb464f16236158f7ad93fd5224",
+      "flash_delta": -22,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "e27fe5a77bfcfffb464f16236158f7ad93fd5224",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-n64-eeprom-page-setup",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/N64.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-nes-use-decoded-selection-header",
+      "head": "c1bb634fc82f4b96e1008f6cdf328567a9117911",
+      "flash_delta": -10,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "c1bb634fc82f4b96e1008f6cdf328567a9117911",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-nes-use-decoded-selection-header",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/NES.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-pc-directory-root-operation",
+      "head": "42068e523cfe0ba2959a60c72b92689a77bb55f0",
+      "flash_delta": -150,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "review_required",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "42068e523cfe0ba2959a60c72b92689a77bb55f0",
+        "kernel_changes": [],
+        "pc_changes": [
+          "PcLink::gbaRetryMask(unsigned char, unsigned char, unsigned int, unsigned char*, bool, bool*)",
+          "PcLink::gbaRetryTransfer(unsigned char, unsigned long, void (*)(unsigned long), void (*)(unsigned char*), unsigned char, unsigned long*, void (*)(unsigned char), bool, void (*)(unsigned long), unsigned long (*)(unsigned long, unsigned long const*)) [clone .constprop.N]",
+          "PcLink::sendCompactRetryHeader(unsigned long, unsigned char, bool, bool)",
+          "PcLink::sendCompactRetryHeader(unsigned long, unsigned char, bool, bool) [clone .lto_priv.N]",
+          "PcLink::sendGbaRepairDigests(unsigned long, unsigned char const*, void (*)(unsigned long), void (*)(unsigned char*), unsigned long (*)(unsigned long, unsigned long const*), unsigned long const*)",
+          "PcLink::sendGbaRepairDigests(unsigned long, unsigned char const*, void (*)(unsigned long), void (*)(unsigned char*), unsigned long (*)(unsigned long, unsigned long const*), unsigned long const*)::{lambda(unsigned char)#1}::operator()(unsigned char) const",
+          "PcLink::sendGenericInlineCrc32Frame(unsigned long, unsigned char, void (*)(unsigned long), void (*)(unsigned char*), unsigned long const*, unsigned int, bool)",
+          "PcLink::sendInlineRetryTrailer(unsigned int, unsigned long)",
+          "PcLink::sendInlineRetryTrailer(unsigned int, unsigned long) [clone .lto_priv.N]",
+          "PcLink::sendLegacyFlashRetryFrame(unsigned long, unsigned char, bool, void (*)(unsigned long), void (*)(unsigned char*), unsigned int)::{lambda(unsigned char)#1}::operator()(unsigned char) const",
+          "PcLink::sendLegacyRetryHeader(unsigned long, unsigned char, bool)",
+          "PcLink::sendMdInlineCrc32FastFrame(unsigned long, unsigned char, void (*)(unsigned long), unsigned long const*)",
+          "PcLink::writePayloadBytes(unsigned char const*, unsigned int, unsigned int)",
+          "PcLink::writePrefetchedSpan(unsigned char const*, unsigned int, unsigned int)",
+          "void PcLink::sendGbaCompactFastFrame<false>(unsigned long, unsigned char, bool, void (*)(unsigned long), void (*)(unsigned char*))",
+          "void PcLink::sendGbaCompactFastFrame<true>(unsigned long, unsigned char, bool, void (*)(unsigned long), void (*)(unsigned char*))",
+          "void PcLink::sendGbaInlineCrc32Frame<512u, true>(unsigned long, unsigned char, void (*)(unsigned long), void (*)(unsigned char*), unsigned long const*, bool) [clone .isra.N]"
+        ],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-pc-directory-root-operation",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/PcStorage.cpp"
+        ]
+      }
+    },
+    {
+      "id": "p41-pc-metadata-size-copy",
+      "head": "676bb0b3351bac73fec4d2b811d07db16618b683",
+      "flash_delta": -8,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "676bb0b3351bac73fec4d2b811d07db16618b683",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-pc-metadata-size-copy",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/PcStorage.cpp"
+        ]
+      }
+    },
+    {
+      "id": "p41-snes-bank-arithmetic16",
+      "head": "f0d3ca0b89b25a31580ec3cfd6b2d3675d22f8e3",
+      "flash_delta": -12,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "f0d3ca0b89b25a31580ec3cfd6b2d3675d22f8e3",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-snes-bank-arithmetic16",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/SNES.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-snes-checksum-byte-complement",
+      "head": "9f31e768d5e366cecd850bffebf0a58f4ba8e022",
+      "flash_delta": -28,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "9f31e768d5e366cecd850bffebf0a58f4ba8e022",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-snes-checksum-byte-complement",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/SNES.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-snes-db-decimal-loop",
+      "head": "e493953d563e60842f72f5cb1048ac21287722bc",
+      "flash_delta": -80,
+      "ram_delta": 0,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "e493953d563e60842f72f5cb1048ac21287722bc",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-snes-db-decimal-loop",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/SNES.ino"
+        ]
+      }
+    },
+    {
+      "id": "p41-snes-header-state-bytes",
+      "head": "218391b7a1036d165cfa68cf7ccfac43c4030ebf",
+      "flash_delta": -200,
+      "ram_delta": -2,
+      "measurement_status": "ok",
+      "guard": {
+        "status": "ok",
+        "baseline": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+        "head": "218391b7a1036d165cfa68cf7ccfac43c4030ebf",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "review_directory": "/workspace/scratch/bf82e3f23883/phase41-reviewed-artifacts/p41-snes-header-state-bytes",
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/SNES.ino"
+        ]
+      }
+    }
+  ],
+  "publication_provenance": {
+    "local_review_commit": "462cf8779ea0bd4e3ee376b4944142e42127d2a2",
+    "public_guard_commit": "82d8e2c288104d20981f339c4a15d836f7528d7f",
+    "guard_path": ".github/scripts/phase41-check.py",
+    "same_git_blob_sha": "52b94028a9daa4ee6766e0f469a50b1baa684a92",
+    "source_run_id": "47764075258",
+    "note": "The public guard file is byte-identical to the local reviewed guard. Original independent measurement files remain unchanged."
+  }
+}

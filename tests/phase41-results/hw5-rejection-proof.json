@@ -1,0 +1,531 @@
+{
+  "run_id": 47765983209,
+  "base": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+  "head": "9030076aa6850888971a2f87b57eb4b7a46a9bfb",
+  "board": "HW5",
+  "decision": "reject_current_cumulative_build",
+  "resource_sizes": {
+    "base": {
+      "flash": 184606,
+      "ram": 4946
+    },
+    "head": {
+      "flash": 184290,
+      "ram": 4928
+    }
+  },
+  "real_instruction_changes": {
+    "count": 17,
+    "directions": {
+      "rcall->call": 15,
+      "call->rcall": 2
+    },
+    "sites": [
+      {
+        "caller": "gbaRetryTransfer",
+        "callee": "call",
+        "base": {
+          "pc": "0x20d4e",
+          "opcode": "rcall",
+          "raw_hex": "6dd9",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x1e056",
+          "opcode": "call",
+          "raw_hex": "0e94f6e7",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendMdInlineCrc32FastFrame",
+        "callee": "sendCompactRetryHeader",
+        "base": {
+          "pc": "0x1eec6",
+          "opcode": "call",
+          "raw_hex": "0e9483ed",
+          "bytes": 4
+        },
+        "head": {
+          "pc": "0x1dd2a",
+          "opcode": "rcall",
+          "raw_hex": "8ede",
+          "bytes": 2
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendMdInlineCrc32FastFrame",
+        "callee": "sendInlineRetryTrailer",
+        "base": {
+          "pc": "0x1f00a",
+          "opcode": "call",
+          "raw_hex": "0e940eee",
+          "bytes": 4
+        },
+        "head": {
+          "pc": "0x1de6c",
+          "opcode": "rcall",
+          "raw_hex": "89de",
+          "bytes": 2
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "streamWritePair",
+        "callee": "periodicRam",
+        "base": {
+          "pc": "0x2041c",
+          "opcode": "rcall",
+          "raw_hex": "87df",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x1cfe0",
+          "opcode": "call",
+          "raw_hex": "0f948b1c",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendGbaCompactFastFrame<false>",
+        "callee": "sendCompactRetryHeader",
+        "base": {
+          "pc": "0x1e078",
+          "opcode": "rcall",
+          "raw_hex": "46dd",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22df4",
+          "opcode": "call",
+          "raw_hex": "0e9424ed",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendGbaCompactFastFrame<false>",
+        "callee": "sendCallbackFastCrc16Payload",
+        "base": {
+          "pc": "0x1e098",
+          "opcode": "rcall",
+          "raw_hex": "7ddc",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22e16",
+          "opcode": "call",
+          "raw_hex": "0e946bec",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendGbaCompactFastFrame<false>",
+        "callee": "sendFastCrc16Trailer",
+        "base": {
+          "pc": "0x1e0a0",
+          "opcode": "rcall",
+          "raw_hex": "5ddc",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22e20",
+          "opcode": "call",
+          "raw_hex": "0e944fec",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendGbaCompactFastFrame<true>",
+        "callee": "sendCompactRetryHeader",
+        "base": {
+          "pc": "0x1e0ba",
+          "opcode": "rcall",
+          "raw_hex": "25dd",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22dc4",
+          "opcode": "call",
+          "raw_hex": "0e9424ed",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendGbaCompactFastFrame<true>",
+        "callee": "sendFastCrc16Trailer",
+        "base": {
+          "pc": "0x1e0be",
+          "opcode": "rcall",
+          "raw_hex": "4edc",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22dca",
+          "opcode": "call",
+          "raw_hex": "0e944fec",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendGbaRetryFrame<1024u, false>",
+        "callee": "sendLegacyFlashRetryFrame",
+        "base": {
+          "pc": "0x1dfb6",
+          "opcode": "rcall",
+          "raw_hex": "81dc",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22d5a",
+          "opcode": "call",
+          "raw_hex": "0e94feeb",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendGbaRetryFrame<128u, false>",
+        "callee": "sendLegacyFlashRetryFrame",
+        "base": {
+          "pc": "0x1e252",
+          "opcode": "rcall",
+          "raw_hex": "33db",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22da2",
+          "opcode": "call",
+          "raw_hex": "0e94feeb",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendGbaRetryFrame<256u, false>",
+        "callee": "sendLegacyFlashRetryFrame",
+        "base": {
+          "pc": "0x1e230",
+          "opcode": "rcall",
+          "raw_hex": "44db",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22d7e",
+          "opcode": "call",
+          "raw_hex": "0e94feeb",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendGbaRetryFrame<256u, true>",
+        "callee": "sendLegacyRetryHeader",
+        "base": {
+          "pc": "0x1dfe0",
+          "opcode": "rcall",
+          "raw_hex": "12dc",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22e46",
+          "opcode": "call",
+          "raw_hex": "0e94c7eb",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendGbaRetryFrame<256u, true>",
+        "callee": "gbaWriteByte",
+        "base": {
+          "pc": "0x1e026",
+          "opcode": "rcall",
+          "raw_hex": "e0db",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22e8e",
+          "opcode": "call",
+          "raw_hex": "0e949aeb",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": [
+          [
+            "0x5a",
+            "0x80"
+          ],
+          [
+            "0x48",
+            "0x88"
+          ]
+        ]
+      },
+      {
+        "caller": "sendGbaRetryFrame<256u, true>",
+        "callee": "gbaWriteByte",
+        "base": {
+          "pc": "0x1e04e",
+          "opcode": "rcall",
+          "raw_hex": "ccdb",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22eb8",
+          "opcode": "call",
+          "raw_hex": "0e949aeb",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendGbaRetryFrame<256u, true>",
+        "callee": "gbaWriteByte",
+        "base": {
+          "pc": "0x1e052",
+          "opcode": "rcall",
+          "raw_hex": "cadb",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22ebe",
+          "opcode": "call",
+          "raw_hex": "0e949aeb",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      },
+      {
+        "caller": "sendGbaRetryFrame<512u, false>",
+        "callee": "sendLegacyFlashRetryFrame",
+        "base": {
+          "pc": "0x1e20e",
+          "opcode": "rcall",
+          "raw_hex": "55db",
+          "bytes": 2
+        },
+        "head": {
+          "pc": "0x22d36",
+          "opcode": "call",
+          "raw_hex": "0e94feeb",
+          "bytes": 4
+        },
+        "enclosing_loop_offsets": []
+      }
+    ]
+  },
+  "prologue_execution_path_changes": [
+    {
+      "function": "gbaRetryTransfer",
+      "base_kind": "single-jmp-trampoline",
+      "head_kind": "direct"
+    },
+    {
+      "function": "streamWritePair",
+      "base_kind": "single-jmp-trampoline",
+      "head_kind": "direct"
+    },
+    {
+      "function": "sendGbaCompactFastFrame<false>",
+      "base_kind": "direct",
+      "head_kind": "single-jmp-trampoline"
+    },
+    {
+      "function": "sendGbaRetryFrame<256u, true>",
+      "base_kind": "direct",
+      "head_kind": "single-jmp-trampoline"
+    }
+  ],
+  "pure_crc16_table_relocation": {
+    "object": {
+      "symbol": "PcLink::crcByte",
+      "base_address": 13652,
+      "head_address": 11902,
+      "size": 512,
+      "elf_type": 1,
+      "bytes_identical": true,
+      "base_sha256": "ea5f177f22d32b7e80c132b498ee4b92882484f891f43f1897075f28bb3da4d9",
+      "head_sha256": "ea5f177f22d32b7e80c132b498ee4b92882484f891f43f1897075f28bb3da4d9"
+    },
+    "reference_sites": [
+      {
+        "function": "gbaRetryMask",
+        "base_offsets": [
+          "0x122"
+        ],
+        "head_offsets": [
+          "0x122"
+        ],
+        "same_reference_count": true,
+        "all_bounded_lookup_patterns": true
+      },
+      {
+        "function": "sendGbaRepairDigests",
+        "base_offsets": [
+          "0x40"
+        ],
+        "head_offsets": [
+          "0x40"
+        ],
+        "same_reference_count": true,
+        "all_bounded_lookup_patterns": true
+      },
+      {
+        "function": "sendGbaRepairDigests::{lambda#1}::operator()",
+        "base_offsets": [
+          "0x20"
+        ],
+        "head_offsets": [
+          "0x20"
+        ],
+        "same_reference_count": true,
+        "all_bounded_lookup_patterns": true
+      },
+      {
+        "function": "sendLegacyFlashRetryFrame::{lambda#1}::operator()",
+        "base_offsets": [
+          "0x2c"
+        ],
+        "head_offsets": [
+          "0x2c"
+        ],
+        "same_reference_count": true,
+        "all_bounded_lookup_patterns": true
+      },
+      {
+        "function": "sendLegacyRetryHeader",
+        "base_offsets": [
+          "0x50"
+        ],
+        "head_offsets": [
+          "0x50"
+        ],
+        "same_reference_count": true,
+        "all_bounded_lookup_patterns": true
+      },
+      {
+        "function": "writePayloadBytes",
+        "base_offsets": [
+          "0x40"
+        ],
+        "head_offsets": [
+          "0x40"
+        ],
+        "same_reference_count": true,
+        "all_bounded_lookup_patterns": true
+      },
+      {
+        "function": "writePrefetchedSpan",
+        "base_offsets": [
+          "0x88"
+        ],
+        "head_offsets": [
+          "0x88"
+        ],
+        "same_reference_count": true,
+        "all_bounded_lookup_patterns": true
+      }
+    ],
+    "lookup_proof": "Z high is zero; ADD/ADC doubles an 8-bit index to 0..510; SUBI/SBCI adds the exact typed table base; two adjacent LPM instructions read within the same 512-byte table. Both complete table byte strings have identical SHA-256."
+  },
+  "guard_findings": {
+    "current_rejection_is_required": "Actual 2-byte RCALL to 4-byte CALL changes include a GBA RAM-CRC16 payload-byte loop; direct/trampoline path kinds also change.",
+    "conservative_rejection_case": "The current guard does not normalize this known flash-table address. A future otherwise-identical trial with only CRC table relocation will still require review.",
+    "all_future_trials_will_fail": "Not established. Rejection depends on whether each trial changes this table address; unchanged placement may pass.",
+    "display_name_noise": "lto_priv suffix addition creates separate report groups. It was removed only for diagnostic symbol pairing, not to change the authoritative guard.",
+    "future_normalization_requirement": "If separately authorized, require the exact 512-byte STT_OBJECT identity/content, expected bounded Z-index+LPM lookup shape, paired function reference location, and unchanged remaining opcodes/operands. Never ignore arbitrary SUBI/SBCI or CALL/RCALL changes. The complete table must fit below 0x10000 for these 16-bit Z/LPM references.",
+    "missed_unsafe_acceptance": "None established in this review; the present guard correctly stopped the actual changed PC paths."
+  },
+  "limits": [
+    "Hardware throughput was not measured.",
+    "The final cumulative artifact cannot identify the first offending candidate; all-profile trials must identify it.",
+    "No guard, workflow, firmware source or remote state was modified by this review."
+  ],
+  "rollback_requirements": [
+    "Every trial must pass source, build, resource and protected-instruction gates for every required profile before accepted commit or per-profile current sizes are updated.",
+    "Any profile failure rejects that trial, preserves its evidence and returns the temporary worktree to the last accepted commit; no earlier accepted trial is silently reclassified.",
+    "Compare protected instructions against each profile baseline. Resource checks should also prevent consuming already accepted profile gains where nonincreasing incremental resources are the policy.",
+    "Controller-enabled HW3/HW5 remain required profiles when the request includes that feature validation; do not infer safety solely from the default disabled build.",
+    "Final rebuilds must reproduce accepted per-profile artifacts and pass the same guards. A failure blocks publish and yields an explicit nonaccepted result.",
+    "This failed final cumulative artifact does not identify which of the 11 candidates first caused the HW5 change. Rerun profile-gated trials from the common base to identify and reject the causative trial."
+  ],
+  "full_evidence_file": "/workspace/scratch/bf82e3f23883/phase41-hw5-cumulative-independent-review.json",
+  "followup_flags_review": {
+    "status": "table_bytes_and_reference_identity_match_but_final_sreg_differs",
+    "interpretation": "The historical pure_crc16_table_relocation entry proves identical table contents and corresponding lookup sites only. It does not prove identical CPU state, flag behavior, or timing. The later SREG review below qualifies that earlier description.",
+    "table_addresses": {
+      "base": "0x3554",
+      "head": "0x2e7e"
+    },
+    "scope": "Final SREG effects of the verified adjacent byte-index ADD/ADC and SUBI/SBCI lookup sequence, for all 256 possible byte indices.",
+    "flag_difference": {
+      "changed_flags": [
+        "H"
+      ],
+      "changed_index_count": 63,
+      "changed_index_range_inclusive": [
+        193,
+        255
+      ],
+      "total_indices": 256,
+      "unchanged_final_flags": [
+        "C",
+        "Z",
+        "N",
+        "V",
+        "S"
+      ],
+      "unmodified_flags": [
+        "I",
+        "T"
+      ],
+      "example_index_193": {
+        "base_sreg_low_six_bits": "0x21",
+        "head_sreg_low_six_bits": "0x01",
+        "explanation": "H changes from set to clear; C remains set."
+      },
+      "base_sreg256_sha256": "6bcedd0e1e34dfb98a5df2d2541dcff46f7c4c11d826e5f5b4c6369c2f7ef3bf",
+      "head_sreg256_sha256": "83b1b38d1b8cf2d54174fc1cd0ed20f0b68f5c6807fccb57674b37cedc480e33"
+    },
+    "strict_guard_result": {
+      "reference_pairs_examined": 7,
+      "reference_pairs_normalized_away": 0,
+      "reference_pairs_retained_as_differences": 7,
+      "reason": "Identical table bytes do not satisfy the required equality of final H/S/V/N/Z/C effects for every index. No ABI or whole-program flag-liveness assumption is made.",
+      "old_hw5_comparison_status": "review_required",
+      "pc_change_groups": 39,
+      "sd_kernel_change_groups": 0,
+      "real_call_width_and_prologue_changes_remain_rejected": true
+    },
+    "optional_normalization_proposal": {
+      "status": "prepared_locally_only",
+      "adopted": false,
+      "published": false,
+      "commit": "ced3ff35855885ef50be56caeb2a97f2d2325367",
+      "constraint": "Only exact typed 512-byte table lookups with identical contents and all 256 final SREG effects could normalize; this old HW5 relocation does not qualify.",
+      "live_guard_unchanged": true
+    },
+    "evidence_handling": "This follow-up is appended only to the report copy. Original raw ELF evidence and the original scratch proof are preserved.",
+    "primary_instruction_sources": [
+      {
+        "instruction": "SUBI",
+        "url": "https://onlinedocs.microchip.com/oxy/GUID-0B644D8F-67E7-49E6-82C9-1B2B9ABE6A0D-en-US-23/GUID-97B6BD58-B46B-4037-AF73-2FD88C822D29.html"
+      },
+      {
+        "instruction": "SBCI",
+        "url": "https://onlinedocs.microchip.com/oxy/GUID-0B644D8F-67E7-49E6-82C9-1B2B9ABE6A0D-en-US-23/GUID-D1A89969-6EF0-4D01-9A09-00C6B3B02994.html"
+      },
+      {
+        "manual": "Microchip DS40002198C, SUBI p.130 and SBCI p.106",
+        "url": "https://www.microchip.com/content/dam/mchp/documents/MCU08/ProductDocuments/ReferenceManuals/AVR-InstructionSet-Manual-DS40002198.pdf"
+      }
+    ]
+  }
+}

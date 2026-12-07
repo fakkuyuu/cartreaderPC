@@ -1,0 +1,42 @@
+[
+  {
+    "test": "test_sd_log_bulk",
+    "output": "PASS: 13214 log scan/copy parity and error cases",
+    "status": "ok"
+  },
+  {
+    "test": "test_sd_progress_panel",
+    "output": "PASS: 2896160 panel transitions; 6/21 refreshes on 20-step progress",
+    "status": "ok"
+  },
+  {
+    "test": "test_sd_dump_directory",
+    "output": "PASS: 512 timed directory cases; 128 clock-free directory cases; 316 path checks",
+    "status": "ok"
+  },
+  {
+    "test": "test_sd_rom_write_scope",
+    "output": "PASS: 37 write-scope cases, 64 SA-1 mapping plans",
+    "status": "ok"
+  },
+  {
+    "test": "test_sd_fastcrc_shared",
+    "output": "PASS: 192 accepted mapping plans, 64 full streams, mirror and failure cases",
+    "status": "ok"
+  },
+  {
+    "test": "test_sd_fastcrc_tight_guard",
+    "output": "PASS 1027 driver guard cases (option=1)",
+    "status": "ok"
+  },
+  {
+    "test": "test_sd_rom_pair_pipeline",
+    "output": "PASS: 60 full pipeline streams, 4 failure cases",
+    "status": "ok"
+  },
+  {
+    "test": "test_phase35_sd_buffer_and_retry",
+    "output": "PASS: 112 ownership cases, 24 legacy frame cases, 10435 MD sector cases",
+    "status": "ok"
+  }
+]

@@ -1,0 +1,2308 @@
+{
+  "candidate": "p41-n64-controller-state-guard",
+  "run_id": 47764075258,
+  "source": "Original saved ELF and objdump; independently parsed ELF32 symbol types and instruction bytes",
+  "base_elf_sha256": "4c59b266a883d4eff003ffc7369deb8f23cb676088320c33081fbce30cfe23ec",
+  "head_elf_sha256": "aacfaaf962b2a22424c2708b81fa38d9fc2d95dcc11d19eb0b6e81a0a4de80f5",
+  "identity_policy": "Exact full ELF symbol spelling, type, size and offset must agree; opcode and instruction width are preserved; arbitrary LDI values are never ignored.",
+  "enabled_binary_comparison": [
+    {
+      "board": "HW3",
+      "hex_identical": true,
+      "base_hex_sha256": "3968bd9b73d149edc5aeae18a5bd7736d79d0679af0446f6817986f5ba445224",
+      "head_hex_sha256": "3968bd9b73d149edc5aeae18a5bd7736d79d0679af0446f6817986f5ba445224",
+      "base_hex_bytes": 571258,
+      "head_hex_bytes": 571258,
+      "text_identical": true,
+      "base_text_sha256": "204f895432b4a3a942279dcbf74af59629d92cc41d3cdb2d9b568c59c6b3a3cd",
+      "head_text_sha256": "204f895432b4a3a942279dcbf74af59629d92cc41d3cdb2d9b568c59c6b3a3cd",
+      "base_text_address": 0,
+      "head_text_address": 0,
+      "base_text_bytes": 202010,
+      "head_text_bytes": 202010
+    },
+    {
+      "board": "HW5",
+      "hex_identical": true,
+      "base_hex_sha256": "e0801138db32c2c020ad824206246bc9c257f3bed09e23bbac97db070f0f30f1",
+      "head_hex_sha256": "e0801138db32c2c020ad824206246bc9c257f3bed09e23bbac97db070f0f30f1",
+      "base_hex_bytes": 544691,
+      "head_hex_bytes": 544691,
+      "text_identical": true,
+      "base_text_sha256": "1a5cadea5644a094e193011368b41fad9a3d20e20c7a815177a7097c4cdfeec4",
+      "head_text_sha256": "1a5cadea5644a094e193011368b41fad9a3d20e20c7a815177a7097c4cdfeec4",
+      "base_text_address": 0,
+      "head_text_address": 0,
+      "base_text_bytes": 192596,
+      "head_text_bytes": 192596
+    }
+  ],
+  "functions": [
+    {
+      "function": "PcLink::gbaRetryMask(unsigned char, unsigned char, unsigned int, unsigned char*, bool, bool*)",
+      "base_address": 128588,
+      "head_address": 128588,
+      "size": 522,
+      "instructions": 253,
+      "control_flow_relocations": [
+        {
+          "offset": 8,
+          "mnemonic": "jmp",
+          "base_target": 186630,
+          "head_target": 186522,
+          "target_symbol": "__prologue_saves__",
+          "target_offset": 2,
+          "target_size": 56,
+          "base_identity": {
+            "symbol": "__prologue_saves__",
+            "mangled": "__prologue_saves__",
+            "symbol_address": 186628,
+            "offset": 2,
+            "size": 56,
+            "elf_type": 0
+          },
+          "head_identity": {
+            "symbol": "__prologue_saves__",
+            "mangled": "__prologue_saves__",
+            "symbol_address": 186520,
+            "offset": 2,
+            "size": 56,
+            "elf_type": 0
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 444,
+          "mnemonic": "jmp",
+          "base_target": 186686,
+          "head_target": 186578,
+          "target_symbol": "__epilogue_restores__",
+          "target_offset": 2,
+          "target_size": 54,
+          "base_identity": {
+            "symbol": "__epilogue_restores__",
+            "mangled": "__epilogue_restores__",
+            "symbol_address": 186684,
+            "offset": 2,
+            "size": 54,
+            "elf_type": 0
+          },
+          "head_identity": {
+            "symbol": "__epilogue_restores__",
+            "mangled": "__epilogue_restores__",
+            "symbol_address": 186576,
+            "offset": 2,
+            "size": 54,
+            "elf_type": 0
+          },
+          "full_elf_symbol_name_identical": true
+        }
+      ],
+      "proven_address_differences": [
+        {
+          "kind": "typed_this_pointer_to_named_serial_or_print_call",
+          "offset": 122,
+          "register_pair": [
+            24,
+            25
+          ],
+          "base_pointer": 3931,
+          "head_pointer": 3927,
+          "base_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392539,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392535,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "base_call": {
+            "instruction": {
+              "address": 128714,
+              "raw": "0f943d2d",
+              "mnemonic": "call",
+              "operands": "0x25a7a",
+              "annotated": "0x25a7a\t; 0x25a7a <HardwareSerial::read()>",
+              "offset": 126
+            },
+            "target": 154234,
+            "identity": {
+              "symbol": "HardwareSerial::read()",
+              "mangled": "_ZN14HardwareSerial4readEv",
+              "symbol_address": 154234,
+              "offset": 0,
+              "size": 40,
+              "elf_type": 2
+            },
+            "between": []
+          },
+          "head_call": {
+            "instruction": {
+              "address": 128714,
+              "raw": "0f943d2d",
+              "mnemonic": "call",
+              "operands": "0x25a7a",
+              "annotated": "0x25a7a\t; 0x25a7a <HardwareSerial::read()>",
+              "offset": 126
+            },
+            "target": 154234,
+            "identity": {
+              "symbol": "HardwareSerial::read()",
+              "mangled": "_ZN14HardwareSerial4readEv",
+              "symbol_address": 154234,
+              "offset": 0,
+              "size": 40,
+              "elf_type": 2
+            },
+            "between": []
+          }
+        }
+      ],
+      "remaining_instruction_differences": []
+    },
+    {
+      "function": "PcLink::gbaRetryTransfer(unsigned char, unsigned long, void (*)(unsigned long), void (*)(unsigned char*), unsigned char, unsigned long*, void (*)(unsigned char), bool, void (*)(unsigned long), unsigned long (*)(unsigned long, unsigned long const*)) [clone .constprop.N]",
+      "base_address": 134736,
+      "head_address": 134736,
+      "size": 5058,
+      "instructions": 2404,
+      "control_flow_relocations": [
+        {
+          "offset": 8,
+          "mnemonic": "jmp",
+          "base_target": 186628,
+          "head_target": 186520,
+          "target_symbol": "__prologue_saves__",
+          "target_offset": 0,
+          "target_size": 56,
+          "base_identity": {
+            "symbol": "__prologue_saves__",
+            "mangled": "__prologue_saves__",
+            "symbol_address": 186628,
+            "offset": 0,
+            "size": 56,
+            "elf_type": 0
+          },
+          "head_identity": {
+            "symbol": "__prologue_saves__",
+            "mangled": "__prologue_saves__",
+            "symbol_address": 186520,
+            "offset": 0,
+            "size": 56,
+            "elf_type": 0
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 550,
+          "mnemonic": "call",
+          "base_target": 187248,
+          "head_target": 187140,
+          "target_symbol": "free",
+          "target_offset": 0,
+          "target_size": 278,
+          "base_identity": {
+            "symbol": "free",
+            "mangled": "free",
+            "symbol_address": 187248,
+            "offset": 0,
+            "size": 278,
+            "elf_type": 2
+          },
+          "head_identity": {
+            "symbol": "free",
+            "mangled": "free",
+            "symbol_address": 187140,
+            "offset": 0,
+            "size": 278,
+            "elf_type": 2
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 918,
+          "mnemonic": "call",
+          "base_target": 187248,
+          "head_target": 187140,
+          "target_symbol": "free",
+          "target_offset": 0,
+          "target_size": 278,
+          "base_identity": {
+            "symbol": "free",
+            "mangled": "free",
+            "symbol_address": 187248,
+            "offset": 0,
+            "size": 278,
+            "elf_type": 2
+          },
+          "head_identity": {
+            "symbol": "free",
+            "mangled": "free",
+            "symbol_address": 187140,
+            "offset": 0,
+            "size": 278,
+            "elf_type": 2
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 1958,
+          "mnemonic": "call",
+          "base_target": 188196,
+          "head_target": 188088,
+          "target_symbol": "memcpy_P",
+          "target_offset": 0,
+          "target_size": 18,
+          "base_identity": {
+            "symbol": "memcpy_P",
+            "mangled": "memcpy_P",
+            "symbol_address": 188196,
+            "offset": 0,
+            "size": 18,
+            "elf_type": 2
+          },
+          "head_identity": {
+            "symbol": "memcpy_P",
+            "mangled": "memcpy_P",
+            "symbol_address": 188088,
+            "offset": 0,
+            "size": 18,
+            "elf_type": 2
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 2478,
+          "mnemonic": "call",
+          "base_target": 188196,
+          "head_target": 188088,
+          "target_symbol": "memcpy_P",
+          "target_offset": 0,
+          "target_size": 18,
+          "base_identity": {
+            "symbol": "memcpy_P",
+            "mangled": "memcpy_P",
+            "symbol_address": 188196,
+            "offset": 0,
+            "size": 18,
+            "elf_type": 2
+          },
+          "head_identity": {
+            "symbol": "memcpy_P",
+            "mangled": "memcpy_P",
+            "symbol_address": 188088,
+            "offset": 0,
+            "size": 18,
+            "elf_type": 2
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 2904,
+          "mnemonic": "call",
+          "base_target": 188170,
+          "head_target": 188062,
+          "target_symbol": "memcmp_P",
+          "target_offset": 0,
+          "target_size": 26,
+          "base_identity": {
+            "symbol": "memcmp_P",
+            "mangled": "memcmp_P",
+            "symbol_address": 188170,
+            "offset": 0,
+            "size": 26,
+            "elf_type": 2
+          },
+          "head_identity": {
+            "symbol": "memcmp_P",
+            "mangled": "memcmp_P",
+            "symbol_address": 188062,
+            "offset": 0,
+            "size": 26,
+            "elf_type": 2
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 3040,
+          "mnemonic": "call",
+          "base_target": 187248,
+          "head_target": 187140,
+          "target_symbol": "free",
+          "target_offset": 0,
+          "target_size": 278,
+          "base_identity": {
+            "symbol": "free",
+            "mangled": "free",
+            "symbol_address": 187248,
+            "offset": 0,
+            "size": 278,
+            "elf_type": 2
+          },
+          "head_identity": {
+            "symbol": "free",
+            "mangled": "free",
+            "symbol_address": 187140,
+            "offset": 0,
+            "size": 278,
+            "elf_type": 2
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 3310,
+          "mnemonic": "call",
+          "base_target": 190414,
+          "head_target": 190306,
+          "target_symbol": "memset",
+          "target_offset": 0,
+          "target_size": 14,
+          "base_identity": {
+            "symbol": "memset",
+            "mangled": "memset",
+            "symbol_address": 190414,
+            "offset": 0,
+            "size": 14,
+            "elf_type": 2
+          },
+          "head_identity": {
+            "symbol": "memset",
+            "mangled": "memset",
+            "symbol_address": 190306,
+            "offset": 0,
+            "size": 14,
+            "elf_type": 2
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 3362,
+          "mnemonic": "call",
+          "base_target": 190414,
+          "head_target": 190306,
+          "target_symbol": "memset",
+          "target_offset": 0,
+          "target_size": 14,
+          "base_identity": {
+            "symbol": "memset",
+            "mangled": "memset",
+            "symbol_address": 190414,
+            "offset": 0,
+            "size": 14,
+            "elf_type": 2
+          },
+          "head_identity": {
+            "symbol": "memset",
+            "mangled": "memset",
+            "symbol_address": 190306,
+            "offset": 0,
+            "size": 14,
+            "elf_type": 2
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 4658,
+          "mnemonic": "call",
+          "base_target": 187248,
+          "head_target": 187140,
+          "target_symbol": "free",
+          "target_offset": 0,
+          "target_size": 278,
+          "base_identity": {
+            "symbol": "free",
+            "mangled": "free",
+            "symbol_address": 187248,
+            "offset": 0,
+            "size": 278,
+            "elf_type": 2
+          },
+          "head_identity": {
+            "symbol": "free",
+            "mangled": "free",
+            "symbol_address": 187140,
+            "offset": 0,
+            "size": 278,
+            "elf_type": 2
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 4688,
+          "mnemonic": "jmp",
+          "base_target": 186684,
+          "head_target": 186576,
+          "target_symbol": "__epilogue_restores__",
+          "target_offset": 0,
+          "target_size": 54,
+          "base_identity": {
+            "symbol": "__epilogue_restores__",
+            "mangled": "__epilogue_restores__",
+            "symbol_address": 186684,
+            "offset": 0,
+            "size": 54,
+            "elf_type": 0
+          },
+          "head_identity": {
+            "symbol": "__epilogue_restores__",
+            "mangled": "__epilogue_restores__",
+            "symbol_address": 186576,
+            "offset": 0,
+            "size": 54,
+            "elf_type": 0
+          },
+          "full_elf_symbol_name_identical": true
+        }
+      ],
+      "proven_address_differences": [
+        {
+          "kind": "elf_proven_prologue_return",
+          "offset": 4,
+          "base": {
+            "kind": "single-jmp-trampoline",
+            "loaded_word_address": 8301,
+            "loaded_byte_address": 16602,
+            "continuation": 134748,
+            "continuation_identity": {
+              "symbol": "PcLink::gbaRetryTransfer(unsigned char, unsigned long, void (*)(unsigned long), void (*)(unsigned char*), unsigned char, unsigned long*, void (*)(unsigned char), bool, void (*)(unsigned long), unsigned long (*)(unsigned long, unsigned long const*)) [clone .constprop.N]",
+              "mangled": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_PFmmPKmE.constprop.0",
+              "symbol_address": 134736,
+              "offset": 12,
+              "size": 5058,
+              "elf_type": 2
+            },
+            "helper_identity": {
+              "symbol": "__prologue_saves__",
+              "mangled": "__prologue_saves__",
+              "symbol_address": 186628,
+              "offset": 0,
+              "size": 56,
+              "elf_type": 0
+            },
+            "helper_jump": {
+              "address": 134744,
+              "raw": "0d94826c",
+              "mnemonic": "jmp",
+              "operands": "0x2d904",
+              "annotated": "0x2d904\t; 0x2d904 <__prologue_saves__>",
+              "offset": 8
+            },
+            "trampoline": {
+              "address": 16602,
+              "raw": "0d942e07",
+              "mnemonic": "jmp",
+              "operands": "0x20e5c",
+              "annotated": "0x20e5c\t; 0x20e5c <.L1^B70>"
+            }
+          },
+          "head": {
+            "kind": "single-jmp-trampoline",
+            "loaded_word_address": 8351,
+            "loaded_byte_address": 16702,
+            "continuation": 134748,
+            "continuation_identity": {
+              "symbol": "PcLink::gbaRetryTransfer(unsigned char, unsigned long, void (*)(unsigned long), void (*)(unsigned char*), unsigned char, unsigned long*, void (*)(unsigned char), bool, void (*)(unsigned long), unsigned long (*)(unsigned long, unsigned long const*)) [clone .constprop.N]",
+              "mangled": "_ZN6PcLinkL16gbaRetryTransferEhmPFvmEPFvPhEhPmPFvhEbS1_PFmmPKmE.constprop.0",
+              "symbol_address": 134736,
+              "offset": 12,
+              "size": 5058,
+              "elf_type": 2
+            },
+            "helper_identity": {
+              "symbol": "__prologue_saves__",
+              "mangled": "__prologue_saves__",
+              "symbol_address": 186520,
+              "offset": 0,
+              "size": 56,
+              "elf_type": 0
+            },
+            "helper_jump": {
+              "address": 134744,
+              "raw": "0d944c6c",
+              "mnemonic": "jmp",
+              "operands": "0x2d898",
+              "annotated": "0x2d898\t; 0x2d898 <__prologue_saves__>",
+              "offset": 8
+            },
+            "trampoline": {
+              "address": 16702,
+              "raw": "0d942e07",
+              "mnemonic": "jmp",
+              "operands": "0x20e5c",
+              "annotated": "0x20e5c\t; 0x20e5c <.L1^B70>"
+            }
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 84,
+          "mnemonic": "lds",
+          "register": 24,
+          "base_memory_address": 3822,
+          "head_memory_address": 3818,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392430,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392426,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 88,
+          "mnemonic": "lds",
+          "register": 25,
+          "base_memory_address": 3823,
+          "head_memory_address": 3819,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392430,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392426,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 154,
+          "mnemonic": "lds",
+          "register": 24,
+          "base_memory_address": 3822,
+          "head_memory_address": 3818,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392430,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392426,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 158,
+          "mnemonic": "lds",
+          "register": 25,
+          "base_memory_address": 3823,
+          "head_memory_address": 3819,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392430,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392426,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 432,
+          "mnemonic": "lds",
+          "register": 30,
+          "base_memory_address": 2034,
+          "head_memory_address": 2030,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 436,
+          "mnemonic": "lds",
+          "register": 31,
+          "base_memory_address": 2035,
+          "head_memory_address": 2031,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 478,
+          "mnemonic": "lds",
+          "register": 30,
+          "base_memory_address": 2034,
+          "head_memory_address": 2030,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 482,
+          "mnemonic": "lds",
+          "register": 31,
+          "base_memory_address": 2035,
+          "head_memory_address": 2031,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 534,
+          "mnemonic": "lds",
+          "register": 30,
+          "base_memory_address": 2034,
+          "head_memory_address": 2030,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 538,
+          "mnemonic": "lds",
+          "register": 31,
+          "base_memory_address": 2035,
+          "head_memory_address": 2031,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 578,
+          "mnemonic": "lds",
+          "register": 30,
+          "base_memory_address": 2034,
+          "head_memory_address": 2030,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 582,
+          "mnemonic": "lds",
+          "register": 31,
+          "base_memory_address": 2035,
+          "head_memory_address": 2031,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 636,
+          "mnemonic": "lds",
+          "register": 30,
+          "base_memory_address": 2034,
+          "head_memory_address": 2030,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 640,
+          "mnemonic": "lds",
+          "register": 31,
+          "base_memory_address": 2035,
+          "head_memory_address": 2031,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 650,
+          "mnemonic": "lds",
+          "register": 30,
+          "base_memory_address": 2034,
+          "head_memory_address": 2030,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 654,
+          "mnemonic": "lds",
+          "register": 31,
+          "base_memory_address": 2035,
+          "head_memory_address": 2031,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 846,
+          "mnemonic": "lds",
+          "register": 30,
+          "base_memory_address": 2034,
+          "head_memory_address": 2030,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 850,
+          "mnemonic": "lds",
+          "register": 31,
+          "base_memory_address": 2035,
+          "head_memory_address": 2031,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_this_pointer_to_named_serial_or_print_call",
+          "offset": 1648,
+          "register_pair": [
+            24,
+            25
+          ],
+          "base_pointer": 3931,
+          "head_pointer": 3927,
+          "base_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392539,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392535,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "base_call": {
+            "instruction": {
+              "address": 136388,
+              "raw": "0f945e2d",
+              "mnemonic": "call",
+              "operands": "0x25abc",
+              "annotated": "0x25abc\t; 0x25abc <HardwareSerial::flush()>",
+              "offset": 1652
+            },
+            "target": 154300,
+            "identity": {
+              "symbol": "HardwareSerial::flush()",
+              "mangled": "_ZN14HardwareSerial5flushEv",
+              "symbol_address": 154300,
+              "offset": 0,
+              "size": 66,
+              "elf_type": 2
+            },
+            "between": []
+          },
+          "head_call": {
+            "instruction": {
+              "address": 136388,
+              "raw": "0f945e2d",
+              "mnemonic": "call",
+              "operands": "0x25abc",
+              "annotated": "0x25abc\t; 0x25abc <HardwareSerial::flush()>",
+              "offset": 1652
+            },
+            "target": 154300,
+            "identity": {
+              "symbol": "HardwareSerial::flush()",
+              "mangled": "_ZN14HardwareSerial5flushEv",
+              "symbol_address": 154300,
+              "offset": 0,
+              "size": 66,
+              "elf_type": 2
+            },
+            "between": []
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 1910,
+          "mnemonic": "lds",
+          "register": 24,
+          "base_memory_address": 3822,
+          "head_memory_address": 3818,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392430,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392426,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 1914,
+          "mnemonic": "lds",
+          "register": 25,
+          "base_memory_address": 3823,
+          "head_memory_address": 3819,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392430,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392426,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 1940,
+          "mnemonic": "lds",
+          "register": 24,
+          "base_memory_address": 2034,
+          "head_memory_address": 2030,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 1944,
+          "mnemonic": "lds",
+          "register": 25,
+          "base_memory_address": 2035,
+          "head_memory_address": 2031,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_this_pointer_to_named_serial_or_print_call",
+          "offset": 2270,
+          "register_pair": [
+            24,
+            25
+          ],
+          "base_pointer": 3931,
+          "head_pointer": 3927,
+          "base_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392539,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392535,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "base_call": {
+            "instruction": {
+              "address": 137010,
+              "raw": "0f94ea2c",
+              "mnemonic": "call",
+              "operands": "0x259d4",
+              "annotated": "0x259d4\t; 0x259d4 <HardwareSerial::available()>",
+              "offset": 2274
+            },
+            "target": 154068,
+            "identity": {
+              "symbol": "HardwareSerial::available()",
+              "mangled": "_ZN14HardwareSerial9availableEv",
+              "symbol_address": 154068,
+              "offset": 0,
+              "size": 24,
+              "elf_type": 2
+            },
+            "between": []
+          },
+          "head_call": {
+            "instruction": {
+              "address": 137010,
+              "raw": "0f94ea2c",
+              "mnemonic": "call",
+              "operands": "0x259d4",
+              "annotated": "0x259d4\t; 0x259d4 <HardwareSerial::available()>",
+              "offset": 2274
+            },
+            "target": 154068,
+            "identity": {
+              "symbol": "HardwareSerial::available()",
+              "mangled": "_ZN14HardwareSerial9availableEv",
+              "symbol_address": 154068,
+              "offset": 0,
+              "size": 24,
+              "elf_type": 2
+            },
+            "between": []
+          }
+        },
+        {
+          "kind": "typed_this_pointer_to_named_serial_or_print_call",
+          "offset": 2282,
+          "register_pair": [
+            24,
+            25
+          ],
+          "base_pointer": 3931,
+          "head_pointer": 3927,
+          "base_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392539,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392535,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "base_call": {
+            "instruction": {
+              "address": 137022,
+              "raw": "0f94ea2c",
+              "mnemonic": "call",
+              "operands": "0x259d4",
+              "annotated": "0x259d4\t; 0x259d4 <HardwareSerial::available()>",
+              "offset": 2286
+            },
+            "target": 154068,
+            "identity": {
+              "symbol": "HardwareSerial::available()",
+              "mangled": "_ZN14HardwareSerial9availableEv",
+              "symbol_address": 154068,
+              "offset": 0,
+              "size": 24,
+              "elf_type": 2
+            },
+            "between": []
+          },
+          "head_call": {
+            "instruction": {
+              "address": 137022,
+              "raw": "0f94ea2c",
+              "mnemonic": "call",
+              "operands": "0x259d4",
+              "annotated": "0x259d4\t; 0x259d4 <HardwareSerial::available()>",
+              "offset": 2286
+            },
+            "target": 154068,
+            "identity": {
+              "symbol": "HardwareSerial::available()",
+              "mangled": "_ZN14HardwareSerial9availableEv",
+              "symbol_address": 154068,
+              "offset": 0,
+              "size": 24,
+              "elf_type": 2
+            },
+            "between": []
+          }
+        },
+        {
+          "kind": "typed_this_pointer_to_named_serial_or_print_call",
+          "offset": 2430,
+          "register_pair": [
+            24,
+            25
+          ],
+          "base_pointer": 3405,
+          "head_pointer": 3401,
+          "base_object": {
+            "symbol": "PcConsole",
+            "mangled": "PcConsole",
+            "symbol_address": 8392013,
+            "offset": 0,
+            "size": 143,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "PcConsole",
+            "mangled": "PcConsole",
+            "symbol_address": 8392009,
+            "offset": 0,
+            "size": 143,
+            "elf_type": 1
+          },
+          "base_call": {
+            "instruction": {
+              "address": 137170,
+              "raw": "0f94e95b",
+              "mnemonic": "call",
+              "operands": "0x2b7d2",
+              "annotated": "0x2b7d2\t; 0x2b7d2 <Print::println(__FlashStringHelper const*)>",
+              "offset": 2434
+            },
+            "target": 178130,
+            "identity": {
+              "symbol": "Print::println(__FlashStringHelper const*)",
+              "mangled": "_ZN5Print7printlnEPK19__FlashStringHelper",
+              "symbol_address": 178130,
+              "offset": 0,
+              "size": 44,
+              "elf_type": 2
+            },
+            "between": []
+          },
+          "head_call": {
+            "instruction": {
+              "address": 137170,
+              "raw": "0f94e95b",
+              "mnemonic": "call",
+              "operands": "0x2b7d2",
+              "annotated": "0x2b7d2\t; 0x2b7d2 <Print::println(__FlashStringHelper const*)>",
+              "offset": 2434
+            },
+            "target": 178130,
+            "identity": {
+              "symbol": "Print::println(__FlashStringHelper const*)",
+              "mangled": "_ZN5Print7printlnEPK19__FlashStringHelper",
+              "symbol_address": 178130,
+              "offset": 0,
+              "size": 44,
+              "elf_type": 2
+            },
+            "between": []
+          }
+        },
+        {
+          "kind": "typed_this_pointer_to_named_serial_or_print_call",
+          "offset": 2840,
+          "register_pair": [
+            24,
+            25
+          ],
+          "base_pointer": 3931,
+          "head_pointer": 3927,
+          "base_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392539,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392535,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "base_call": {
+            "instruction": {
+              "address": 137580,
+              "raw": "0f94ea2c",
+              "mnemonic": "call",
+              "operands": "0x259d4",
+              "annotated": "0x259d4\t; 0x259d4 <HardwareSerial::available()>",
+              "offset": 2844
+            },
+            "target": 154068,
+            "identity": {
+              "symbol": "HardwareSerial::available()",
+              "mangled": "_ZN14HardwareSerial9availableEv",
+              "symbol_address": 154068,
+              "offset": 0,
+              "size": 24,
+              "elf_type": 2
+            },
+            "between": []
+          },
+          "head_call": {
+            "instruction": {
+              "address": 137580,
+              "raw": "0f94ea2c",
+              "mnemonic": "call",
+              "operands": "0x259d4",
+              "annotated": "0x259d4\t; 0x259d4 <HardwareSerial::available()>",
+              "offset": 2844
+            },
+            "target": 154068,
+            "identity": {
+              "symbol": "HardwareSerial::available()",
+              "mangled": "_ZN14HardwareSerial9availableEv",
+              "symbol_address": 154068,
+              "offset": 0,
+              "size": 24,
+              "elf_type": 2
+            },
+            "between": []
+          }
+        },
+        {
+          "kind": "typed_this_pointer_to_named_serial_or_print_call",
+          "offset": 2852,
+          "register_pair": [
+            24,
+            25
+          ],
+          "base_pointer": 3931,
+          "head_pointer": 3927,
+          "base_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392539,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392535,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "base_call": {
+            "instruction": {
+              "address": 137592,
+              "raw": "0f943d2d",
+              "mnemonic": "call",
+              "operands": "0x25a7a",
+              "annotated": "0x25a7a\t; 0x25a7a <HardwareSerial::read()>",
+              "offset": 2856
+            },
+            "target": 154234,
+            "identity": {
+              "symbol": "HardwareSerial::read()",
+              "mangled": "_ZN14HardwareSerial4readEv",
+              "symbol_address": 154234,
+              "offset": 0,
+              "size": 40,
+              "elf_type": 2
+            },
+            "between": []
+          },
+          "head_call": {
+            "instruction": {
+              "address": 137592,
+              "raw": "0f943d2d",
+              "mnemonic": "call",
+              "operands": "0x25a7a",
+              "annotated": "0x25a7a\t; 0x25a7a <HardwareSerial::read()>",
+              "offset": 2856
+            },
+            "target": 154234,
+            "identity": {
+              "symbol": "HardwareSerial::read()",
+              "mangled": "_ZN14HardwareSerial4readEv",
+              "symbol_address": 154234,
+              "offset": 0,
+              "size": 40,
+              "elf_type": 2
+            },
+            "between": []
+          }
+        }
+      ],
+      "remaining_instruction_differences": []
+    },
+    {
+      "function": "PcLink::streamWritePair(unsigned char, unsigned long, unsigned char const*, unsigned int, unsigned char const*, unsigned int)",
+      "base_address": 129376,
+      "head_address": 129376,
+      "size": 190,
+      "instructions": 80,
+      "control_flow_relocations": [
+        {
+          "offset": 8,
+          "mnemonic": "jmp",
+          "base_target": 186648,
+          "head_target": 186540,
+          "target_symbol": "__prologue_saves__",
+          "target_offset": 20,
+          "target_size": 56,
+          "base_identity": {
+            "symbol": "__prologue_saves__",
+            "mangled": "__prologue_saves__",
+            "symbol_address": 186628,
+            "offset": 20,
+            "size": 56,
+            "elf_type": 0
+          },
+          "head_identity": {
+            "symbol": "__prologue_saves__",
+            "mangled": "__prologue_saves__",
+            "symbol_address": 186520,
+            "offset": 20,
+            "size": 56,
+            "elf_type": 0
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 186,
+          "mnemonic": "jmp",
+          "base_target": 186704,
+          "head_target": 186596,
+          "target_symbol": "__epilogue_restores__",
+          "target_offset": 20,
+          "target_size": 54,
+          "base_identity": {
+            "symbol": "__epilogue_restores__",
+            "mangled": "__epilogue_restores__",
+            "symbol_address": 186684,
+            "offset": 20,
+            "size": 54,
+            "elf_type": 0
+          },
+          "head_identity": {
+            "symbol": "__epilogue_restores__",
+            "mangled": "__epilogue_restores__",
+            "symbol_address": 186576,
+            "offset": 20,
+            "size": 54,
+            "elf_type": 0
+          },
+          "full_elf_symbol_name_identical": true
+        }
+      ],
+      "proven_address_differences": [
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 40,
+          "mnemonic": "lds",
+          "register": 22,
+          "base_memory_address": 3921,
+          "head_memory_address": 3917,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL8sequenceE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL8sequenceE.lto_priv.0",
+            "symbol_address": 8392529,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL8sequenceE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL8sequenceE.lto_priv.0",
+            "symbol_address": 8392525,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 44,
+          "mnemonic": "lds",
+          "register": 23,
+          "base_memory_address": 3922,
+          "head_memory_address": 3918,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL8sequenceE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL8sequenceE.lto_priv.0",
+            "symbol_address": 8392529,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL8sequenceE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL8sequenceE.lto_priv.0",
+            "symbol_address": 8392525,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 52,
+          "mnemonic": "sts",
+          "register": 22,
+          "base_memory_address": 3921,
+          "head_memory_address": 3917,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL8sequenceE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL8sequenceE.lto_priv.0",
+            "symbol_address": 8392529,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL8sequenceE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL8sequenceE.lto_priv.0",
+            "symbol_address": 8392525,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 56,
+          "mnemonic": "sts",
+          "register": 23,
+          "base_memory_address": 3922,
+          "head_memory_address": 3918,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL8sequenceE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL8sequenceE.lto_priv.0",
+            "symbol_address": 8392529,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL8sequenceE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL8sequenceE.lto_priv.0",
+            "symbol_address": 8392525,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 110,
+          "mnemonic": "lds",
+          "register": 24,
+          "base_memory_address": 3822,
+          "head_memory_address": 3818,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392430,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392426,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 114,
+          "mnemonic": "lds",
+          "register": 25,
+          "base_memory_address": 3823,
+          "head_memory_address": 3819,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392430,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392426,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 168,
+          "mnemonic": "lds",
+          "register": 24,
+          "base_memory_address": 3920,
+          "head_memory_address": 3916,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL12ramTelemetryE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12ramTelemetryE.lto_priv.0",
+            "symbol_address": 8392528,
+            "offset": 0,
+            "size": 1,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL12ramTelemetryE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12ramTelemetryE.lto_priv.0",
+            "symbol_address": 8392524,
+            "offset": 0,
+            "size": 1,
+            "elf_type": 1
+          }
+        }
+      ],
+      "remaining_instruction_differences": []
+    },
+    {
+      "function": "PcLink::writePayloadBytes(unsigned char const*, unsigned int, unsigned int)",
+      "base_address": 121606,
+      "head_address": 121606,
+      "size": 80,
+      "instructions": 38,
+      "control_flow_relocations": [
+        {
+          "offset": 36,
+          "mnemonic": "jmp",
+          "base_target": 186708,
+          "head_target": 186600,
+          "target_symbol": "__epilogue_restores__",
+          "target_offset": 24,
+          "target_size": 54,
+          "base_identity": {
+            "symbol": "__epilogue_restores__",
+            "mangled": "__epilogue_restores__",
+            "symbol_address": 186684,
+            "offset": 24,
+            "size": 54,
+            "elf_type": 0
+          },
+          "head_identity": {
+            "symbol": "__epilogue_restores__",
+            "mangled": "__epilogue_restores__",
+            "symbol_address": 186576,
+            "offset": 24,
+            "size": 54,
+            "elf_type": 0
+          },
+          "full_elf_symbol_name_identical": true
+        }
+      ],
+      "proven_address_differences": [
+        {
+          "kind": "typed_this_pointer_to_named_serial_or_print_call",
+          "offset": 42,
+          "register_pair": [
+            24,
+            25
+          ],
+          "base_pointer": 3931,
+          "head_pointer": 3927,
+          "base_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392539,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392535,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "base_call": {
+            "instruction": {
+              "address": 121652,
+              "raw": "0f947f2d",
+              "mnemonic": "call",
+              "operands": "0x25afe",
+              "annotated": "0x25afe\t; 0x25afe <HardwareSerial::write(unsigned char)>",
+              "offset": 46
+            },
+            "target": 154366,
+            "identity": {
+              "symbol": "HardwareSerial::write(unsigned char)",
+              "mangled": "_ZN14HardwareSerial5writeEh",
+              "symbol_address": 154366,
+              "offset": 0,
+              "size": 144,
+              "elf_type": 2
+            },
+            "between": []
+          },
+          "head_call": {
+            "instruction": {
+              "address": 121652,
+              "raw": "0f947f2d",
+              "mnemonic": "call",
+              "operands": "0x25afe",
+              "annotated": "0x25afe\t; 0x25afe <HardwareSerial::write(unsigned char)>",
+              "offset": 46
+            },
+            "target": 154366,
+            "identity": {
+              "symbol": "HardwareSerial::write(unsigned char)",
+              "mangled": "_ZN14HardwareSerial5writeEh",
+              "symbol_address": 154366,
+              "offset": 0,
+              "size": 144,
+              "elf_type": 2
+            },
+            "between": []
+          }
+        }
+      ],
+      "remaining_instruction_differences": []
+    },
+    {
+      "function": "PcLink::writePrefetchedSpan(unsigned char const*, unsigned int, unsigned int)",
+      "base_address": 121686,
+      "head_address": 121686,
+      "size": 162,
+      "instructions": 68,
+      "control_flow_relocations": [
+        {
+          "offset": 8,
+          "mnemonic": "jmp",
+          "base_target": 186652,
+          "head_target": 186544,
+          "target_symbol": "__prologue_saves__",
+          "target_offset": 24,
+          "target_size": 56,
+          "base_identity": {
+            "symbol": "__prologue_saves__",
+            "mangled": "__prologue_saves__",
+            "symbol_address": 186628,
+            "offset": 24,
+            "size": 56,
+            "elf_type": 0
+          },
+          "head_identity": {
+            "symbol": "__prologue_saves__",
+            "mangled": "__prologue_saves__",
+            "symbol_address": 186520,
+            "offset": 24,
+            "size": 56,
+            "elf_type": 0
+          },
+          "full_elf_symbol_name_identical": true
+        },
+        {
+          "offset": 44,
+          "mnemonic": "jmp",
+          "base_target": 186708,
+          "head_target": 186600,
+          "target_symbol": "__epilogue_restores__",
+          "target_offset": 24,
+          "target_size": 54,
+          "base_identity": {
+            "symbol": "__epilogue_restores__",
+            "mangled": "__epilogue_restores__",
+            "symbol_address": 186684,
+            "offset": 24,
+            "size": 54,
+            "elf_type": 0
+          },
+          "head_identity": {
+            "symbol": "__epilogue_restores__",
+            "mangled": "__epilogue_restores__",
+            "symbol_address": 186576,
+            "offset": 24,
+            "size": 54,
+            "elf_type": 0
+          },
+          "full_elf_symbol_name_identical": true
+        }
+      ],
+      "proven_address_differences": [
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 52,
+          "mnemonic": "lds",
+          "register": 24,
+          "base_memory_address": 3824,
+          "head_memory_address": 3820,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+            "symbol_address": 8392432,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+            "symbol_address": 8392428,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 56,
+          "mnemonic": "lds",
+          "register": 25,
+          "base_memory_address": 3825,
+          "head_memory_address": 3821,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+            "symbol_address": 8392432,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+            "symbol_address": 8392428,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 66,
+          "mnemonic": "lds",
+          "register": 18,
+          "base_memory_address": 2034,
+          "head_memory_address": 2030,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 70,
+          "mnemonic": "lds",
+          "register": 19,
+          "base_memory_address": 2035,
+          "head_memory_address": 2031,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390642,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+            "symbol_address": 8390638,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 74,
+          "mnemonic": "lds",
+          "register": 30,
+          "base_memory_address": 3822,
+          "head_memory_address": 3818,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392430,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392426,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 78,
+          "mnemonic": "lds",
+          "register": 31,
+          "base_memory_address": 3823,
+          "head_memory_address": 3819,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392430,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+            "symbol_address": 8392426,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 88,
+          "mnemonic": "lds",
+          "register": 24,
+          "base_memory_address": 3824,
+          "head_memory_address": 3820,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+            "symbol_address": 8392432,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+            "symbol_address": 8392428,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 92,
+          "mnemonic": "lds",
+          "register": 25,
+          "base_memory_address": 3825,
+          "head_memory_address": 3821,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+            "symbol_address": 8392432,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+            "symbol_address": 8392428,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 98,
+          "mnemonic": "sts",
+          "register": 24,
+          "base_memory_address": 3824,
+          "head_memory_address": 3820,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+            "symbol_address": 8392432,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+            "symbol_address": 8392428,
+            "offset": 0,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_direct_sram_relocation",
+          "offset": 102,
+          "mnemonic": "sts",
+          "register": 25,
+          "base_memory_address": 3825,
+          "head_memory_address": 3821,
+          "base_object": {
+            "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+            "symbol_address": 8392432,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+            "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+            "symbol_address": 8392428,
+            "offset": 1,
+            "size": 2,
+            "elf_type": 1
+          }
+        },
+        {
+          "kind": "typed_this_pointer_to_named_serial_or_print_call",
+          "offset": 112,
+          "register_pair": [
+            24,
+            25
+          ],
+          "base_pointer": 3931,
+          "head_pointer": 3927,
+          "base_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392539,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "head_object": {
+            "symbol": "Serial",
+            "mangled": "Serial",
+            "symbol_address": 8392535,
+            "offset": 0,
+            "size": 157,
+            "elf_type": 1
+          },
+          "base_call": {
+            "instruction": {
+              "address": 121802,
+              "raw": "0f947f2d",
+              "mnemonic": "call",
+              "operands": "0x25afe",
+              "annotated": "0x25afe\t; 0x25afe <HardwareSerial::write(unsigned char)>",
+              "offset": 116
+            },
+            "target": 154366,
+            "identity": {
+              "symbol": "HardwareSerial::write(unsigned char)",
+              "mangled": "_ZN14HardwareSerial5writeEh",
+              "symbol_address": 154366,
+              "offset": 0,
+              "size": 144,
+              "elf_type": 2
+            },
+            "between": []
+          },
+          "head_call": {
+            "instruction": {
+              "address": 121802,
+              "raw": "0f947f2d",
+              "mnemonic": "call",
+              "operands": "0x25afe",
+              "annotated": "0x25afe\t; 0x25afe <HardwareSerial::write(unsigned char)>",
+              "offset": 116
+            },
+            "target": 154366,
+            "identity": {
+              "symbol": "HardwareSerial::write(unsigned char)",
+              "mangled": "_ZN14HardwareSerial5writeEh",
+              "symbol_address": 154366,
+              "offset": 0,
+              "size": 144,
+              "elf_type": 2
+            },
+            "between": []
+          }
+        }
+      ],
+      "remaining_instruction_differences": []
+    }
+  ],
+  "typed_objects": {
+    "Serial": {
+      "base": {
+        "symbol": "Serial",
+        "mangled": "Serial",
+        "symbol_address": 8392539,
+        "offset": 0,
+        "size": 157,
+        "elf_type": 1
+      },
+      "head": {
+        "symbol": "Serial",
+        "mangled": "Serial",
+        "symbol_address": 8392535,
+        "offset": 0,
+        "size": 157,
+        "elf_type": 1
+      }
+    },
+    "_ZN6PcLinkL14prefetchReaderE.lto_priv.N": {
+      "base": {
+        "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+        "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+        "symbol_address": 8392430,
+        "offset": 1,
+        "size": 2,
+        "elf_type": 1
+      },
+      "head": {
+        "symbol": "_ZN6PcLinkL14prefetchReaderE.lto_priv.N",
+        "mangled": "_ZN6PcLinkL14prefetchReaderE.lto_priv.0",
+        "symbol_address": 8392426,
+        "offset": 1,
+        "size": 2,
+        "elf_type": 1
+      }
+    },
+    "_ZN6PcLinkL4dataE.lto_priv.N": {
+      "base": {
+        "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+        "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+        "symbol_address": 8390642,
+        "offset": 1,
+        "size": 2,
+        "elf_type": 1
+      },
+      "head": {
+        "symbol": "_ZN6PcLinkL4dataE.lto_priv.N",
+        "mangled": "_ZN6PcLinkL4dataE.lto_priv.0",
+        "symbol_address": 8390638,
+        "offset": 1,
+        "size": 2,
+        "elf_type": 1
+      }
+    },
+    "PcConsole": {
+      "base": {
+        "symbol": "PcConsole",
+        "mangled": "PcConsole",
+        "symbol_address": 8392013,
+        "offset": 0,
+        "size": 143,
+        "elf_type": 1
+      },
+      "head": {
+        "symbol": "PcConsole",
+        "mangled": "PcConsole",
+        "symbol_address": 8392009,
+        "offset": 0,
+        "size": 143,
+        "elf_type": 1
+      }
+    },
+    "_ZN6PcLinkL8sequenceE.lto_priv.N": {
+      "base": {
+        "symbol": "_ZN6PcLinkL8sequenceE.lto_priv.N",
+        "mangled": "_ZN6PcLinkL8sequenceE.lto_priv.0",
+        "symbol_address": 8392529,
+        "offset": 1,
+        "size": 2,
+        "elf_type": 1
+      },
+      "head": {
+        "symbol": "_ZN6PcLinkL8sequenceE.lto_priv.N",
+        "mangled": "_ZN6PcLinkL8sequenceE.lto_priv.0",
+        "symbol_address": 8392525,
+        "offset": 1,
+        "size": 2,
+        "elf_type": 1
+      }
+    },
+    "_ZN6PcLinkL12ramTelemetryE.lto_priv.N": {
+      "base": {
+        "symbol": "_ZN6PcLinkL12ramTelemetryE.lto_priv.N",
+        "mangled": "_ZN6PcLinkL12ramTelemetryE.lto_priv.0",
+        "symbol_address": 8392528,
+        "offset": 0,
+        "size": 1,
+        "elf_type": 1
+      },
+      "head": {
+        "symbol": "_ZN6PcLinkL12ramTelemetryE.lto_priv.N",
+        "mangled": "_ZN6PcLinkL12ramTelemetryE.lto_priv.0",
+        "symbol_address": 8392524,
+        "offset": 0,
+        "size": 1,
+        "elf_type": 1
+      }
+    },
+    "_ZN6PcLinkL12prefetchUsedE.lto_priv.N": {
+      "base": {
+        "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+        "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+        "symbol_address": 8392432,
+        "offset": 1,
+        "size": 2,
+        "elf_type": 1
+      },
+      "head": {
+        "symbol": "_ZN6PcLinkL12prefetchUsedE.lto_priv.N",
+        "mangled": "_ZN6PcLinkL12prefetchUsedE.lto_priv.0",
+        "symbol_address": 8392428,
+        "offset": 1,
+        "size": 2,
+        "elf_type": 1
+      }
+    }
+  },
+  "unknown_difference_count": 0,
+  "review_status": "all_requested_differences_explained"
+}

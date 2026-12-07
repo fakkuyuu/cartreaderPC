@@ -1,0 +1,39 @@
+{
+  "run_id": "47762941227",
+  "artifact_id": "16034797136",
+  "results": [
+    {
+      "tag": "calibration-hw3",
+      "text_addr": 0,
+      "text_size": 193214,
+      "text_sha256": "631d8cc4c377a1873a59964f439e47a22ac29793be6d0cc7b83b794561bf40d3",
+      "hex_sha256": "6854ba2cb97ae11536f3ea0314c868ff673715dfb89dc5bb0622a4fabc2a381d",
+      "size": 194022
+    },
+    {
+      "tag": "calibration-repeat",
+      "text_addr": 0,
+      "text_size": 193214,
+      "text_sha256": "631d8cc4c377a1873a59964f439e47a22ac29793be6d0cc7b83b794561bf40d3",
+      "hex_sha256": "6854ba2cb97ae11536f3ea0314c868ff673715dfb89dc5bb0622a4fabc2a381d",
+      "size": 194022
+    },
+    {
+      "tag": "calibration-fixed-path",
+      "text_addr": 0,
+      "text_size": 193214,
+      "text_sha256": "631d8cc4c377a1873a59964f439e47a22ac29793be6d0cc7b83b794561bf40d3",
+      "hex_sha256": "6854ba2cb97ae11536f3ea0314c868ff673715dfb89dc5bb0622a4fabc2a381d",
+      "size": 194022
+    },
+    {
+      "tag": "calibration-lto-none",
+      "text_addr": 0,
+      "text_size": 193870,
+      "text_sha256": "dfa4689904d1a1e138cf714a5b9b7b9ddf5eab4bbcd2fa795dbe0124a631415b",
+      "hex_sha256": "55a494c3d13af3f8df2fab348f28ecb6209ef10a31087d160eb3eb2d5292feb9",
+      "size": 194658
+    }
+  ],
+  "repeat_text_and_hex_identical": true
+}

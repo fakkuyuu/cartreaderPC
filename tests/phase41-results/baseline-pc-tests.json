@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "source": {
+    "run_id": 47764075411,
+    "job_id": 146445091157,
+    "head": "373e7623587351144e019e8fe944f26302922c9f",
+    "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075411",
+    "job_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075411/job/146445091157",
+    "base": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+    "same_pc_tree": "45800988b243c421672464216e492edf38d81b87",
+    "same_firmware_tree": "d89be49564904d328e70f0c6042499df17f07362",
+    "trees_verified_against_github": true
+  },
+  "environment": {
+    "runner": "ubuntu-latest",
+    "python": "3.12",
+    "ordinary_ci_dependency_install": false,
+    "original_phase41_regression_dependency_install": false,
+    "requirements": "pc/requirements.txt",
+    "requirements_content": "pyserial==3.5\n",
+    "existing_install_examples": [
+      ".github/workflows/package-portable.yml",
+      ".github/workflows/experiment-compact8-exe.yml"
+    ],
+    "recommended_install": "python -m pip install -r pc/requirements.txt",
+    "pyinstaller_needed_for_regression": false
+  },
+  "result": {
+    "tests_run": 328,
+    "failures": 7,
+    "errors": 8,
+    "skipped": 2,
+    "elapsed_seconds": 4.354,
+    "failure_ids": [
+      "test_n64_retry.N64RetryTests.test_firmware_callback_restores_absolute_offset_and_z64_byte_order",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_crc_db_hooks_and_ram_fallback",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=0, key=b'12345678')",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=1, key=b'ABCDEF12')",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=0, key=b'ABCDEF12')",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=1, key=b'12345678')",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=0, key=b'DEADBEEF')"
+    ],
+    "error_ids": [
+      "test_storage_restore.RestoreTests.test_disconnected_sd_selection_survives_initial_pc_report",
+      "test_storage_restore.RestoreTests.test_failed_restore_preserves_preference_without_pc_bootdump",
+      "test_storage_restore.RestoreTests.test_failed_sd_restore_does_not_claim_sd_active_or_loop",
+      "test_storage_restore.RestoreTests.test_latest_pc_selection_overrides_previous_sd",
+      "test_storage_restore.RestoreTests.test_pc_preference_overrides_saved_sd_on_restart",
+      "test_storage_restore.RestoreTests.test_repeated_reset_keeps_sd_intent",
+      "test_storage_restore.RestoreTests.test_sd_preference_survives_tool_restart",
+      "test_storage_restore.RestoreTests.test_sd_restored_after_reset_not_assumed_active_before_confirmation"
+    ],
+    "import_errors": [],
+    "error_reason": "All eight errors are NameError: name 'batch' is not defined in test_storage_restore's AST-extracted choose_storage fixture.",
+    "skipped_details": [
+      "test_real_solver_exhaustive_synthetic_cases (test_gba_native_repair.NativeTests.test_real_solver_exhaustive_synthetic_cases) ... skipped 'native binary not supplied'",
+      "test_live_span_with_real_native (test_gba_span_repair.SpanTests.test_live_span_with_real_native) ... skipped 'native binary not supplied'"
+    ]
+  },
+  "failure_details": [
+    {
+      "header": "FAIL: test_firmware_callback_restores_absolute_offset_and_z64_byte_order (test_n64_retry.N64RetryTests.test_firmware_callback_restores_absolute_offset_and_z64_byte_order)",
+      "tail": [
+        "File \"/home/runner/work/cartreaderPC/cartreaderPC/pc/test_n64_retry.py\", line 256, in test_firmware_callback_restores_absolute_offset_and_z64_byte_order",
+        "self.assertIn(\"if (mode == PcLink::RETRY_PROFILE_N64) gbaN64Handoff();\", storage)",
+        "AssertionError: 'if (mode == PcLink::RETRY_PROFILE_N64) gbaN64Handoff();' not found in '#include \"ConnectedReaderDisplay.h\"\\n#include \"StandaloneAuto.h\"\\n// SPDX-License-Identifier: GPL-3.0-or-later\\n#include \"PcStorage.h\"\\n#include \"SdWriteBench.h\"\\n#include \"SdDumpDirectory.h\"\\n#undef FsFile\\n#undef SdFile\\n#undef SdFs\\n#include <string.h>\\n#include <time.h>\\n#include <avr/wdt.h>\\n#include \"Config.h\"\\n#include \"PcRetrySpan.h\"\\n#if OPTION_SD_FASTCRC_TIGHT && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && ((OPTION_MD_SD_BORROW_PC_BUFFER && OPTION_MD_SD_RAM_CRC && defined(ENABLE_MD) && OPTION_MD_SD_AVR) || (OPTION_SD_FASTCRC"
+      ]
+    },
+    {
+      "header": "FAIL: test_crc_db_hooks_and_ram_fallback (test_standalone_crc_db.StandaloneCrcDbTests.test_crc_db_hooks_and_ram_fallback)",
+      "tail": [
+        "File \"/home/runner/work/cartreaderPC/cartreaderPC/pc/test_standalone_crc_db.py\", line 60, in test_crc_db_hooks_and_ram_fallback",
+        "self.assertIn(\"crc32TableByte<true>\", source)",
+        "AssertionError: 'crc32TableByte<true>' not found in '/**********************************************************************************\\n                    Cartridge Reader for Arduino Mega2560\\n\\n   This project represents a community-driven effort to provide\\n   an easy to build and easy to modify cartridge dumper.\\n\\n   SD lib: https://github.com/greiman/SdFat\\n   LCD lib: https://github.com/olikraus/u8g2\\n   Neopixel lib: https://github.com/adafruit/Adafruit_NeoPixel\\n   Rotary Enc lib: https://github.com/mathertel/RotaryEncoder\\n   SI5351 lib: https://github.com/etherkit/Si5351Arduino\\n   RTC lib: https://github.com/adafruit/RTClib\\n  "
+      ]
+    },
+    {
+      "header": "FAIL: test_existing_host_record_search_first_match_and_missing (test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing) (field=0, key=b'12345678')",
+      "tail": [
+        "File \"/home/runner/work/cartreaderPC/cartreaderPC/pc/test_standalone_crc_db.py\", line 50, in test_existing_host_record_search_first_match_and_missing",
+        "self.assertEqual(result, b\"\\0\" + struct.pack(\"<I\", want))",
+        "AssertionError: b'\\x01' != b'\\x00%\\x00\\x00\\x00'"
+      ]
+    },
+    {
+      "header": "FAIL: test_existing_host_record_search_first_match_and_missing (test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing) (field=1, key=b'ABCDEF12')",
+      "tail": [
+        "File \"/home/runner/work/cartreaderPC/cartreaderPC/pc/test_standalone_crc_db.py\", line 50, in test_existing_host_record_search_first_match_and_missing",
+        "self.assertEqual(result, b\"\\0\" + struct.pack(\"<I\", want))",
+        "AssertionError: b'\\x01' != b'\\x00%\\x00\\x00\\x00'"
+      ]
+    },
+    {
+      "header": "FAIL: test_existing_host_record_search_first_match_and_missing (test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing) (field=0, key=b'ABCDEF12')",
+      "tail": [
+        "File \"/home/runner/work/cartreaderPC/cartreaderPC/pc/test_standalone_crc_db.py\", line 50, in test_existing_host_record_search_first_match_and_missing",
+        "self.assertEqual(result, b\"\\0\" + struct.pack(\"<I\", want))",
+        "AssertionError: b'\\x01' != b'\\x00\\xff\\xff\\xff\\xff'"
+      ]
+    },
+    {
+      "header": "FAIL: test_existing_host_record_search_first_match_and_missing (test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing) (field=1, key=b'12345678')",
+      "tail": [
+        "File \"/home/runner/work/cartreaderPC/cartreaderPC/pc/test_standalone_crc_db.py\", line 50, in test_existing_host_record_search_first_match_and_missing",
+        "self.assertEqual(result, b\"\\0\" + struct.pack(\"<I\", want))",
+        "AssertionError: b'\\x01' != b'\\x00\\xff\\xff\\xff\\xff'"
+      ]
+    },
+    {
+      "header": "FAIL: test_existing_host_record_search_first_match_and_missing (test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing) (field=0, key=b'DEADBEEF')",
+      "tail": [
+        "File \"/home/runner/work/cartreaderPC/cartreaderPC/pc/test_standalone_crc_db.py\", line 50, in test_existing_host_record_search_first_match_and_missing",
+        "self.assertEqual(result, b\"\\0\" + struct.pack(\"<I\", want))",
+        "AssertionError: b'\\x01' != b'\\x00\\xff\\xff\\xff\\xff'"
+      ]
+    }
+  ],
+  "verification": "Existing GitHub CI log and repository files only; no additional PC test execution.",
+  "recommendation": "Install the existing pinned runtime requirement in phase41 regression before running base/final parity; keep existing failures/errors/skips explicit and do not describe parity as all tests passing."
+}
