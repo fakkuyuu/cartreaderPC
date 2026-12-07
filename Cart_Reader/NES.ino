@@ -744,10 +744,10 @@ static uint8_t nesSizeIndex(uint8_t value) {
   return index;
 }
 
-void printDataLine_NES(void* entry) {
-  struct database_entry* castEntry = (struct database_entry*)entry;
-  uint8_t iNES[16];
-  decodeNesHeader(castEntry->iNES_str, iNES);
+void printDataLine_NES(void*) {
+  // checkCartSelection always calls readDataLine_NES for this record before
+  // this callback, including direct PC selection; that decodes iNES_HEADER.
+  const uint8_t* const iNES = iNES_HEADER;
 
   mapper = (iNES[6] >> 4) | (iNES[7] & 0xF0) | ((iNES[8] & 0x0F) << 8);
 
