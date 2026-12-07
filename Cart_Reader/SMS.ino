@@ -571,6 +571,31 @@ void manual_selectRomSize() {
 //******************************************
 //  Read ROM and save it to the SD card
 //******************************************
+#if SD_STANDALONE_OTHER_FAST && SD_STANDALONE_PREFETCH
+// Ordinary SMS/GG/SG-1000 read strobes remain in readByte_SMS; only the
+// aligned next sector inside the current bank is read during SPI sends.
+static void sendStandaloneSector_SMS(const uint8_t* src, uint8_t* dst,
+                                    uint32_t address, SdRomCandidate& candidate) {
+  uint32_t raw = candidate.raw;
+  uint8_t remaining = 0;
+  do {
+    const uint8_t hi = *src++, lo = *src++;
+    SPDR = hi;
+    *dst++ = readByte_SMS(word(address++));
+    *dst++ = readByte_SMS(word(address++));
+    raw = (raw >> 8) ^ (candidate.ram ? candidate.table[uint8_t(raw) ^ hi] :
+        pgm_read_dword(candidate.table + (uint8_t(raw) ^ hi)));
+    while (!(SPSR & _BV(SPIF))) {}
+    SPDR = lo;
+    raw = (raw >> 8) ^ (candidate.ram ? candidate.table[uint8_t(raw) ^ lo] :
+        pgm_read_dword(candidate.table + (uint8_t(raw) ^ lo)));
+    while (!(SPSR & _BV(SPIF))) {}
+  } while (--remaining);
+  (void)SPDR;
+  candidate.raw = raw;
+}
+#endif
+
 void readROM_SMS() {
   sd.chdir("/");
   // Get name, add extension depending on the system and convert to char array for sd lib
@@ -603,6 +628,12 @@ void readROM_SMS() {
   // Initialize progress bar
   uint32_t processedProgressBar = 0;
   uint32_t totalProgressBar = (uint32_t)(cartSize);
+#if SD_STANDALONE_OTHER_FAST
+  SdStandaloneRom<true> writer;
+  if (bankSize && !(bankSize & 511U) && !(cartSize % bankSize) &&
+      cartSize / bankSize <= 255 && cartSize)
+    writer.begin(totalProgressBar);
+#endif
   draw_progressbar(0, totalProgressBar);
 
   for (byte currBank = 0x0; currBank < (cartSize / bankSize); currBank++) {
@@ -615,27 +646,49 @@ void readROM_SMS() {
     blinkLED();
 
     // Read 16KB from slot 2 which starts at 0x8000
+#if SD_STANDALONE_OTHER_FAST
+    writer.resetBank();
+#endif
     for (word currBuffer = 0; currBuffer < bankSize; currBuffer += 512) {
-      // Fill SD buffer
-      for (int currByte = 0; currByte < 512; currByte++) {
-        sdBuffer[currByte] = readByte_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer + currByte);
+#if SD_STANDALONE_OTHER_FAST
+      if (writer.total) {
+        const uint16_t address = ((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000U) + currBuffer;
+        if (!writer.ready)
+          for (uint16_t i = 0; i < 512; ++i)
+            writer.data[i] = readByte_SMS(address + i);
+        writer.write(uint32_t(address) + 512UL,
+            uint32_t(currBuffer) + 1024UL <= bankSize &&
+            uint32_t(address) + 1023UL <= 65535UL,
+#if SD_STANDALONE_PREFETCH
+            sendStandaloneSector_SMS,
+#else
+            nullptr,
+#endif
+            SD_SUM_NONE, 1, false);
+      } else
+#endif
+      {
+        // Fill SD buffer
+        for (int currByte = 0; currByte < 512; currByte++) {
+          sdBuffer[currByte] = readByte_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer + currByte);
+        }
+        // hexdump for debugging:
+        // if (currBank == 0 && currBuffer == 0) {
+        //   for (word xi = 0; xi < 0x100; xi++) {
+        //     if (xi%16==0) {
+        //       print_Msg_PaddedHex16(xi);
+        //       print_Msg(FS(FSTRING_SPACE));
+        //     }
+        //     print_Msg_PaddedHexByte(sdBuffer[xi]);
+        //     if (xi>0&&((xi+1)%16)==0) {
+        //       println_Msg(FS(FSTRING_EMPTY));
+        //     } else {
+        //       print_Msg(FS(FSTRING_SPACE));
+        //     }
+        //   }
+        // }
+        myFile.write(sdBuffer, 512);
       }
-      // hexdump for debugging:
-      // if (currBank == 0 && currBuffer == 0) {
-      //   for (word xi = 0; xi < 0x100; xi++) {
-      //     if (xi%16==0) {
-      //       print_Msg_PaddedHex16(xi);
-      //       print_Msg(FS(FSTRING_SPACE));
-      //     }
-      //     print_Msg_PaddedHexByte(sdBuffer[xi]);
-      //     if (xi>0&&((xi+1)%16)==0) {
-      //       println_Msg(FS(FSTRING_EMPTY));
-      //     } else {
-      //       print_Msg(FS(FSTRING_SPACE));
-      //     }
-      //   }
-      // }
-      myFile.write(sdBuffer, 512);
     }
 
     // Update progress bar
@@ -644,9 +697,21 @@ void readROM_SMS() {
   }
 
   // Close file
-  myFile.close();
+#if SD_STANDALONE_OTHER_FAST
+  SdRomFastResult result;
+  if (writer.total) writer.finish(result);
+  else
+#endif
+    myFile.close();
 
   // Compare dump checksum with database values
+#if SD_STANDALONE_OTHER_FAST
+  if (result.valid) {
+    println_Msg(F("FASTCRC: no full SD readback"));
+    const char* database = system_sms ? "sms.txt" : (system_gg ? "gg.txt" : "sg1000.txt");
+    compareCRCWithSource(database, result.raw, 1, 0, true);
+  } else
+#endif
   if (system_sms) {
     compareCRC("sms.txt", 0, 1, 0);
   } else if (system_gg) {

@@ -3,6 +3,11 @@
 //******************************************
 #ifdef ENABLE_GBX
 
+#if SD_STANDALONE_OTHER_FAST
+void readROM_GB(SdRomFastResult& result);
+void compare_checksums_GB(const SdRomFastResult& result);
+#endif
+
 /******************************************
    Variables
  *****************************************/
@@ -535,8 +540,16 @@ void gbMenu() {
       display_Clear();
       // Change working dir to root
       sd.chdir("/");
+#if SD_STANDALONE_OTHER_FAST
+      {
+        SdRomFastResult result;
+        readROM_GB(result);
+        compare_checksums_GB(result);
+      }
+#else
       readROM_GB();
       compare_checksums_GB();
+#endif
 #ifdef ENABLE_GLOBAL_LOG
       save_log();
 #endif
@@ -1166,7 +1179,44 @@ void getCartInfo_GB() {
   ROM functions
 *****************************************/
 // Read ROM
+#if SD_STANDALONE_OTHER_FAST
+#if SD_STANDALONE_PREFETCH
+// Only the aligned, ordinary-mapper physical SD pipeline uses this reader.
+// Preserve all three four-NOP timing intervals and the RD strobe order.
+// Set the upper address and input pullups once per page/sector.
+static void __attribute__((noinline)) readSdPrefetchBlock_GB(word address, uint8_t* buffer) {
+  DDRC = 0;
+  PORTC = 0xff;
+  uint8_t high = uint8_t(address >> 8);
+  for (uint8_t page = 0; page < 2; ++page) {
+    PORTK = high++;
+    uint8_t low = 0;
+    do {
+      PORTF = low;
+      __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+      PORTH &= ~(1 << 6);
+      __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+      *buffer++ = PINC;
+      PORTH |= (1 << 6);
+      __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    } while (++low);
+  }
+}
+static void sendStandaloneSector_GB(const uint8_t* src, uint8_t* dst,
+                                    uint32_t address, SdRomCandidate& candidate) {
+  DDRC = 0; PORTC = 0xff;
+  if (candidate.ram)
+    candidate.raw = gbSdFastCrcRamSend512(src, dst, uint16_t(address),
+        candidate.raw, candidate.table, &candidate.sum);
+  else
+    candidate.raw = gbSdFastCrcSend512(src, dst, uint16_t(address),
+        candidate.raw, candidate.table, &candidate.sum);
+}
+#endif
+void readROM_GB(SdRomFastResult& result) {
+#else
 void readROM_GB() {
+#endif
   // Get name, add extension and convert to char array for sd lib
   createFolderAndOpenFile("GB", "ROM", romName, "gb");
 
@@ -1177,6 +1227,14 @@ void readROM_GB() {
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
   uint32_t totalProgressBar = (uint32_t)(romBanks) * 16384;
+#if SD_STANDALONE_OTHER_FAST
+  SdStandaloneRom<true> writer;
+  const bool linear = romBanks >= 2 &&
+      (romType <= 3 || romType == 5 || romType == 6 ||
+       (romType >= 0x0f && romType <= 0x13) ||
+       (romType >= 0x19 && romType <= 0x1e));
+  if (linear) writer.begin(totalProgressBar);
+#endif
   draw_progressbar(0, totalProgressBar);
 
   // M161 banks are double size and start with 0
@@ -1275,19 +1333,52 @@ void readROM_GB() {
     }
 
     // Read banks and save to SD
+#if SD_STANDALONE_OTHER_FAST
+    writer.resetBank();
+#endif
     while (romAddress <= endAddress) {
-      for (int i = 0; i < 512; i++) {
-        sdBuffer[i] = readByte_GB(romAddress + i);
+#if SD_STANDALONE_OTHER_FAST
+      if (writer.total) {
+        if (!writer.ready) {
+#if SD_STANDALONE_PREFETCH
+          if (writer.hasPrefetch()) readSdPrefetchBlock_GB(romAddress, writer.data);
+          else
+#endif
+            for (uint16_t i = 0; i < 512; ++i)
+              writer.data[i] = readByte_GB(romAddress + i);
+        }
+        const word next = romAddress + 512U;
+        writer.write(next, next <= endAddress,
+#if SD_STANDALONE_PREFETCH
+            sendStandaloneSector_GB,
+#else
+            nullptr,
+#endif
+            SD_SUM_BYTES);
+      } else
+#endif
+      {
+        for (int i = 0; i < 512; i++) {
+          sdBuffer[i] = readByte_GB(romAddress + i);
+        }
+        myFile.write(sdBuffer, 512);
       }
-      myFile.write(sdBuffer, 512);
       romAddress += 512;
       processedProgressBar += 512;
-      draw_progressbar(processedProgressBar, totalProgressBar);
+#if SD_STANDALONE_OTHER_FAST
+      if (writer.total) drawStandaloneRomProgress(processedProgressBar, totalProgressBar);
+      else
+#endif
+        draw_progressbar(processedProgressBar, totalProgressBar);
     }
   }
 
   // Close the file:
-  myFile.close();
+#if SD_STANDALONE_OTHER_FAST
+  if (writer.total) writer.finish(result);
+  else
+#endif
+    myFile.close();
 }
 
 // Calculate checksum
@@ -1322,7 +1413,11 @@ unsigned int calc_checksum_GB(char* fileName) {
 }
 
 // Compare checksum
+#if SD_STANDALONE_OTHER_FAST
+void compare_checksums_GB(const SdRomFastResult& result) {
+#else
 void compare_checksums_GB() {
+#endif
   strcpy(fileName, romName);
   strcat(fileName, ".GB");
 
@@ -1335,7 +1430,14 @@ void compare_checksums_GB() {
 
   // Internal ROM checksum
   char calcsumStr[5];
+#if SD_STANDALONE_OTHER_FAST
+  const uint16_t actual = result.valid ?
+      uint16_t(result.sum - eepbit[6] - eepbit[7]) : calc_checksum_GB(fileName);
+  if (result.valid) println_Msg(F("FASTCRC: no full SD readback"));
+  sprintf(calcsumStr, "%04X", actual);
+#else
   sprintf(calcsumStr, "%04X", calc_checksum_GB(fileName));
+#endif
 
   print_Msg(FS(FSTRING_CHECKSUM));
   print_Msg(calcsumStr);
@@ -1346,7 +1448,11 @@ void compare_checksums_GB() {
     println_Msg(checksumStr);
     print_Error(F("Invalid Checksum"));
   }
-  compareCRC("gb.txt", 0, 1, 0);
+#if SD_STANDALONE_OTHER_FAST
+  if (result.valid) compareCRCWithSource("gb.txt", result.raw, 1, 0, true);
+  else
+#endif
+    compareCRC("gb.txt", 0, 1, 0);
   display_Update();
   //go to root
   sd.chdir();

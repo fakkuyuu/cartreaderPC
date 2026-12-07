@@ -4,6 +4,10 @@
 // Writes to Sega CD Backup RAM Cart require an extra wire from MRES (B02) to VRES (B27)
 #ifdef ENABLE_MD
 
+#if SD_STANDALONE_OTHER_FAST
+static bool tryStandaloneFast_MD(SdRomFastResult& result);
+#endif
+
 /******************************************
    Variables
  *****************************************/
@@ -373,13 +377,22 @@ void mdCartMenu() {
         if (realtec) {
           readRealtec_MD();
         } else {
-          readROM_MD();
-          // Calculate and compare CRC32 with database
-          if (is32x)
-            //database, crcString, renamerom, offset
-            compareCRC("32x.txt", 0, 1, 0);
-          else
-            compareCRC("md.txt", 0, 1, 0);
+#if SD_STANDALONE_OTHER_FAST
+          SdRomFastResult result;
+          if (tryStandaloneFast_MD(result)) {
+            println_Msg(F("FASTCRC: no full SD readback"));
+            compareCRCWithSource("md.txt", result.raw, 1, 0, true);
+          } else
+#endif
+          {
+            readROM_MD();
+            // Calculate and compare CRC32 with database
+            if (is32x)
+              //database, crcString, renamerom, offset
+              compareCRC("32x.txt", 0, 1, 0);
+            else
+              compareCRC("md.txt", 0, 1, 0);
+          }
         }
       } else {
         print_Error(F("Cart has no ROM"));
@@ -1447,6 +1460,113 @@ void writeSSF2Map(unsigned long myAddress, word myData) {
 }
 
 // Read rom and save to the SD card
+#if SD_STANDALONE_OTHER_FAST
+// Read a 256-word block for ordinary standalone MD ROMs.
+// Keep the cartridge control-signal order and access NOPs unchanged.
+static inline __attribute__((always_inline)) void readMdSdLatchedPair_MD(byte* buffer) {
+  NOP;
+  PORTH &= ~(1 << 3);
+  PORTH &= ~(1 << 6);
+  PORTJ &= ~(1 << 1);
+  PORTG &= ~(1 << 5);
+
+  NOP;
+  NOP;
+  NOP;
+  NOP;
+  NOP;
+  NOP;
+
+  *buffer++ = PINA;
+  *buffer++ = PINC;
+
+  PORTH |= (1 << 3);
+  PORTH |= (1 << 6);
+  PORTJ |= (1 << 1);
+  PORTG |= (1 << 5);
+}
+static inline __attribute__((always_inline)) void readMdSdPair_MD(uint32_t address, byte* buffer) {
+  PORTF = address & 0xFF;
+  PORTK = (address >> 8) & 0xFF;
+  PORTL = (address >> 16) & 0xFF;
+  readMdSdLatchedPair_MD(buffer);
+}
+static uint16_t __attribute__((noinline)) readMdSdBlock_MD(uint32_t address, uint16_t checksum, byte* buffer) {
+#if OPTION_SD_FASTCRC_PHASE33
+  // Both callers use 256-word-aligned blocks of ordinary MD ROMs.
+  // Keep a guarded legacy path for any future unaligned caller.
+  if (!(address & 255UL)) {
+    PORTK = uint8_t(address >> 8);
+    PORTL = uint8_t(address >> 16);
+    uint8_t low = 0;
+    do {
+      PORTF = low;
+      readMdSdLatchedPair_MD(buffer);
+      checksum += (uint16_t(buffer[0]) << 8) | buffer[1];
+      buffer += 2;
+    } while (++low);
+    return checksum;
+  }
+#endif
+  for (uint16_t wordIndex = 0; wordIndex < 256; ++wordIndex, ++address, buffer += 2) {
+    readMdSdPair_MD(address, buffer);
+    checksum += ((uint16_t)buffer[0] << 8) | (uint16_t)buffer[1];
+  }
+  return checksum;
+}
+#if SD_STANDALONE_PREFETCH
+static void sendStandaloneSector_MD(const uint8_t* src, uint8_t* dst,
+                                    uint32_t address, SdRomCandidate& candidate) {
+  const uint32_t wordAddress = address >> 1;
+  PORTK = uint8_t(wordAddress >> 8);
+  PORTL = uint8_t(wordAddress >> 16);
+  if (candidate.ram)
+    candidate.raw = mdSdFastCrcRamSend512(src, dst, uint16_t(wordAddress),
+        candidate.raw, candidate.table, &candidate.sum);
+  else
+    candidate.raw = mdSdFastCrcSend512(src, dst, uint16_t(wordAddress),
+        candidate.raw, candidate.table, &candidate.sum);
+}
+#endif
+static bool tryStandaloneFast_MD(SdRomFastResult& result) {
+  if (is32x || isSVP || SnKmode != 0 || !cartSize ||
+      cartSize > 0x400000UL || (cartSize & 1023UL)) return false;
+  dataIn_MD();
+  createFolderAndOpenFile("MD", "ROM", romName, "BIN");
+  if (0x200000UL < cartSize && cartSize < 0x400000UL) enableSram_MD(0);
+  SdStandaloneRom<true> writer;
+  writer.begin(cartSize);
+  draw_progressbar(0, cartSize);
+  for (uint32_t offset = 0; offset < cartSize; offset += 512UL) {
+    if (!(offset & 32767UL)) blinkLED();
+    if (!writer.ready) readMdSdBlock_MD(offset >> 1, 0, writer.data);
+    writer.write(offset + 512UL, cartSize - offset > 512,
+#if SD_STANDALONE_PREFETCH
+        sendStandaloneSector_MD,
+#else
+        nullptr,
+#endif
+        SD_SUM_BE16, offset ? 1 : 0);
+    drawStandaloneRomProgress(writer.bytes, cartSize);
+  }
+  writer.finish(result);
+  print_Msg(F("Internal checksum..."));
+  display_Update();
+  if (chksum == result.sum) {
+    println_Msg(FS(FSTRING_OK));
+    display_Update();
+  } else {
+    println_Msg(F("Error"));
+    char calcsumStr[5];
+    sprintf(calcsumStr, "%04X", result.sum);
+    println_Msg(calcsumStr);
+    print_Error(FS(FSTRING_EMPTY));
+    display_Update();
+  }
+  return true;
+}
+#endif
+
 void readROM_MD() {
   // Checksum
   uint16_t calcCKS = 0;

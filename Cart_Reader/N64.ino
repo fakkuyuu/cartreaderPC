@@ -266,7 +266,11 @@ void n64CartMenu() {
       compareCRC("n64.txt", 0, 1, 0);
 #else
       // Dumping ROM fast
+#if OPTION_SD_ROM_WRITE_FAST
+      compareCRCWithSource("n64.txt", readRom_N64(), 1, 0, true);
+#else
       compareCRC("n64.txt", readRom_N64(), 1, 0);
+#endif
 #endif
 
 #ifdef ENABLE_GLOBAL_LOG
@@ -2974,6 +2978,57 @@ void readRom_N64() {
 }
 #else
 // dumping rom fast
+#if OPTION_SD_ROM_WRITE_FAST
+#if SD_STANDALONE_PREFETCH
+static void sendStandaloneSector_N64(const uint8_t* src, uint8_t* dst,
+                                     uint32_t address, SdRomCandidate& candidate) {
+  setAddress_N64(address);
+  NOP;
+  if (candidate.ram)
+    candidate.raw = n64SdFastCrcRamSend512(src, dst, 0,
+        candidate.raw, candidate.table, &candidate.sum);
+  else
+    candidate.raw = n64SdFastCrcSend512(src, dst, 0,
+        candidate.raw, candidate.table, &candidate.sum);
+}
+#endif
+uint32_t readRom_N64() {
+  const uint32_t total = uint32_t(cartSize) * 1024UL * 1024UL;
+  if (!total || (romBase & 511UL) || romBase > 0xffffffffUL - total)
+    print_FatalError(F("N64 SD invalid ROM size/address"));
+  createFolder("N64", "ROM", romName, "Z64");
+  printAndIncrementFolder();
+  if (!myFile.open(fileName, O_RDWR | O_CREAT))
+    print_FatalError(create_file_STR);
+  SdStandaloneRom<true> writer;
+  writer.begin(total);
+  draw_progressbar(0, total);
+  for (uint32_t offset = 0; offset < total; offset += 512UL) {
+    const uint32_t address = romBase + offset;
+    if (!(address & 16383UL)) blinkLED();
+    if (!writer.ready) {
+      setAddress_N64(address);
+      NOP;
+      for (uint16_t i = 0; i < 512; i += 2) {
+        const uint16_t value = readWord_N64();
+        writer.data[i] = uint8_t(value >> 8);
+        writer.data[i + 1] = uint8_t(value);
+      }
+    }
+    writer.write(address + 512UL, total - offset > 512UL,
+#if SD_STANDALONE_PREFETCH
+        sendStandaloneSector_N64
+#else
+        nullptr
+#endif
+        );
+    drawStandaloneRomProgress(writer.bytes, total);
+  }
+  SdRomFastResult result;
+  writer.finish(result);
+  return result.raw;
+}
+#else
 uint32_t readRom_N64() {
   // Get name, add extension and convert to char array for sd lib
   createFolder("N64", "ROM", romName, "Z64");
@@ -3070,6 +3125,7 @@ uint32_t readRom_N64() {
   // Return checksum
   return oldcrc32;
 }
+#endif
 #endif
 
 #ifdef OPTION_N64_SAVESUMMARY
