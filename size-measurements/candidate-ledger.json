@@ -45123,6 +45123,547 @@
       "accepted_commit": null,
       "conflict_paths": [],
       "integration_base_sha": "7ff35407df12d2b7700f3ed33578fe9b14a97f48"
+    },
+    {
+      "patch_id": "ed088d60bd1782be8c5f2ead23511cc5b2384a20",
+      "diff_sha256": "f10f282b0fcb33d7fcb7c2c7a7af9820f17251f670ae60106079a932fc2d1d4f",
+      "files": [
+        "Cart_Reader/GB.ino"
+      ],
+      "functions": [
+        "showCartInfo_GB"
+      ],
+      "function_contexts": [
+        "void showCartInfo_GB() {"
+      ],
+      "target": "GB: mapper name selection in the cartridge information screen",
+      "description": "Replace the 18 three-byte mapper ranges with a 42-byte direct label-offset table and explicit sparse-ID dispatch. Preserve all mapper strings, unsupported-ID silence, extended mapper IDs and surrounding display order. No ROM/SD/PC data paths change. R105/R108 and phase40-06 compressed or narrowed the range scan; this removes that scan.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-gb-mapper-direct-labels",
+      "candidate_id": "p41-gb-mapper-direct-labels",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "d2d37901814c9f751d6e349acebb729ea9bf93b8",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": 14,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "d6f5b1f60771639fd81bd2fc8edbcee3ea14fcd9",
+      "diff_sha256": "4d185e4441516c54e4af22a62c09f94fe247f920268efafd6bf0c3abd1a1e1ab",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "applyMdSizeFixes"
+      ],
+      "function_contexts": [
+        "static const byte mdFixGroupPairs[] PROGMEM = {"
+      ],
+      "target": "MD: size correction table matching",
+      "description": "Reject non-64-KiB-aligned or larger-than-byte-unit sizes once before scanning, then compare the matching original-size unit as a byte. All original table sizes are byte-sized multiples of 64 KiB; correction keys, order, checksums, unaligned corrected size and keep-size behavior are unchanged. R106 compressed stored units and R119 packed group IDs; this changes the comparison, not those tables.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-md-size-byte-match",
+      "candidate_id": "p41-md-size-byte-match",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "443687ea26f0dd6e043b392f9b3231750506423a",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": 6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "0c1387914d7819a4ea39803c4f83e5f15b192b5a",
+      "diff_sha256": "8f73207a99ac0b746bc7e303ccaa2c2c67edb9cda55df4f3642f5e1d27c2fa9c",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "gbaMenu",
+        "writeVerifySaveFlash_GBA"
+      ],
+      "function_contexts": [
+        "static uint32_t flashBankSizeP30_GBA(bool skip) {",
+        "void gbaMenu() {"
+      ],
+      "target": "GBA: save Flash write then verify menu dispatch",
+      "description": "Share the three writeFLASH_GBA followed by verifyFLASH_GBA call pairs through one noinline helper. Preserve browse flags, 32-bit size and position, Atmel flag, verify return value, bank loop exits and all erase/bank-switch ordering. The programming/verification loops, polling, GPIO and file handling are byte-for-byte unchanged. R82 outlined the whole save menu and earlier trials shared inner loops; this only shares the per-bank call pair.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-gba-save-flash-write-verify",
+      "candidate_id": "p41-gba-save-flash-write-verify",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "e616c96167b17974c49003607d1b8945c9076023",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": -24,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "bf4d3a45302d519afcebf6363e059870f4bc154d",
+      "diff_sha256": "a16c8b4ca72969208f33799a6fecb6d3611356e314852a1f0b7692c5ef0f22b8",
+      "files": [
+        "Cart_Reader/GBA.ino"
+      ],
+      "functions": [
+        "getCartInfo_GBA",
+        "showHeaderChecksumError_GBA"
+      ],
+      "function_contexts": [
+        "if (myFile.open(\"gba.txt\", O_READ)) {",
+        "void getCartInfo_GBA() {"
+      ],
+      "target": "GBA: rare cartridge header checksum error display",
+      "description": "Move only the checksum-mismatch display and its three-byte temporary string into a noinline helper. Preserve checksum calculation, checksumStr formatting, mismatch condition, diagnostics, button wait and following save-type detection. This aims to reduce the large header routine stack/register burden. R83 outlined DB lookup and R120 shared the bad-logo retry prompt; this is the separate checksum-mismatch block.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-gba-header-error-outline",
+      "candidate_id": "p41-gba-header-error-outline",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "a75105b20aa409d1b065231dfeb1791f61aa9290",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": 30,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "cdbb3c266882d8d363110a465b0928a6a4ebda49",
+      "diff_sha256": "e3e15b9d717a22148073ec499e960263691eee64696b4b999249077c398750cc",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "n64CartMenu",
+        "printCartInfo_N64",
+        "updateEepromPages_N64"
+      ],
+      "function_contexts": [
+        "static void __attribute__((noinline)) fatalSaveTypeN64() {",
+        "void n64CartMenu() {",
+        "void printCartInfo_N64() {"
+      ],
+      "target": "N64: EEPROM page-count setup for detected and manual save type",
+      "description": "Share the duplicate EEPROM page assignment using the resulting saveType at the manual menu and cartridge information screen. Preserve saveType 5=>64 pages and 6=>256 pages, and leave the old page count untouched for every other type or invalid menu choice. Existing save-menu and save-label table trials changed dispatch/data; this shares only the final page-state update.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-n64-eeprom-page-setup",
+      "candidate_id": "p41-n64-eeprom-page-setup",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "e27fe5a77bfcfffb464f16236158f7ad93fd5224",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": -22,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c57201f412fd615a40545c3355d6d3fd7550870a",
+      "diff_sha256": "583ac1336fbf71e74ebe454c6f2877e1be90b96ac81927a75fb3da2ff8081b65",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "get_button",
+        "controllerTest_Serial",
+        "controllerTest_Display",
+        "n64ControllerMenu"
+      ],
+      "function_contexts": [
+        "struct {",
+        "static bool n64SpecialDeviceMode = false;",
+        "word recvJoyBus(byte* output, byte byte_count) {",
+        "void get_button() {"
+      ],
+      "target": "N64: compile controller-test state only when its feature is enabled",
+      "description": "Place N64_status, button, lastbutton, quit and get_button under ENABLE_CONTROLLERTEST, matching their only callers. This prevents the two unused global String constructors from allocating test-only state when the existing feature is disabled. When enabled, preprocessed code is exactly the same. Controller Pak read/write/reset/check and JoyBus routines remain available and unchanged. No configuration defaults or user-visible features are removed.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-n64-controller-state-guard",
+      "candidate_id": "p41-n64-controller-state-guard",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "4011921603a8a5ea38d0ef3ff921ba7d9f4330bb",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": -112,
+      "independent_ram_delta": -16,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "bbe4572dd89f143b436b314ba96a890ecacf3647",
+      "diff_sha256": "5134e61c521104ce09f597ba675fe589da21fa4dee5349bbedb3c6188dc47672",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "checkcart_SNES",
+        "getCartInfo_SNES",
+        "romChips",
+        "romSpeed"
+      ],
+      "function_contexts": [
+        "static boolean compareChecksumValue_SNES(uint16_t value, bool supplied);"
+      ],
+      "target": "SNES: header chip and speed state widths",
+      "description": "Narrow only the two SNES globals whose complete assignment inventory is initialization plus an unsigned header byte (romChips) or its upper nibble (romSpeed). Preserve every header value, comparison, display, transfer selection, GPIO operation and FAST kernel. Static RAM should decrease by 2 bytes; Flash must be measured. No other module assigns either variable.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-snes-header-state-bytes",
+      "candidate_id": "p41-snes-header-state-bytes",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "218391b7a1036d165cfa68cf7ccfac43c4030ebf",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": -200,
+      "independent_ram_delta": -2,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "74b6cf3ff227cefd7a18af421293aa32cfd071b3",
+      "diff_sha256": "19bf352d298bde623f243644628d78a72c757f20565057154463ed5547e157f0",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "normalHeaderBankCount",
+        "checkcart_SNES",
+        "checkcart_SFM"
+      ],
+      "function_contexts": [
+        "void checkAltConf(char crcStr[9]) {"
+      ],
+      "target": "SNES/SFM: normal header bank arithmetic",
+      "description": "Express the observed baseline AVR bank calculation directly as unsigned word doubling: once for HiROM, twice otherwise. Defined original-source sizes 0..2047 retain the mathematical result. For oversized malformed sizes, all 65,536 word inputs match the actual baseline GCC 15.2 linked instructions, not a hypothetical signed-overflow wrap model. Header reads, special-chip overrides, SFM caller and ROM/SD/PC loops are unchanged.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-snes-bank-arithmetic16",
+      "candidate_id": "p41-snes-bank-arithmetic16",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "f0d3ca0b89b25a31580ec3cfd6b2d3675d22f8e3",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": -12,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "ed2dcb187cc092946c7278344ec03f5981090826",
+      "diff_sha256": "adb729af1fe4125526413b7f00aee2d9bc8e40af0bac0ba759ac42c4c05adc44",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "readSnesDbDecimalP41",
+        "checkAltConf"
+      ],
+      "function_contexts": [
+        "static void readSnesDbField(char* dest, byte count) {",
+        "void checkAltConf(char crcStr[9]) {"
+      ],
+      "target": "SNES: fixed decimal database fields",
+      "description": "Share the exact two- and three-byte decimal reads in alternate SNES configuration. Accumulate modulo 256 into the original byte result; preserve read order and count, all separator seeks, malformed-byte/EOF conversion, match gates and correction display. This reads only two configuration fields, not ROM/SD transfer data.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-snes-db-decimal-loop",
+      "candidate_id": "p41-snes-db-decimal-loop",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "e493953d563e60842f72f5cb1048ac21287722bc",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": -80,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "7f91201e2a7262a53081fd422316898fc8c092a2",
+      "diff_sha256": "ecde6b90f9a1de35fae3f7205a735fe7f2de6559273104ae59ef776f6310e73c",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "checkcart_SNES"
+      ],
+      "function_contexts": [
+        "boolean checkcart_SNES() {"
+      ],
+      "target": "SNES: final header checksum validity",
+      "description": "Validate the two checksum words using the exact bytewise complement relation and the original nonzero-checksum rule. Retain checksumStr formatting and every earlier string gate, DB lookup, header parse and override. Only the final return predicate changes; no checksum or CRC transfer algorithm changes.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-snes-checksum-byte-complement",
+      "candidate_id": "p41-snes-checksum-byte-complement",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "9f31e768d5e366cecd850bffebf0a58f4ba8e022",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": -28,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "dd6946bf41767b11699467ae0242a9bf7889193a",
+      "diff_sha256": "0d04266bb345928457ca2cd403f53fdb08dcf8a31641d3a8e829642c411d14fb",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "printDataLine_NES",
+        "readDataLine_NES",
+        "checkCartSelection"
+      ],
+      "function_contexts": [
+        "static uint8_t nesSizeIndex(uint8_t value) {"
+      ],
+      "target": "NES: selected-record header reuse",
+      "description": "Use the already decoded iNES_HEADER in the NES selection callback, removing the duplicate decode and 16-byte local array. Both normal/on-device and direct-PC paths invoke readDataLine_NES before this callback for the same record. Preserve the original decode in the reader, every global header update, mapper/size parsing, auto-stop rules and ROM header writes.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-nes-use-decoded-selection-header",
+      "candidate_id": "p41-nes-use-decoded-selection-header",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "c1bb634fc82f4b96e1008f6cdf328567a9117911",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": -10,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "14930b09e11714d444ff09642033715cb78b4d1b",
+      "diff_sha256": "abac3cf0e1917dac4980a2c791e6b4da4349e85226b105d2815a0b4ae26aad9f",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "isPin_2t9_14t17_22t37_42t49_54t69",
+        "selfTest"
+      ],
+      "function_contexts": [
+        "static void __attribute__((noinline,noclone)) configureDiagnosticClock() {"
+      ],
+      "target": "Core: four-pin groups for cold self-test eligibility",
+      "description": "Express the five exact self-test pin ranges as four-pin groups with four excluded groups. Preserve byte wrap for input 0/1, all 256 predicate results, self-test traversal order, pin operations and delays. No inline-control attributes or hot transfer changes. Calibration showed the old predicate already outlined at 50 bytes, so change the predicate arithmetic rather than attempting to prevent nonexistent duplication.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-core-selftest-pin-groups",
+      "candidate_id": "p41-core-selftest-pin-groups",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "f18d67c6c977c51bdf47f87bfa52c8a2801f11b5",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": -10,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "50b9b2afdd9029094ce3917380163b44b10775e9",
+      "diff_sha256": "a4cecc96a7840f6f5dd8f8a4519d38fed3b56f745bb33c63dcb76fa1f4345829",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "println_Msg",
+        "logFlashPrefixMatchesP41"
+      ],
+      "function_contexts": [
+        "void println_Msg(const char myString[]) {",
+        "void println_Msg(const __FlashStringHelper* string) {"
+      ],
+      "target": "Core: direct flash log-prefix comparison",
+      "description": "Compare the original 14-byte Press Button and 10-byte Select file prefixes directly between flash strings, eliminating the 15-byte temporary and copy. Keep exact case, bounded-prefix semantics, display/serial/log output order and shouldWriteDisplayLog gate. R114 pooled existing comparison strings but retained the RAM copy; this changes only comparison mechanics. No transfer or CRC code changes.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-core-flash-log-prefix",
+      "candidate_id": "p41-core-flash-log-prefix",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "d8d9f960bdeb8b0fd8f93cd87f175ba1560a096a",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": 4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "a23e01e3c3fbc802c8943c1ba49d9b42764338e4",
+      "diff_sha256": "93802c5090a4b3cc9fb17096117b350fac160c2f7c433c69ff01b63bb713a912",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "PcFsFile::metadata"
+      ],
+      "function_contexts": [
+        "bool PcFsFile::metadata(uint16_t n) {"
+      ],
+      "target": "PC storage: fixed four-byte metadata size copy",
+      "description": "Copy the four little-endian file-size bytes directly into the existing uint32_t metadata field using fixed-size memcpy. Assert the four-byte width and little-endian target at compile time. Preserve status-before-length checks, stop semantics, handle/kind/size order, position/cache resets and handle return. memcpy permits unaligned byte input without aliasing violations. Keep get32 itself and every per-byte/per-block transfer path unchanged. Calibration showed metadata already outlined; removing its get32 call can avoid call-related register saves.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-pc-metadata-size-copy",
+      "candidate_id": "p41-pc-metadata-size-copy",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "676bb0b3351bac73fec4d2b811d07db16618b683",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": -8,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "cb3ecc860a10fe25d7dbc16aa8844f9a64d5d8ef",
+      "diff_sha256": "124a95cc28ec27faacd78406818274c6d1ab1a8e28b2336b5af6f7874628f3b4",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "physicalRootActionP41",
+        "HybridSdFs::mkdir",
+        "HybridSdFs::exists",
+        "HybridSdFs::remove"
+      ],
+      "function_contexts": [
+        "bool HybridSdFs::chdir(const char* path) {"
+      ],
+      "target": "Physical SD: share cold root-directory operations",
+      "description": "Share root-path buffer allocation and capacity gate across mkdir, exists and remove. Preserve the exact 260-byte capacity, prefix behavior, originating volume, mkdir parent flag, diagnostics, return values and PC routing. Keep only one local path buffer; no open/read/write/CRC/prefetch changes. R110/R117 shared path formatting and phase40 shared root joining; this shares callers and their stack frame rather than changing path semantics.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-pc-directory-root-operation",
+      "candidate_id": "p41-pc-directory-root-operation",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "42068e523cfe0ba2959a60c72b92689a77bb55f0",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": -150,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "20e33eca17993de059f8f68799f36ed0d0155b2a",
+      "diff_sha256": "68047b5be01739cf35f3b6d4b7383fb3f681d161dc6b00c4c8547721a027bf78",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "setDbSaveTitle"
+      ],
+      "function_contexts": [
+        "void setDbSaveTitle(const char* input) {"
+      ],
+      "target": "Core: byte cursor after save-title bounds validation",
+      "description": "Retain size_t strlen, extension matching, capacity clamp and UTF-8 continuation-byte backtracking; narrow only the already bounded copy/trim cursor after length is proven below the 96-byte destination. Assert the cursor width covers the entire buffer. Preserve all character replacements, trimming and termination. Prior R116/R127 altered extension matching, whereas this leaves those checks byte-identical. Cold filename preparation only.",
+      "subject": "[skip ci] Phase 41 independent candidate: p41-core-bounded-save-title-cursor",
+      "candidate_id": "p41-core-bounded-save-title-cursor",
+      "base_sha": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+      "head_sha": "c645100f17b8fc1a838d3a80b4c390861ad5197d",
+      "run_id": "47764075258",
+      "run_attempt": "1",
+      "round_id": "phase41",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/47764075258",
+      "independent_flash_delta": -4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
