@@ -1,0 +1,78 @@
+name: Standalone SD speedup
+on:
+  push:
+    branches: [upstream/standalone-sd-speedup-all-cores]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: GBA CRC stream and shared SD helpers
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror tests/test_gba_sd_fastcrc.cpp -o /tmp/gba-fastcrc
+          /tmp/gba-fastcrc
+          g++ -std=c++11 -Wall -Wextra -Werror tests/test_standalone_sd_helpers.cpp -o /tmp/sd-helpers
+          /tmp/sd-helpers
+
+  firmware:
+    strategy:
+      fail-fast: false
+      matrix:
+        hw: [HW3, HW5]
+        spi: [standard, external]
+        gba_mode: [0, 1]
+    runs-on: ubuntu-latest
+    name: ${{ matrix.hw }} / ${{ matrix.spi }} / GBA CRC ${{ matrix.gba_mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v1
+      - name: Install upstream AVR build dependencies
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr
+          arduino-cli lib install "SdFat@2.3.0" "Adafruit SSD1306" "Adafruit GFX Library" "Adafruit BusIO" "U8g2" "Adafruit NeoPixel" "RotaryEncoder" "Etherkit Si5351" "RTClib" "FreqCount"
+      - name: Build selected hardware, SPI and fixed CRC mode
+        env:
+          HW: ${{ matrix.hw }}
+          SPI_KIND: ${{ matrix.spi }}
+          GBA_MODE: ${{ matrix.gba_mode }}
+        run: |
+          set -euo pipefail
+          sed -i "s@^//#define ${HW}@#define ${HW}@" Cart_Reader/Config.h
+          sed -i "s/^#define OPTION_GBA_SD_CRC_MODE 0/#define OPTION_GBA_SD_CRC_MODE ${GBA_MODE}/" Cart_Reader/Config.h
+          flags="-DGITHUB_CI"
+          if [ "$SPI_KIND" = external ]; then flags="$flags -DSPI_DRIVER_SELECT=3"; fi
+          arduino-cli compile --fqbn arduino:avr:mega --warnings all --build-path "$PWD/build" --build-property "compiler.cpp.extra_flags=$flags" --build-property "compiler.S.extra_flags=$flags" Cart_Reader
+          tool=$(find "$HOME/.arduino15/packages/arduino/tools/avr-gcc" -path '*/bin/avr-nm' -type f -print -quit)
+          test -n "$tool"
+          elf="$PWD/build/Cart_Reader.ino.elf"
+          "$tool" -S "$elf" > build/symbols.txt
+          "${tool%/*}/avr-size" -A "$elf" | tee build/size.txt
+          if [ "$GBA_MODE" = 0 ]; then
+            ! grep -Eq ' (gbaSdFastCrcSend512|gbaSdFastCrcRamSend512)$' build/symbols.txt
+          else
+            ! grep -Eq ' gbaSdWriteBurst512AvrScheduled$' build/symbols.txt
+          fi
+          if [ "$HW" = HW3 ] && [ "$SPI_KIND" = external ]; then
+            for symbol in snesSdFastCrcRamSend512 gbSdFastCrcRamSend512 mdSdFastCrcRamSend512 n64SdFastCrcRamSend512; do
+              grep -Eq " $symbol\$" build/symbols.txt
+            done
+            if [ "$GBA_MODE" = 0 ]; then
+              grep -Eq ' gbaSdWriteBurst512AvrScheduled$' build/symbols.txt
+            else
+              grep -Eq ' gbaSdFastCrcRamSend512$' build/symbols.txt
+            fi
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone-${{ matrix.hw }}-${{ matrix.spi }}-gba${{ matrix.gba_mode }}
+          path: |
+            build/*.hex
+            build/*.elf
+            build/size.txt
+            build/symbols.txt
