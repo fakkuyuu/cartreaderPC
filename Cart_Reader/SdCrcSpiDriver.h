@@ -7,16 +7,35 @@
 // receive/send loops below follow the SdFat AVR driver, copyright (c)
 // 2011-2025 Bill Greiman, under the MIT license (notice below).
 #include "SdCrcPipeline.h"
+#if OPTION_SD_ROM_WRITE_FAST
+#include "SdWritePrefetch.h"
+#endif
 
 class SdCrcSpiDriver : public SdSpiBaseClass {
   SPISettings settings;
   SdCrcPipeline pipeline;
+#if OPTION_SD_ROM_WRITE_FAST
+  SdWritePrefetch writePrefetch;
+  bool tightWritePrefetch = false;
+#endif
  public:
   void setSckSpeed(uint32_t hz) override {
     settings = SPISettings(hz, MSBFIRST, SPI_MODE0);
   }
-  void begin(SdSpiConfig) override { pipeline.begin(nullptr); SPI.begin(); }
-  void end() override { pipeline.begin(nullptr); SPI.end(); }
+  void begin(SdSpiConfig) override {
+    pipeline.begin(nullptr);
+#if OPTION_SD_ROM_WRITE_FAST
+    writePrefetch.clear(); tightWritePrefetch = false;
+#endif
+    SPI.begin();
+  }
+  void end() override {
+    pipeline.begin(nullptr);
+#if OPTION_SD_ROM_WRITE_FAST
+    writePrefetch.clear(); tightWritePrefetch = false;
+#endif
+    SPI.end();
+  }
   void activate() override { SPI.beginTransaction(settings); }
   void deactivate() override { SPI.endTransaction(); }
 
@@ -45,9 +64,28 @@ class SdCrcSpiDriver : public SdSpiBaseClass {
     *dst = SPDR;
     return 0;
   }
+#if OPTION_SD_ROM_WRITE_FAST
+  void prepareWritePrefetch(const uint8_t* src, uint8_t* dst, uint32_t next,
+                            SdWritePrefetchFn run, bool tight) {
+    tightWritePrefetch = tight && src;
+    writePrefetch.arm(src, dst, next, run);
+  }
+  bool finishWritePrefetch(size_t written) {
+    tightWritePrefetch = false;
+    return writePrefetch.finish(written);
+  }
+#endif
   void send(uint8_t value) override { SPI.transfer(value); }
   void send(const uint8_t* src, size_t count) override {
     if (!count) return;
+#if OPTION_SD_ROM_WRITE_FAST
+    // Tight kernels require the live F_CPU/2, mode-0 master configuration.
+    if (tightWritePrefetch && (SPCR != 0x50 || !(SPSR & 1U))) {
+      writePrefetch.clear();
+      tightWritePrefetch = false;
+    }
+    if (writePrefetch.send(src, count)) return;
+#endif
     SPDR = *src++;
     while (--count) {
       const uint8_t value = *src++;

@@ -531,13 +531,14 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 
 /* [ Standalone SD CRC32 readback speed --------------------------- ]
     Accelerate full-file CRC32 calculation by reading the saved SD file.
-    The complete saved file is still read and checked; ROM writing is unchanged.
+    This option accelerates full-file readback only, independently of ROM writing.
     Set OPTION_SD_ROM_SPEEDUP to 0 to restore the original CRC32 routine.
     Optional fused SPI receive/CRC requires -DSPI_DRIVER_SELECT=3 globally
     for ALL C++ translation units, including SdFat itself.
     Standard builds do not require this flag.
     To restore the original SD driver as well as CRC32, set this option to 0,
-    remove -DSPI_DRIVER_SELECT=3 (use SdFat's default driver), and clean rebuild
+    disable OPTION_SD_ROM_WRITE_FAST, select GBA NORMAL, remove
+    -DSPI_DRIVER_SELECT=3 (use SdFat's default driver), and clean rebuild
     the sketch and SdFat library. Setting this option to 0 alone does not
     disable the external SPI driver when SPI_DRIVER_SELECT=3 is selected.
 */
@@ -566,6 +567,33 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #if OPTION_GBA_SD_CRC_MODE != 0 && OPTION_GBA_SD_CRC_MODE != 1
 #error OPTION_GBA_SD_CRC_MODE must be 0 (NORMAL) or 1 (FASTCRC).
 #endif
+
+/* [ Standalone SD ROM writing ------------------------------------ ]
+    Enable native SdFat preallocation and fast ROM-sector writers.
+    HW3 with an I2C display and global SPI_DRIVER_SELECT=3 additionally
+    overlaps SPI writes, next-sector cartridge reads and outgoing CRC.
+    Other hardware, low RAM and unsupported layouts use safe fallbacks.
+    FASTCRC is not full saved-file verification. The following two
+    switches enable the previously tested fast paths for eligible ROMs;
+    disable either to retain full readback for those cores.
+*/
+#ifndef OPTION_SD_ROM_WRITE_FAST
+#define OPTION_SD_ROM_WRITE_FAST 1
+#endif
+#ifndef OPTION_SNES_SD_FASTCRC
+#define OPTION_SNES_SD_FASTCRC 1
+#endif
+#ifndef OPTION_SD_OTHER_FASTCRC
+#define OPTION_SD_OTHER_FASTCRC 1
+#endif
+#if (OPTION_SD_ROM_WRITE_FAST != 0 && OPTION_SD_ROM_WRITE_FAST != 1) || \
+    (OPTION_SNES_SD_FASTCRC != 0 && OPTION_SNES_SD_FASTCRC != 1) || \
+    (OPTION_SD_OTHER_FASTCRC != 0 && OPTION_SD_OTHER_FASTCRC != 1)
+#error SD ROM speed options must be 0 or 1.
+#endif
+#define SD_STANDALONE_GBA_FAST (OPTION_GBA_SD_CRC_MODE == 1)
+#define SD_STANDALONE_SNES_FAST (OPTION_SD_ROM_WRITE_FAST && OPTION_SNES_SD_FASTCRC)
+#define SD_STANDALONE_OTHER_FAST (OPTION_SD_ROM_WRITE_FAST && OPTION_SD_OTHER_FASTCRC)
 
 /* [ N64 Core: Fast CRC ------------------------------------------- ]
     Toggle so the CRC for N64 Roms will be calculated during dumping

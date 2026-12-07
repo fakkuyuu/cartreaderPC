@@ -63,7 +63,7 @@
 #include "SdCrc32Avr.h"
 #include "SdSpeedMemory.h"
 #include "SdCrcCompactTable.h"
-#elif defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE == 1
+#elif OPTION_SD_ROM_WRITE_FAST || (defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE == 1)
 #include "SdCrc32Avr.h"
 #include "SdSpeedMemory.h"
 #endif
@@ -363,7 +363,11 @@ byte iNES_HEADER[16];
 // CRC32
 //******************************************
 // CRC32 lookup table // 256 entries
-constexpr uint32_t crc_32_tab[] PROGMEM = { /* CRC polynomial 0xedb88320 */
+constexpr uint32_t crc_32_tab[] PROGMEM
+#if OPTION_SD_ROM_WRITE_FAST && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3
+    __attribute__((aligned(256)))
+#endif
+    = { /* CRC polynomial 0xedb88320 */
   0x00000000, 0x77073096, 0xee0e612c, 0x990951ba, 0x076dc419, 0x706af48f,
   0xe963a535, 0x9e6495a3, 0x0edb8832, 0x79dcb8a4, 0xe0d5e91e, 0x97d2d988,
   0x09b64c2b, 0x7eb17cbd, 0xe7b82d07, 0x90bf1d91, 0x1db71064, 0x6ab020f2,
@@ -497,6 +501,10 @@ uint32_t calculateCRC(FsFile& infile) {
 #endif
 }
 
+#if OPTION_SD_ROM_WRITE_FAST
+#include "SdStandaloneRom.h"
+#endif
+
 // Calculate rom's CRC32 from SD
 uint32_t calculateCRC(char* fileName, char* folder, unsigned long offset) {
   FsFile infile;
@@ -625,7 +633,7 @@ void rewind_line(FsFile& readfile, byte count = 1) {
 }
 
 // Calculate CRC32 if needed and compare it to CRC read from database
-#if defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE == 1
+#if OPTION_SD_ROM_WRITE_FAST || (defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE == 1)
 // Zero is a valid raw CRC32. The GBA FASTCRC caller supplies an explicit
 // source flag; legacy callers retain their original zero-sentinel behavior.
 boolean compareCRCWithSource(const char* database, uint32_t crc32sum,
@@ -642,7 +650,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
   print_Msg(F("CRC32... "));
   display_Update();
 
-#if defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE == 1
+#if OPTION_SD_ROM_WRITE_FAST || (defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE == 1)
   if (!supplied) {
 #else
   if (crc32sum == 0) {

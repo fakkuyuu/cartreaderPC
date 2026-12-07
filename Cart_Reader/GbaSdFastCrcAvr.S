@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Config.h"
-#if defined(__AVR_ATmega2560__) && defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE == 1
+#if defined(__AVR_ATmega2560__) && ((defined(ENABLE_GBX) && (SD_STANDALONE_GBA_FAST || SD_STANDALONE_OTHER_FAST)) || (defined(ENABLE_SNES) && SD_STANDALONE_SNES_FAST) || (defined(ENABLE_MD) && SD_STANDALONE_OTHER_FAST) || (defined(ENABLE_SMS) && SD_STANDALONE_OTHER_FAST) || (defined(ENABLE_N64) && OPTION_SD_ROM_WRITE_FAST && defined(OPTION_N64_FASTCRC)))
 // Reuse the existing near-PROGMEM interleaved IEEE CRC32 table.
 // Raw CRC register roles rotate each byte; no extra RAM table is needed.
     .macro STEP a,b,c,d,scratch,baseLo,baseHi

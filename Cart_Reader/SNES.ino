@@ -389,6 +389,11 @@ void snsMenu() {
 }
 
 // SNES Menu
+#if SD_STANDALONE_SNES_FAST
+static bool tryStandaloneFast_SNES(SdRomFastResult& result);
+static boolean compareChecksumValue_SNES(uint16_t value, bool supplied);
+#endif
+
 void snesMenu() {
   // create menu with title and 7 options to choose from
   unsigned char mainMenu;
@@ -405,11 +410,21 @@ void snesMenu() {
           // Change working dir to root
           sd.chdir("/");
           // start reading from cart
-          readROM_SNES();
-          // Internal Checksum
-          compare_checksum();
-          // CRC32
-          compareCRC("snes.txt", 0, 1, 0);
+#if SD_STANDALONE_SNES_FAST
+          SdRomFastResult result;
+          if (tryStandaloneFast_SNES(result)) {
+            println_Msg(F("FASTCRC: no full SD readback"));
+            compareChecksumValue_SNES(result.sum, true);
+            compareCRCWithSource("snes.txt", result.raw, 1, 0, true);
+          } else
+#endif
+          {
+            readROM_SNES();
+            // Internal Checksum
+            compare_checksum();
+            // CRC32
+            compareCRC("snes.txt", 0, 1, 0);
+          }
 #ifdef ENABLE_GLOBAL_LOG
           save_log();
 #endif
@@ -1443,12 +1458,20 @@ unsigned int calc_checksum(char* fileName, char* folder) {
   }
 }
 
+#if SD_STANDALONE_SNES_FAST
+static boolean compareChecksumValue_SNES(uint16_t value, bool supplied) {
+#else
 boolean compare_checksum() {
+#endif
   print_Msg(F("Checksum... "));
   display_Update();
 
   char calcsumStr[5];
+#if SD_STANDALONE_SNES_FAST
+  sprintf(calcsumStr, "%04X", supplied ? value : calc_checksum(fileName, folder));
+#else
   sprintf(calcsumStr, "%04X", calc_checksum(fileName, folder));
+#endif
   print_Msg(calcsumStr);
 
   if (strcmp(calcsumStr, checksumStr) == 0) {
@@ -1463,6 +1486,76 @@ boolean compare_checksum() {
     return 0;
   }
 }
+
+#if SD_STANDALONE_SNES_FAST
+boolean compare_checksum() { return compareChecksumValue_SNES(0, false); }
+
+#include "SnesSdFastRomPlan.h"
+#if SD_STANDALONE_PREFETCH
+static void sendStandaloneSector_SNES(const uint8_t* src, uint8_t* dst,
+                                      uint32_t address, SdRomCandidate& candidate) {
+  if (candidate.ram)
+    candidate.raw = snesSdFastCrcRamSend512(src, dst, uint16_t(address),
+        candidate.raw, candidate.table, &candidate.sum);
+  else
+    candidate.raw = snesSdFastCrcSend512(src, dst, uint16_t(address),
+        candidate.raw, candidate.table, &candidate.sum);
+}
+#endif
+static bool tryStandaloneFast_SNES(SdRomFastResult& result) {
+  SnesSdFastRomPlan plan;
+  const bool split = romType == LO && numBanks == 96 &&
+      (!strcmp(checksumStr, "CC86") || !strcmp(checksumStr, "A77B"));
+  if (!snesSdFastRomPlan(romType == LO, romType == HI, NP, romChips,
+                         numBanks, romSize, split, plan, romType == SA))
+    return false;
+  dataIn();
+  controlIn_SNES();
+  createFolderAndOpenFile("SNES", "ROM", romName, "sfc");
+  SdStandaloneRom<true> writer;
+  writer.begin(plan.size);
+  uint32_t mirrorStart = plan.size;
+  switch (plan.size / 131072UL) {
+    case 10: case 12: mirrorStart = 1048576UL; break;
+    case 20: case 24: mirrorStart = 2097152UL; break;
+  }
+  const uint8_t mirrorCount = mirrorStart < plan.size ?
+      uint8_t(mirrorStart / (plan.size - mirrorStart)) : 1;
+  if (romType == HI || romType == SA) {
+    println_Msg(F("Dumping HiRom..."));
+    display_Update();
+  }
+  draw_progressbar(0, plan.size);
+  for (uint16_t bank = plan.firstBank; bank < plan.endBank; ++bank) {
+    PORTL = uint8_t(bank);
+    blinkLED();
+    writer.resetBank();
+    uint16_t address = plan.firstAddress;
+    do {
+      if (!writer.ready) {
+        uint16_t a = address;
+        for (uint16_t i = 0; i < 512; ++i, ++a) {
+          PORTF = uint8_t(a); PORTK = uint8_t(a >> 8);
+          NOP; NOP; NOP; NOP; NOP; NOP;
+          writer.data[i] = PINC;
+        }
+      }
+      const uint16_t next = address + 512U;
+      writer.write(next, next != 0,
+#if SD_STANDALONE_PREFETCH
+          sendStandaloneSector_SNES,
+#else
+          nullptr,
+#endif
+          SD_SUM_BYTES, writer.bytes >= mirrorStart ? mirrorCount : 1);
+      address = next;
+    } while (address != 0);
+    draw_progressbar(writer.bytes, plan.size);
+  }
+  writer.finish(result);
+  return true;
+}
+#endif
 
 // Read rom to SD card
 void readROM_SNES() {
