@@ -2040,12 +2040,16 @@ static bool __attribute__((noinline)) openPhysicalRelative(::FsFile& file, const
   return physicalPath(absolute, sizeof(absolute), path) && openPhysicalFile(file, absolute, flags);
 }
 
-static bool __attribute__((noinline)) openRemoteDatabase(PcFsFile& file, const char* path, size_t length, uint8_t flags) {
+// Preserve each caller's original capacity (chdir=64; other paths=260).
+static bool __attribute__((noinline,noclone)) physicalRootPath(char* absolute, size_t capacity, const char* path) {
+  size_t n=strlen(path);
+  if(n+2>capacity) return false;
+  absolute[0]='/'; memcpy(absolute+1,path,n+1);
+  return true;
+}
+static bool __attribute__((noinline)) openRemoteDatabase(PcFsFile& file, const char* path, uint8_t flags) {
   char absolute[64];
-  if(length + 2 > sizeof(absolute)) return false;
-  absolute[0] = '/';
-  memcpy(absolute + 1, path, length + 1);
-  return file.open(absolute, flags);
+  return physicalRootPath(absolute,sizeof(absolute),path) && file.open(absolute,flags);
 }
 
 HybridFsFile::HybridFsFile(HybridFsFile&& other) { *this=static_cast<HybridFsFile&&>(other); }
@@ -2065,7 +2069,7 @@ bool HybridFsFile::open(const char* path,uint8_t flags) {
                   !strcasecmp(path + length - 4, ".txt");
   pc = PcLink::usingPcStorage() || (PcLink::connected() && database);
   if(pc) {
-    if(database) return openRemoteDatabase(remote, path, length, flags);
+    if(database) return openRemoteDatabase(remote, path, flags);
     return remote.open(path,flags);
   }
   if(!physicalVolume) return false;
@@ -2212,13 +2216,6 @@ bool HybridSdFs::begin(uint8_t chipSelect) {
   if(PcLink::connected()) { PcLink::setPcStorage(true); return true; }
   PcLink::setPcStorage(false);
   return beginPhysical(chipSelect);
-}
-// Preserve each caller's original capacity (chdir=64; other paths=260).
-static bool __attribute__((noinline,noclone)) physicalRootPath(char* absolute, size_t capacity, const char* path) {
-  size_t n=strlen(path);
-  if(n+2>capacity) return false;
-  absolute[0]='/'; memcpy(absolute+1,path,n+1);
-  return true;
 }
 bool HybridSdFs::chdir(const char* path) {
   if(PcLink::usingPcStorage()) return remote.chdir(path);
