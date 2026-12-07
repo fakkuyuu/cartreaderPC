@@ -52,6 +52,27 @@ struct Volume {
   bool exists(const char*) const { return existsOk; }
   bool chdir(const char*) { ++chdirCalls; return chdirOk; }
 };
+// Model native SdFat's current-directory-relative chdir semantics.
+struct LogVolume {
+  std::string cwd = "/";
+  const std::string dump = "/SNES/ROM/GAME/0";
+  bool rootOk = true, dumpOk = true;
+  unsigned rootCalls = 0, pathCalls = 0;
+  bool chdir() {
+    ++rootCalls;
+    if (!rootOk) return false;
+    cwd = "/";
+    return true;
+  }
+  bool chdir(const char* path) {
+    ++pathCalls;
+    const std::string target = path[0] == '/' ? path :
+        cwd + (cwd == "/" ? "" : "/") + path;
+    if (!dumpOk || target != dump) return false;
+    cwd = target;
+    return true;
+  }
+};
 int main() {
   uint8_t buffer[512];
   unsigned cases = 0;
@@ -144,6 +165,35 @@ int main() {
     assert(v.restore == unsigned(changed));
     assert(v.mkdirCalls == 1 && v.chdirCalls == unsigned(available));
     if (expected != SD_DUMP_DIR_RESTORE_FAILED) assert(v.dedicated == original);
+    ++cases;
+  }
+  // A matched database record leaves the dump directory selected; a
+  // missing record leaves root selected. Both must save the same TXT.
+  for (const std::string& initial : {std::string("/"),
+          std::string("/SNES/ROM/GAME/0"), std::string("/GB/ROM/OTHER/1")}) {
+    for (const char* path : {"SNES/ROM/GAME/0", "/SNES/ROM/GAME/0"}) {
+      LogVolume v;
+      v.cwd = initial;
+      assert(sdLogEnterDirectory(v, path));
+      assert(v.cwd == v.dump && v.rootCalls == 1 && v.pathCalls == 1);
+      ++cases;
+    }
+  }
+  {
+    LogVolume v;
+    v.cwd = v.dump;
+    // Reproduce the reported failure with the old code.
+    assert(!v.chdir("SNES/ROM/GAME/0"));
+    v.pathCalls = 0;
+    v.rootOk = false;
+    assert(!sdLogEnterDirectory(v, "SNES/ROM/GAME/0"));
+    assert(v.rootCalls == 1 && v.pathCalls == 0);
+    v.rootOk = true;
+    v.dumpOk = false;
+    assert(!sdLogEnterDirectory(v, "SNES/ROM/GAME/0"));
+    assert(v.cwd == "/" && v.pathCalls == 1);
+    assert(!sdLogEnterDirectory(v, ""));
+    assert(!sdLogEnterDirectory(v, nullptr));
     ++cases;
   }
   printf("%u standalone SD completion/setup cases passed\n", cases);

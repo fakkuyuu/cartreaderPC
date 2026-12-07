@@ -2646,7 +2646,7 @@ void save_log() {
     print_Error(F("SD log scan failed"));
     return;
   }
-  if (!sd.chdir(folder)) {
+  if (!sdLogEnterDirectory(sd, folder)) {
     myLog.seekSet(logLength);
     print_Error(F("SD log directory failed"));
     return;

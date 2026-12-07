@@ -4,6 +4,15 @@
 #include <stdint.h>
 #include <string.h>
 
+// The PC fork's hybrid volume resolved relative dump paths from root.
+// Native SdFat resolves them from its current working directory; after a
+// successful CRC match/rename that directory is already the dump folder.
+// Reset to root before entering the saved path, independent of caller CWD.
+template<class Volume>
+static bool sdLogEnterDirectory(Volume& sd, const char* folder) {
+  return folder && *folder && sd.chdir() && sd.chdir(folder);
+}
+
 // Match the old scan, including its CR + one-byte skip, four-byte prefix
 // consumption and end-of-file handling. No new log format or range.
 class SdLogLastHeader {
