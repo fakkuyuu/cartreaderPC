@@ -69,6 +69,16 @@ static uint32_t flashBankSizeP30_GBA(bool skip) {
   return 65536UL;
 }
 
+void writeFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, boolean isAtmel);
+unsigned long verifyFLASH_GBA(uint32_t flashSize, uint32_t pos);
+static unsigned long writeVerifySaveFlash_GBA(boolean browseFile, uint32_t flashSize,
+                                             uint32_t pos, boolean isAtmel) __attribute__((noinline));
+static unsigned long writeVerifySaveFlash_GBA(boolean browseFile, uint32_t flashSize,
+                                             uint32_t pos, boolean isAtmel) {
+  writeFLASH_GBA(browseFile, flashSize, pos, isAtmel);
+  return verifyFLASH_GBA(flashSize, pos);
+}
+
 void gbaMenu() {
   // create menu with title and 5 options to choose from
   unsigned char mainMenu;
@@ -249,14 +259,12 @@ void gbaMenu() {
           }
 
           if (flashid == 0x1F3D) {  // Atmel
-            writeFLASH_GBA(1, 65536, 0, 1);
-            verifyFLASH_GBA(65536, 0);
+            writeVerifySaveFlash_GBA(1, 65536, 0, 1);
           } else {
             eraseFLASH_GBA();
             const uint32_t bankSize = flashBankSizeP30_GBA(strcmp_P(cartID, PSTR("PEAJ")) == 0);
             if (blankcheckFLASH_GBA(bankSize)) {
-              writeFLASH_GBA(1, bankSize, 0, 0);
-              verifyFLASH_GBA(bankSize, 0);
+              writeVerifySaveFlash_GBA(1, bankSize, 0, 0);
             }
           }
           break;
@@ -282,8 +290,7 @@ void gbaMenu() {
             const uint32_t bankSize = flashBankSizeP30_GBA(strncmp_P(cartID, PSTR("PSA"), 3) == 0 && (cartID[3] == 'E' || cartID[3] == 'J') && cartID[4] == 0);
             if (!blankcheckFLASH_GBA(bankSize))
               break;
-            writeFLASH_GBA(!bank, bankSize, bank ? 65536 : 0, 0);
-            if (verifyFLASH_GBA(bankSize, bank ? 65536 : 0))
+            if (writeVerifySaveFlash_GBA(!bank, bankSize, bank ? 65536 : 0, 0))
               break;
           }
           break;
