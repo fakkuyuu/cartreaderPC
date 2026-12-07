@@ -3531,19 +3531,10 @@ void print_Msg(const char myString[]) {
 #endif
 }
 
-void print_Msg(long unsigned int message) {
-#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
-  display.print(message);
-#endif
-#ifdef ENABLE_SERIAL
-  PcConsole.print(message);
-#endif
-#ifdef ENABLE_GLOBAL_LOG
-  if (shouldWriteDisplayLog()) myLog.print(message);
-#endif
-}
-
 void print_Msg(unsigned long message, int outputFormat);
+void print_Msg(long unsigned int message) {
+  print_Msg(message, DEC);
+}
 void print_Msg(byte message, int outputFormat) {
   print_Msg(static_cast<unsigned long>(message), outputFormat);
 }
