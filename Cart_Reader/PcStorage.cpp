@@ -11,6 +11,13 @@
 #include <time.h>
 #include <avr/wdt.h>
 #include "Config.h"
+#include "PcRetrySpan.h"
+#if OPTION_MD_SD_BORROW_PC_BUFFER && OPTION_MD_SD_RAM_CRC && OPTION_SD_FASTCRC_TIGHT && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && defined(ENABLE_MD) && OPTION_MD_SD_AVR
+#define MD_SD_PC_LOAN_ENABLED 1
+#include "SdPcBufferLoan.h"
+#else
+#define MD_SD_PC_LOAN_ENABLED 0
+#endif
 #if SPI_DRIVER_SELECT == 3
 #if !defined(__AVR_ATmega2560__)
 #error Phase 8 external SPI driver is for ATmega2560 only
@@ -50,6 +57,17 @@ static bool sdCopyProgressDue(uint32_t done, uint32_t total) {
 namespace PcLink {
 static constexpr uint16_t dataCapacity = 528;
 static uint8_t* data = nullptr;
+#if MD_SD_PC_LOAN_ENABLED
+static_assert(dataCapacity == SdPcBufferLoan::capacity, "PC loan layout");
+static SdPcBufferLoan sdPcLoan;
+static void requirePcBuffer() {
+  // An unexpected RPC is a fatal ownership violation, not a retryable
+  // condition. Do not continue a potentially overwritten ROM sector.
+  if (sdPcLoan.active) stop();
+}
+#else
+static inline void requirePcBuffer() {}
+#endif
 static bool started = false;
 static bool ramTelemetry = false; // Negotiated; old hosts never receive op 26.
 static int16_t ramMinimum = INT16_MAX;
@@ -101,7 +119,24 @@ static uint16_t transferBlockSize = 512;
 static bool ledActivity = false;
 static void (*prefetchReader)(uint8_t*) = nullptr;
 static uint16_t prefetchUsed = 0;
+uint8_t* borrowSdPrefetchBuffer() {
+#if MD_SD_PC_LOAN_ENABLED
+  return sdPcLoan.acquire(data, started, pcStorage, prefetchReader != nullptr,
+                          sampleRam(RAM_TRANSFER));
+#else
+  return nullptr;
+#endif
+}
+bool releaseSdPrefetchBuffer(const uint8_t* buffer) {
+#if MD_SD_PC_LOAN_ENABLED
+  return sdPcLoan.release(data, buffer);
+#else
+  (void)buffer;
+  return false;
+#endif
+}
 void preparePrefetch(void (*readWord)(uint8_t*)) {
+  requirePcBuffer();
   prefetchUsed=0;
   prefetchReader=readWord;
 }
@@ -196,6 +231,7 @@ void resetAfterHostLoss() {
   for (;;) {}
 }
 bool detachToPhysical() {
+  requirePcBuffer();
   // Menu/Press-Button state is already safe and has no open ROM file.  Do not
   // reboot here: initialize the physical card in-place, then make PcConsole a
   // non-blocking disconnected stream so the same menu immediately resumes
@@ -241,6 +277,7 @@ static void writeFramePayload(const uint8_t* payload, uint16_t length, uint16_t 
   writeFrameTrailer(checksum);
 }
 uint16_t call(uint8_t op, uint16_t n) {
+  requirePcBuffer();
   sampleRam(RAM_PROTOCOL);
   if(n>dataCapacity) stop();
   uint16_t seq=++sequence;
@@ -304,6 +341,7 @@ void streamWrite(uint8_t handle, uint32_t offset, const uint8_t* source, uint16_
 void streamWritePair(uint8_t handle, uint32_t offset,
                      const uint8_t* first, uint16_t firstCount,
                      const uint8_t* second, uint16_t secondCount) {
+  requirePcBuffer();
   sampleRam(RAM_TRANSFER);
   if(firstCount>512 || secondCount>512 || firstCount+secondCount>1024) stop();
   uint16_t count=firstCount+secondCount;
@@ -335,8 +373,12 @@ uint8_t streamCheckpointBlocks() { return checkpointBlocks; }
 uint16_t streamBlockSize() { return transferBlockSize; }
 void menuReady() { reportRam(RAM_MENU); notify(20,0); }
 static void activityNotify(const char* message, uint8_t length) {
-  memcpy_P(data, message, length);
-  notify(13, length);
+  // The LED event is one-way, like PcSerial::flush and RAM telemetry.
+  // Keep it out of the request buffer even during a physical SD dump.
+  uint8_t payload[sizeof("[LED Activity]\tblinking\n") - 1];
+  if (length > sizeof(payload)) stop();
+  memcpy_P(payload, message, length);
+  notifyPayload(13, payload, length);
 }
 void activityBlinking() {
   if(started && !ledActivity) {
@@ -377,6 +419,9 @@ static bool readControlMagic(unsigned long deadline) {
 }
 
 static bool pollInput(uint16_t& replyLength) {
+#if MD_SD_PC_LOAN_ENABLED
+  if (sdPcLoan.active) { replyLength=0; return false; }
+#endif
   periodicRam(RAM_IDLE);
   static uint8_t consecutiveFailures=0;
   const uint8_t op=14;
@@ -404,6 +449,7 @@ failed:
   return false;
 }
 static bool echoTest(uint16_t length, uint8_t pattern) {
+  requirePcBuffer();
   uint16_t seq=++sequence;
   uint16_t c=writeFrameHeader(18,seq,length);
   for(uint16_t i=0;i<length;i++) { data[i]=(uint8_t)(i^pattern^0xA5); Serial.write(data[i]); c=crc(c,data[i]); }
@@ -486,9 +532,31 @@ static uint16_t __attribute__((noinline, noclone)) sendLegacyRetryHeader(
   return check;
 }
 
+// One legacy Flash sender for all four negotiated frame sizes. The
+// RAM CRC16 and compact/direct PC hot loops retain their separate code.
+static void __attribute__((noinline,noclone)) sendLegacyFlashRetryFrame(
+    uint32_t block, uint8_t round, bool end, void (*beginBlock)(uint32_t),
+    void (*readWord)(uint8_t*), uint16_t frameSize) {
+  uint16_t check = sendLegacyRetryHeader(block, round, end);
+  if (!end) {
+    const uint32_t payloadStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
+    pcLegacyRetryPayload(block, frameSize, beginBlock, readWord, [&check](uint8_t byte) {
+      gbaWriteByte(byte);
+      check = crc(check, byte);
+    });
+    if (OPTION_VERBOSE_PROFILE) gbaPayloadUs += micros() - payloadStart;
+  }
+  gbaWriteByte(uint8_t(check));
+  gbaWriteByte(uint8_t(check >> 8));
+}
+
 template <uint16_t FrameSize, bool RamTable = false>
 static void sendGbaRetryFrame(uint32_t block, uint8_t round, bool end,
                               void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
+  if (!RamTable) {
+    sendLegacyFlashRetryFrame(block, round, end, beginBlock, readWord, FrameSize);
+    return;
+  }
   uint16_t check = sendLegacyRetryHeader(block, round, end);
   if (!end) {
     const uint8_t* const table = RamTable ? data + 16 : nullptr;
@@ -747,7 +815,7 @@ static const uint32_t gbaRepairCrc32Table[256] PROGMEM = {
 const uint32_t* crc32FlashTable() {
   return gbaRepairCrc32Table;
 }
-uint32_t* acquireSdCrc32RamTable() {
+static uint32_t* __attribute__((noinline,noclone)) allocateCrc32RamTable() {
   if (sampleRam(RAM_TRANSFER) < 2048) return nullptr;
   uint32_t* table = static_cast<uint32_t*>(malloc(sizeof(gbaRepairCrc32Table)));
   if (!table) return nullptr;
@@ -755,7 +823,11 @@ uint32_t* acquireSdCrc32RamTable() {
     free(table);
     return nullptr;
   }
-  memcpy_P(table, gbaRepairCrc32Table, sizeof(gbaRepairCrc32Table));
+  return table;
+}
+uint32_t* acquireSdCrc32RamTable() {
+  uint32_t* table = allocateCrc32RamTable();
+  if (table) memcpy_P(table, gbaRepairCrc32Table, sizeof(gbaRepairCrc32Table));
   return table;
 }
 
@@ -826,6 +898,37 @@ static void __attribute__((noinline)) sendGbaInlineCrc32Frame(
     } else
 #endif
       readWord(word);
+    const uint8_t low = word[0];
+    gbaWriteByteFast(low);
+    check = gbaRamCrc16(check, low, table16);
+    digest = gbaInlineCrc32(digest, low, table32);
+    const uint8_t high = word[1];
+    gbaWriteByteFast(high);
+    check = gbaRamCrc16(check, high, table16);
+    digest = gbaInlineCrc32(digest, high, table32);
+  } while (--wordsLeft);
+  if (OPTION_VERBOSE_PROFILE) gbaPayloadUs += micros() - payloadStart;
+
+  sendInlineRetryTrailer(check, digest);
+}
+
+// Merge callback-based 256/512-byte CRC32 frames, not direct GBA or MD.
+static void __attribute__((noinline,noclone)) sendGenericInlineCrc32Frame(
+    uint32_t block, uint8_t round, void (*beginBlock)(uint32_t),
+    void (*readWord)(uint8_t*), const uint32_t* table32, uint16_t frameSize, bool shortMagic = false) {
+  const uint8_t* const table16 = data + 16;
+  uint16_t check = sendCompactRetryHeader(block, round, false, shortMagic);
+
+  const uint32_t payloadStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
+  uint32_t digest = 0xffffffffUL;
+  beginBlock(block * frameSize);
+  uint8_t word[2];
+  // For 512 B the unsigned counter starts at zero and wraps, giving
+  // exactly 256 iterations. Both aligned sizes stay within one 512 B
+  // random-address reader chunk, including the final EEPROM padding.
+  uint8_t wordsLeft = pcRetryWordsPerChunk(frameSize);
+  do {
+    readWord(word);
     const uint8_t low = word[0];
     gbaWriteByteFast(low);
     check = gbaRamCrc16(check, low, table16);
@@ -1014,14 +1117,8 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   // Allocate only for an eligible ROM caller, before offering the new mode.
   // Leave at least 1024 bytes of sampled heap/stack gap after allocation.
   // On low RAM or explicit host refusal, use the measured mode-33 path.
-  uint32_t* inlineTable = nullptr;
-  if (((ramEligible && repairDigest) || commonOffer) && sampleRam(RAM_TRANSFER) >= 2048) {
-    inlineTable = static_cast<uint32_t*>(malloc(sizeof(gbaRepairCrc32Table)));
-    if (inlineTable && sampleRam(RAM_TRANSFER) < 1024) {
-      free(inlineTable);
-      inlineTable = nullptr;
-    }
-  }
+  uint32_t* inlineTable = ((ramEligible && repairDigest) || commonOffer)
+                        ? allocateCrc32RamTable() : nullptr;
   // 44..47: the same console order as 40..43, but with mode-39
   // short frames and inline CRC32. Keep the measured 64 KiB window.
   const uint8_t commonRepairOffer = commonOffer && inlineTable ? commonOffer + 4 : 0;
@@ -1206,9 +1303,9 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                 sendGbaInlineCrc32Frame<512, true>(first + offset, round, beginBlock, readWord, inlineTable, shortHeader);
               else
 #endif
-                sendGbaInlineCrc32Frame<512>(first + offset, round, beginBlock, readWord, inlineTable, commonRepair);
+                sendGenericInlineCrc32Frame(first + offset, round, beginBlock, readWord, inlineTable, 512, commonRepair);
             } else if (inlineCrc)
-              sendGbaInlineCrc32Frame<256>(first + offset, round, beginBlock, readWord, inlineTable);
+              sendGenericInlineCrc32Frame(first + offset, round, beginBlock, readWord, inlineTable, 256);
             else
               sendFrame(first + offset, round, false, beginBlock, readWord);
           }
@@ -1330,7 +1427,10 @@ bool enterDumpBaud() { return switchRuntimeBaud(dumpBaud); }
 bool leaveDumpBaud() { return switchRuntimeBaud(safeBaud); }
 bool connected() { return started; }
 bool usingPcStorage() { return pcStorage; }
-void setPcStorage(bool enabled) { pcStorage=enabled; }
+void setPcStorage(bool enabled) {
+  if (enabled) requirePcBuffer();
+  pcStorage=enabled;
+}
 bool tryStart(uint16_t timeoutMs) {
   if(started) return true;
   if(skipPcBoot==SKIP_PC_BOOT_MAGIC) {
@@ -1824,6 +1924,9 @@ size_t PcSerial::write(uint8_t c) {
   output[out++]=c; if(out==64 || c=='\n') flush(); return 1;
 }
 int PcSerial::available() {
+#if MD_SD_PC_LOAN_ENABLED
+  if (PcLink::sdPcLoan.active) return 0;
+#endif
   if(!PcLink::connected()) return 0;
   flush();
   if(at<count) return count-at;
@@ -1840,6 +1943,9 @@ int PcSerial::available() {
   return count;
 }
 int PcSerial::read() {
+#if MD_SD_PC_LOAN_ENABLED
+  if (PcLink::sdPcLoan.active) return -1;
+#endif
   // Do not issue another protocol poll after available() has already filled
   // the local buffer. Menu input must be consumed from that exact response.
   if (at >= count && !available()) return -1;

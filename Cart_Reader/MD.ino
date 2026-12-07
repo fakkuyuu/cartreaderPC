@@ -1457,8 +1457,8 @@ static uint16_t __attribute__((noinline)) readMdSdBlock_MD(uint32_t address, uin
 #if SD_OTHER_PREFETCH_ENABLED
 #if OPTION_MD_SD_AVR
 #if OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC
-// Scoped to one synchronous physical ROM dump. Never borrowed from the
-// PC control buffer or used by the PC 2M transport.
+// Scoped RAM CRC32 table for a synchronous physical ROM dump. The separate
+// 512-byte prefetch buffer may borrow idle PC payload; the table never does.
 static uint32_t* mdSdRamCrcTable;
 #endif
 static void sendRomSector_MD(const uint8_t* src, uint8_t* dst, uint32_t address,
@@ -1629,11 +1629,13 @@ void readROM_MD() {
   if (!md2mTransferred && useMdStandaloneFastPath) {
 #if SD_OTHER_PREFETCH_ENABLED
     SdRomPairPipeline pipeline;
-    beginSdOtherPrefetch(pipeline, stream, scope);
-    if (pipeline.extra) {
+    beginSdOtherPrefetch(pipeline, stream, scope,
+        OPTION_MD_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC &&
+        OPTION_MD_SD_BORROW_PC_BUFFER);
 #if OPTION_MD_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC
-      // Extra 512-byte prefetch buffer is already allocated. Maintain the
-      // same 1280-byte sampled reserve; no weaker threshold for speed.
+    if (pipeline.extra) {
+      // Preserve the same 1280-byte reserve whether the prefetch sector
+      // was borrowed or allocated. Never lower the threshold for speed.
       if (PcLink::sampleRam(PcLink::RAM_TRANSFER) >= 2306) {
         mdSdRamCrcTable = PcLink::acquireSdCrc32RamTable();
         if (mdSdRamCrcTable && PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
@@ -1641,22 +1643,34 @@ void readROM_MD() {
           mdSdRamCrcTable = nullptr;
         }
       }
+      // No benefit if the RAM table could not be allocated. Return any
+      // loan and retry the existing heap-backed Flash path instead.
+      if (!mdSdRamCrcTable && PcLink::releaseSdPrefetchBuffer(pipeline.extra)) {
+        pipeline.extra = nullptr;
+        beginSdOtherPrefetch(pipeline, stream, scope);
+      }
       sdHostCrcTable(mdSdRamCrcTable != nullptr);
+    }
 #endif
+    if (pipeline.extra) {
       pipeline.resetBank(sdBuffer);
-      for (uint32_t offset = 0; offset < cartSize; offset += 512UL) {
-        if (!(offset & 32767UL)) blinkLED();
-        if (!pipeline.ready) readMdSdBlock_MD(offset >> 1, 0, pipeline.data);
-        writeSdOtherPrefetch(pipeline, stream, scope, offset + 512UL,
-            offset + 512UL < cartSize,
+      // Eligible stream is nonzero, sector-aligned, and at most 4 MiB.
+      uint16_t blocksLeft = uint16_t(cartSize >> 9);
+      uint32_t nextAddress = 512;
+      do {
+        if ((nextAddress & 32767UL) == 512) blinkLED();
+        if (!pipeline.ready) readMdSdBlock_MD((nextAddress - 512UL) >> 1, 0, pipeline.data);
+        writeSdOtherPrefetch(pipeline, stream, scope, nextAddress,
+            blocksLeft > 1,
 #if OPTION_MD_SD_AVR
             nullptr, SD_PAIR_BE16, sendRomSector_MD);
 #else
             readRomPair_MD, SD_PAIR_BE16);
 #endif
-        if (!((offset + 512UL) & 1023UL))
-          drawSdRomProgress(offset + 512UL, totalProgressBar);
-      }
+        if (!(nextAddress & 1023UL))
+          drawSdRomProgress(nextAddress, totalProgressBar);
+        nextAddress += 512UL;
+      } while (--blocksLeft);
 #if OPTION_MD_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC
       free(mdSdRamCrcTable);
       mdSdRamCrcTable = nullptr;

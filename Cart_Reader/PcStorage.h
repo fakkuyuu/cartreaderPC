@@ -35,6 +35,9 @@ bool hasHostSnesLookup();
 // Shared existing IEEE byte table. RAM copy is scoped to a local CRC pass.
 const uint32_t* crc32FlashTable();
 uint32_t* acquireSdCrc32RamTable();
+// Physical MD ROM only; release before any RPC, menu or database query.
+uint8_t* borrowSdPrefetchBuffer();
+bool releaseSdPrefetchBuffer(const uint8_t* buffer);
 uint32_t* acquireSdCrc32AlignedRamTable(void*& allocation, SdCrcAlignmentReport& report);
 uint32_t hostTime();
 void writeDumpTimestamp(Print& target, const __FlashStringHelper* label, uint32_t stamp);

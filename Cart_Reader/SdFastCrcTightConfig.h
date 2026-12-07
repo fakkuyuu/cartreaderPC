@@ -34,3 +34,12 @@
 #if OPTION_MD_SD_RAM_CRC != 0 && OPTION_MD_SD_RAM_CRC != 1
 #error OPTION_MD_SD_RAM_CRC must be 0 or 1.
 #endif
+
+// Phase 35: lend the idle PC request payload to physical MD ROM prefetch.
+// Only enable with RAM CRC. The synchronous SD loop owns it exclusively.
+#ifndef OPTION_MD_SD_BORROW_PC_BUFFER
+#define OPTION_MD_SD_BORROW_PC_BUFFER OPTION_MD_SD_RAM_CRC
+#endif
+#if OPTION_MD_SD_BORROW_PC_BUFFER != 0 && OPTION_MD_SD_BORROW_PC_BUFFER != 1
+#error OPTION_MD_SD_BORROW_PC_BUFFER must be 0 or 1.
+#endif
