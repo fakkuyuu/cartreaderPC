@@ -3,6 +3,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 . (Join-Path $PSScriptRoot 'phase41-build.ps1')
 . (Join-Path $PSScriptRoot 'size-conflict.ps1')
 . (Join-Path $PSScriptRoot 'size-policy.ps1')
+. (Join-Path $PSScriptRoot 'phase41-profile-policy.ps1')
 $repo = $env:GITHUB_WORKSPACE
 if ($env:GITHUB_REF -ne 'refs/heads/experiment/speed-standalone-sd-phase41-actions') { throw 'Unexpected task branch' }
 $request = Get-Content (Join-Path $repo 'tests/phase41/request.json') -Raw | ConvertFrom-Json
@@ -21,28 +22,71 @@ $report = [ordered]@{
   schema=3; id=$request.id; run_id=$sourceRun; run_attempt=$sourceAttempt; workflow_commit=$env:GITHUB_SHA;
   source_workflow_commit=$sourceWorkflow; integration_run_id=$env:GITHUB_RUN_ID; integration_run_attempt=$env:GITHUB_RUN_ATTEMPT;
   base=$request.base; start=$request.base; acceptance_policy='flash_and_ram_nonincreasing_at_least_one_decreases';
-  status='running'; candidates=@(); hardware_validation='pending'; dry_run=$false
+  status='running'; candidates=@(); profile_baselines=@{}; final_profiles=@(); hardware_validation='pending'; dry_run=$false
 }
+$profileBaselines = $report.profile_baselines
+$profileDirectories = @{}
 function Save-Phase41Integration {
   $report | ConvertTo-Json -Depth 20 | Set-Content (Join-Path $out 'integration.json') -Encoding utf8
+}
+function Test-Phase41Baseline($Measured, $Expected) {
+  foreach ($field in @('flash','ram','hex_sha256','config_sha256','compiler','flags','linker_flags','profile','sdfat','board','controller_test')) {
+    if ($Measured.$field -ne $Expected.$field) { throw "Cumulative baseline identity mismatch on $($Measured.board): $field" }
+  }
+}
+function Initialize-Phase41ControllerBaselines {
+  foreach ($board in @('HW3','HW5')) {
+    $name = "controller-$board"
+    if (!$profileBaselines.ContainsKey($name)) {
+      $tag = "controller-base-$($board.ToLowerInvariant())"
+      $baseline = Measure-Phase41Firmware $request.base $board $tag $true
+      python (Join-Path $PSScriptRoot 'phase41-check.py') inspect (Join-Path $out $tag) | Out-Host
+      $profileBaselines[$name] = $baseline
+      $profileDirectories[$name] = Join-Path $out $tag
+      Save-Phase41Integration
+    }
+  }
+}
+function Measure-Phase41CheckedProfile([string]$Ref, $Spec, [string]$Tag, $Reference, [System.Collections.IDictionary]$Record, [bool]$RequireImprovement) {
+  $Record.profile=$Spec.name; $Record.reference_kind=$Spec.reference; $Record.reference=$Reference
+  $Record.status='running'; $Record.measured=$null; $Record.guard=$null; $Record.reason=''
+  try {
+    $Record.measured = Measure-Phase41Firmware $Ref $Spec.board $Tag $Spec.controller_test
+    $Record.baseline_flash_delta = $Record.measured.flash - $profileBaselines[$Spec.name].flash
+    $Record.baseline_ram_delta = $Record.measured.ram - $profileBaselines[$Spec.name].ram
+    $previous = $PSNativeCommandUseErrorActionPreference
+    $PSNativeCommandUseErrorActionPreference = $false
+    try {
+      python (Join-Path $PSScriptRoot 'phase41-check.py') compare $profileDirectories[$Spec.name] (Join-Path $out $Tag) (Join-Path $out $Tag) | Out-Host
+      $guardExit = $LASTEXITCODE
+    } finally { $PSNativeCommandUseErrorActionPreference = $previous }
+    $Record.guard = Get-Content (Join-Path $out "$Tag/protected-comparison.json") -Raw | ConvertFrom-Json
+    $guardStatus = if ($guardExit -ne 0 -and $Record.guard.status -eq 'ok') { 'execution_failed' } else { $Record.guard.status }
+    $decision = Get-Phase41ProfileDecision $Spec $Reference $Record.measured $guardStatus $RequireImprovement
+    foreach ($key in $decision.Keys) { $Record[$key] = $decision[$key] }
+  } catch {
+    $Record.status='build_or_validation_failed'; $Record.reason=$_.Exception.Message
+  }
 }
 try {
   Initialize-Phase41Toolchain $repo $out
   $initial = Measure-Phase41Firmware $request.base 'HW3' 'base-hw3'
-  if ($initial.flash -ne $recorded.hw3.flash -or $initial.ram -ne $recorded.hw3.ram) { throw 'Cumulative baseline calibration mismatch' }
-  foreach ($field in @('hex_sha256','config_sha256','compiler','flags','linker_flags','profile','sdfat','board','controller_test')) {
-    if ($initial[$field] -ne $recorded.hw3.$field) { throw "Cumulative baseline identity mismatch: $field" }
-  }
+  Test-Phase41Baseline $initial $recorded.hw3
   python (Join-Path $PSScriptRoot 'phase41-check.py') compare (Join-Path $repo 'phase41-baseline/baseline-hw3') (Join-Path $out 'base-hw3') (Join-Path $out 'base-hw3') | Out-Host
+  $initial5 = Measure-Phase41Firmware $request.base 'HW5' 'base-hw5'
+  Test-Phase41Baseline $initial5 $recorded.hw5
+  python (Join-Path $PSScriptRoot 'phase41-check.py') compare (Join-Path $repo 'phase41-baseline/baseline-hw5') (Join-Path $out 'base-hw5') (Join-Path $out 'base-hw5') | Out-Host
   $report.baseline = $initial
-  $current = $initial
-  $accepted = $request.base
-  git -C $repo worktree add -b phase41-cumulative-local $wt $accepted | Out-Host
+  $profileBaselines['HW3']=$initial; $profileBaselines['HW5']=$initial5
+  $profileDirectories['HW3']=Join-Path $out 'base-hw3'; $profileDirectories['HW5']=Join-Path $out 'base-hw5'
+  $state = @{commit=$request.base; controller_enabled=$false; profiles=@{HW3=$initial; HW5=$initial5}}
+  $report.accepted_state=$state
+  git -C $repo worktree add -b phase41-cumulative-local $wt $state.commit | Out-Host
   git -C $wt config user.name 'github-actions[bot]'
   git -C $wt config user.email '41898282+github-actions[bot]@users.noreply.github.com'
   $eligible = @()
   foreach ($candidate in $check.eligible) {
-    $item = [ordered]@{id=$candidate.id; head=$candidate.head; controller_test_validation=($candidate.controller_test_validation -eq $true); decision='rejected'; reason=''; independent_delta=$null; independent_ram_delta=$null; incremental_delta=$null; incremental_ram_delta=$null; accepted_commit=$null; conflict_paths=@()}
+    $item = [ordered]@{id=$candidate.id; head=$candidate.head; controller_test_validation=($candidate.controller_test_validation -eq $true); decision='rejected'; reason=''; failed_profile=$null; profiles=@(); independent_delta=$null; independent_ram_delta=$null; incremental_delta=$null; incremental_ram_delta=$null; accepted_commit=$null; conflict_paths=@()}
     $report.candidates += $item
     try {
       if ($candidate.reviewed -ne $true) { throw 'Candidate has not been reviewed' }
@@ -72,7 +116,7 @@ try {
   $index = 0
   foreach ($item in ($eligible | Sort-Object { $_.independent_delta }, { $_.independent_ram_delta }, { $_.id })) {
     $index++
-    $patch = Invoke-SizeCandidatePatch $wt $item.head $accepted
+    $patch = Invoke-SizeCandidatePatch $wt $item.head $state.commit
     if ($patch.status -eq 'pending_conflict') {
       $item.decision='pending_conflict'; $item.reason='Semantic merge and remeasurement required'; $item.conflict_paths=@($patch.paths)
       Save-Phase41Integration
@@ -81,38 +125,55 @@ try {
     try {
       git -C $wt commit -m ("[skip ci] Phase 41: retain " + $item.id) | Out-Host
       $trial = (git -C $wt rev-parse HEAD).Trim()
-      $tag = "trial-$index"
-      $measured = Measure-Phase41Firmware $trial 'HW3' $tag
-      $item.incremental_delta = $measured.flash - $current.flash
-      $item.incremental_ram_delta = $measured.ram - $current.ram
-      if (!(Test-SizeImprovement $item.incremental_delta $item.incremental_ram_delta $false $false)) { throw 'Cumulative Flash/RAM policy rejected' }
-      python (Join-Path $PSScriptRoot 'phase41-check.py') source $repo $request.base $trial (Join-Path $out "$tag/source-guard.json") | Out-Host
-      python (Join-Path $PSScriptRoot 'phase41-check.py') compare (Join-Path $out 'base-hw3') (Join-Path $out $tag) (Join-Path $out $tag) | Out-Host
-      $accepted=$trial; $current=$measured; $item.decision='adopted'; $item.accepted_commit=$trial; $item.reason='Flash/RAM policy and protected instruction guards passed'
+      $item.failed_profile='source'
+      python (Join-Path $PSScriptRoot 'phase41-check.py') source $repo $request.base $trial (Join-Path $out "trial-$index-source-guard.json") | Out-Host
+      $item.failed_profile=$null
+      $plan = @(Get-Phase41ProfilePlan $state.controller_enabled $item.controller_test_validation)
+      if ($state.controller_enabled -or $item.controller_test_validation) {
+        $item.failed_profile='controller-baseline'
+        Initialize-Phase41ControllerBaselines
+        $item.failed_profile=$null
+      }
+      foreach ($spec in $plan) {
+        $validation = [ordered]@{profile=$spec.name; status='pending'}
+        $item.profiles += $validation
+        $reference = if ($spec.reference -eq 'baseline') { $profileBaselines[$spec.name] } else { $state.profiles[$spec.name] }
+        Measure-Phase41CheckedProfile $trial $spec "trial-$index-$($spec.name.ToLowerInvariant())" $reference $validation $spec.require_improvement
+        if ($spec.name -eq 'HW3' -and $null -ne $validation.measured) {
+          $item.incremental_delta = $validation.measured.flash - $state.profiles.HW3.flash
+          $item.incremental_ram_delta = $validation.measured.ram - $state.profiles.HW3.ram
+        }
+        Save-Phase41Integration
+        if ($validation.status -ne 'ok') {
+          $item.failed_profile=$spec.name
+          throw "$($spec.name): $($validation.reason)"
+        }
+      }
+      $outcome = Get-Phase41TrialOutcome $state $trial $item.controller_test_validation $item.profiles
+      if (!$outcome.adopted) { throw $outcome.reason }
+      $state=$outcome.state; $item.decision='adopted'; $item.accepted_commit=$trial; $item.reason='All required profile size and protected instruction guards passed'
     } catch {
       $item.decision='rejected'; $item.reason=$_.Exception.Message
-      git -C $wt reset --hard $accepted | Out-Host
+      git -C $wt reset --hard $state.commit | Out-Host
     }
+    $report.accepted_state=$state
     Save-Phase41Integration
   }
-  $final3 = Measure-Phase41Firmware $accepted 'HW3' 'final-hw3'
-  if ($final3.flash -ne $current.flash -or $final3.ram -ne $current.ram) { throw 'Final HW3 rebuild differs from accepted measurement' }
-  python (Join-Path $PSScriptRoot 'phase41-check.py') compare (Join-Path $out 'base-hw3') (Join-Path $out 'final-hw3') (Join-Path $out 'final-hw3') | Out-Host
-  $final5 = Measure-Phase41Firmware $accepted 'HW5' 'final-hw5'
-  if ($final5.flash -gt $recorded.hw5.flash -or $final5.ram -gt $recorded.hw5.ram) { throw 'Final HW5 resource regression' }
-  python (Join-Path $PSScriptRoot 'phase41-check.py') compare (Join-Path $repo 'phase41-baseline/baseline-hw5') (Join-Path $out 'final-hw5') (Join-Path $out 'final-hw5') | Out-Host
-  if (@($report.candidates | Where-Object { $_.decision -eq 'adopted' -and $_.controller_test_validation }).Count) {
-    $report.controller_tests = @()
-    foreach ($board in @('HW3','HW5')) {
-      $suffix=$board.ToLowerInvariant()
-      $before=Measure-Phase41Firmware $request.base $board "controller-base-$suffix" $true
-      $after=Measure-Phase41Firmware $accepted $board "controller-final-$suffix" $true
-      if ($after.flash -gt $before.flash -or $after.ram -gt $before.ram) { throw "Controller-enabled final resource regression on $board" }
-      python (Join-Path $PSScriptRoot 'phase41-check.py') compare (Join-Path $out "controller-base-$suffix") (Join-Path $out "controller-final-$suffix") (Join-Path $out "controller-final-$suffix") | Out-Host
-      $report.controller_tests += @{board=$board; base=$before; final=$after; status='ok'}
-    }
+  $accepted=$state.commit
+  foreach ($spec in @(Get-Phase41ProfilePlan $state.controller_enabled $false)) {
+    $validation = [ordered]@{profile=$spec.name; status='pending'}
+    $report.final_profiles += $validation
+    $reference = if ($spec.reference -eq 'baseline') { $profileBaselines[$spec.name] } else { $state.profiles[$spec.name] }
+    Measure-Phase41CheckedProfile $accepted $spec "final-$($spec.name.ToLowerInvariant())" $reference $validation $false
+    Save-Phase41Integration
+    if ($validation.status -ne 'ok') { throw "Final $($spec.name): $($validation.reason)" }
+    if (!(Test-Phase41RebuildIdentity $state.profiles[$spec.name] $validation.measured)) { throw "Final $($spec.name) rebuild differs from the accepted measurement" }
   }
+  $final3 = ($report.final_profiles | Where-Object profile -eq 'HW3').measured
+  $final5 = ($report.final_profiles | Where-Object profile -eq 'HW5').measured
+  $report.controller_tests = @($report.final_profiles | Where-Object { $_.profile -like 'controller-*' } | ForEach-Object { @{board=$_.measured.board; base=$profileBaselines[$_.profile]; final=$_.measured; status=$_.status} })
   $report.final=$final3; $report.hw5=$final5; $report.delta=$final3.flash-$initial.flash; $report.ram_delta=$final3.ram-$initial.ram; $report.firmware_commit=$accepted
+  $report.hw5_delta=$final5.flash-$initial5.flash; $report.hw5_ram_delta=$final5.ram-$initial5.ram
   $report.pending_count=@($report.candidates | Where-Object decision -eq 'pending_conflict').Count
   $report.status='measured'
   Save-Phase41Integration
@@ -120,8 +181,17 @@ try {
   New-Item -ItemType Directory -Force -Path $docs | Out-Null
   Copy-Item (Join-Path $out 'integration.json') (Join-Path $docs 'integration.json')
   Copy-Item (Join-Path $repo 'tests/phase41/request.json') (Join-Path $docs 'request.json')
-  $lines = @('# Phase 41 protected FAST integration', '', "Firmware commit: $accepted", "Run: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID", '', "HW3 baseline: $($initial.flash) B Flash / $($initial.ram) B static RAM.", "HW3 final: $($final3.flash) / $($final3.ram) B; delta $($report.delta) / $($report.ram_delta) B.", "HW5 final: $($final5.flash) / $($final5.ram) B.", '', '| Candidate | Independent Flash | Cumulative Flash | Decision | Reason |', '| --- | ---: | ---: | --- | --- |')
+  $lines = @('# Phase 41 protected FAST integration', '', "Firmware commit: $accepted", "Run: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID", '', "HW3 baseline: $($initial.flash) B Flash / $($initial.ram) B static RAM.", "HW3 final: $($final3.flash) / $($final3.ram) B; delta $($report.delta) / $($report.ram_delta) B.", "HW5 baseline: $($initial5.flash) / $($initial5.ram) B.", "HW5 final: $($final5.flash) / $($final5.ram) B; delta $($report.hw5_delta) / $($report.hw5_ram_delta) B.", '', 'Every trial must pass HW3 and HW5 before the accepted commit or profile sizes advance. HW3 requires at least one reduction and no increase; HW5 cannot increase from the current accepted profile. If the controller-state candidate is present, enabled-controller HW3/HW5 must also remain no larger than their enabled baselines and pass the same instruction guard. A failed profile rejects only that trial and restores the previously accepted commit.', '', '| Candidate | Independent Flash | Trial HW3 Flash | Decision | Reason |', '| --- | ---: | ---: | --- | --- |')
   foreach ($item in $report.candidates) { $lines += "| $($item.id) | $($item.independent_delta) | $($item.incremental_delta) | $($item.decision) | $($item.reason) |" }
+  $lines += @('', '## Per-profile trial evidence', '', '| Candidate | Profile | Reference Flash/RAM | Measured Flash/RAM | Delta Flash/RAM | Guard | Status | Reason |', '| --- | --- | ---: | ---: | ---: | --- | --- | --- |')
+  foreach ($item in $report.candidates) {
+    foreach ($profile in $item.profiles) {
+      $lines += "| $($item.id) | $($profile.profile) | $($profile.reference.flash)/$($profile.reference.ram) ($($profile.reference_kind)) | $($profile.measured.flash)/$($profile.measured.ram) | $($profile.flash_delta)/$($profile.ram_delta) | $($profile.guard_status) | $($profile.status) | $($profile.reason) |"
+    }
+  }
+  $lines += @('', '## Final rebuilds', '', '| Profile | Flash | RAM | Guard |', '| --- | ---: | ---: | --- |')
+  foreach ($profile in $report.final_profiles) { $lines += "| $($profile.profile) | $($profile.measured.flash) | $($profile.measured.ram) | $($profile.guard_status) |" }
+  $lines += @('', 'Every final profile is rebuilt and must reproduce its accepted Flash/RAM, HEX and Config hash before publication.')
   $lines += @('', 'All adopted candidates passed the conservative protected-source and linked-instruction checks. The selected branch is published only after PC regression parity and the existing SD host tests pass. Physical cartridge/SD timing and actual throughput remain untested.', '', 'Companion PC SD Auto/BootDump tool: existing 7e24922c version; no PC tool changes. ELF, HEX, map, size reports and disassembly are attached to the Actions run.')
   $lines | Set-Content (Join-Path $docs 'README.md') -Encoding utf8
   git -C $wt add -- tests/phase41-results

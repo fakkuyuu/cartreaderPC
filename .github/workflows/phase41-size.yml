@@ -209,6 +209,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check profile policies and rollback state
+        shell: pwsh
+        run: ./.github/scripts/test-phase41-profile-policy.ps1
       - uses: actions/download-artifact@v4
         with:
           name: phase41-precheck
