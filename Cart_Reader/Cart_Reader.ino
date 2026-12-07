@@ -2432,7 +2432,9 @@ static void __attribute__((noinline,noclone)) configureDiagnosticClock() {
 #ifdef ENABLE_SELFTEST
 // Check if given pin number is one of pins 2-9, 14-17, 22-37, 42-49, 54-69
 bool isPin_2t9_14t17_22t37_42t49_54t69(byte pinNumber) {
-  return ((2 <= pinNumber) && (pinNumber <= 9)) || ((14 <= pinNumber) && (pinNumber <= 17)) || ((22 <= pinNumber) && (pinNumber <= 37)) || ((42 <= pinNumber) && (pinNumber <= 49)) || ((54 <= pinNumber) && (pinNumber <= 69));
+  // The eligible ranges are four-pin groups, except groups 2, 4, 9 and 12.
+  const byte group = byte(pinNumber - 2) >> 2;
+  return group < 17 && group != 2 && group != 4 && group != 9 && group != 12;
 }
 
 static void showPinLabelR42(byte pin, bool newline) __attribute__((noinline));
