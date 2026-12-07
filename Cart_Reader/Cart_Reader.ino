@@ -58,6 +58,10 @@
 **********************************************************************************/
 
 #include "OSCR.h"
+#if OPTION_SD_ROM_WRITE_FAST
+struct SdRomFastResult;
+struct SdRomCandidate;
+#endif
 #if OPTION_SD_ROM_SPEEDUP
 #include "SdCrcReadback.h"
 #include "SdCrc32Avr.h"

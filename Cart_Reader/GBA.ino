@@ -951,6 +951,190 @@ void getCartInfo_GBA() {
 }
 
 // Dump ROM
+#if OPTION_SD_ROM_WRITE_FAST
+// Read one aligned 512-byte block. Keep a complete CS/RD transaction for
+// every word, including the original four RD wait NOPs. Only address
+// arithmetic and per-word function calls are removed. AVR is little-endian.
+static void readStandaloneRomBlock_GBA(uint32_t byteAddress, uint8_t* output) {
+  uint32_t wordAddress=byteAddress >> 1;
+  const uint8_t* addressBytes=(const uint8_t*)&wordAddress;
+  const uint8_t mid=addressBytes[1], high=addressBytes[2];
+  for(uint16_t low=0;low<256;low++) {
+    DDRF=0xFF;
+    DDRK=0xFF;
+    DDRC=0xFF;
+    PORTF=(uint8_t)low;
+    PORTK=mid;
+    PORTC=high;
+    PORTH &= ~(1 << 3);
+    PORTF=0;
+    PORTK=0;
+    DDRF=0;
+    DDRK=0;
+    PORTH &= ~(1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    uint8_t upper=PINK;
+    uint8_t lower=PINF;
+    PORTH |= (1 << 6);
+    PORTH |= (1 << 3);
+    *output++=lower;
+    *output++=upper;
+  }
+}
+
+
+#if SD_STANDALONE_PREFETCH
+#include "GbaSdSeqProbe.h"
+#include "GbaSdSeqIndexedProbe.h"
+// Identical random GPIO transaction to readWord_GBA, but the upper word
+// address bytes are computed only once per aligned 512-byte probe block.
+static inline __attribute__((always_inline)) uint16_t readWordIndexedSd_GBA(
+    uint8_t low, uint8_t mid, uint8_t high) {
+  DDRF=0xFF;
+  DDRK=0xFF;
+  DDRC=0xFF;
+  PORTF=low;
+  PORTK=mid;
+  PORTC=high;
+  PORTH &= ~(1 << 3);
+  PORTF=0;
+  PORTK=0;
+  DDRF=0;
+  DDRK=0;
+  PORTH &= ~(1 << 6);
+  __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+  const uint8_t upper=PINK;
+  const uint8_t lower=PINF;
+  PORTH |= (1 << 6);
+  PORTH |= (1 << 3);
+  return uint16_t(lower) | (uint16_t(upper) << 8);
+}
+// Physical SD experiment: latch the aligned word address once per 512 B.
+// Both RD low and RD high retain at least four explicit wait cycles;
+// do not cross a 128 KiB boundary or change the random reader.
+static void readRomBlockSeq_GBA(uint32_t byteAddress, uint8_t* output) {
+  const uint32_t wordAddress = byteAddress >> 1;
+  DDRF=0xFF;
+  DDRK=0xFF;
+  DDRC=0xFF;
+  PORTF=uint8_t(wordAddress);
+  PORTK=uint8_t(wordAddress >> 8);
+  PORTC=uint8_t(wordAddress >> 16);
+  PORTH &= ~(1 << 3);
+  PORTF=0;
+  PORTK=0;
+  DDRF=0;
+  DDRK=0;
+  uint8_t remaining=0;  // unsigned wrap: exactly 256 words
+  do {
+    PORTH &= ~(1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    const uint8_t upper=PINK;
+    const uint8_t lower=PINF;
+    PORTH |= (1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    *output++=lower;
+    *output++=upper;
+  } while (--remaining);
+  PORTH |= (1 << 3);
+}
+#if !SD_STANDALONE_GBA_FAST
+extern "C" uint8_t gbaSdWriteBurst512AvrScheduled(const uint8_t*, uint8_t*);
+#endif
+static void sendStandaloneSector_GBA(const uint8_t* src, uint8_t* dst,
+                                     uint32_t address, SdRomCandidate& candidate) {
+  // Same address latch and data-direction sequence as the tested writer.
+  const uint32_t wordAddress = address >> 1;
+  DDRF = 0xff; DDRK = 0xff; DDRC = 0xff;
+  PORTF = uint8_t(wordAddress);
+  PORTK = uint8_t(wordAddress >> 8);
+  PORTC = uint8_t(wordAddress >> 16);
+  PORTH &= ~(1 << 3);
+  PORTF = 0; PORTK = 0; DDRF = 0; DDRK = 0;
+#if SD_STANDALONE_GBA_FAST
+  if (candidate.ram)
+    candidate.raw = gbaSdFastCrcRamSend512(src, dst, candidate.raw, candidate.table);
+  else
+    candidate.raw = gbaSdFastCrcSend512(src, dst, candidate.raw, candidate.table);
+#else
+  (void)candidate;
+  gbaSdWriteBurst512AvrScheduled(src, dst);
+#endif
+  PORTH |= (1 << 3);
+}
+#endif
+
+#if SD_STANDALONE_GBA_FAST
+uint32_t readROM_GBA() {
+#else
+void readROM_GBA() {
+#endif
+  if (!cartSize || (cartSize & 511UL))
+    print_FatalError(F("GBA SD unsupported size"));
+  if (!sd.chdir("/")) print_FatalError(sd_error_STR);
+  createFolder("GBA", "ROM", romName, "gba");
+  if (!sd.chdir("/") || !sd.chdir(folder)) print_FatalError(sd_error_STR);
+  printAndIncrementFolder(true);
+  if (!myFile.open(fileName, O_RDWR | O_CREAT | O_EXCL))
+    print_FatalError(sd_error_STR);
+
+  SdStandaloneRom<SD_STANDALONE_GBA_FAST> writer;
+  writer.begin(cartSize);
+  const bool needsPadding = cartSize == 0x2000000UL &&
+      (saveType == 1 || saveType == 2);
+  uint8_t paddingByte = 0;
+#if SD_STANDALONE_PREFETCH
+  bool sequential = sd.isDedicatedSpi();
+#endif
+  draw_progressbar(0, cartSize);
+  for (uint32_t address = 0; address < cartSize;) {
+    if (!(address & 16383UL)) blinkLED();
+#if SD_STANDALONE_PREFETCH
+    if (sequential) {
+      if (!writer.ready) readRomBlockSeq_GBA(address, writer.data);
+      const uint32_t wordAddress = address >> 1;
+      const uint8_t mid = uint8_t(wordAddress >> 8), high = uint8_t(wordAddress >> 16);
+      if (!gbaSdSeqVerifyIndexed(writer.data, gbaSdSeqFullProbe(address),
+              [mid, high](uint8_t low) { return readWordIndexedSd_GBA(low, mid, high); })) {
+        // Reject the entire speculative file, not just the failing sector.
+        sequential = false;
+        writer.rewindRandom();
+        address = 0;
+        draw_progressbar(0, cartSize);
+        continue;
+      }
+    } else
+#endif
+      readStandaloneRomBlock_GBA(address, writer.data);
+
+    // Apply upstream EEPROM padding to the actual outgoing final sector
+    // after the original probe, before both the write and its CRC.
+    if (needsPadding && cartSize - address == 512) {
+      paddingByte = writer.data[255];
+      memset(writer.data + 256, paddingByte, 256);
+    }
+    writer.write(address + 512UL,
+#if SD_STANDALONE_PREFETCH
+        sequential && cartSize - address > 512, sendStandaloneSector_GBA,
+#else
+        false, nullptr,
+#endif
+        SD_SUM_NONE, 1, SD_STANDALONE_GBA_FAST);
+    address += 512UL;
+    drawStandaloneRomProgress(address, cartSize);
+  }
+  SdRomFastResult result;
+  writer.finish(result);
+  if (needsPadding) {
+    char tempStr[32];
+    sprintf(tempStr, "Fixing ROM padding (0x%02X)", paddingByte);
+    println_Msg(tempStr);
+  }
+#if SD_STANDALONE_GBA_FAST
+  return result.raw;
+#endif
+}
+#else
 #if OPTION_GBA_SD_CRC_MODE == 1
 uint32_t readROM_GBA() {
   if (!cartSize || (cartSize & 511UL))
@@ -1043,6 +1227,8 @@ void readROM_GBA() {
   myFile.close();
 #endif
 }
+
+#endif // OPTION_SD_ROM_WRITE_FAST
 
 // Calculate the checksum of the dumped rom
 boolean compare_checksum_GBA() {

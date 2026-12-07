@@ -1,53 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// Override in this shared header or globally for both C++ and assembly.
-#ifndef OPTION_SD_FASTCRC_TIGHT
+// The upstream port uses the phase-41 kernel implementation only.
+// Keep obsolete experimental/PC-buffer switches out of the public config.
 #define OPTION_SD_FASTCRC_TIGHT 1
-#endif
-#if OPTION_SD_FASTCRC_TIGHT != 0 && OPTION_SD_FASTCRC_TIGHT != 1
-#error OPTION_SD_FASTCRC_TIGHT must be 0 or 1.
-#endif
-
-// Phase 33: aligned GB/MD address-counter and instruction scheduling changes.
-// Set to 0 globally to restore phase 32 GB/MD kernel and block-reader paths.
-#ifndef OPTION_SD_FASTCRC_PHASE33
 #define OPTION_SD_FASTCRC_PHASE33 1
-#endif
-#if OPTION_SD_FASTCRC_PHASE33 != 0 && OPTION_SD_FASTCRC_PHASE33 != 1
-#error OPTION_SD_FASTCRC_PHASE33 must be 0 or 1.
-#endif
-
-// Phase 34: cache MD's PORTG latch and reuse SNES's aligned page counter.
-// Both require the same exclusive GPIO ownership as the original tight path.
-#ifndef OPTION_SD_FASTCRC_PHASE34
 #define OPTION_SD_FASTCRC_PHASE34 1
-#endif
-#if OPTION_SD_FASTCRC_PHASE34 != 0 && OPTION_SD_FASTCRC_PHASE34 != 1
-#error OPTION_SD_FASTCRC_PHASE34 must be 0 or 1.
-#endif
-
-// Optional MD RAM-table specialization. Never reduce the existing sampled
-// 1280-byte reserve; low-RAM builds use the normal Flash kernel.
-#ifndef OPTION_MD_SD_RAM_CRC
-#define OPTION_MD_SD_RAM_CRC OPTION_SD_FASTCRC_PHASE34
-#endif
-#if OPTION_MD_SD_RAM_CRC != 0 && OPTION_MD_SD_RAM_CRC != 1
-#error OPTION_MD_SD_RAM_CRC must be 0 or 1.
-#endif
-
-// Phase 36: apply RAM CRC32 to GB/GBA/SNES/N64. MD retains its own switch.
-#ifndef OPTION_SD_FASTCRC_RAM_ALL
+#define OPTION_MD_SD_RAM_CRC 1
 #define OPTION_SD_FASTCRC_RAM_ALL 1
-#endif
-#if OPTION_SD_FASTCRC_RAM_ALL != 0 && OPTION_SD_FASTCRC_RAM_ALL != 1
-#error OPTION_SD_FASTCRC_RAM_ALL must be 0 or 1.
-#endif
-
-// Phase 37: fold the identical AVR ABI epilogues after the final SPI drain.
-// 0 restores the original inline return sequence for A/B testing.
-#ifndef OPTION_SD_FASTCRC_PHASE37
 #define OPTION_SD_FASTCRC_PHASE37 1
-#endif
-#if OPTION_SD_FASTCRC_PHASE37 != 0 && OPTION_SD_FASTCRC_PHASE37 != 1
-#error OPTION_SD_FASTCRC_PHASE37 must be 0 or 1.
-#endif
