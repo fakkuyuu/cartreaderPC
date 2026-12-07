@@ -850,11 +850,15 @@ static const byte mdFixGroupPairs[] PROGMEM = {
 static_assert(sizeof(mdFixGroupPairs) == (sizeof(mdFixChecksums)/sizeof(mdFixChecksums[0]) + 1)/2, "Each key needs a group");
 
 void applyMdSizeFixes() {
+  // Every original size in the table is an exact byte-sized count of 64 KiB.
+  // Reject other sizes once, before comparing the checksum and size keys.
+  if (cartSize & 0xFF00FFFFUL) return;
+  const byte originalUnits = byte(cartSize >> 16);
   for (uint8_t i = 0; i < sizeof(mdFixChecksums) / sizeof(mdFixChecksums[0]); ++i) {
     if (chksum != pgm_read_word(&mdFixChecksums[i])) continue;
     const byte pair = pgm_read_byte(&mdFixGroupPairs[i / 2]);
     const auto& sizes = mdSizeGroups[(i & 1) ? pair >> 4 : pair & 15];
-    if (cartSize != ((uint32_t)pgm_read_byte(&sizes.original64KiB) << 16)) continue;
+    if (originalUnits != pgm_read_byte(&sizes.original64KiB)) continue;
     if (i < sizeof(mdReplacementChecksums) / sizeof(mdReplacementChecksums[0]))
       chksum = pgm_read_word(&mdReplacementChecksums[i]);
     const uint8_t units = pgm_read_byte(&sizes.corrected64KiB);
