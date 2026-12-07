@@ -96,7 +96,7 @@ static void finishSdFastStream(SdRomFastStream& stream, SdRomWriteScope& scope);
 #include "SdRomPairPipeline.h"
 typedef void (*SdRomSectorKernel)(const uint8_t*, uint8_t*, uint32_t, SdFastCrcCandidate&);
 static void beginSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastStream& stream,
-                                 const SdRomWriteScope& scope, bool borrowPc = false);
+                                 const SdRomWriteScope& scope, bool ramCrc = false, bool borrowPc = false);
 static void writeSdOtherPrefetch(SdRomPairPipeline& pipeline, SdRomFastStream& stream,
                                  SdRomWriteScope& scope, uint32_t nextAddress, bool more,
                                  SdRomReadPair readPair, SdRomPairSum sumMode,
@@ -1447,21 +1447,14 @@ static void sendSdRomPair512(const uint8_t* src, uint8_t* dst, uint32_t address)
       });
 }
 static void __attribute__((noinline)) beginSdOtherPrefetch(SdRomPairPipeline& pipeline,
-    const SdRomFastStream& stream, const SdRomWriteScope& scope, bool borrowPc) {
-  if (stream.total && scope.expected == stream.total && sd.physicalDedicatedSpi() &&
-      PcLink::sampleRam(PcLink::RAM_TRANSFER) >= 1794) {
-    if (borrowPc) {
-      pipeline.extra = PcLink::borrowSdPrefetchBuffer();
-      if (pipeline.extra) return;
-    }
-    pipeline.extra = static_cast<uint8_t*>(malloc(512));
-    if (pipeline.extra && PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
-      free(pipeline.extra); pipeline.extra = nullptr;
-    }
+    const SdRomFastStream& stream, const SdRomWriteScope& scope, bool ramCrc, bool borrowPc) {
+  if (stream.total && scope.expected == stream.total && sd.physicalDedicatedSpi()) {
+    pipeline.extra = PcLink::acquireSdFastPrefetch(ramCrc, borrowPc);
+    if (pipeline.extra) sdHostCrcTable(PcLink::sdFastPrefetchRamTable() != nullptr);
   }
 }
 static void __attribute__((noinline)) releaseSdOtherPrefetchBuffer(SdRomPairPipeline& pipeline) {
-  if (!PcLink::releaseSdPrefetchBuffer(pipeline.extra)) free(pipeline.extra);
+  PcLink::releaseSdFastPrefetch(pipeline.extra);
   pipeline.extra = nullptr;
 }
 static void __attribute__((noinline)) writeSdOtherPrefetch(SdRomPairPipeline& pipeline,

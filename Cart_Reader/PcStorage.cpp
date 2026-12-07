@@ -12,11 +12,11 @@
 #include <avr/wdt.h>
 #include "Config.h"
 #include "PcRetrySpan.h"
-#if OPTION_MD_SD_BORROW_PC_BUFFER && OPTION_MD_SD_RAM_CRC && OPTION_SD_FASTCRC_TIGHT && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && defined(ENABLE_MD) && OPTION_MD_SD_AVR
-#define MD_SD_PC_LOAN_ENABLED 1
+#if OPTION_SD_FASTCRC_TIGHT && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && ((OPTION_MD_SD_BORROW_PC_BUFFER && OPTION_MD_SD_RAM_CRC && defined(ENABLE_MD) && OPTION_MD_SD_AVR) || (OPTION_SD_FASTCRC_RAM_ALL && OPTION_SD_FASTCRC_BORROW_PC_BUFFER))
+#define SD_PC_LOAN_ENABLED 1
 #include "SdPcBufferLoan.h"
 #else
-#define MD_SD_PC_LOAN_ENABLED 0
+#define SD_PC_LOAN_ENABLED 0
 #endif
 #if SPI_DRIVER_SELECT == 3
 #if !defined(__AVR_ATmega2560__)
@@ -57,7 +57,7 @@ static bool sdCopyProgressDue(uint32_t done, uint32_t total) {
 namespace PcLink {
 static constexpr uint16_t dataCapacity = 528;
 static uint8_t* data = nullptr;
-#if MD_SD_PC_LOAN_ENABLED
+#if SD_PC_LOAN_ENABLED
 static_assert(dataCapacity == SdPcBufferLoan::capacity, "PC loan layout");
 static SdPcBufferLoan sdPcLoan;
 static void requirePcBuffer() {
@@ -119,16 +119,16 @@ static uint16_t transferBlockSize = 512;
 static bool ledActivity = false;
 static void (*prefetchReader)(uint8_t*) = nullptr;
 static uint16_t prefetchUsed = 0;
-uint8_t* borrowSdPrefetchBuffer() {
-#if MD_SD_PC_LOAN_ENABLED
+static uint8_t* borrowSdPrefetchBuffer() {
+#if SD_PC_LOAN_ENABLED
   return sdPcLoan.acquire(data, started, pcStorage, prefetchReader != nullptr,
                           sampleRam(RAM_TRANSFER));
 #else
   return nullptr;
 #endif
 }
-bool releaseSdPrefetchBuffer(const uint8_t* buffer) {
-#if MD_SD_PC_LOAN_ENABLED
+static bool releaseSdPrefetchBuffer(const uint8_t* buffer) {
+#if SD_PC_LOAN_ENABLED
   return sdPcLoan.release(data, buffer);
 #else
   (void)buffer;
@@ -419,7 +419,7 @@ static bool readControlMagic(unsigned long deadline) {
 }
 
 static bool pollInput(uint16_t& replyLength) {
-#if MD_SD_PC_LOAN_ENABLED
+#if SD_PC_LOAN_ENABLED
   if (sdPcLoan.active) { replyLength=0; return false; }
 #endif
   periodicRam(RAM_IDLE);
@@ -829,6 +829,54 @@ uint32_t* acquireSdCrc32RamTable() {
   uint32_t* table = allocateCrc32RamTable();
   if (table) memcpy_P(table, gbaRepairCrc32Table, sizeof(gbaRepairCrc32Table));
   return table;
+}
+
+// One synchronous physical stream owns both resources. Retain the phase 35
+// sampled 1280-byte reserve and exact fallback to heap-backed Flash.
+static uint32_t* sdFastRamTable;
+const uint32_t* sdFastPrefetchRamTable() { return sdFastRamTable; }
+static bool __attribute__((noinline,noclone)) trySdFastRamTable() {
+  if (sampleRam(RAM_TRANSFER) < 2306) return false;
+  sdFastRamTable = acquireSdCrc32RamTable();
+  if (sdFastRamTable && sampleRam(RAM_TRANSFER) < 1280) {
+    free(sdFastRamTable);
+    sdFastRamTable = nullptr;
+  }
+  return sdFastRamTable != nullptr;
+}
+uint8_t* __attribute__((noinline,noclone)) acquireSdFastPrefetch(bool ramCrc, bool borrowPc) {
+  if (sdFastRamTable) stop();
+#if SD_PC_LOAN_ENABLED
+  if (sdPcLoan.active) stop();
+#endif
+  if (pcStorage || sampleRam(RAM_TRANSFER) < 1794) return nullptr;
+  if (ramCrc && borrowPc) {
+    uint8_t* loan = borrowSdPrefetchBuffer();
+    if (loan) {
+      if (trySdFastRamTable()) return loan;
+      if (!releaseSdPrefetchBuffer(loan)) stop();
+    }
+  }
+  uint8_t* extra = static_cast<uint8_t*>(malloc(512));
+  if (!extra) return nullptr;
+  if (sampleRam(RAM_TRANSFER) < 1280) {
+    free(extra);
+    return nullptr;
+  }
+  if (ramCrc) trySdFastRamTable();
+  return extra;
+}
+void __attribute__((noinline,noclone)) releaseSdFastPrefetch(uint8_t* extra) {
+  if (sdFastRamTable) {
+    free(sdFastRamTable);
+    sdFastRamTable = nullptr;
+  }
+  if (releaseSdPrefetchBuffer(extra)) return;
+#if SD_PC_LOAN_ENABLED
+  // Do not ever pass a misidentified interior loan pointer to free().
+  if (sdPcLoan.active) stop();
+#endif
+  free(extra);
 }
 
 #if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
@@ -1924,7 +1972,7 @@ size_t PcSerial::write(uint8_t c) {
   output[out++]=c; if(out==64 || c=='\n') flush(); return 1;
 }
 int PcSerial::available() {
-#if MD_SD_PC_LOAN_ENABLED
+#if SD_PC_LOAN_ENABLED
   if (PcLink::sdPcLoan.active) return 0;
 #endif
   if(!PcLink::connected()) return 0;
@@ -1943,7 +1991,7 @@ int PcSerial::available() {
   return count;
 }
 int PcSerial::read() {
-#if MD_SD_PC_LOAN_ENABLED
+#if SD_PC_LOAN_ENABLED
   if (PcLink::sdPcLoan.active) return -1;
 #endif
   // Do not issue another protocol poll after available() has already filled
@@ -2045,15 +2093,26 @@ bool HybridFsFile::openNext(HybridFsFile* dir,uint8_t flags) {
   close(); pc=PcLink::usingPcStorage();
   return pc ? remote.openNext(&dir->remote,flags) : local.openNext(&dir->local,flags);
 }
+// The tracked and explicit checked close paths use identical sync, size,
+// close and host reporting. Preserve the legacy untracked close separately.
+static bool __attribute__((noinline,noclone)) closePhysicalChecked(
+    PhysicalFsFile& local, bool tracked) {
+  const uint32_t started = tracked ? micros() : 0;
+  const uint32_t size = local.fileSize();
+  bool ok = local.sync() && !local.getWriteError();
+  if (!local.close()) ok = false;
+  if (tracked) sdHostFileClosed(started, size, ok);
+  else if (standaloneFileTracking()) {
+    if (ok) standaloneFileClosed(size);
+    else standaloneError();
+  }
+  return ok;
+}
 void HybridFsFile::close() {
   if(pc) remote.close();
   else {
     if (local.isOpen() && sdHostFileActive(this)) {
-      const uint32_t started = micros();
-      const uint32_t size = local.fileSize();
-      bool ok = local.sync() && !local.getWriteError();
-      if (!local.close()) ok = false;
-      sdHostFileClosed(started, size, ok);
+      closePhysicalChecked(local, true);
       return;
     }
     if(standaloneFileTracking() && local.isOpen() && local.isWritable()) {
@@ -2066,17 +2125,7 @@ void HybridFsFile::close() {
 #if SD_STREAM_FASTCRC_ENABLED || OPTION_SD_ROM_WRITE_FAST
 bool HybridFsFile::closePhysicalDumpChecked() {
   if (pc || !local.isOpen() || !local.isWritable()) return false;
-  const bool tracked = sdHostFileActive(this);
-  const uint32_t started = tracked ? micros() : 0;
-  const uint32_t size = local.fileSize();
-  bool ok = local.sync() && !local.getWriteError();
-  if (!local.close()) ok = false;
-  if (tracked) sdHostFileClosed(started, size, ok);
-  else if (standaloneFileTracking()) {
-    if (ok) standaloneFileClosed(size);
-    else standaloneError();
-  }
-  return ok;
+  return closePhysicalChecked(local, sdHostFileActive(this));
 }
 #endif
 void HybridFsFile::flush() { if(pc) remote.flush(); else local.flush(); }
@@ -2182,24 +2231,30 @@ bool HybridSdFs::chdir(const char* path) {
   }
   return ok;
 }
+// Same 260-byte root-relative paths, shared across the three SD operations.
+static bool __attribute__((noinline,noclone)) physicalRootPath(char* absolute, const char* path) {
+  size_t n=strlen(path);
+  if(n+2>260) return false;
+  absolute[0]='/'; memcpy(absolute+1,path,n+1);
+  return true;
+}
 bool HybridSdFs::mkdir(const char* path,bool parents) {
   if(PcLink::usingPcStorage()) return remote.mkdir(path,parents);
-  char absolute[260]; size_t n=strlen(path);
-  if(n+2>sizeof(absolute)) return false;
-  absolute[0]='/'; memcpy(absolute+1,path,n+1);
+  char absolute[260];
+  if(!physicalRootPath(absolute,path)) return false;
   bool ok=local.mkdir(absolute,parents);
   if(!ok && PcLink::connected()) { PcConsole.print(F("[SD] mkdir failed path=")); PcConsole.println(absolute); }
   return ok;
 }
 bool HybridSdFs::exists(const char* path) {
   if(PcLink::usingPcStorage()) return remote.exists(path);
-  char absolute[260]; size_t n=strlen(path); if(n+2>sizeof(absolute)) return false;
-  absolute[0]='/'; memcpy(absolute+1,path,n+1); return local.exists(absolute);
+  char absolute[260];
+  return physicalRootPath(absolute,path) && local.exists(absolute);
 }
 bool HybridSdFs::remove(const char* path) {
   if(PcLink::usingPcStorage()) return remote.remove(path);
-  char absolute[260]; size_t n=strlen(path); if(n+2>sizeof(absolute)) return false;
-  absolute[0]='/'; memcpy(absolute+1,path,n+1); return local.remove(absolute);
+  char absolute[260];
+  return physicalRootPath(absolute,path) && local.remove(absolute);
 }
 bool HybridSdFs::selectPhysical(uint8_t chipSelect) {
   if(!beginPhysical(chipSelect)) return false;

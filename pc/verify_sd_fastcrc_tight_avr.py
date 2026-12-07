@@ -36,8 +36,8 @@ def run(words, kind, source, cart, seed, base, addr, delay, rng, jitter=False):
     mem = bytearray(65536); flash = bytearray(65536)
     src, dst = (0x400,0x800) if rng.randrange(2) else (0x800,0x400)
     ptr = 0x300
-    ram = kind == 'mdram'
-    if ram: kind = 'md'
+    ram = kind.endswith('ram')
+    if ram: kind = kind[:-3]
     mem[src:src+512] = source; mem[dst-1:dst+513] = b'\xa5'*514
     mem[ptr-1:ptr+3] = b'\xaa\x55\x55\xbb'; flash[base:base+1024] = TABLE
     if ram:
@@ -189,16 +189,18 @@ def run(words, kind, source, cart, seed, base, addr, delay, rng, jitter=False):
 
 def main():
     code=sections(sys.argv[1]);rng=random.Random(2901)
-    for kind in ('gba','snes','gb','md','n64','mdram'):
-        symbol='mdSdFastCrcRamSend512' if kind=='mdram' else kind+'SdFastCrcSend512'
-        if symbol not in code and kind=='mdram': continue
+    for kind in ('gba','snes','gb','md','n64','gbaram','snesram','gbram','mdram','n64ram'):
+        ram = kind.endswith('ram')
+        machine = kind[:-3] if ram else kind
+        symbol=machine+('SdFastCrcRamSend512' if ram else 'SdFastCrcSend512')
+        if symbol not in code and ram: continue
         count=0;stats=[]
-        for base in ((0x1200,0x1341,0x17ff) if kind=='mdram' else (0x100,0x1200,0xfc00)):
+        for base in ((0x1200,0x1341,0x17ff) if ram else (0x100,0x1200,0xfc00)):
             for data in (bytes(512),bytes([255])*512,bytes(range(256))*2,rng.randbytes(512)):
                 for raw in (0,0xffffffff,0x12345678,rng.randrange(1<<32)):
                     for delay in (16,17,18):
-                        addr=rng.choice((0,0x200,0x7e00,0xfe00)) if kind in ('gb','snes') else rng.choice((0,0x7f00,0xff00))
-                        if kind=='gb':addr&=0x7fff
+                        addr=rng.choice((0,0x200,0x7e00,0xfe00)) if machine in ('gb','snes') else rng.choice((0,0x7f00,0xff00))
+                        if machine=='gb':addr&=0x7fff
                         result=run(code[symbol],kind,data,rng.randbytes(512),raw,base,addr,delay,rng,delay==18)
                         count+=1
                         if delay!=18:stats.append(result)

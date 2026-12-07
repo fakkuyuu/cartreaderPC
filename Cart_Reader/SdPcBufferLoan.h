@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 // The PC request buffer is 16 header bytes + 512 payload bytes. The
-// synchronous physical MD ROM loop may borrow only the payload while
+// synchronous physical ROM loop may borrow only the payload while
 // PC file RPC and menu input are excluded.
 struct SdPcBufferLoan {
   static constexpr uint16_t capacity = 528;

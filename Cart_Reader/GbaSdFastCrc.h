@@ -5,6 +5,7 @@
 
 #if defined(__AVR_ATmega2560__)
 extern "C" uint32_t gbaSdFastCrcSend512(const uint8_t*, uint8_t*, uint32_t, const uint32_t*);
+extern "C" uint32_t gbaSdFastCrcRamSend512(const uint8_t*, uint8_t*, uint32_t, const uint32_t*);
 #endif
 
 // GBA-specific final-sector padding, after the original sequential probe.

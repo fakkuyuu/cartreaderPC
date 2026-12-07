@@ -2801,6 +2801,13 @@ static void sendRomSector_N64(const uint8_t* src, uint8_t* dst, uint32_t address
   // Preserve both ALE transitions and the original sector latch.
   setAddress_N64(address);
   NOP;
+#if OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable()) {
+    candidate.raw = n64SdFastCrcRamSend512(src, dst, 0,
+        candidate.raw, table, &candidate.sum);
+    return;
+  }
+#endif
   candidate.raw = n64SdFastCrcSend512(src, dst, 0,
       candidate.raw, PcLink::crc32FlashTable(), &candidate.sum);
 }
@@ -2870,9 +2877,10 @@ uint32_t readRom_N64() {
 #endif
 #if SD_N64_PREFETCH_ENABLED
   SdRomPairPipeline pipeline;
-  beginSdOtherPrefetch(pipeline, stream, scope);
+  beginSdOtherPrefetch(pipeline, stream, scope,
+      OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL,
+      OPTION_SD_FASTCRC_BORROW_PC_BUFFER);
   if (pipeline.extra) {
-    sdHostCrcTable(false);
     pipeline.resetBank(sdBuffer);
     for (uint32_t offset = 0; offset < totalBytes; offset += 512UL) {
       const uint32_t address = romBase + offset;

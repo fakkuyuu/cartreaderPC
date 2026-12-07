@@ -1552,6 +1552,13 @@ static bool planLinearSdROM_SNES(SnesSdFastRomPlan& plan) {
 // calling stack until finishPhysicalWritePrefetch clears the hook.
 static SdFastCrcCandidate* snesSdCandidate;
 static void sendPrefetchFastSd_SNES(const uint8_t* src, uint8_t* dst, uint32_t address) {
+#if OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable()) {
+    snesSdCandidate->raw = snesSdFastCrcRamSend512(src, dst, uint16_t(address),
+        snesSdCandidate->raw, table, &snesSdCandidate->sum);
+    return;
+  }
+#endif
   snesSdCandidate->raw = snesSdFastCrcSend512(src, dst, uint16_t(address),
       snesSdCandidate->raw, PcLink::crc32FlashTable(), &snesSdCandidate->sum);
 }
@@ -1562,14 +1569,10 @@ static void sendPrefetchFastSd_SNES(const uint8_t* src, uint8_t* dst, uint32_t a
 static bool readFastRomBanks_SNES(const SnesSdFastRomPlan& plan, SnesSdFastCrcState& state,
                                   bool preallocated) {
 #if SNES_SD_FUSED_PREFETCH
-  uint8_t* extra = nullptr;
-  if (preallocated && sd.physicalDedicatedSpi() &&
-      PcLink::sampleRam(PcLink::RAM_TRANSFER) >= 1794) {
-    extra = static_cast<uint8_t*>(malloc(512));
-    if (extra && PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
-      free(extra); extra = nullptr;
-    }
-  }
+  uint8_t* extra = preallocated && sd.physicalDedicatedSpi() ?
+      PcLink::acquireSdFastPrefetch(OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL,
+                                   OPTION_SD_FASTCRC_BORROW_PC_BUFFER) : nullptr;
+  if (extra) sdHostCrcTable(PcLink::sdFastPrefetchRamTable() != nullptr);
   uint32_t fused = 0, misses = 0;
 #else
   (void)preallocated;
@@ -1639,7 +1642,8 @@ static bool readFastRomBanks_SNES(const SnesSdFastRomPlan& plan, SnesSdFastCrcSt
   }
 #if SNES_SD_FUSED_PREFETCH
   const bool enabled = extra != nullptr;
-  free(extra);
+  sd.finishPhysicalWritePrefetch(0);
+  PcLink::releaseSdFastPrefetch(extra);
   if (OPTION_VERBOSE_PROFILE) {
     PcConsole.print(F("[SNES SD pipeline] enabled=")); PcConsole.print(enabled);
     pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), fused);

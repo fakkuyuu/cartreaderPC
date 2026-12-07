@@ -1179,6 +1179,13 @@ static void sendRomSector_GB(const uint8_t* src, uint8_t* dst, uint32_t address,
   // Mapper registers were set by the enclosing bank loop.
   DDRC = 0;
   PORTC = 0xff;
+#if OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable()) {
+    candidate.raw = gbSdFastCrcRamSend512(src, dst, uint16_t(address),
+        candidate.raw, table, &candidate.sum);
+    return;
+  }
+#endif
   candidate.raw = gbSdFastCrcSend512(src, dst, uint16_t(address),
       candidate.raw, PcLink::crc32FlashTable(), &candidate.sum);
 }
@@ -1229,7 +1236,9 @@ void readROM_GB() {
 #endif
 #if SD_OTHER_PREFETCH_ENABLED
   SdRomPairPipeline pipeline;
-  beginSdOtherPrefetch(pipeline, stream, scope);
+  beginSdOtherPrefetch(pipeline, stream, scope,
+      OPTION_GB_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL,
+      OPTION_SD_FASTCRC_BORROW_PC_BUFFER);
 #endif
   startProgressBar(totalProgressBar);
 

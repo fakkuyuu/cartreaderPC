@@ -21,8 +21,19 @@
     eor \a,r22
     mul \a,r25
     .endm
-    .macro CRC_LOAD a,b,c,d,base
+    .macro CRC_LOAD a,b,c,d,base,ram=0,lo=r14
     movw r30,r0
+    .if \ram
+    add r30,\lo
+    adc r31,\base
+    ld r22,Z+
+    eor \b,r22
+    ld r22,Z+
+    eor \c,r22
+    ld r22,Z+
+    eor \d,r22
+    ld \a,Z
+    .else
     add r31,\base
     lpm r22,Z+
     eor \b,r22
@@ -31,10 +42,11 @@
     lpm r22,Z+
     eor \d,r22
     lpm \a,Z
+    .endif
     .endm
-    .macro CRC a,b,c,d,base
+    .macro CRC a,b,c,d,base,ram=0,lo=r14
     CRC_INDEX \a
-    CRC_LOAD \a,\b,\c,\d,\base
+    CRC_LOAD \a,\b,\c,\d,\base,\ram,\lo
     .endm
     .macro START
     ld r22,X+
@@ -56,24 +68,25 @@
 
 // GBA: original ABI: source, destination, raw CRC, table. Original
 // address latch and data-direction setup are in the caller.
-    .section .text.gbaSdFastCrcSend512,"ax",@progbits
-    .global gbaSdFastCrcSend512
-    .type gbaSdFastCrcSend512,@function
-    .macro GBA_FIRST a,b,c,d
+    .macro GBA_FIRST a,b,c,d,ram=0
     START
     RDLOW
-    CRC \a,\b,\c,\d,r17
+    CRC \a,\b,\c,\d,r17,\ram,r16
     lds r23,0x106
     in r22,0x0f
     st Y+,r22
     st Y+,r23
     RDHIGH
     .endm
-    .macro GBA_SECOND a,b,c,d
+    .macro GBA_SECOND a,b,c,d,ram=0
     START
-    CRC \a,\b,\c,\d,r17
+    CRC \a,\b,\c,\d,r17,\ram,r16
     .endm
-gbaSdFastCrcSend512:
+    .macro GBA_KERNEL name,ram=0
+    .section .text.\name,"ax",@progbits
+    .global \name
+    .type \name,@function
+\name:
     push r2
     push r3
     push r28
@@ -86,13 +99,13 @@ gbaSdFastCrcSend512:
     rjmp 3f
 2:  STATUS
 3:
-    GBA_FIRST r18,r19,r20,r21
+    GBA_FIRST r18,r19,r20,r21,\ram
     STATUS
-    GBA_SECOND r19,r20,r21,r18
+    GBA_SECOND r19,r20,r21,r18,\ram
     STATUS
-    GBA_FIRST r20,r21,r18,r19
+    GBA_FIRST r20,r21,r18,r19,\ram
     STATUS
-    GBA_SECOND r21,r18,r19,r20
+    GBA_SECOND r21,r18,r19,r20,\ram
     dec r24
     breq 4f
     rjmp 2b
@@ -105,7 +118,12 @@ gbaSdFastCrcSend512:
     pop r3
     pop r2
     ret
-    .size gbaSdFastCrcSend512,.-gbaSdFastCrcSend512
+    .size \name,.-\name
+    .endm
+    GBA_KERNEL gbaSdFastCrcSend512
+#if OPTION_SD_FASTCRC_RAM_ALL
+    GBA_KERNEL gbaSdFastCrcRamSend512,1
+#endif
 
 // Other four kernels retain the phase 26/28 ABI: src r25:r24, dst
 // r23:r22, address r21:r20, CRC r19:r16, table r15:r14, sum* r13:r12.
@@ -187,49 +205,56 @@ gbaSdFastCrcSend512:
     rjmp 2b
 5:  RETURN \name
     .endm
-    .macro SNES a,b,c,d
+    .macro SNES a,b,c,d,ram=0
     START
     out 0x11,r20
     SUMLOW
-    CRC \a,\b,\c,\d,r15
+    CRC \a,\b,\c,\d,r15,\ram,r14
     in r23,0x06
     st Y+,r23
     inc r20
     .endm
-    BEGIN snesSdFastCrcSend512
+    .macro SNES_KERNEL name,ram=0
+    BEGIN \name
 #if OPTION_SD_FASTCRC_PHASE34
     PAGE_START 0
 #else
     PAGE_START
 #endif
-    SNES r16,r17,r18,r19
+    SNES r16,r17,r18,r19,\ram
     STATUS
-    SNES r17,r18,r19,r16
+    SNES r17,r18,r19,r16,\ram
     STATUS
-    SNES r18,r19,r16,r17
+    SNES r18,r19,r16,r17,\ram
     STATUS
-    SNES r19,r16,r17,r18
+    SNES r19,r16,r17,r18,\ram
 #if OPTION_SD_FASTCRC_PHASE34
-    PAGE_END snesSdFastCrcSend512,0
+    PAGE_END \name,0
 #else
-    PAGE_END snesSdFastCrcSend512
+    PAGE_END \name
+#endif
+    .endm
+    SNES_KERNEL snesSdFastCrcSend512
+#if OPTION_SD_FASTCRC_RAM_ALL
+    SNES_KERNEL snesSdFastCrcRamSend512,1
 #endif
 
 // GB: replace the four address-settling NOPs with outgoing sum and
 // CRC index generation (5 cycles). CRC loads provide the RD-low delay.
-    .macro GB a,b,c,d
+    .macro GB a,b,c,d,ram=0
     START
     out 0x11,r20
     SUMLOW
     CRC_INDEX \a
     RDLOW
-    CRC_LOAD \a,\b,\c,\d,r15
+    CRC_LOAD \a,\b,\c,\d,r15,\ram,r14
     in r23,0x06
     st Y+,r23
     RDHIGH
     inc r20
     .endm
-    BEGIN gbSdFastCrcSend512
+    .macro GB_KERNEL name,ram=0
+    BEGIN \name
     RD_SETUP
 #if OPTION_SD_FASTCRC_PHASE33
     // Driver arms only 512-byte-aligned addresses; the fourth INC of
@@ -238,37 +263,28 @@ gbaSdFastCrcSend512:
 #else
     PAGE_START
 #endif
-    GB r16,r17,r18,r19
+    GB r16,r17,r18,r19,\ram
     STATUS
-    GB r17,r18,r19,r16
+    GB r17,r18,r19,r16,\ram
     STATUS
-    GB r18,r19,r16,r17
+    GB r18,r19,r16,r17,\ram
     STATUS
-    GB r19,r16,r17,r18
+    GB r19,r16,r17,r18,\ram
 #if OPTION_SD_FASTCRC_PHASE33
-    PAGE_END gbSdFastCrcSend512,0
+    PAGE_END \name,0
 #else
-    PAGE_END gbSdFastCrcSend512
+    PAGE_END \name
+#endif
+    .endm
+    GB_KERNEL gbSdFastCrcSend512
+#if OPTION_SD_FASTCRC_RAM_ALL
+    GB_KERNEL gbSdFastCrcRamSend512,1
 #endif
 
 // MD: same CE/RD/PJ/PG ordering and one address settle NOP. Cache
 // PH/PJ latch values once per sector; upper address ports set by caller.
     .macro MD_CRC a,b,c,d,ram=0
-    CRC_INDEX \a
-    .if \ram
-    movw r30,r0
-    add r30,r14
-    adc r31,r15
-    ld r22,Z+
-    eor \b,r22
-    ld r22,Z+
-    eor \c,r22
-    ld r22,Z+
-    eor \d,r22
-    ld \a,Z
-    .else
-    CRC_LOAD \a,\b,\c,\d,r15
-    .endif
+    CRC \a,\b,\c,\d,r15,\ram,r14
     .endm
     .macro MD_FIRST a,b,c,d,ram=0
     START
@@ -378,33 +394,39 @@ gbaSdFastCrcSend512:
 
 // N64: existing ALE/latch setup remains in caller. Preserve big-endian
 // PINK then PINF read order and the original RD minimum low interval.
-    .macro N64_FIRST a,b,c,d
+    .macro N64_FIRST a,b,c,d,ram=0
     START
     RDLOW
-    CRC \a,\b,\c,\d,r15
+    CRC \a,\b,\c,\d,r15,\ram,r14
     lds r23,0x106
     st Y+,r23
     in r23,0x0f
     st Y+,r23
     RDHIGH
     .endm
-    BEGIN n64SdFastCrcSend512
+    .macro N64_KERNEL name,ram=0
+    BEGIN \name
     RD_SETUP
     ldi r24,128
     rjmp 3f
 2:  STATUS
 3:
-    N64_FIRST r16,r17,r18,r19
+    N64_FIRST r16,r17,r18,r19,\ram
     STATUS
     START
-    CRC r17,r18,r19,r16,r15
+    CRC r17,r18,r19,r16,r15,\ram
     STATUS
-    N64_FIRST r18,r19,r16,r17
+    N64_FIRST r18,r19,r16,r17,\ram
     STATUS
     START
-    CRC r19,r16,r17,r18,r15
+    CRC r19,r16,r17,r18,r15,\ram
     dec r24
     breq 4f
     rjmp 2b
-4:  RETURN n64SdFastCrcSend512
+4:  RETURN \name
+    .endm
+    N64_KERNEL n64SdFastCrcSend512
+#if OPTION_SD_FASTCRC_RAM_ALL
+    N64_KERNEL n64SdFastCrcRamSend512,1
+#endif
 #endif

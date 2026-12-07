@@ -1456,11 +1456,6 @@ static uint16_t __attribute__((noinline)) readMdSdBlock_MD(uint32_t address, uin
 }
 #if SD_OTHER_PREFETCH_ENABLED
 #if OPTION_MD_SD_AVR
-#if OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC
-// Scoped RAM CRC32 table for a synchronous physical ROM dump. The separate
-// 512-byte prefetch buffer may borrow idle PC payload; the table never does.
-static uint32_t* mdSdRamCrcTable;
-#endif
 static void sendRomSector_MD(const uint8_t* src, uint8_t* dst, uint32_t address,
                              SdFastCrcCandidate& candidate) {
   // The driver only accepts aligned 512-byte offsets; word addresses
@@ -1469,9 +1464,9 @@ static void sendRomSector_MD(const uint8_t* src, uint8_t* dst, uint32_t address,
   PORTK = uint8_t(wordAddress >> 8);
   PORTL = uint8_t(wordAddress >> 16);
 #if OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC
-  if (mdSdRamCrcTable) {
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable()) {
     candidate.raw = mdSdFastCrcRamSend512(src, dst, uint16_t(wordAddress),
-        candidate.raw, mdSdRamCrcTable, &candidate.sum);
+        candidate.raw, table, &candidate.sum);
     return;
   }
 #endif
@@ -1630,28 +1625,8 @@ void readROM_MD() {
 #if SD_OTHER_PREFETCH_ENABLED
     SdRomPairPipeline pipeline;
     beginSdOtherPrefetch(pipeline, stream, scope,
-        OPTION_MD_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC &&
+        OPTION_MD_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC,
         OPTION_MD_SD_BORROW_PC_BUFFER);
-#if OPTION_MD_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC
-    if (pipeline.extra) {
-      // Preserve the same 1280-byte reserve whether the prefetch sector
-      // was borrowed or allocated. Never lower the threshold for speed.
-      if (PcLink::sampleRam(PcLink::RAM_TRANSFER) >= 2306) {
-        mdSdRamCrcTable = PcLink::acquireSdCrc32RamTable();
-        if (mdSdRamCrcTable && PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
-          free(mdSdRamCrcTable);
-          mdSdRamCrcTable = nullptr;
-        }
-      }
-      // No benefit if the RAM table could not be allocated. Return any
-      // loan and retry the existing heap-backed Flash path instead.
-      if (!mdSdRamCrcTable && PcLink::releaseSdPrefetchBuffer(pipeline.extra)) {
-        pipeline.extra = nullptr;
-        beginSdOtherPrefetch(pipeline, stream, scope);
-      }
-      sdHostCrcTable(mdSdRamCrcTable != nullptr);
-    }
-#endif
     if (pipeline.extra) {
       pipeline.resetBank(sdBuffer);
       // Eligible stream is nonzero, sector-aligned, and at most 4 MiB.
@@ -1671,10 +1646,6 @@ void readROM_MD() {
           drawSdRomProgress(nextAddress, totalProgressBar);
         nextAddress += 512UL;
       } while (--blocksLeft);
-#if OPTION_MD_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC
-      free(mdSdRamCrcTable);
-      mdSdRamCrcTable = nullptr;
-#endif
       calcCKS = stream.sum;
     } else
 #endif

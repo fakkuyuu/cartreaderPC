@@ -12,6 +12,12 @@ extern "C" uint32_t mdSdFastCrcSend512(const uint8_t*, uint8_t*, uint16_t,
                                        uint32_t, const uint32_t*, uint16_t*);
 extern "C" uint32_t mdSdFastCrcRamSend512(const uint8_t*, uint8_t*, uint16_t,
                                           uint32_t, const uint32_t*, uint16_t*);
+extern "C" uint32_t snesSdFastCrcRamSend512(const uint8_t*, uint8_t*, uint16_t,
+                                          uint32_t, const uint32_t*, uint16_t*);
+extern "C" uint32_t gbSdFastCrcRamSend512(const uint8_t*, uint8_t*, uint16_t,
+                                          uint32_t, const uint32_t*, uint16_t*);
+extern "C" uint32_t n64SdFastCrcRamSend512(const uint8_t*, uint8_t*, uint16_t,
+                                          uint32_t, const uint32_t*, uint16_t*);
 extern "C" uint32_t n64SdFastCrcSend512(const uint8_t*, uint8_t*, uint16_t,
                                         uint32_t, const uint32_t*, uint16_t*);
 #endif

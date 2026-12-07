@@ -1072,8 +1072,13 @@ static uint32_t gbaFastCrcCandidate;
 static void sendPrefetchFastCrcSd_GBA(const uint8_t* src, uint8_t* dst, uint32_t address) {
   GbaSdWriteBus bus;
   bus.begin(address);
-  gbaFastCrcCandidate = gbaSdFastCrcSend512(src, dst, gbaFastCrcCandidate,
-                                          PcLink::crc32FlashTable());
+#if OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable())
+    gbaFastCrcCandidate = gbaSdFastCrcRamSend512(src, dst, gbaFastCrcCandidate, table);
+  else
+#endif
+    gbaFastCrcCandidate = gbaSdFastCrcSend512(src, dst, gbaFastCrcCandidate,
+                                            PcLink::crc32FlashTable());
   bus.end();
 }
 #endif
@@ -1486,12 +1491,14 @@ void readROM_GBA() {
 #endif
 #if OPTION_GBA_SD_WRITE_PREFETCH
   uint8_t* extra = nullptr;
-  if (seqActive && PcLink::sampleRam(PcLink::RAM_TRANSFER) >= 1794) {
-    extra = static_cast<uint8_t*>(malloc(512));
-    if (extra && PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
-      free(extra);
-      extra = nullptr;
-    }
+  if (seqActive) {
+#if OPTION_GBA_SD_CRC_MODE != 0
+    extra = PcLink::acquireSdFastPrefetch(fastEnabled && OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL,
+                                        OPTION_SD_FASTCRC_BORROW_PC_BUFFER);
+    if (fastEnabled) sdHostCrcTable(PcLink::sdFastPrefetchRamTable() != nullptr);
+#else
+    extra = PcLink::acquireSdFastPrefetch(false, false);
+#endif
   }
   const bool sdPrefetchEnabled = extra != nullptr;
   bool sdPrefetched = false;
@@ -1535,8 +1542,11 @@ void readROM_GBA() {
         seqActive = false;
 #if OPTION_GBA_SD_WRITE_PREFETCH
         sd.finishPhysicalWritePrefetch(0);
-        free(extra);
+        PcLink::releaseSdFastPrefetch(extra);
         extra = nullptr;
+#if OPTION_GBA_SD_CRC_MODE != 0
+        if (fastEnabled) sdHostCrcTable(false);
+#endif
         sdPrefetched = false;
 #endif
         seqData = sdBuffer;
@@ -1614,7 +1624,7 @@ void readROM_GBA() {
       const size_t written = myFile.write(seqData, 512);
       sdPrefetched = sd.finishPhysicalWritePrefetch(written);
       if (written != 512) {
-        free(extra);
+        PcLink::releaseSdFastPrefetch(extra);
         print_FatalError(F("GBA SD prefetch write failed"));
       }
 #if OPTION_GBA_SD_CRC_MODE == 1
@@ -1684,7 +1694,7 @@ void readROM_GBA() {
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_WRITE_PREFETCH
   // Disarm before freeing; padding, close and readback use the original buffer.
   sd.finishPhysicalWritePrefetch(0);
-  free(extra);
+  PcLink::releaseSdFastPrefetch(extra);
 #endif
 
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
