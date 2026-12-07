@@ -1759,10 +1759,6 @@ static uint16_t __attribute__((noinline)) ramDisplaySizeR70_NES(int index) {
 void printRamSize_NES(int index) {
   display_Clear();
   print_Msg(FS(SharedFlashText::textRamSizeLabel));
-  if (mapper == 19 && index == 2) {
-    println_Msg(F("128"));
-    return;
-  }
   println_Msg(ramDisplaySizeR70_NES(index));
 }
 #endif
