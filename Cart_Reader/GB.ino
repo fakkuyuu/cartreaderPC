@@ -999,12 +999,13 @@ void writeByteSRAM_GB(int myAddress, byte myData) {
 void getCartInfo_GB() {
   byte headerChecksum;
   for (byte attempt = 0; attempt < 2; ++attempt) {
-    for (int currByte = 0x100; currByte < 0x150; currByte++) {
-      sdBuffer[currByte] = readByte_GB(currByte);
+    for (byte offset = 0; offset < 0x50; ++offset) {
+      const word address = 0x100u + offset;
+      sdBuffer[address] = readByte_GB(address);
     }
     headerChecksum = 0;
-    for (int currByte = 0x134; currByte < 0x14D; currByte++) {
-      headerChecksum = headerChecksum - sdBuffer[currByte] - 1;
+    for (byte offset = 0x34; offset < 0x4D; ++offset) {
+      headerChecksum = headerChecksum - sdBuffer[0x100u + offset] - 1;
     }
     if (headerChecksum == sdBuffer[0x14D]) break;
   }
