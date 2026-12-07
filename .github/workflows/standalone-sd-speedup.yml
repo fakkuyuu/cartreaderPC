@@ -18,6 +18,8 @@ jobs:
           /tmp/gba-fastcrc
           g++ -std=c++11 -Wall -Wextra -Werror tests/test_standalone_sd_helpers.cpp -o /tmp/sd-helpers
           /tmp/sd-helpers
+          g++ -std=c++11 -Wall -Wextra -Werror tests/test_standalone_sd_tail.cpp -o /tmp/sd-tail
+          /tmp/sd-tail
 
   firmware:
     strategy:

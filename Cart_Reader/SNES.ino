@@ -1076,6 +1076,19 @@ void checkAltConf(char crcStr[9]) {
     println_Msg(checksumStr);
     display_Update();
 
+#if OPTION_SD_DB_FAST
+    // Match both checksums and their delimiters, preserving the existing
+    // size/bank correction parser. Noncanonical databases use the old scan.
+    if (strlen(checksumStr) == 4 && strlen(crcStr) == 8) {
+      char key[16];
+      snprintf_P(key, sizeof(key), PSTR(",%s,%s,"), checksumStr, crcStr);
+      if (!seekSdDbRecordFast(myFile, sdBuffer, sizeof(sdBuffer), 8, key)) {
+        myFile.close();
+        print_Error(F("SNES database seek failed"));
+        return;
+      }
+    }
+#endif
     while (myFile.available()) {
       // Skip first line with name
       skip_line(&myFile);

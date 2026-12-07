@@ -58,6 +58,15 @@
 **********************************************************************************/
 
 #include "OSCR.h"
+#if OPTION_SD_DB_FAST
+#include "SdDbRecord.h"
+#endif
+#if OPTION_SD_ROM_COMMON_SETUP
+#include "SdDumpDirectory.h"
+#endif
+#if OPTION_SD_LOG_BULK && defined(ENABLE_GLOBAL_LOG)
+#include "SdLogBulk.h"
+#endif
 #if OPTION_SD_ROM_WRITE_FAST
 struct SdRomFastResult;
 struct SdRomCandidate;
@@ -86,6 +95,9 @@ FsFile myFile;
 #ifdef ENABLE_GLOBAL_LOG
 FsFile myLog;
 bool dont_log = false;
+#if OPTION_SD_LOG_BULK
+static SdLogLastHeader sdLogScanCache;
+#endif
 #endif
 
 // AVR Eeprom
@@ -673,11 +685,18 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 
   //Search for CRC32 in file
   char gamename[96];
-  char crc_search[9];
+  char crc_search[9] = {0};
 
   //go to root
   sd.chdir();
   if (myFile.open(database, O_READ)) {
+#if OPTION_SD_DB_FAST
+    if (!seekSdDbRecordFast(myFile, sdBuffer, sizeof(sdBuffer), 0, crcStr)) {
+      myFile.close();
+      print_Error(F("Database seek failed"));
+      return 0;
+    }
+#endif
     //Search for same CRC in list
     while (myFile.available()) {
       //Read 2 lines (game name and CRC)
@@ -746,6 +765,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
         break;
       }
     }
+    myFile.close();
     if (strcmp(crc_search, crcStr) != 0) {
       print_Error(F(" -> Not found"));
       return 0;
@@ -782,8 +802,27 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
   if (subfolder == NULL) {
     sprintf(folder, "%s/%s/%d", system, gameName, foldern);
   } else {
-    sprintf(folder, "%s/%s/%s/%d", system, subfolder, gameName, foldern);
+#if OPTION_SD_ROM_COMMON_SETUP
+    if (!strcmp(subfolder, "ROM")) {
+      const int len = snprintf_P(folder, sizeof(folder), PSTR("%s/%s/%s/%d"),
+                                 system, subfolder, gameName, foldern);
+      if (len < 0 || len >= int(sizeof(folder))) print_FatalError(sd_error_STR);
+    } else
+#endif
+      sprintf(folder, "%s/%s/%s/%d", system, subfolder, gameName, foldern);
   }
+#if OPTION_SD_ROM_COMMON_SETUP
+  if (subfolder && !strcmp(subfolder, "ROM")) {
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3
+    const bool allowDedicated = true;
+#else
+    const bool allowDedicated = false;
+#endif
+    if (sdPrepareDumpDirectory(sd, folder, allowDedicated) != SD_DUMP_DIR_OK)
+      print_FatalError(sd_error_STR);
+    return;
+  }
+#endif
   sd.mkdir(folder, true);
   sd.chdir(folder);
 }
@@ -2408,6 +2447,9 @@ void setup() {
     myLog.rename(folder);
     // Close the file:
     myLog.close();
+#if OPTION_SD_LOG_BULK
+    sdLogScanCache = SdLogLastHeader();
+#endif
     if (!myLog.open("OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
       print_FatalError(sd_error_STR);
     }
@@ -2589,6 +2631,38 @@ void wait() {
 #ifdef ENABLE_GLOBAL_LOG
 // Copies the last part of the current log file to the dump folder
 void save_log() {
+#if OPTION_SD_LOG_BULK
+  if (!loggingEnabled || !myLog.isOpen()) return;
+  if (!myLog.sync() || myLog.fileSize() > UINT32_MAX) {
+    sdLogScanCache = SdLogLastHeader();
+    print_Error(F("SD log sync/length failed"));
+    return;
+  }
+  const uint32_t logLength = myLog.fileSize();
+  uint32_t copyStart = 0, scanBytes = 0;
+  if (!sdLogFindStartCached(myLog, sdBuffer, logLength, copyStart,
+                            sdLogScanCache, scanBytes)) {
+    myLog.seekSet(logLength);
+    print_Error(F("SD log scan failed"));
+    return;
+  }
+  if (!sd.chdir(folder)) {
+    myLog.seekSet(logLength);
+    print_Error(F("SD log directory failed"));
+    return;
+  }
+  snprintf(fileName, FILENAME_LENGTH, "%s.txt", romName);
+  if (!myFile.open(fileName, O_RDWR | O_CREAT | O_TRUNC)) {
+    myLog.seekSet(logLength);
+    print_FatalError(sd_error_STR);
+  }
+  const bool copied = sdLogCopy(myLog, myFile, sdBuffer, copyStart, logLength);
+  const bool clean = !myFile.getWriteError();
+  const bool closed = myFile.close();
+  const bool restored = myLog.seekSet(logLength);
+  if (!copied || !clean || !closed || !restored)
+    print_Error(F("SD log copy failed"));
+#else
   // Last found position
   uint64_t lastPosition = 0;
 
@@ -2660,6 +2734,7 @@ void save_log() {
   }
   // Close the file:
   myFile.close();
+#endif
 }
 #endif
 

@@ -1073,7 +1073,9 @@ void readROM_GBA() {
     print_FatalError(F("GBA SD unsupported size"));
   if (!sd.chdir("/")) print_FatalError(sd_error_STR);
   createFolder("GBA", "ROM", romName, "gba");
+#if !OPTION_SD_ROM_COMMON_SETUP
   if (!sd.chdir("/") || !sd.chdir(folder)) print_FatalError(sd_error_STR);
+#endif
   printAndIncrementFolder(true);
   if (!myFile.open(fileName, O_RDWR | O_CREAT | O_EXCL))
     print_FatalError(sd_error_STR);
@@ -1143,7 +1145,9 @@ uint32_t readROM_GBA() {
   // Never append to or overwrite an existing ROM when using a streaming CRC.
   if (!sd.chdir("/")) print_FatalError(sd_error_STR);
   createFolder("GBA", "ROM", romName, "gba");
+#if !OPTION_SD_ROM_COMMON_SETUP
   if (!sd.chdir("/") || !sd.chdir(folder)) print_FatalError(sd_error_STR);
+#endif
   printAndIncrementFolder(true);
   if (!myFile.open(fileName, O_RDWR | O_CREAT | O_EXCL))
     print_FatalError(sd_error_STR);

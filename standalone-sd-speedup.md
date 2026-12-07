@@ -28,8 +28,17 @@ buffer loans, or unrelated firmware-size reductions are included.
   SdFat 2.3.0) with `-DSPI_DRIVER_SELECT=3` for overlapping SD sends,
   next-sector reads and CRC. HW5 SPI LCD remains shared. Low heap/stack
   headroom disables prefetch or the RAM table without borrowing PC RAM.
-- To return to upstream SD/CRC paths, disable both SD speed switches,
-  select GBA NORMAL, remove the external SPI flag, and clean rebuild.
+- `OPTION_SD_DB_FAST=1`: block-based local CRC database lookup and
+  SNES header/checksum lookup, retaining the legacy parser and fallback
+  for noncanonical records.
+- `OPTION_SD_LOG_BULK=1`: phase-41 incremental log scan and exact block
+  copying with the shared 512-byte SD buffer. Cache resets on reopen.
+- `OPTION_SD_ROM_COMMON_SETUP=1`: phase-41 native directory setup,
+  temporary dedicated SPI on eligible hardware, checked relative opens.
+  GBA avoids the redundant directory traversal.
+- To return to upstream SD/CRC paths, disable both SD speed switches
+  and the three setup/completion options, select GBA NORMAL, remove
+  the external SPI flag, and clean rebuild.
 
 FASTCRC does not verify the entire saved file. It checks the stream
 and successful SD write/sync/close, and uses the outgoing CRC for the
@@ -43,5 +52,10 @@ the selected linked AVR symbols and host helper tests. The port is not
 a claim of measured performance parity. Hardware timings and file-byte
 comparison remain required on all six cores, including special-layout
 fallbacks, GBA sequential-probe rewind and 32 MiB EEPROM padding, and
-SNES mirrored sizes. Directory/logging/UI optimizations from the PC fork
-are not all included in this initial all-core port.
+SNES mirrored sizes. The user's video comparison found the same SNES
+progress-bar timing on the initial all-core port and phase 41. The
+setup/completion follow-up deliberately retains all ROM transfer loops,
+AVR kernels and driver code from `c9bd8bf5`. The offline UI/progress
+implementation is unchanged. Re-measure initial recognition and the
+interval after CRC display on hardware; no claim of equal complete-dump
+timing is made.

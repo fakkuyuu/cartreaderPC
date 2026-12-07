@@ -537,7 +537,8 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
     for ALL C++ translation units, including SdFat itself.
     Standard builds do not require this flag.
     To restore the original SD driver as well as CRC32, set this option to 0,
-    disable OPTION_SD_ROM_WRITE_FAST, select GBA NORMAL, remove
+    disable OPTION_SD_ROM_WRITE_FAST and the three SD tail/setup options
+    below, select GBA NORMAL, remove
     -DSPI_DRIVER_SELECT=3 (use SdFat's default driver), and clean rebuild
     the sketch and SdFat library. Setting this option to 0 alone does not
     disable the external SPI driver when SPI_DRIVER_SELECT=3 is selected.
@@ -594,6 +595,27 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #define SD_STANDALONE_GBA_FAST (OPTION_GBA_SD_CRC_MODE == 1)
 #define SD_STANDALONE_SNES_FAST (OPTION_SD_ROM_WRITE_FAST && OPTION_SNES_SD_FASTCRC)
 #define SD_STANDALONE_OTHER_FAST (OPTION_SD_ROM_WRITE_FAST && OPTION_SD_OTHER_FASTCRC)
+
+/* [ Standalone SD setup and completion --------------------------- ]
+    Use the existing 512-byte SD buffer to accelerate database searches
+    and incremental log copying. ROM-folder setup may use dedicated SPI
+    on HW3 without a hardware-SPI display. These options do not change
+    the ROM read/write kernels or FASTCRC verification semantics.
+*/
+#ifndef OPTION_SD_DB_FAST
+#define OPTION_SD_DB_FAST 1
+#endif
+#ifndef OPTION_SD_LOG_BULK
+#define OPTION_SD_LOG_BULK 1
+#endif
+#ifndef OPTION_SD_ROM_COMMON_SETUP
+#define OPTION_SD_ROM_COMMON_SETUP 1
+#endif
+#if (OPTION_SD_DB_FAST != 0 && OPTION_SD_DB_FAST != 1) || \
+    (OPTION_SD_LOG_BULK != 0 && OPTION_SD_LOG_BULK != 1) || \
+    (OPTION_SD_ROM_COMMON_SETUP != 0 && OPTION_SD_ROM_COMMON_SETUP != 1)
+#error SD setup/completion options must be 0 or 1.
+#endif
 
 /* [ N64 Core: Fast CRC ------------------------------------------- ]
     Toggle so the CRC for N64 Roms will be calculated during dumping
