@@ -529,6 +529,27 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 
 /****/
 
+/* [ Standalone SD ROM speed -------------------------------------- ]
+    Accelerate physical SD ROM dumps and full-file CRC32 readback.
+    Set 0 to retain the original read/write path. The optional GBA FASTCRC
+    mode calculates CRC while writing instead of verifying the saved file.
+    Enable FASTCRC only when that verification trade-off is acceptable.
+    Fused SPI operations require SPI_DRIVER_SELECT=3 in ALL C++ units,
+    including SdFat itself. Normal builds do not require this flag.
+*/
+#ifndef OPTION_SD_ROM_SPEEDUP
+#define OPTION_SD_ROM_SPEEDUP 1
+#endif
+#ifndef OPTION_GBA_SD_FASTCRC
+#define OPTION_GBA_SD_FASTCRC 0
+#endif
+#if (OPTION_SD_ROM_SPEEDUP != 0 && OPTION_SD_ROM_SPEEDUP != 1) || (OPTION_GBA_SD_FASTCRC != 0 && OPTION_GBA_SD_FASTCRC != 1)
+#error SD speed options must be 0 or 1.
+#endif
+#define OPTION_SD_CRC32_AVR_ASM OPTION_SD_ROM_SPEEDUP
+#define OPTION_SD_CRC32_PIPELINE OPTION_SD_ROM_SPEEDUP
+#define OPTION_SD_CRC32_FUSED_ALIGNED OPTION_SD_ROM_SPEEDUP
+
 /* [ N64 Core: Fast CRC ------------------------------------------- ]
     Toggle so the CRC for N64 Roms will be calculated during dumping
     from memory instead of after dumping from SD card, not compatible
