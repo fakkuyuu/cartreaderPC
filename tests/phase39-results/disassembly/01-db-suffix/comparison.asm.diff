@@ -1,0 +1,117 @@
+--- baseline37
+
++++ 01-db-suffix
+
+@@ -1,7 +1,7 @@
+
+ <setDbSaveTitle(char const*)> [1]
+ ldi r26, 0x00
+ ldi r27, 0x00
+-ldi r30, 0x32
++ldi r30, 0x30
+ ldi r31, 0x39
+ jmp <.Loc.8>
+ movw r16, r24
+@@ -17,40 +17,33 @@
+
+ ldi r24, 0x04
+ cp r14, r24
+ cpc r15, r1
+-brcs .+72
++brcs .+52
++ldi r18, 0x78
++mov r12, r18
++ldi r18, 0x12
++mov r13, r18
++movw r28, r14
+ sbiw r28, 0x04
+-movw r12, r16
+-add r12, r28
+-adc r13, r29
+-ldi r22, 0xA4
+-ldi r23, 0x03
+-movw r24, r12
+-call <strcasecmp>
++movw r22, r12
++movw r24, r16
++add r24, r28
++adc r25, r29
++call <strcasecmp_P>
+ or r24, r25
+-breq .+44
+-ldi r22, 0xA9
+-ldi r23, 0x03
+-movw r24, r12
+-call <strcasecmp>
+-or r24, r25
+-breq .+30
+-ldi r22, 0xAE
+-ldi r23, 0x03
+-movw r24, r12
+-call <strcasecmp>
+-or r24, r25
+-breq .+16
+-ldi r22, 0xB3
+-ldi r23, 0x03
+-movw r24, r12
+-call <strcasecmp>
+-or r24, r25
+-breq .+2
++breq .+18
++ldi r30, 0x05
++add r12, r30
++adc r13, r1
++ldi r31, 0x8C
++cp r12, r31
++ldi r31, 0x12
++cpc r13, r31
++brne .-36
+ movw r28, r14
+ cpi r28, 0x60
+ cpc r29, r1
+ brcc .+80
+-ldi r25, 0x87
++ldi r25, 0x7F
+ mov r12, r25
+ ldi r25, 0x07
+ mov r13, r25
+@@ -66,14 +59,14 @@
+
+ subi r18, 0x01
+ sbc r19, r1
+ movw r30, r28
+-subi r30, 0x7A
++subi r30, 0x82
+ sbci r31, 0xF8
+ ld r24, Z
+ cpi r24, 0x20
+ breq .+88
+ cpi r24, 0x2E
+ breq .+84
+-subi r28, 0x79
++subi r28, 0x81
+ sbci r29, 0xF8
+ st Y, r1
+ in r28, 0x3d
+@@ -91,7 +84,7 @@
+
+ rjmp <.L749>
+ ldi r28, 0x5F
+ ldi r29, 0x00
+-rjmp <.L751>
++rjmp <.L752>
+ movw r30, r16
+ ld r15, Z+
+ movw r16, r30
+@@ -112,6 +105,8 @@
+
+ movw r30, r12
+ st Z+, r15
+ movw r12, r30
+-rjmp <.L753>
++rjmp <.L754>
+ movw r28, r18
+-rjmp <.L756>
++rjmp <.L757>
++<setDbSaveTitle(char const*)::suffixes> [1]
++smc.

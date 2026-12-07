@@ -1,0 +1,109 @@
+--- baseline37
+
++++ 10-pc-header
+
+@@ -1,3 +1,103 @@
+
++<PcLink::readControlHeader(unsigned char, unsigned int, unsigned long, unsigned int, unsigned int&, unsigned int&) [clone .lto_priv]> [1]
++ldi r26, 0x11
++ldi r27, 0x00
++ldi r30, 0x54
++ldi r31, 0xFF
++jmp <.Loc.6>
++std Y+9, r24
++std Y+16, r22
++std Y+17, r23
++std Y+10, r18
++std Y+11, r19
++std Y+12, r20
++std Y+13, r21
++std Y+14, r16
++std Y+15, r17
++ldi r24, 0xFF
++ldi r25, 0xFF
++movw r26, r12
++st X+, r24
++st X+, r25
++movw r16, r28
++subi r16, 0xFF
++sbci r17, 0xFF
++movw r8, r28
++ldi r27, 0x07
++add r8, r27
++adc r9, r1
++std Y+7, r16
++std Y+8, r17
++ldd r20, Y+10
++ldd r21, Y+11
++ldd r22, Y+12
++ldd r23, Y+13
++movw r24, r16
++rcall <PcLink::receiveTimed(unsigned char&, unsigned long) [clone .lto_priv]>
++cpse r24, r1
++rjmp <.L1004>
++ldi r24, 0x00
++rjmp <.L1003>
++subi r16, 0xFF
++sbci r17, 0xFF
++movw r30, r12
++ld r24, Z
++ldd r25, Z+1
++ldd r26, Y+7
++ldd r27, Y+8
++ld r30, X
++eor r30, r25
++ldi r31, 0x00
++add r30, r30
++adc r31, r31
++subi r30, 0xBE
++sbci r31, 0xCB
++lpm r18, Z+
++lpm r19, Z+
++mov r11, r24
++mov r10, r1
++eor r19, r24
++movw r30, r12
++st Z, r18
++std Z+1, r19
++cp r16, r8
++cpc r17, r9
++brne .-74
++ldd r24, Y+5
++ldd r25, Y+6
++movw r26, r14
++st X+, r24
++st X+, r25
++ldd r18, Y+1
++cpi r18, 0x01
++brne .-70
++ldd r27, Y+9
++ldi r18, 0x81
++cpi r27, 0x01
++breq .+2
++ldi r18, 0x8E
++ldd r19, Y+2
++cpse r19, r18
++rjmp <.L1016>
++ldd r18, Y+3
++ldd r30, Y+16
++cpse r18, r30
++rjmp <.L1016>
++ldd r18, Y+4
++ldd r31, Y+17
++cpse r18, r31
++rjmp <.L1016>
++movw r18, r24
++subi r18, 0x01
++sbc r19, r1
++ldi r24, 0x01
++ldd r20, Y+14
++ldd r21, Y+15
++cp r18, r20
++cpc r19, r21
++brcc .-120
++adiw r28, 0x11
++ldi r30, 0x0C
++jmp <.Loc.6>
+ <PcLink::tryStart(unsigned int)::__c> [1]
+ bytes.
+ <PcLink::tryStart(unsigned int)::__c> [2]

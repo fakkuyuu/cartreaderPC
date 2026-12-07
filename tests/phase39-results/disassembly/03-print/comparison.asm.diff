@@ -1,0 +1,99 @@
+--- baseline37
+
++++ 03-print
+
+@@ -39,22 +39,31 @@
+
+ pop r29
+ pop r28
+ ret
+-<print_Msg(unsigned char, int) [clone .constprop]> [1]
++<print_Msg(unsigned long)> [1]
++ldi r20, 0x0A
++ldi r21, 0x00
++rjmp <print_Msg(unsigned long, int)>
++ret
++<print_Msg(unsigned long, int)> [1]
+ push r12
+ push r13
+ push r14
+ push r15
+-mov r12, r24
+-mov r13, r1
+-mov r14, r1
+-mov r15, r1
+-ldi r18, 0x10
+-movw r20, r12
+-movw r22, r14
++push r28
++push r29
++push r0
++in r28, 0x3d
++in r29, 0x3e
++movw r12, r22
++movw r14, r24
++std Y+1, r20
++mov r18, r20
++movw r20, r22
++movw r22, r24
+ ldi r24, 0x81
+ ldi r25, 0x06
+ call <Print::printNumber(unsigned long, unsigned char)>
+-ldi r18, 0x10
++ldd r18, Y+1
+ movw r20, r12
+ movw r22, r14
+ ldi r24, 0x4D
+@@ -63,47 +72,17 @@
+
+ rcall <shouldWriteDisplayLog()>
+ cp r24, r1
+ breq .+14
+-ldi r18, 0x10
++ldd r18, Y+1
+ movw r20, r12
+ movw r22, r14
+ ldi r24, 0x62
+ ldi r25, 0x0E
+ call <Print::printNumber(unsigned long, unsigned char)>
++pop r0
++pop r29
++pop r28
+ pop r15
+ pop r14
+ pop r13
+ pop r12
+ ret
+-<print_Msg(unsigned long)> [1]
+-push r12
+-push r13
+-push r14
+-push r15
+-movw r12, r22
+-movw r14, r24
+-ldi r18, 0x0A
+-movw r20, r22
+-movw r22, r24
+-ldi r24, 0x81
+-ldi r25, 0x06
+-call <Print::printNumber(unsigned long, unsigned char)>
+-ldi r18, 0x0A
+-movw r20, r12
+-movw r22, r14
+-ldi r24, 0x4D
+-ldi r25, 0x0D
+-call <Print::printNumber(unsigned long, unsigned char)>
+-rcall <shouldWriteDisplayLog()>
+-cp r24, r1
+-breq .+14
+-ldi r18, 0x0A
+-movw r20, r12
+-movw r22, r14
+-ldi r24, 0x62
+-ldi r25, 0x0E
+-call <Print::printNumber(unsigned long, unsigned char)>
+-pop r15
+-pop r14
+-pop r13
+-pop r12
+-ret

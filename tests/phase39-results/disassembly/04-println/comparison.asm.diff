@@ -1,0 +1,139 @@
+--- baseline37
+
++++ 04-println
+
+@@ -1,7 +1,58 @@
+
++<printlnUnsignedNumber(unsigned long, int) [clone .lto_priv]> [1]
++push r12
++push r13
++push r14
++push r15
++push r28
++push r29
++push r0
++push r0
++in r28, 0x3d
++in r29, 0x3e
++movw r12, r22
++movw r14, r24
++std Y+1, r20
++std Y+2, r21
++mov r18, r20
++movw r20, r22
++movw r22, r24
++ldi r24, 0x81
++ldi r25, 0x06
++call <Print::printNumber(unsigned long, unsigned char)>
++lds r24, 0x06FB
++subi r24, 0xF8
++sts 0x06FA, r1
++sts 0x06FB, r24
++ldd r18, Y+1
++ldd r19, Y+2
++movw r20, r12
++movw r22, r14
++ldi r24, 0x4D
++ldi r25, 0x0D
++call <Print::println(unsigned long, int)>
++call <shouldWriteDisplayLog()>
++cp r24, r1
++breq .+16
++ldd r18, Y+1
++ldd r19, Y+2
++movw r20, r12
++movw r22, r14
++ldi r24, 0x62
++ldi r25, 0x0E
++call <Print::println(unsigned long, int)>
++pop r0
++pop r0
++pop r29
++pop r28
++pop r15
++pop r14
++pop r13
++pop r12
++ret
+ <println_Msg(__FlashStringHelper const*)> [1]
+ ldi r26, 0x0F
+ ldi r27, 0x00
+-ldi r30, 0x9C
++ldi r30, 0xDE
+ ldi r31, 0x3D
+ jmp <.Loc.14>
+ movw r16, r24
+@@ -31,7 +82,7 @@
+
+ adiw r24, 0x01
+ call <strncmp_P>
+ or r24, r25
+-breq .+36
++breq .+38
+ ldi r20, 0x0A
+ ldi r21, 0x00
+ ldi r22, 0xCE
+@@ -40,8 +91,8 @@
+
+ adiw r24, 0x01
+ call <strncmp_P>
+ or r24, r25
+-breq .+16
+-rcall <shouldWriteDisplayLog()>
++breq .+18
++call <shouldWriteDisplayLog()>
+ cp r24, r1
+ breq .+10
+ movw r22, r16
+@@ -64,7 +115,7 @@
+
+ ldi r24, 0x4D
+ ldi r25, 0x0D
+ call <Print::println(char const*)>
+-rcall <shouldWriteDisplayLog()>
++call <shouldWriteDisplayLog()>
+ cp r24, r1
+ breq .+10
+ movw r22, r28
+@@ -75,37 +126,7 @@
+
+ pop r28
+ ret
+ <println_Msg(unsigned long)> [1]
+-push r12
+-push r13
+-push r14
+-push r15
+-movw r12, r22
+-movw r14, r24
+-ldi r18, 0x0A
+-movw r20, r22
+-movw r22, r24
+-ldi r24, 0x81
+-ldi r25, 0x06
+-call <Print::printNumber(unsigned long, unsigned char)>
+-lds r24, 0x06FB
+-subi r24, 0xF8
+-sts 0x06FA, r1
+-sts 0x06FB, r24
+-movw r20, r12
+-movw r22, r14
+-ldi r24, 0x4D
+-ldi r25, 0x0D
+-call <Print::println(unsigned long, int) [clone .constprop]>
+-rcall <shouldWriteDisplayLog()>
+-cp r24, r1
+-breq .+12
+-movw r20, r12
+-movw r22, r14
+-ldi r24, 0x62
+-ldi r25, 0x0E
+-call <Print::println(unsigned long, int) [clone .constprop]>
+-pop r15
+-pop r14
+-pop r13
+-pop r12
++ldi r20, 0x0A
++ldi r21, 0x00
++rjmp <printlnUnsignedNumber(unsigned long, int) [clone .lto_priv]>
+ ret

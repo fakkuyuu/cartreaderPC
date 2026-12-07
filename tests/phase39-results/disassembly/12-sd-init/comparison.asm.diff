@@ -1,0 +1,147 @@
+--- baseline37
+
++++ 12-sd-init
+
+@@ -14,7 +14,7 @@
+
+ in r29, 0x3e
+ lds r24, 0x0D49
+ cp r24, r1
+-breq .+54
++breq .+28
+ ldi r24, 0xD5
+ ldi r25, 0x0A
+ sts 0x053C, r24
+@@ -23,20 +23,7 @@
+
+ sts 0x0EA3, r25
+ call <FsVolume::chdir()>
+ ldi r24, 0x01
+-adiw r28, 0x08
+-in r0, 0x3f
+-cli
+-out 0x3e, r29
+-out 0x3f, r0
+-out 0x3d, r28
+-pop r29
+-pop r28
+-pop r17
+-pop r16
+-pop r15
+-pop r13
+-pop r12
+-ret
++rjmp <.L2029>
+ ldi r22, 0x01
+ ldi r24, 0x35
+ call <pinMode>
+@@ -71,22 +58,30 @@
+
+ ldi r23, 0x02
+ movw r24, r30
+ call <SdBase<FsVolume, FsFormatter>::begin(SdSpiConfig) [clone .constprop]>
+-cp r24, r1
+-breq .+28
+-ldi r24, 0x01
+-sts 0x0D49, r24
+-ldi r24, 0xD5
+-ldi r25, 0x0A
+-sts 0x053C, r24
+-sts 0x053D, r25
+-sts 0x0EA2, r24
+-sts 0x0EA3, r25
+-rjmp <.L2031>
+ mov r15, r1
+-ldi r24, 0x4D
+-mov r12, r24
+-ldi r24, 0x08
+-mov r13, r24
++ldi r25, 0x4D
++mov r12, r25
++ldi r25, 0x08
++mov r13, r25
++cpse r24, r1
++rjmp <.L2035>
++ldi r31, 0x02
++cpse r15, r31
++rjmp <.L2036>
++adiw r28, 0x08
++in r0, 0x3f
++cli
++out 0x3e, r29
++out 0x3f, r0
++out 0x3d, r28
++pop r29
++pop r28
++pop r17
++pop r16
++pop r15
++pop r13
++pop r12
++ret
+ sts 0x0D35, r1
+ sts 0x0D36, r1
+ sts 0x0D37, r1
+@@ -123,21 +118,25 @@
+
+ ldi r24, 0x00
+ ldi r25, 0x00
+ call <delay>
+-ldi r20, 0x00
+-ldi r21, 0x09
+-ldi r22, 0x3D
++ldi r18, 0x09
++ldi r19, 0x00
++ldi r25, 0x3D
+ cp r15, r1
+ breq .+6
+-ldi r20, 0x40
+-ldi r21, 0x42
+-ldi r22, 0x0F
+-ldi r23, 0x00
+-ldi r24, 0x35
+-std Y+1, r24
++ldi r18, 0x42
++ldi r19, 0x40
++ldi r25, 0x0F
++ldi r24, 0x00
++ldi r20, 0x35
++std Y+1, r20
+ std Y+2, r1
+-std Y+3, r20
+-std Y+4, r21
+-std Y+5, r22
++mov r20, r19
++mov r21, r18
++mov r22, r25
++mov r23, r24
++std Y+3, r19
++std Y+4, r18
++std Y+5, r25
+ std Y+6, r1
+ std Y+7, r12
+ std Y+8, r13
+@@ -145,13 +144,14 @@
+
+ ldi r19, 0x00
+ movw r24, r12
+ call <SdBase<FsVolume, FsFormatter>::begin(SdSpiConfig) [clone .constprop]>
+-cpse r24, r1
+-rjmp <.L2036>
+-ldi r25, 0x01
+-add r25, r15
+-eor r15, r15
+ inc r15
+-cpi r25, 0x02
+-brne .+2
+-rjmp <.L2029>
+ rjmp <.L2032>
++ldi r24, 0x01
++sts 0x0D49, r24
++ldi r24, 0xD5
++ldi r25, 0x0A
++sts 0x053C, r24
++sts 0x053D, r25
++sts 0x0EA2, r24
++sts 0x0EA3, r25
++rjmp <.L2031>

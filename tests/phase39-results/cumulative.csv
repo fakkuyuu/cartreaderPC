@@ -1,0 +1,5 @@
+candidate,flash,ram,flash_delta,ram_delta,status,commit
+02-rom-folder,194038,4934,-28,0,retained,cedf9fb8c7d43e1b6230e25f70aa98ee657a7af3
+03-print,194014,4934,-24,0,retained,7780fdb79de16e0b616c8b47ddba254acd0a02f1
+09-nes-stride,193998,4934,-16,0,retained,ee49bfa7862d2e20183f4c9b94d28a44dec12e4f
+11-root-path,193984,4934,-14,0,retained,8e2d3dbe5bd9956bad2edede8d400a0b6de7ea8f

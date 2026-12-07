@@ -1,0 +1,19 @@
+﻿id,Flash B,static RAM B,Flash delta B,RAM delta B,size screen
+baseline37,194066,4934,0,0,baseline/unchanged
+baseline38,194298,4926,232,-8,no
+01-db-suffix,194072,4926,6,-8,no
+02-rom-folder,194038,4934,-28,0,improvement
+03-print,194042,4934,-24,0,improvement
+04-println,194092,4934,26,0,no
+05-nes-conflict,194168,4934,102,0,no
+06-nes-mapper37,194072,4934,6,0,no
+07-nes-outer,194130,4934,64,0,no
+08-nes-masked,194116,4934,50,0,no
+09-nes-stride,194046,4934,-20,0,improvement
+10-pc-header,194130,4934,64,0,no
+11-root-path,194052,4934,-14,0,improvement
+12-sd-init,194066,4934,0,0,baseline/unchanged
+13-nes-fixed-stride,194094,4934,28,0,no
+14-nes-outer-local,194066,4934,0,0,baseline/unchanged
+15-pc-header-bytes,194102,4934,36,0,no
+16-revised-combined,194130,4934,64,0,no
