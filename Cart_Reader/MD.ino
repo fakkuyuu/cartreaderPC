@@ -2860,12 +2860,13 @@ void printRomSize_MD(int index) {
 
 void force_cartSize_MD() {
   cartSize = navigateMenu(0, sizeof(MDSize) - 1, &printRomSize_MD);
-  cartSize = pgm_read_byte(&(MDSize[cartSize])) * 131072;
+  const byte selectedMbit = pgm_read_byte(&(MDSize[cartSize]));
+  cartSize = uint32_t(selectedMbit) << 17;
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   display.setCursor(0, 56);  // Display selection at bottom
 #endif
   printRomSizeLabel();
-  print_Msg(cartSize / 131072);
+  print_Msg(selectedMbit);
   println_Msg(FS(SharedFlashText::textMbit));
   display_Update();
   delay(1000);
