@@ -1,0 +1,245 @@
+{
+  "schema": 1,
+  "phase": 40,
+  "baseline": "8e2d3dbe5bd9956bad2edede8d400a0b6de7ea8f",
+  "previous_results": "7cb113c49e9b7e160d994f207b45bb4a8db76962",
+  "profile": {
+    "hw3_flash": 193984,
+    "hw3_static_ram": 4934,
+    "hw5_flash": 184732,
+    "hw5_static_ram": 4946,
+    "compiler": "AVR GCC 15.2 / SdFat 2.3.0 / SPI_DRIVER_SELECT=3 / OPTION_VERBOSE_PROFILE=0 / prior FAST options / link --relax",
+    "flash_definition": ".text+.data",
+    "ram_definition": ".data+.bss+.noinit"
+  },
+  "mode": "independent commits, no Actions; index tree has baseline firmware",
+  "candidates": [
+    {
+      "id": "01-nes-hex-validity",
+      "commit": "77bb332280d99df9b82337025609e22747dfdd13",
+      "target": "Cart_Reader/Cart_Reader.ino: decodeNesHeader",
+      "functions": [
+        "decodeNesHeader"
+      ],
+      "description": "Check both decoded nibbles with one OR/range test; invalid pair still zero.",
+      "related_history": "R117 case-folding adopted -46 B; pair predicate is new.",
+      "validation": "65,536 byte pairs.",
+      "paths": [
+        "Cart_Reader/Cart_Reader.ino"
+      ]
+    },
+    {
+      "id": "02-core-hex-zero",
+      "commit": "a31c3cd7fc30ba538dcb727b50b66c49d4c3e035",
+      "target": "Cart_Reader/Cart_Reader.ino: print_Msg_PaddedHexByte",
+      "functions": [
+        "print_Msg_PaddedHexByte"
+      ],
+      "description": "Use existing unsigned-byte output for the hexadecimal padding zero; keep two output calls.",
+      "related_history": "R112 hex halves and Phase39 03 adopted; no known identical candidate.",
+      "validation": "Output sink regression needed.",
+      "paths": [
+        "Cart_Reader/Cart_Reader.ino"
+      ]
+    },
+    {
+      "id": "03-nes-byte-stride",
+      "commit": "f18db98bf941d1d5aaa1071bcfdb00a452ffab2e",
+      "target": "Cart_Reader/NES.ino: dumpAddrZeroPrg_NES, readPRG",
+      "functions": [
+        "dumpAddrZeroPrg_NES",
+        "readPRG"
+      ],
+      "description": "Narrow only the adopted address-loop stride from word to byte; preserve other arguments and counters.",
+      "related_history": "Phase39 09 -20 B independent/-16 B cumulative; 13 separate fixed stride +28 B.",
+      "validation": "Eleven actual calls use stride 1 or 2; 131,072 modeled index/step pairs.",
+      "paths": [
+        "Cart_Reader/NES.ino"
+      ]
+    },
+    {
+      "id": "04-nes-ram-menu-value",
+      "commit": "3a976747c2dd1db45478dd879f519769838ec838",
+      "target": "Cart_Reader/NES.ino: printRamSize_NES, ramDisplaySizeR70_NES",
+      "functions": [
+        "printRamSize_NES",
+        "ramDisplaySizeR70_NES"
+      ],
+      "description": "Use existing numeric helper for Mapper 19 index 2 (128) rather than duplicate literal and branch.",
+      "related_history": "No identical special case identified.",
+      "validation": "Helper returns 128; display and logging pending.",
+      "paths": [
+        "Cart_Reader/NES.ino"
+      ]
+    },
+    {
+      "id": "05-nes-mmc6-signature",
+      "commit": "bf3023ad62d9721f1d6c00fad395c9fcc23313be",
+      "target": "Cart_Reader/NES.ino: checkMMC6",
+      "functions": [
+        "checkMMC6"
+      ],
+      "description": "Compare START signature with accumulated difference; keep four ordered PRG reads and sticky MMC6 flag.",
+      "related_history": "No matching signature-loop candidate identified.",
+      "validation": "2,048 modeled single-byte mutations/sticky states; hardware timing pending.",
+      "paths": [
+        "Cart_Reader/NES.ino"
+      ]
+    },
+    {
+      "id": "06-gb-mapper-byte-range",
+      "commit": "2fa077de298df65a78294ba9f6f5fd57f236bf6c",
+      "target": "Cart_Reader/GB.ino: showCartInfo_GB",
+      "functions": [
+        "showCartInfo_GB"
+      ],
+      "description": "Compare packed ninth bit and unsigned byte difference without constructing 16-bit range start.",
+      "related_history": "R108 packed high bit adopted -4 B; R107 alternate layout +2 B; table unchanged.",
+      "validation": "All 65,536 mapper ID bit patterns compared against 18 original ranges.",
+      "paths": [
+        "Cart_Reader/GB.ino"
+      ]
+    },
+    {
+      "id": "07-gb-header-offset",
+      "commit": "a150182452d6b7976eff31377832a3df9f47f36a",
+      "target": "Cart_Reader/GB.ino: getCartInfo_GB",
+      "functions": [
+        "getCartInfo_GB"
+      ],
+      "description": "Use bounded byte offsets in header read and checksum loop.",
+      "related_history": "R123 ROM bank shift rejected; R127 CGB predicate rejected; different loops.",
+      "validation": "80 read addresses and 25 checksum addresses matched.",
+      "paths": [
+        "Cart_Reader/GB.ino"
+      ]
+    },
+    {
+      "id": "08-gba-header-word-index",
+      "commit": "e48501337f9457bc06678ffcbf9fcddc28b839c1",
+      "target": "Cart_Reader/GBA.ino: getCartInfo_GBA",
+      "functions": [
+        "getCartInfo_GBA"
+      ],
+      "description": "Use byte index in initial even-offset header read; logo checksum unchanged.",
+      "related_history": "R44 logo checksum index 0 B; different earlier loop.",
+      "validation": "96 read addresses / 192 output indices matched.",
+      "paths": [
+        "Cart_Reader/GBA.ino"
+      ]
+    },
+    {
+      "id": "09-snes-db-line-cycle",
+      "commit": "0a298432f2ddadd62e4e2f9440b6c80d1fd1ed73",
+      "target": "Cart_Reader/SNES.ino: snesSaveTitleIsUnique",
+      "functions": [
+        "snesSaveTitleIsUnique"
+      ],
+      "description": "Replace modulo three with increment/reset of bounded line state.",
+      "related_history": "R111 query-format storage adopted; distinct change.",
+      "validation": "All three line transitions matched.",
+      "paths": [
+        "Cart_Reader/SNES.ino"
+      ]
+    },
+    {
+      "id": "10-md-size-unit-compare",
+      "commit": "55b15fa54b3bbcd715552ae230247b146a3bebed",
+      "target": "Cart_Reader/MD.ino: applyMdSizeFixes",
+      "functions": [
+        "applyMdSizeFixes"
+      ],
+      "description": "Gate aligned original size once, then compare byte-size units against existing table.",
+      "related_history": "R105/R106/R107/R119 compressed rule tables; table unchanged.",
+      "validation": "8,960 boundary cases; matching set algebraically identical.",
+      "paths": [
+        "Cart_Reader/MD.ino"
+      ]
+    },
+    {
+      "id": "11-md-manual-size",
+      "commit": "7855cf71ad7c87206d6f046b2f737b43d83c077d",
+      "target": "Cart_Reader/MD.ino: force_cartSize_MD",
+      "functions": [
+        "force_cartSize_MD"
+      ],
+      "description": "Reuse selected Mbit value for output instead of dividing expanded ROM byte size.",
+      "related_history": "No identical manual-size change identified.",
+      "validation": "256 size values checked; output sink tests pending.",
+      "paths": [
+        "Cart_Reader/MD.ino"
+      ]
+    },
+    {
+      "id": "12-md-header-next-word",
+      "commit": "12ad4af9950cda1b96ae5919d62617b988bdf62a",
+      "target": "Cart_Reader/MD.ino: readHeaderWords_MD",
+      "functions": [
+        "readHeaderWords_MD"
+      ],
+      "description": "Advance local word address instead of recalculating offset/2.",
+      "related_history": "No matching candidate identified.",
+      "validation": "Five audited call sites use lengths 14/16/48; 195 modeled word addresses including uint32 wrap. Does not generalize to uncalled count 255.",
+      "paths": [
+        "Cart_Reader/MD.ino"
+      ]
+    },
+    {
+      "id": "13-n64-fram-display",
+      "commit": "3400d9e8efb2877ed97bd73338c67f69b6e38b14",
+      "target": "Cart_Reader/N64.ino: getFramType",
+      "functions": [
+        "getFramType"
+      ],
+      "description": "Select full existing caption then share display/update tail; preserve compatibility extra line and fatal unknown path.",
+      "related_history": "R110 prefix split +24 B; R121 address-read helper +8 B; neither repeated.",
+      "validation": "Source branch comparison; fatal handler declared noreturn. Hardware/sink regression needed.",
+      "paths": [
+        "Cart_Reader/N64.ino"
+      ]
+    },
+    {
+      "id": "14-pc-record-sentinel",
+      "commit": "b0a1117cdf6ef890f44de711b1209593002addb8",
+      "target": "Cart_Reader/PcStorage.cpp: PcFsFile::findRecord",
+      "functions": [
+        "PcFsFile::findRecord"
+      ],
+      "description": "Single explicit sentinel branch for position and result; no wire protocol changes.",
+      "related_history": "R112 key terminators adopted; distinct change.",
+      "validation": "Source comparison of sentinel/non-sentinel behavior.",
+      "paths": [
+        "Cart_Reader/PcStorage.cpp"
+      ]
+    },
+    {
+      "id": "15-pc-physical-root-join",
+      "commit": "93a5a58b852d61a2d058b63b566b977f83b675bd",
+      "target": "Cart_Reader/PcStorage.cpp: physicalPath, physicalRootPath",
+      "functions": [
+        "physicalPath",
+        "physicalRootPath"
+      ],
+      "description": "Reuse adopted root formatter for nonempty relative path from root; preserve other paths and capacities.",
+      "related_history": "Phase39 11 root helper -14 B; R117 fixed-260 helper rejected; R127 check cleanup adopted.",
+      "validation": "588 path/capacity model cases.",
+      "paths": [
+        "Cart_Reader/PcStorage.cpp"
+      ]
+    },
+    {
+      "id": "16-core-pow-two-negative",
+      "commit": "c6e585a7fae1bcb8e412bb47554f4ddd594354bd",
+      "target": "Cart_Reader/Cart_Reader.ino: int_pow",
+      "functions": [
+        "int_pow"
+      ],
+      "description": "Extend shared base-two bounded shift to unsigned magnitude of negative exponent; keep other-base generic loop.",
+      "related_history": "R87 inline all shifts +618 B; R128 shared nonnegative path -24 B.",
+      "validation": "65,536 AVR int bit patterns under 16-bit modular arithmetic. Signed-overflow cases in original are undefined; malformed-input behavior requires AVR verification.",
+      "paths": [
+        "Cart_Reader/Cart_Reader.ino"
+      ]
+    }
+  ]
+}
