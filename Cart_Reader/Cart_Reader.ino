@@ -1151,13 +1151,15 @@ void setDbSaveTitle(const char* input) {
     while ((static_cast<uint8_t>(input[length]) & 0xC0) == 0x80)
       --length;
   }
-  for (size_t i = 0; i < length; ++i) {
+  static_assert(sizeof(dbSaveTitle) <= 256, "Save-title cursor must cover the buffer");
+  uint8_t titleLength = static_cast<uint8_t>(length);
+  for (uint8_t i = 0; i < titleLength; ++i) {
     char c = input[i];
     dbSaveTitle[i] = (static_cast<uint8_t>(c) < 32 || strchr_P(forbiddenFileNameChars, c)) ? '_' : c;
   }
-  while (length && (dbSaveTitle[length - 1] == ' ' || dbSaveTitle[length - 1] == '.'))
-    --length;
-  dbSaveTitle[length] = '\0';
+  while (titleLength && (dbSaveTitle[titleLength - 1] == ' ' || dbSaveTitle[titleLength - 1] == '.'))
+    --titleLength;
+  dbSaveTitle[titleLength] = '\0';
 }
 #endif
 
