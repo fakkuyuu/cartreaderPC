@@ -1017,6 +1017,15 @@ static void readSnesDbField(char* dest, byte count) {
   *dest = 0;
 }
 
+static byte readSnesDbDecimalP41(byte count) __attribute__((noinline));
+static byte readSnesDbDecimalP41(byte count) {
+  byte value = 0;
+  do {
+    value = value * 10 + (myFile.read() - '0');
+  } while (--count);
+  return value;
+}
+
 void checkAltConf(char crcStr[9]) {
   static const char correctionArrow[] PROGMEM = " -> ";
   char tempStr2[5];
@@ -1061,13 +1070,13 @@ void checkAltConf(char crcStr[9]) {
         myFile.seekCur(1);
 
         // Read file size
-        byte romSize2 = (myFile.read() - 48) * 10 + (myFile.read() - 48);
+        byte romSize2 = readSnesDbDecimalP41(2);
 
         // Skip the , in the file
         myFile.seekCur(1);
 
         // Read number of banks
-        byte numBanks2 = (myFile.read() - 48) * 100 + (myFile.read() - 48) * 10 + (myFile.read() - 48);
+        byte numBanks2 = readSnesDbDecimalP41(3);
 
         // skip CRLF
         myFile.seekCur(2);
