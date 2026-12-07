@@ -2059,8 +2059,8 @@ static void __attribute__((noinline)) dumpMaskedPrgR67_NES(word count, word reg,
 }
 
 // Address-selected PRG banks with a zero data byte, retaining the original mask and stride.
-static void __attribute__((noinline)) dumpAddrZeroPrg_NES(word count, word reg, word mask, byte shift, word size, word base) {
-  for (word i = 0; i < count; ++i) {
+static void __attribute__((noinline)) dumpAddrZeroPrg_NES(word count, word reg, word mask, byte shift, word size, word base, word step = 1) {
+  for (word i = 0; i < count; i += step) {
     write_prg_byte(reg + ((i & mask) << shift), 0);
     dumpBankPRG(0, size, base);
   }
@@ -2663,10 +2663,7 @@ void readPRG(bool readrom) {
       case 58:
       case 213:
         banks = prgBanks16K;
-        for (size_t i = 0; i < banks; i += 2) {
-          write_prg_byte(0x8000 + (i & 0x07), 0);
-          dumpPRG32KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 0x07, 0, 0x8000, base, 2);
         break;
 
       case 59:
@@ -3048,15 +3045,9 @@ void readPRG(bool readrom) {
       case 228:
         banks = prgBanks16K;
         writeNESRegister8000(0);
-        for (size_t i = 0; i < banks; i += 2) {  // up to 1024k PRG
-          write_prg_byte(0x8000 + ((i & 0x3F) << 6), 0);
-          dumpPRG32KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 0x3F, 6, 0x8000, base, 2);  // up to 1024k PRG
         if (prgsize > 5) {  // reading the 3rd 512k PRG chip (Action 52)
-          for (size_t i = 0; i < 32; i += 2) {
-            write_prg_byte(0x9800 + ((i & 0x1F) << 6), 0);
-            dumpPRG32KiB(base);
-          }
+          dumpAddrZeroPrg_NES(32, 0x9800, 0x1F, 6, 0x8000, base, 2);
         }
         break;
 
@@ -3296,10 +3287,7 @@ void readPRG(bool readrom) {
 
       case 519:
         banks = prgBanks16K;
-        for (size_t i = 0; i < banks; i += 2) {
-          write_prg_byte(0x8000 + (i & 0x3F), 0);
-          dumpPRG32KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 0x3F, 0, 0x8000, base, 2);
         break;
 
       case 552:
