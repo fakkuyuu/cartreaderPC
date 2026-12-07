@@ -3632,6 +3632,21 @@ void println_Msg(const char myString[]) {
 #endif
 }
 
+#ifdef ENABLE_GLOBAL_LOG
+// Compare the same bounded prefixes directly in flash; no temporary RAM copy.
+static bool __attribute__((noinline, noclone)) logFlashPrefixMatchesP41(
+    const __FlashStringHelper* text, const char* prefix, uint8_t count) {
+  const char* current = reinterpret_cast<const char*>(text);
+  while (count--) {
+    const uint8_t actual = pgm_read_byte(current++);
+    const uint8_t expected = pgm_read_byte(prefix++);
+    if (actual != expected) return false;
+    if (!actual) return true;
+  }
+  return true;
+}
+#endif
+
 void println_Msg(const __FlashStringHelper* string) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(string);
@@ -3641,9 +3656,8 @@ void println_Msg(const __FlashStringHelper* string) {
   PcConsole.println(string);
 #endif
 #ifdef ENABLE_GLOBAL_LOG
-  char myBuffer[15];
-  strlcpy_P(myBuffer, (char*)string, 15);
-  if ((strncmp_P(myBuffer, SharedFlashText::textPressButton, 14) != 0) && (strncmp_P(myBuffer, FSTRING_SELECT_FILE, 10) != 0)) {
+  if (!logFlashPrefixMatchesP41(string, SharedFlashText::textPressButton, 14) &&
+      !logFlashPrefixMatchesP41(string, FSTRING_SELECT_FILE, 10)) {
     if (shouldWriteDisplayLog()) myLog.println(string);
   }
 #endif
