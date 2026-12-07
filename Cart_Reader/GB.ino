@@ -682,12 +682,18 @@ void showCartInfo_GB() {
       {3, 0, 0x80 | offsetof(MapperNames, mapperLabel13)},
       {4, 0, 0x80 | offsetof(MapperNames, mapperLabel14)}
     };
-    for (byte i = 0; i < sizeof(mapperRanges) / sizeof(mapperRanges[0]); ++i) {
-      const byte nameAndHighBit = pgm_read_byte(&mapperRanges[i].nameAndHighBit);
-      const uint16_t first = pgm_read_byte(&mapperRanges[i].firstLow) | ((uint16_t)(nameAndHighBit & 0x80) << 1);
-      if (romType >= first && romType - first <= pgm_read_byte(&mapperRanges[i].span)) {
-        print_Msg(FS(reinterpret_cast<const char*>(&names) + (nameAndHighBit & 0x7F)));
-        break;
+    const uint16_t type = uint16_t(romType);
+    if (type <= 0x1FFu) {
+      const byte typeLow = byte(type);
+      const byte typeHighBit = byte((type >> 1) & 0x80);
+      for (byte i = 0; i < sizeof(mapperRanges) / sizeof(mapperRanges[0]); ++i) {
+        const byte nameAndHighBit = pgm_read_byte(&mapperRanges[i].nameAndHighBit);
+        if ((nameAndHighBit & 0x80) != typeHighBit) continue;
+        const byte firstLow = pgm_read_byte(&mapperRanges[i].firstLow);
+        if (byte(typeLow - firstLow) <= pgm_read_byte(&mapperRanges[i].span)) {
+          print_Msg(FS(reinterpret_cast<const char*>(&names) + (nameAndHighBit & 0x7F)));
+          break;
+        }
       }
     }
 
