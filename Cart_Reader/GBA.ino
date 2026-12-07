@@ -3,6 +3,12 @@
 //******************************************
 #ifdef ENABLE_GBX
 
+#if OPTION_GBA_SD_CRC_MODE == 1
+#include "GbaSdFastCrc.h"
+uint32_t readROM_GBA();
+boolean compare_checksum_GBA();
+#endif
+
 /******************************************
    Menu
  *****************************************/
@@ -64,12 +70,23 @@ void gbaMenu() {
       display_Clear();
       // Change working dir to root
       sd.chdir("/");
+#if OPTION_GBA_SD_CRC_MODE == 1
+      {
+        const uint32_t raw = readROM_GBA();
+        if (!sd.chdir("/")) print_FatalError(sd_error_STR);
+        println_Msg(F("FASTCRC: no full SD readback"));
+        // Never approve or rename a FAST dump after a failed header check.
+        if (compare_checksum_GBA())
+          compareCRCWithSource("gba.txt", raw, 1, 0, true);
+      }
+#else
       readROM_GBA();
       sd.chdir("/");
       // Internal Checksum
       compare_checksum_GBA();
       // CRC32
       compareCRC("gba.txt", 0, 1, 0);
+#endif
 #ifdef ENABLE_GLOBAL_LOG
       save_log();
 #endif
@@ -934,9 +951,29 @@ void getCartInfo_GBA() {
 }
 
 // Dump ROM
+#if OPTION_GBA_SD_CRC_MODE == 1
+uint32_t readROM_GBA() {
+  if (!cartSize || (cartSize & 511UL))
+    print_FatalError(F("GBA FASTCRC unsupported size"));
+
+  // Never append to or overwrite an existing ROM when using a streaming CRC.
+  if (!sd.chdir("/")) print_FatalError(sd_error_STR);
+  createFolder("GBA", "ROM", romName, "gba");
+  if (!sd.chdir("/") || !sd.chdir(folder)) print_FatalError(sd_error_STR);
+  printAndIncrementFolder(true);
+  if (!myFile.open(fileName, O_RDWR | O_CREAT | O_EXCL))
+    print_FatalError(sd_error_STR);
+
+  GbaSdFastCrcState fastCrc;
+  const bool needsPadding = cartSize == 0x2000000UL && (saveType == 1 || saveType == 2);
+  // Retain the conservative phase-35 stack/heap reserve. If a RAM table
+  // cannot be allocated, use the existing full Flash table instead.
+  uint32_t* const ramTable = sdSpeedRamTable(crc_32_tab, 1280);
+#else
 void readROM_GBA() {
   // Get name, add extension and convert to char array for sd lib
   createFolderAndOpenFile("GBA", "ROM", romName, "gba");
+#endif
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
@@ -956,12 +993,40 @@ void readROM_GBA() {
     }
 
     // Write to SD
+#if OPTION_GBA_SD_CRC_MODE == 1
+    if (!fastCrc.write(myFile, sdBuffer, myAddress, cartSize, needsPadding,
+        [ramTable](const uint8_t* data, uint32_t raw) {
+          if (ramTable) return sdCrc32RamUpdate(data, 512, raw, ramTable);
+#if defined(__AVR_ATmega2560__)
+          return gbaSdFastCrcFlash512(data, raw, crc_32_tab);
+#else
+          return updateCRC(data, 512, raw);
+#endif
+        })) {
+      free(ramTable);
+      myFile.close();
+      print_FatalError(F("GBA FASTCRC write failed"));
+    }
+#else
     myFile.write(sdBuffer, 512);
+#endif
 
     processedProgressBar += 512;
     draw_progressbar(processedProgressBar, totalProgressBar);
   }
 
+#if OPTION_GBA_SD_CRC_MODE == 1
+  // The last sector was corrected before both writing and CRC calculation.
+  free(ramTable);
+  if (!fastCrc.closeComplete(myFile, cartSize))
+    print_FatalError(F("GBA FASTCRC incomplete or close failed"));
+  if (needsPadding) {
+    char tempStr[32];
+    sprintf(tempStr, "Fixing ROM padding (0x%02X)", fastCrc.paddingByte);
+    println_Msg(tempStr);
+  }
+  return fastCrc.raw;
+#else
   // Fix unmapped ROM area of cartridges with 32 MB ROM + EEPROM save type
   if ((cartSize == 0x2000000) && ((saveType == 1) || (saveType == 2))) {
     byte padding_byte[256];
@@ -976,6 +1041,7 @@ void readROM_GBA() {
 
   // Close the file:
   myFile.close();
+#endif
 }
 
 // Calculate the checksum of the dumped rom
@@ -989,13 +1055,29 @@ boolean compare_checksum_GBA() {
   // last used rom folder
   EEPROM_readAnything(0, foldern);
   sprintf(folder, "GBA/ROM/%s/%d", romName, foldern - 1);
+#if OPTION_GBA_SD_CRC_MODE == 1
+  if (!sd.chdir(folder)) {
+    print_Error(F("GBA FASTCRC header directory"));
+    return 0;
+  }
+#else
   sd.chdir(folder);
+#endif
 
   // If file exists
   if (myFile.open(fileName, O_READ)) {
     // Read rom header
+#if OPTION_GBA_SD_CRC_MODE == 1
+    const bool headerRead = myFile.read(sdBuffer, 512) == 512;
+    const bool headerClosed = myFile.close();
+    if (!headerRead || !headerClosed) {
+      print_Error(F("GBA FASTCRC header read failed"));
+      return 0;
+    }
+#else
     myFile.read(sdBuffer, 512);
     myFile.close();
+#endif
 
     // Calculate Checksum and turn into string
     char calcChecksumStr[3];

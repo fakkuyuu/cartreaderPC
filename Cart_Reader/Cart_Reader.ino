@@ -63,6 +63,9 @@
 #include "SdCrc32Avr.h"
 #include "SdSpeedMemory.h"
 #include "SdCrcCompactTable.h"
+#elif defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE == 1
+#include "SdCrc32Avr.h"
+#include "SdSpeedMemory.h"
 #endif
 #if SPI_DRIVER_SELECT == 3
 #include "SdCrcSpiDriver.h"
@@ -622,12 +625,28 @@ void rewind_line(FsFile& readfile, byte count = 1) {
 }
 
 // Calculate CRC32 if needed and compare it to CRC read from database
+#if defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE == 1
+// Zero is a valid raw CRC32. The GBA FASTCRC caller supplies an explicit
+// source flag; legacy callers retain their original zero-sentinel behavior.
+boolean compareCRCWithSource(const char* database, uint32_t crc32sum,
+                             boolean renamerom, int offset, bool supplied);
 boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, int offset) {
+  return compareCRCWithSource(database, crc32sum, renamerom, offset, crc32sum != 0);
+}
+boolean compareCRCWithSource(const char* database, uint32_t crc32sum,
+                             boolean renamerom, int offset, bool supplied) {
+#else
+boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, int offset) {
+#endif
   char crcStr[9];
   print_Msg(F("CRC32... "));
   display_Update();
 
+#if defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE == 1
+  if (!supplied) {
+#else
   if (crc32sum == 0) {
+#endif
     //go to root
     sd.chdir();
     // Calculate CRC32

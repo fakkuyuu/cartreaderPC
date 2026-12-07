@@ -551,6 +551,22 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #define OPTION_SD_CRC32_PIPELINE OPTION_SD_ROM_SPEEDUP
 #define OPTION_SD_CRC32_FUSED_ALIGNED OPTION_SD_ROM_SPEEDUP
 
+/* [ GBA Core: SD CRC32 mode ------------------------------------- ]
+    0 = NORMAL (default): calculate CRC32 by reading the saved ROM file.
+    1 = FASTCRC: calculate CRC32 from the outgoing ROM data while writing.
+        The complete SD file is NOT read back in this mode; the saved
+        header is still checked and the calculated CRC is looked up in
+        the ROM database. This does not detect all SD write corruption.
+    Fixed at build time; no menu item or runtime mode selection.
+    Independent of OPTION_SD_ROM_SPEEDUP (shared full-file readback).
+*/
+#ifndef OPTION_GBA_SD_CRC_MODE
+#define OPTION_GBA_SD_CRC_MODE 0
+#endif
+#if OPTION_GBA_SD_CRC_MODE != 0 && OPTION_GBA_SD_CRC_MODE != 1
+#error OPTION_GBA_SD_CRC_MODE must be 0 (NORMAL) or 1 (FASTCRC).
+#endif
+
 /* [ N64 Core: Fast CRC ------------------------------------------- ]
     Toggle so the CRC for N64 Roms will be calculated during dumping
     from memory instead of after dumping from SD card, not compatible
