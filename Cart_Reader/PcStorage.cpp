@@ -1934,8 +1934,12 @@ bool PcFsFile::findRecord(uint8_t field,const char* key1,const char* key2,bool* 
   if(checkUnique) *unique=PcLink::data[5]!=0;
   uint32_t found=PcLink::get32(PcLink::data+1);
   used=0;
-  pos=(found==0xFFFFFFFFUL)?size:found;
-  return found!=0xFFFFFFFFUL;
+  if (found == 0xFFFFFFFFUL) {
+    pos = size;
+    return false;
+  }
+  pos = found;
+  return true;
 }
 void PcFsFile::rewind() {
   seekSet(0);
