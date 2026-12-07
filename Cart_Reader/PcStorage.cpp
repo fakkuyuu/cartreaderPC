@@ -2237,23 +2237,32 @@ bool HybridSdFs::chdir(const char* path) {
   }
   return ok;
 }
+// Directory operations each need one root-path buffer, never overlapping buffers.
+static bool __attribute__((noinline, noclone)) physicalRootActionP41(
+    PhysicalSdFs& volume, const char* path, uint8_t action, bool parents) {
+  char absolute[260];
+  if (!physicalRootPath(absolute, sizeof(absolute), path)) return false;
+  if (action == 0) {
+    const bool ok = volume.mkdir(absolute, parents);
+    if (!ok && PcLink::connected()) {
+      PcConsole.print(F("[SD] mkdir failed path=")); PcConsole.println(absolute);
+    }
+    return ok;
+  }
+  if (action == 1) return volume.exists(absolute);
+  return volume.remove(absolute);
+}
 bool HybridSdFs::mkdir(const char* path,bool parents) {
   if(PcLink::usingPcStorage()) return remote.mkdir(path,parents);
-  char absolute[260];
-  if(!physicalRootPath(absolute,sizeof(absolute),path)) return false;
-  bool ok=local.mkdir(absolute,parents);
-  if(!ok && PcLink::connected()) { PcConsole.print(F("[SD] mkdir failed path=")); PcConsole.println(absolute); }
-  return ok;
+  return physicalRootActionP41(local, path, 0, parents);
 }
 bool HybridSdFs::exists(const char* path) {
   if(PcLink::usingPcStorage()) return remote.exists(path);
-  char absolute[260];
-  return physicalRootPath(absolute,sizeof(absolute),path) && local.exists(absolute);
+  return physicalRootActionP41(local, path, 1, false);
 }
 bool HybridSdFs::remove(const char* path) {
   if(PcLink::usingPcStorage()) return remote.remove(path);
-  char absolute[260];
-  return physicalRootPath(absolute,sizeof(absolute),path) && local.remove(absolute);
+  return physicalRootActionP41(local, path, 2, false);
 }
 bool HybridSdFs::selectPhysical(uint8_t chipSelect) {
   if(!beginPhysical(chipSelect)) return false;
