@@ -885,7 +885,7 @@ static void decodeNesHeader(const char* input, uint8_t* output) {
   for (uint8_t i = 0; i < 16; ++i) {
     const uint8_t high = nesHexDigit(input[0]);
     const uint8_t low = nesHexDigit(input[1]);
-    output[i] = high < 16 && low < 16 ? (high << 4) | low : 0;
+    output[i] = (high | low) < 16 ? (high << 4) | low : 0;
     input += 2;
   }
 }
