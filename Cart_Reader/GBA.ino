@@ -828,7 +828,7 @@ void getCartInfo_GBA() {
   char saveTypeStr[14];
 
   // Read Header into array
-  for (int currWord = 0; currWord < 192; currWord += 2) {
+  for (byte currWord = 0; currWord < 192; currWord += 2) {
     word tempWord = readWord_GBA(currWord);
 
     sdBuffer[currWord] = tempWord & 0xFF;
