@@ -20,6 +20,7 @@
 // Received N64 Eeprom data bits, 1 page
 int eepPages;
 
+#if defined(ENABLE_CONTROLLERTEST)
 // N64 Controller
 struct {
   char stick_x;
@@ -28,6 +29,7 @@ struct {
 //stings that hold the buttons
 String button = "N/A";
 String lastbutton = "N/A";
+#endif
 
 // Rom base address
 unsigned long romBase = 0x10000000;
@@ -40,8 +42,10 @@ static bool n64SpecialDeviceMode = false;
 byte flashramType = 1;
 boolean MN63F81MPN = false;
 
+#if defined(ENABLE_CONTROLLERTEST)
 //ControllerTest
 bool quit = 1;
+#endif
 
 #ifdef OPTION_N64_SAVESUMMARY
 String CRC1 = "";
@@ -938,6 +942,7 @@ word recvJoyBus(byte* output, byte byte_count) {
 /******************************************
    N64 Controller Functions
  *****************************************/
+#if defined(ENABLE_CONTROLLERTEST)
 void get_button() {
   // Command to send to the gamecube
   // The last bit is rumble, flip it to rumble
@@ -996,7 +1001,6 @@ void get_button() {
 /******************************************
   N64 Controller Test
  *****************************************/
-#if defined(ENABLE_CONTROLLERTEST)
 
 #ifdef ENABLE_SERIAL
 void controllerTest_Serial() {
