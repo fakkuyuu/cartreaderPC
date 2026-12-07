@@ -1259,18 +1259,11 @@ boolean checkcart_SNES() {
   // ROM Version
   romVersion = snesHeader[0xFFDB - headerStart];
 
-  // Test if checksum is equal to reverse checksum
-  if (((word(snesHeader[0xFFDC - headerStart]) + (word(snesHeader[0xFFDD - headerStart]) * 256)) + (word(snesHeader[0xFFDE - headerStart]) + (word(snesHeader[0xFFDF - headerStart]) * 256))) == 65535) {
-    if (strcmp_P(checksumStr, zeroHeaderChecksum) == 0) {
-      return 0;
-    } else {
-      return 1;
-    }
-  }
-  // Either rom checksum is wrong or no cart is inserted
-  else {
-    return 0;
-  }
+  // The two checksum words must be bitwise complements, and checksum
+  // itself must be nonzero. checksumStr was formatted from these same bytes.
+  return (byte(snesHeader[0xFFDC - headerStart] ^ snesHeader[0xFFDE - headerStart]) == 0xFF) &&
+         (byte(snesHeader[0xFFDD - headerStart] ^ snesHeader[0xFFDF - headerStart]) == 0xFF) &&
+         (snesHeader[0xFFDE - headerStart] | snesHeader[0xFFDF - headerStart]);
 }
 
 unsigned int calc_checksum(char* fileName, char* folder) {
