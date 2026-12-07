@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: phase41-protected-fast
@@ -24,18 +25,53 @@ jobs:
       count: ${{ steps.prepare.outputs.count }}
       matrix: ${{ steps.prepare.outputs.matrix }}
       auto_integrate: ${{ steps.prepare.outputs.auto_integrate }}
+      source_run_id: ${{ steps.prepare.outputs.source_run_id }}
+      source_run_attempt: ${{ steps.prepare.outputs.source_run_attempt }}
+      source_workflow_commit: ${{ steps.prepare.outputs.source_workflow_commit }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - id: source
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, re
+          request=json.load(open('tests/phase41/request.json'))
+          assert request['mode'] in ('baseline','full','resume')
+          run=str(request.get('source_run_id',os.environ['GITHUB_RUN_ID']))
+          attempt=str(request.get('source_run_attempt',os.environ['GITHUB_RUN_ATTEMPT']))
+          assert re.fullmatch(r'[1-9][0-9]*',run)
+          assert re.fullmatch(r'[1-9][0-9]*',attempt)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('mode='+request['mode'],file=output)
+              print('run='+run,file=output)
+              print('attempt='+attempt,file=output)
+          PY
+      - uses: actions/download-artifact@v4
+        if: steps.source.outputs.mode == 'resume'
+        with:
+          name: phase41-precheck
+          path: phase41-precheck
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - id: prepare
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           python .github/scripts/test-phase41-guard.py
+          python .github/scripts/test-phase41-resume.py
           git fetch origin refs/heads/experiment/size-measurement-results:refs/remotes/origin/experiment/size-measurement-results
           git show refs/remotes/origin/experiment/size-measurement-results:size-measurements/candidate-ledger.json > "$RUNNER_TEMP/phase41-ledger.json"
-          python .github/scripts/phase41-request.py prepare --out phase41-precheck --ledger "$RUNNER_TEMP/phase41-ledger.json"
+          if [[ "${{ steps.source.outputs.mode }}" == resume ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ steps.source.outputs.run }}/attempts/${{ steps.source.outputs.attempt }}" > phase41-precheck/source-run.json
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ steps.source.outputs.run }}/attempts/${{ steps.source.outputs.attempt }}/jobs?per_page=100" > phase41-precheck/source-jobs.json
+            python .github/scripts/phase41-request.py resume --out phase41-precheck --ledger "$RUNNER_TEMP/phase41-ledger.json"
+          else
+            python .github/scripts/phase41-request.py prepare --out phase41-precheck --ledger "$RUNNER_TEMP/phase41-ledger.json"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: phase41-precheck
@@ -43,6 +79,7 @@ jobs:
           if-no-files-found: error
   baseline:
     needs: prepare
+    if: needs.prepare.outputs.mode != 'resume'
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -79,7 +116,7 @@ jobs:
           if ($null -ne $request.expected_base_flash -and ($hw3.flash -ne $request.expected_base_flash -or $hw3.ram -ne $request.expected_base_ram)) { throw 'HW3 baseline calibration mismatch' }
           python .github/scripts/phase41-check.py inspect (Join-Path $out 'baseline-hw3')
           python .github/scripts/phase41-check.py inspect (Join-Path $out 'baseline-hw5')
-          @{base=$request.base; workflow_commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; hw3=$hw3; hw5=$hw5; calibration=$calibration} | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $out 'baseline.json') -Encoding utf8
+          @{base=$request.base; workflow_commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; hw3=$hw3; hw5=$hw5; calibration=$calibration} | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $out 'baseline.json') -Encoding utf8
           "HW3: $($hw3.flash) Flash / $($hw3.ram) RAM; HW5: $($hw5.flash) Flash / $($hw5.ram) RAM" >> $env:GITHUB_STEP_SUMMARY
           if (!$calibrationMatches) { throw 'Historical calibration mismatch. Diagnostics and current baseline are saved; candidate comparison remains blocked until reviewed.' }
       - uses: actions/upload-artifact@v4
@@ -90,7 +127,7 @@ jobs:
           if-no-files-found: error
   measure:
     needs: [prepare, baseline]
-    if: needs.prepare.outputs.count != '0'
+    if: needs.prepare.outputs.count != '0' && needs.prepare.outputs.mode == 'full'
     runs-on: windows-latest
     timeout-minutes: 35
     strategy:
@@ -164,7 +201,7 @@ jobs:
           if-no-files-found: error
   integrate:
     needs: [prepare, baseline, aggregate]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.baseline.result == 'success' && needs.aggregate.result == 'success' && needs.prepare.outputs.auto_integrate == 'true' && needs.prepare.outputs.count != '0' }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.prepare.outputs.mode == 'resume' || (needs.baseline.result == 'success' && needs.aggregate.result == 'success')) && needs.prepare.outputs.auto_integrate == 'true' && needs.prepare.outputs.count != '0' }}
     runs-on: windows-latest
     timeout-minutes: 100
     steps:
@@ -180,10 +217,14 @@ jobs:
         with:
           name: phase41-baseline
           path: phase41-baseline
+          run-id: ${{ needs.prepare.outputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/download-artifact@v4
         with:
           pattern: phase41-candidate-*
           path: phase41-candidates
+          run-id: ${{ needs.prepare.outputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Measure cumulative candidates and verify HW5
         shell: pwsh
         run: ./.github/scripts/phase41-integrate.ps1
@@ -204,6 +245,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install the existing PC test dependency
+        run: python -m pip install -r pc/requirements.txt
       - uses: actions/download-artifact@v4
         with:
           name: phase41-integration

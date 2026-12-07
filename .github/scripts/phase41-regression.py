@@ -36,10 +36,12 @@ def compare(repo, manifest, output):
             subprocess.run([sys.executable, str(Path(__file__).resolve()), "suite", "--source", str(source), "--output", str(report_path)], stdout=log, stderr=subprocess.STDOUT, check=True)
         reports[label] = json.loads(report_path.read_text())
     before, after = reports["base"], reports["final"]
-    new_failures = sorted((set(after["failures"]) | set(after["errors"]) | set(after["unexpected_successes"])) - (set(before["failures"]) | set(before["errors"]) | set(before["unexpected_successes"])))
+    # Keep failure and error categories separate: an existing assertion failure
+    # must not conceal a new import/runtime error in the same test ID.
+    new_failures = {key: sorted(set(after[key]) - set(before[key])) for key in ("failures", "errors", "unexpected_successes")}
     unchanged_count = before["tests_run"] == after["tests_run"]
     new_skips = sorted(set(after["skipped"]) - set(before["skipped"]))
-    report = {"status": "ok" if unchanged_count and not new_failures and not new_skips else "regression", "base": before, "final": after,
+    report = {"status": "ok" if unchanged_count and not any(new_failures.values()) and not new_skips else "regression", "base": before, "final": after,
               "new_failures": new_failures, "new_skips": new_skips, "note": "Existing baseline failures remain explicit; parity is not an all-tests-pass claim."}
     save(output / "regression.json", report)
     print(json.dumps(report, indent=2))
