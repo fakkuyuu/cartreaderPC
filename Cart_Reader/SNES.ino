@@ -1128,8 +1128,11 @@ void checkAltConf(char crcStr[9]) {
 // Read header
 static word normalHeaderBankCount() __attribute__((noinline));
 static word normalHeaderBankCount() {
-  const long bytes = long(romSize) * 1024 * 1024 / 8;
-  return romType == HI ? bytes / 65536L : bytes / 32768L;
+  // Match the baseline AVR code: double the word, then double again for LoROM.
+  // Keep unsigned 16-bit wrap for every value supplied by a malformed header.
+  word banks = word(romSize * 2U);
+  if (romType != HI) banks = word(banks * 2U);
+  return banks;
 }
 
 boolean checkcart_SNES() {
