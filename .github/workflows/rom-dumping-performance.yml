@@ -1,7 +1,7 @@
-name: Standalone SD speedup
+name: ROM dumping performance
 on:
   push:
-    branches: [upstream/standalone-sd-speedup-all-cores]
+    branches: [upstream/rom-dumping-speedup]
   workflow_dispatch:
 
 permissions:
@@ -16,9 +16,9 @@ jobs:
         run: |
           g++ -std=c++11 -Wall -Wextra -Werror tests/test_gba_sd_fastcrc.cpp -o /tmp/gba-fastcrc
           /tmp/gba-fastcrc
-          g++ -std=c++11 -Wall -Wextra -Werror tests/test_standalone_sd_helpers.cpp -o /tmp/sd-helpers
+          g++ -std=c++11 -Wall -Wextra -Werror tests/test_rom_dump_helpers.cpp -o /tmp/sd-helpers
           /tmp/sd-helpers
-          g++ -std=c++11 -Wall -Wextra -Werror tests/test_standalone_sd_tail.cpp -o /tmp/sd-tail
+          g++ -std=c++11 -Wall -Wextra -Werror tests/test_rom_dump_completion.cpp -o /tmp/sd-tail
           /tmp/sd-tail
 
   firmware:
@@ -72,7 +72,7 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: standalone-${{ matrix.hw }}-${{ matrix.spi }}-gba${{ matrix.gba_mode }}
+          name: rom-dumping-${{ matrix.hw }}-${{ matrix.spi }}-gba${{ matrix.gba_mode }}
           path: |
             build/*.hex
             build/*.elf

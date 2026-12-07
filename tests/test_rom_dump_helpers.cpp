@@ -94,5 +94,5 @@ int main() {
   assert(gbaSdSeqFullProbe(0) && gbaSdSeqFullProbe(0x1fe00UL) && gbaSdSeqFullProbe(0x20000UL));
   assert(!gbaSdSeqFullProbe(0x800UL));
   cases += 6;
-  printf("%u standalone SD helper cases passed\n", cases);
+  printf("%u ROM dumping helper cases passed\n", cases);
 }

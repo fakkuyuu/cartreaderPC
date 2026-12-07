@@ -1,19 +1,18 @@
-# Standalone SD speedup (upstream port under validation)
+# ROM Dumping Performance Improvements
 
-Base: upstream master `060d8ae0`, with CRC readback comparison commit
-`8afa7b56` and fixed GBA CRC mode `f8d3e118`. The comparison branches are
-unchanged. The source of the GPIO/SPI kernels and eligible-layout rules is
-CartReaderPC phase 41 (`8aab2c19`). No PC transport, USB protocol, PC
-buffer loans, or unrelated firmware-size reductions are included.
+This change improves cartridge ROM dumping, checksum calculation,
+database lookup and dump completion across six console core families.
+It is based on upstream master `060d8ae0`; the optimized GPIO/SPI
+kernels are derived from CartReaderPC commit `8aab2c19`.
 
 ## Supported console cores
 
-All six core families below are included in this port; the fast ROM path
+All six core families below are included; the fast ROM path
 is conditional on the existing cartridge/layout rules. This is not a
 claim that every mapper, cartridge or hardware configuration has been
 tested.
 
-| Core | Accelerated ROM/SD path | CRC behavior |
+| Core | Accelerated ROM dumping path | CRC behavior |
 | --- | --- | --- |
 | Game Boy / Game Boy Color (GB/GBC) | Eligible ordinary mappers, native sector writes and optional next-sector prefetch | Outgoing CRC32 and original byte checksum |
 | Game Boy Advance (GBA) | Native sector writes, faster GPIO reads and eligible sequential-read/prefetch path | NORMAL: full-file CRC32 readback; FASTCRC: outgoing CRC32 |
@@ -24,7 +23,7 @@ tested.
 
 Unsupported layouts keep their original paths. Shared SD database lookup,
 directory setup and logging improvements are separate from the per-core
-ROM transfer paths. This port does not add new cartridge-core support.
+ROM transfer paths. This change does not add new cartridge-core support.
 
 ## Configuration and scope
 
@@ -47,13 +46,13 @@ ROM transfer paths. This port does not add new cartridge-core support.
 - On HW3 with I2C OLED, compile ALL C++ translation units (including
   SdFat 2.3.0) with `-DSPI_DRIVER_SELECT=3` for overlapping SD sends,
   next-sector reads and CRC. HW5 SPI LCD remains shared. Low heap/stack
-  headroom disables prefetch or the RAM table without borrowing PC RAM.
+  headroom disables prefetch or the RAM table.
 - `OPTION_SD_DB_FAST=1`: block-based local CRC database lookup and
   SNES header/checksum lookup, retaining the legacy parser and fallback
   for noncanonical records.
-- `OPTION_SD_LOG_BULK=1`: phase-41 incremental log scan and exact block
+- `OPTION_SD_LOG_BULK=1`: incremental log scan and exact block
   copying with the shared 512-byte SD buffer. Cache resets on reopen.
-- `OPTION_SD_ROM_COMMON_SETUP=1`: phase-41 native directory setup,
+- `OPTION_SD_ROM_COMMON_SETUP=1`: native directory setup,
   temporary dedicated SPI on eligible hardware, checked relative opens.
   GBA avoids the redundant directory traversal.
 - To return to upstream SD/CRC paths, disable both SD speed switches
@@ -101,14 +100,11 @@ standard SPI.
 ## Validation required
 
 The new CI builds HW3/HW5, both drivers, both fixed GBA modes, and checks
-the selected linked AVR symbols and host helper tests. The port is not
-a claim of measured performance parity. Hardware timings and file-byte
+the selected linked AVR symbols and host helper tests. These builds do not establish measured hardware performance. Hardware timings and file-byte
 comparison remain required on all six cores, including special-layout
 fallbacks, GBA sequential-probe rewind and 32 MiB EEPROM padding, and
-SNES mirrored sizes. The user's video comparison found the same SNES
-progress-bar timing on the initial all-core port and phase 41. The
-setup/completion follow-up deliberately retains all ROM transfer loops,
-AVR kernels and driver code from `c9bd8bf5`. The offline UI/progress
+SNES mirrored sizes. The setup/completion follow-up retains the ROM transfer loops,
+AVR kernels and driver code from `c9bd8bf5`. The progress display
 implementation is unchanged. Re-measure initial recognition and the
 interval after CRC display on hardware; no claim of equal complete-dump
 timing is made.
@@ -117,12 +113,12 @@ timing is made.
 
 The firmware validation matrix is HW3/HW5 x standard/external SPI x
 GBA NORMAL/FASTCRC (eight builds), plus host helper tests. The
-[standalone SD validation run](https://github.com/fakkuyuu/cartreaderPC/actions/runs/47830206628)
+[ROM dumping validation run](https://github.com/fakkuyuu/cartreaderPC/actions/runs/47830206628)
 and [regular CI](https://github.com/fakkuyuu/cartreaderPC/actions/runs/47830206679)
 passed for `c82cf5ca`, including the regression fix for the native
 SdFat log destination following a CRC database match.
 
-A hardware report on the port confirmed five systems could dump ROMs
+A hardware report on the optimized firmware confirmed five systems could dump ROMs
 without an observed speed problem; the exact five ROMs, driver mode
 and independent file digests were not recorded in this report.
 Standard SPI was reported to be visibly slower during dumping than
@@ -144,5 +140,4 @@ MD/Genesis, N64, SMS/GG/SG-1000):
 - For HW5, also verify the shared SPI display remains functional.
 
 The submission is ready for draft review, not a claim of completed
-hardware validation. Keep PC transport and unrelated size experiments
-out of the upstream change.
+hardware validation. The scope remains limited to ROM dumping and its associated operations.

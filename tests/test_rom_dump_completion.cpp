@@ -196,5 +196,5 @@ int main() {
     assert(!sdLogEnterDirectory(v, nullptr));
     ++cases;
   }
-  printf("%u standalone SD completion/setup cases passed\n", cases);
+  printf("%u ROM dumping completion/setup cases passed\n", cases);
 }
