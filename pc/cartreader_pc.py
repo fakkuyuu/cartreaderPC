@@ -1010,9 +1010,23 @@ def gui(args):
             batch_pending["key"] = value
         batch_poll()
     def batch_poll():
+        if (not batch.active or not worker or not worker.is_alive()
+                or not input_ready.get() or sd_browser["busy"]):
+            return
+        if storage_current["pending"] or storage_current["mode"] != batch.storage:
+            batch_stop("自動吸出し中に保存先変更を検出しました")
+            return
+        if batch.phase == "sd_save_check":
+            if input_mode.get() != "menu":
+                return
+            was_active = batch.active
+            path = batch.sd_save_check_path()
+            batch_report(was_active)
+            if path is not None and not browser_command("L", path, auto_check=True):
+                batch_stop("SDセーブのファイル確認を開始できません")
+            return
         value = batch_pending["key"]
-        if (value is not None and batch.active and worker and worker.is_alive()
-                and input_ready.get() and not sd_browser["busy"]):
+        if value is not None:
             batch_pending["key"] = None
             send_menu_key(value, "自動吸出し中...", automated=True)
     def power_on_poll():
@@ -1040,7 +1054,7 @@ def gui(args):
 
     def start_batch(target, selected_number):
         if (not worker or not worker.is_alive() or not input_ready.get()
-                or input_mode.get() != "menu" or sd_browser["busy"]
+                or input_mode.get() != "menu" or sd_browser["busy"] or batch.active
                 or storage_current["mode"] not in ("PC", "SD") or storage_current["pending"]
                 or benchmark["index"] is not None):
             inbox.put("[自動吸出し] 接続済みの機種選択メニューから開始してください\n")
@@ -1049,7 +1063,7 @@ def gui(args):
             inbox.put("[自動吸出し] 保存先変更が確認できません。PC保存またはSD保存を選択し直してください\n")
             return
         if storage_current["mode"] == "SD" and target not in BatchDump.SD_TARGETS:
-            inbox.put("[自動吸出し] SD保存のAutoは現在GBA/SNES/N64/MDに対応しています\n")
+            inbox.put("[自動吸出し] この機種のSD Autoは未対応です\n")
             return
         reset_dump_result()
         power_on.cancel()
@@ -1070,7 +1084,12 @@ def gui(args):
                   "scan_current": None, "scan_entries": [],
                   "cancelled": False, "deferred": None}
 
-    def browser_command(action, path):
+    def browser_command(action, path, auto_check=False):
+        if auto_check:
+            if not batch.active or batch.phase != "sd_save_check" or action != "L":
+                return False
+        elif batch.active:
+            return False
         if not (worker and worker.is_alive()) or sd_browser["busy"]:
             return False
         if not host_state.get("component_browser"):
@@ -1081,18 +1100,21 @@ def gui(args):
         if not encoded or b"\n" in encoded:
             return False
         if not input_ready.get() or input_mode.get() != "menu":
+            if auto_check:
+                return False
             sd_browser["deferred"] = (action, path)
             if sd_browser["status"]:
                 sd_browser["status"].set("数字メニューへ戻ってからSDを読み込みます")
             if input_ready.get() and input_mode.get() == "press":
                 send_menu_key(" ")
             return False
-        sd_browser["deferred"] = None
-        power_on.cancel()
-        reset_dump_result()
+        if not auto_check:
+            sd_browser["deferred"] = None
+            power_on.cancel()
+            reset_dump_result()
         input_ready.set(False)
         sd_browser["busy"] = True
-        sd_browser["action"] = action
+        sd_browser["action"] = "auto-check" if auto_check else action
         sd_browser["cancelled"] = False
         if action == "C":
             copy_cancel.clear()
@@ -1102,6 +1124,7 @@ def gui(args):
                                  bool(settings.get("sd_copy_dedicated_spi",True)))
         except (OSError,ValueError,TypeError) as exc:
             sd_browser["busy"]=False
+            sd_browser["action"]=None
             input_ready.set(True)
             inbox.put(f"[SD Browser] {exc}\n")
             return False
@@ -1148,6 +1171,8 @@ def gui(args):
             keys.put(ord(value))
 
     def send_bytes(values):
+        if batch.active:
+            batch_stop("手動操作に切り替えました")
         power_on.cancel()
         if worker and worker.is_alive() and input_ready.get():
             reset_dump_result()
@@ -1857,6 +1882,11 @@ def gui(args):
                 if sd_browser["status"]:
                     sd_browser["status"].set("再接続後にSDを読み込みます")
             if line == "[Reader] input ready":
+                # A reader returning without a complete private listing has
+                # already failed the batch in on_line above.
+                if sd_browser["action"] == "auto-check":
+                    sd_browser["busy"] = False
+                    sd_browser["action"] = None
                 input_ready.set(True)
                 if input_mode.get() not in ("about", "candidate", "physical", "alphabet", "database-list",
                                              "nes-mapper", "nes-options"):
@@ -1876,6 +1906,13 @@ def gui(args):
                 browser_start_next()
             elif line.startswith("[Input] acknowledged by reader:"):
                 input_ready.set(False)
+            if sd_browser["action"] == "auto-check" and line.startswith(("[SD Browser]", "[SD Entry]")):
+                # BatchDump consumed these lines above. Do not replace the
+                # user's manual browser contents with the private save check.
+                if line.startswith("[SD Browser] list complete\t") or line == "[SD Browser] request failed":
+                    sd_browser["busy"] = False
+                    sd_browser["action"] = None
+                continue
             if line.startswith("[SD Browser] list begin\t"):
                 listed_path = line.split("\t", 1)[1]
                 if sd_browser["scan_active"]:
@@ -2382,6 +2419,8 @@ def gui(args):
         dialog.after(100, refresh_browser)
     ttk.Button(row, text="本体SDブラウザ", command=open_sd_browser).pack(side="left", padx=(0, 8))
     def choose_storage(code):
+        if batch.active:
+            batch_stop("保存先変更のため自動吸出しを停止しました")
         power_on.cancel()
         requested = "PC" if code == "J" else "SD"
         storage_current["desired"] = requested

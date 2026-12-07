@@ -243,6 +243,6 @@ class UiTranslator:
 WORDS.update({
     "BootDump": "BootDump",
     "BootDumpを開始します。": "Starting BootDump.",
-    "BootDumpにはPC保存を選択してください。": "BootDump requires Save to PC.",
+    "BootDumpの保存先・機種が未対応です。": "Unsupported storage or console for BootDump.",
     "指定機種が本体メニューに見つかりません。": "The selected console was not found in the reader menu.",
 })

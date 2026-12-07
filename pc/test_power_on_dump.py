@@ -65,11 +65,19 @@ class PowerOnTests(unittest.TestCase):
         self.assertIsNone(auto.menu_action(ROOT, PAGE, True))
         self.assertTrue(auto.enabled)
 
-    def test_pc_only_does_not_override_sd(self):
-        auto = self.enabled()
+    def test_sd_uses_same_one_start_guard(self):
+        for target, number in (("GB", "0"), ("GBA", "0"), ("NES", "1"),
+                               ("SNES", "2"), ("N64", "3"), ("MD", "4"),
+                               ("PCE_SWAP", "6"), ("PCE_RAW", "6")):
+            auto = self.enabled(target)
+            auto.reader_started()
+            self.assertEqual(auto.menu_action(ROOT, PAGE, True, "SD"), ("start", target, number))
+            self.assertIsNone(auto.menu_action(ROOT, PAGE, True, "SD"))
+        auto = self.enabled("WS")
         auto.reader_started()
-        self.assertEqual(auto.menu_action(ROOT, PAGE, True, "SD")[0], "stop")
-        self.assertIsNone(auto.menu_action(ROOT, PAGE, True))
+        self.assertEqual(auto.menu_action(ROOT, PAGE, True, "SD"), ("page", "]"))
+        self.assertEqual(auto.menu_action(ROOT, (("2", "WonderSwan (3V)"),), True, "SD"),
+                         ("start", "WS", "2"))
 
     def test_pce_variants_use_same_root_but_distinct_batch_targets(self):
         for target in ("PCE_SWAP", "PCE_RAW"):

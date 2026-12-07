@@ -105,9 +105,11 @@ class ConnectedSdTests(unittest.TestCase):
         self.assertFalse(b.rom_verified)
         self.assertFalse(b.rom_saved)
 
-    def test_unsupported_sd_target(self):
+    def test_all_known_targets_support_sd(self):
+        for target in BatchDump.ROOT_NAMES:
+            BatchDump().begin(target, "SD")
         with self.assertRaises(ValueError):
-            BatchDump().begin("GB", "SD")
+            BatchDump().begin("unsupported", "SD")
 
     def test_firmware_speed_and_invalid_records(self):
         s = format_sd_transfer("[SD transfer]\tROM\t8388608\t42500000\t20000000")
