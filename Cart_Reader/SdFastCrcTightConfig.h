@@ -57,3 +57,12 @@
 #if OPTION_SD_FASTCRC_BORROW_PC_BUFFER != 0 && OPTION_SD_FASTCRC_BORROW_PC_BUFFER != 1
 #error OPTION_SD_FASTCRC_BORROW_PC_BUFFER must be 0 or 1.
 #endif
+
+// Phase 37: fold the identical AVR ABI epilogues after the final SPI drain.
+// 0 restores the original inline return sequence for A/B testing.
+#ifndef OPTION_SD_FASTCRC_PHASE37
+#define OPTION_SD_FASTCRC_PHASE37 1
+#endif
+#if OPTION_SD_FASTCRC_PHASE37 != 0 && OPTION_SD_FASTCRC_PHASE37 != 1
+#error OPTION_SD_FASTCRC_PHASE37 must be 0 or 1.
+#endif

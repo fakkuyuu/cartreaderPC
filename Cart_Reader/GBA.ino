@@ -3335,8 +3335,8 @@ void read369in1(byte blockNumber, byte fileSizeByte) {
     fileSize = (unsigned long)fileSizeByte * 1024 * 1024;
 
   // 64 blocks at 4MB each
-  unsigned long startBank = (((unsigned long)blockNumber * 4) / 32) * 0x2000000;
-  unsigned long startBlock = ((unsigned long)blockNumber * 4 * 1024 * 1024) - startBank;
+  unsigned long startBank = (uint32_t(blockNumber >> 3) << 25);
+  unsigned long startBlock = (uint32_t(blockNumber & 7U) << 22);
   unsigned long lastBlock = 0x2000000;
   if (fileSize < lastBlock)
     lastBlock = startBlock + fileSize;
@@ -3354,7 +3354,7 @@ void read369in1(byte blockNumber, byte fileSizeByte) {
     // 32MB bank
     for (unsigned long currBlock = startBlock; currBlock < lastBlock; currBlock += 0x400000) {
       // Set-up 369-in-1 mapper
-      mapBlock369in1((currBank + currBlock) / 1024 / 1024);
+      mapBlock369in1((currBank + currBlock) >> 20);
       // 4MB Block
       for (unsigned long currBuffer = 0; currBuffer < lastBuffer; currBuffer += 1024) {
         // 1024 byte readBuffer
@@ -3377,8 +3377,8 @@ void read369in1(byte blockNumber, byte fileSizeByte) {
 // Erase 369-in-1 repro
 void erase369in1(byte blockNumber) {
   // 64 blocks at 4MB each
-  unsigned long startBank = (((unsigned long)blockNumber * 4) / 32) * 0x2000000;
-  unsigned long startBlock = ((unsigned long)blockNumber * 4 * 1024 * 1024) - startBank;
+  unsigned long startBank = (uint32_t(blockNumber >> 3) << 25);
+  unsigned long startBlock = (uint32_t(blockNumber & 7U) << 22);
   unsigned long lastBlock = 0x2000000;
   if (fileSize < lastBlock)
     lastBlock = startBlock + fileSize;
@@ -3396,7 +3396,7 @@ void erase369in1(byte blockNumber) {
     // 32MB bank
     for (unsigned long currBlock = startBlock; currBlock < lastBlock; currBlock += 0x400000) {
       // Set-up 369-in-1 mapper
-      mapBlock369in1((currBank + currBlock) / 1024 / 1024);
+      mapBlock369in1((currBank + currBlock) >> 20);
       // 256KB flashrom sector size
       for (unsigned long currSector = 0; currSector < lastSector; currSector += 0x40000) {
         // Unlock Sector
@@ -3426,8 +3426,8 @@ void write369in1(byte blockNumber) {
   byte writeBuffer[1024];
 
   // 64 blocks at 4MB each
-  unsigned long startBank = (((unsigned long)blockNumber * 4) / 32) * 0x2000000;
-  unsigned long startBlock = ((unsigned long)blockNumber * 4 * 1024 * 1024) - startBank;
+  unsigned long startBank = (uint32_t(blockNumber >> 3) << 25);
+  unsigned long startBlock = (uint32_t(blockNumber & 7U) << 22);
   unsigned long lastBlock = 0x2000000;
   if (fileSize < lastBlock)
     lastBlock = startBlock + fileSize;
@@ -3446,7 +3446,7 @@ void write369in1(byte blockNumber) {
     // 4MB minimum repro block size
     for (unsigned long currBlock = startBlock; currBlock < lastBlock; currBlock += 0x400000) {
       // Set-up 369-in-1 mapper
-      mapBlock369in1((currBank + currBlock) / 1024 / 1024);
+      mapBlock369in1((currBank + currBlock) >> 20);
 
       // 256KB flashrom sector size
       for (unsigned long currSector = 0; currSector < lastSector; currSector += 0x40000) {

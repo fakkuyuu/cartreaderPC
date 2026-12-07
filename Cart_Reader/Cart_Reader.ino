@@ -2413,6 +2413,19 @@ void mainMenu() {
 /******************************************
   Self Test
 *****************************************/
+#if defined(ENABLE_SELFTEST) || defined(OPTION_CLOCKGEN_CALIBRATION)
+static void __attribute__((noinline,noclone)) configureDiagnosticClock() {
+  clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
+  clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
+  clockgen.set_freq(400000000ULL, SI5351_CLK0);
+  clockgen.set_freq(100000000ULL, SI5351_CLK1);
+  clockgen.set_freq(307200000ULL, SI5351_CLK2);
+  clockgen.output_enable(SI5351_CLK1, 1);
+  clockgen.output_enable(SI5351_CLK2, 1);
+  clockgen.output_enable(SI5351_CLK0, 1);
+}
+#endif
+
 #ifdef ENABLE_SELFTEST
 // Check if given pin number is one of pins 2-9, 14-17, 22-37, 42-49, 54-69
 bool isPin_2t9_14t17_22t37_42t49_54t69(byte pinNumber) {
@@ -2521,16 +2534,7 @@ void selfTest() {
     promptAndResetArduino();
   } else {
     //clockgen.set_correction(cal_factor, SI5351_PLL_INPUT_XO);
-    clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
-    clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
-    //clockgen.pll_reset(SI5351_PLLA);
-    //clockgen.pll_reset(SI5351_PLLB);
-    clockgen.set_freq(400000000ULL, SI5351_CLK0);
-    clockgen.set_freq(100000000ULL, SI5351_CLK1);
-    clockgen.set_freq(307200000ULL, SI5351_CLK2);
-    clockgen.output_enable(SI5351_CLK1, 1);
-    clockgen.output_enable(SI5351_CLK2, 1);
-    clockgen.output_enable(SI5351_CLK0, 1);
+    configureDiagnosticClock();
   }
 
   printBlankLine();
@@ -2800,16 +2804,7 @@ void clkcal() {
   }
 
   //clockgen.set_correction(cal_factor, SI5351_PLL_INPUT_XO);
-  clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
-  clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
-  //clockgen.pll_reset(SI5351_PLLA);
-  //clockgen.pll_reset(SI5351_PLLB);
-  clockgen.set_freq(400000000ULL, SI5351_CLK0);
-  clockgen.set_freq(100000000ULL, SI5351_CLK1);
-  clockgen.set_freq(307200000ULL, SI5351_CLK2);
-  clockgen.output_enable(SI5351_CLK1, 1);
-  clockgen.output_enable(SI5351_CLK2, 1);
-  clockgen.output_enable(SI5351_CLK0, 1);
+  configureDiagnosticClock();
 
   // Frequency Counter
   delay(500);
@@ -3545,28 +3540,13 @@ void print_Msg(long unsigned int message) {
 #endif
 }
 
+void print_Msg(unsigned long message, int outputFormat);
 void print_Msg(byte message, int outputFormat) {
-#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
-  display.print(message, outputFormat);
-#endif
-#ifdef ENABLE_SERIAL
-  PcConsole.print(message, outputFormat);
-#endif
-#ifdef ENABLE_GLOBAL_LOG
-  if (shouldWriteDisplayLog()) myLog.print(message, outputFormat);
-#endif
+  print_Msg(static_cast<unsigned long>(message), outputFormat);
 }
 
 void print_Msg(word message, int outputFormat) {
-#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
-  display.print(message, outputFormat);
-#endif
-#ifdef ENABLE_SERIAL
-  PcConsole.print(message, outputFormat);
-#endif
-#ifdef ENABLE_GLOBAL_LOG
-  if (shouldWriteDisplayLog()) myLog.print(message, outputFormat);
-#endif
+  print_Msg(static_cast<unsigned long>(message), outputFormat);
 }
 
 void print_Msg(int message, int outputFormat) {
@@ -4287,16 +4267,22 @@ unsigned char question_box(const __FlashStringHelper* question, char answers[7][
 #endif
 }
 
-#if defined(ENABLE_SERIAL)
-// PcConsole Monitor
-byte questionBox_Serial(const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers, uint8_t default_choice __attribute__((unused))) {
-  // Print menu to serial monitor
+#if defined(ENABLE_SERIAL) || defined(PC_MENU)
+static void __attribute__((noinline,noclone)) printPcMenuOptions(
+    const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers) {
   PcConsole.println(question);
   for (byte i = 0; i < num_answers; i++) {
     PcConsole.print(i);
     PcConsole.print(F(")"));
     PcConsole.println(answers[i]);
   }
+}
+#endif
+#if defined(ENABLE_SERIAL)
+// PcConsole Monitor
+byte questionBox_Serial(const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers, uint8_t default_choice __attribute__((unused))) {
+  // Print menu to serial monitor
+  printPcMenuOptions(question, answers, num_answers);
   // Wait for user input
   PcConsole.println(FS(FSTRING_EMPTY));
   PcConsole.println(F("Please browse pages with 'u'(up) and 'd'(down)"));
@@ -4471,12 +4457,7 @@ unsigned char questionBox_Display(const __FlashStringHelper* question, char answ
 #ifdef PC_MENU
   // Mirror the same menu to the PC. Input remains active on both the HW3
   // button and the PC keyboard/clickable menu.
-  PcConsole.println(question);
-  for (byte i = 0; i < num_answers; i++) {
-    PcConsole.print(i);
-    PcConsole.print(F(")"));
-    PcConsole.println(answers[i]);
-  }
+  printPcMenuOptions(question, answers, num_answers);
   if (numPages > 1) {
     PcConsole.println(F("u) Previous page"));
     PcConsole.println(F("d) Next page"));

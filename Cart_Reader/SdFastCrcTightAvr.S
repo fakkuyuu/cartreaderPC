@@ -82,6 +82,16 @@
     START
     CRC \a,\b,\c,\d,r17,\ram,r16
     .endm
+    .macro GBA_RETURN_BODY
+    movw r22,r18
+    movw r24,r20
+    clr r1
+    pop r29
+    pop r28
+    pop r3
+    pop r2
+    ret
+    .endm
     .macro GBA_KERNEL name,ram=0
     .section .text.\name,"ax",@progbits
     .global \name
@@ -110,14 +120,11 @@
     breq 4f
     rjmp 2b
 4:  DRAIN
-    movw r22,r18
-    movw r24,r20
-    clr r1
-    pop r29
-    pop r28
-    pop r3
-    pop r2
-    ret
+#if OPTION_SD_FASTCRC_PHASE37
+    jmp sdTightGbaReturn
+#else
+    GBA_RETURN_BODY
+#endif
     .size \name,.-\name
     .endm
     GBA_KERNEL gbaSdFastCrcSend512
@@ -150,8 +157,7 @@
     movw r28,r22
     ldi r25,4
     .endm
-    .macro RETURN name
-    DRAIN
+    .macro RETURN_BODY
     movw r26,r12
     st X+,r10
     st X,r11
@@ -169,6 +175,14 @@
     pop r3
     pop r2
     ret
+    .endm
+    .macro RETURN name
+    DRAIN
+#if OPTION_SD_FASTCRC_PHASE37
+    jmp sdTightPairReturn
+#else
+    RETURN_BODY
+#endif
     .size \name,.-\name
     .endm
     .macro SUMLOW
@@ -428,5 +442,22 @@
     N64_KERNEL n64SdFastCrcSend512
 #if OPTION_SD_FASTCRC_RAM_ALL
     N64_KERNEL n64SdFastCrcRamSend512,1
+#endif
+
+#if OPTION_SD_FASTCRC_PHASE37
+// The hot loop, GPIO sequence, and final SPI drain are unchanged. Only
+// after the last SPDR read, jump to the identical ABI-specific epilogue.
+// Separate sections retain link-time garbage collection of unused code.
+    .section .text.sdTightGbaReturn,"ax",@progbits
+    .type sdTightGbaReturn,@function
+sdTightGbaReturn:
+    GBA_RETURN_BODY
+    .size sdTightGbaReturn,.-sdTightGbaReturn
+
+    .section .text.sdTightPairReturn,"ax",@progbits
+    .type sdTightPairReturn,@function
+sdTightPairReturn:
+    RETURN_BODY
+    .size sdTightPairReturn,.-sdTightPairReturn
 #endif
 #endif

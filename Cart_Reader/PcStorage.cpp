@@ -484,6 +484,10 @@ static void __attribute__((noinline)) changeBaudWithDelaysR128(uint32_t target, 
   Serial.begin(target);
   delay(after);
 }
+// Only normal-baud echo/benchmark recovery, not raw 2M handoff.
+static void __attribute__((noinline,noclone)) restoreTestBaud(uint32_t previous) {
+  Serial.flush(); Serial.end(); Serial.begin(previous); activeBaud=previous;
+}
 static bool switchRuntimeBaud(uint32_t target) {
   if (target == activeBaud) return true;
   put32(data,target);
@@ -602,6 +606,34 @@ static inline __attribute__((always_inline)) void gbaWriteFinalByte(uint8_t byte
 // Shared 512-byte CRC16 sender. Keep the complete legacy GB2M header
 // and CRC coverage; only change how bytes are sent and CRC is computed.
 // Flush only after the end marker, whose final byte re-arms TXC.
+// Preserve TXC rearm only on the final end-marker byte.
+static void __attribute__((noinline,noclone)) sendFastCrc16Trailer(uint16_t check, bool end) {
+  gbaWriteByteFast(uint8_t(check));
+  if (end) gbaWriteFinalByte(uint8_t(check >> 8));
+  else gbaWriteByteFast(uint8_t(check >> 8));
+}
+
+static uint16_t __attribute__((noinline,noclone)) sendCallbackFastCrc16Payload(
+    uint32_t address, uint8_t wordsLeft, uint16_t check,
+    void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
+  const uint8_t* const table = data + 16;
+  const uint32_t payloadStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
+  beginBlock(address);
+  uint8_t word[2];
+  // wordsLeft==0 means exactly 256 reads by unsigned wrap.
+  do {
+    readWord(word);
+    const uint8_t low = word[0];
+    gbaWriteByteFast(low);
+    check = gbaRamCrc16(check, low, table);
+    const uint8_t high = word[1];
+    gbaWriteByteFast(high);
+    check = gbaRamCrc16(check, high, table);
+  } while (--wordsLeft);
+  if (OPTION_VERBOSE_PROFILE) gbaPayloadUs += micros() - payloadStart;
+  return check;
+}
+
 static void sendCommonFastFrame512(uint32_t block, uint8_t round, bool end,
                                     void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
   const uint8_t* const table = data + 16;
@@ -617,24 +649,9 @@ static void sendCommonFastFrame512(uint32_t block, uint8_t round, bool end,
     check = gbaRamCrc16(check, byte, table);
   }
   if (!end) {
-    const uint32_t payloadStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
-    beginBlock(block << 9);
-    uint8_t word[2];
-    uint8_t wordsLeft = 0;  // unsigned wrap: exactly 256 iterations
-    do {
-      readWord(word);
-      const uint8_t low = word[0];
-      gbaWriteByteFast(low);
-      check = gbaRamCrc16(check, low, table);
-      const uint8_t high = word[1];
-      gbaWriteByteFast(high);
-      check = gbaRamCrc16(check, high, table);
-    } while (--wordsLeft);
-    if (OPTION_VERBOSE_PROFILE) gbaPayloadUs += micros() - payloadStart;
+    check = sendCallbackFastCrc16Payload(block << 9, 0, check, beginBlock, readWord);
   }
-  gbaWriteByteFast(uint8_t(check));
-  if (end) gbaWriteFinalByte(uint8_t(check >> 8));
-  else gbaWriteByteFast(uint8_t(check >> 8));
+  sendFastCrc16Trailer(check, end);
 }
 
 // Shared compact wire header. Keep exactly the absolute six-byte CRC16
@@ -659,31 +676,13 @@ static uint16_t __attribute__((noinline, noclone)) sendCompactRetryHeader(
 template <bool ShortMagic = false>
 static void sendGbaCompactFastFrame(uint32_t block, uint8_t round, bool end,
                                     void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
-  const uint8_t* const table = data + 16;
   uint16_t check = sendCompactRetryHeader(block, round, end, ShortMagic);
 
   // The short-magic specialization is used exclusively for mode 39 end markers.
   if (!ShortMagic && !end) {
-    const uint32_t payloadStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
-    beginBlock(block << 8);
-    uint8_t word[2];
-    uint8_t wordsLeft = 128;
-    // Exactly 128 word reads; preserve callback, byte order and timing
-    // instrumentation, but remove the inner byte loop and 16-bit counter.
-    do {
-      readWord(word);
-      const uint8_t low = word[0];
-      gbaWriteByteFast(low);
-      check = gbaRamCrc16(check, low, table);
-      const uint8_t high = word[1];
-      gbaWriteByteFast(high);
-      check = gbaRamCrc16(check, high, table);
-    } while (--wordsLeft);
-    if (OPTION_VERBOSE_PROFILE) gbaPayloadUs += micros() - payloadStart;
+    check = sendCallbackFastCrc16Payload(block << 8, 128, check, beginBlock, readWord);
   }
-  gbaWriteByteFast((uint8_t)check);
-  if (end) gbaWriteFinalByte((uint8_t)(check >> 8));
-  else gbaWriteByteFast((uint8_t)(check >> 8));
+  sendFastCrc16Trailer(check, end);
 }
 
 // With a 128-byte bitmap the 132-byte response can overrun the normal
@@ -1541,7 +1540,7 @@ bool tryStart(uint16_t timeoutMs) {
         for(uint8_t round=0;round<4;round++) if(!echoTest(512,round)) { verified=false; break; }
         if(verified) activeBaud=safeBaud=preferred;
         else {
-          Serial.flush(); Serial.end(); Serial.begin(250000UL); activeBaud=safeBaud=250000UL;
+          restoreTestBaud(250000UL); safeBaud=250000UL;
           delay(3200);
         }
       }
@@ -1604,7 +1603,7 @@ uint32_t benchmark() {
       activeBaud = candidate;
       printBenchmarkResult(true, candidate);
     } else {
-      Serial.flush(); Serial.end(); Serial.begin(previous); activeBaud=previous;
+      restoreTestBaud(previous);
       // The host may still be blocked in a one-second read at the failed
       // speed. Keep silent long enough for its timeout/fallback, then send
       // the recovery status at the restored speed.
@@ -1625,7 +1624,7 @@ bool benchmarkOne(uint8_t index, uint32_t& candidate) {
   // Stress rates above 500 kbaud for 64 KiB. The former 8 KiB probe could
   // occasionally accept 2 Mbaud even though a real ROM failed immediately.
   if (!benchmarkDumpRoundsR128(candidate)) {
-    Serial.flush(); Serial.end(); Serial.begin(previous); activeBaud=previous;
+    restoreTestBaud(previous);
     return false;
   }
   activeBaud = candidate;
@@ -2214,16 +2213,20 @@ bool HybridSdFs::begin(uint8_t chipSelect) {
   PcLink::setPcStorage(false);
   return beginPhysical(chipSelect);
 }
+// Preserve each caller's original capacity (chdir=64; other paths=260).
+static bool __attribute__((noinline,noclone)) physicalRootPath(char* absolute, size_t capacity, const char* path) {
+  size_t n=strlen(path);
+  if(n+2>capacity) return false;
+  absolute[0]='/'; memcpy(absolute+1,path,n+1);
+  return true;
+}
 bool HybridSdFs::chdir(const char* path) {
   if(PcLink::usingPcStorage()) return remote.chdir(path);
   local.chvol();
   char absolute[sizeof(physicalCwd)];
   // OSCR directory strings are volume-root paths even without a leading '/'.
   if(!path || !*path || (path[0]=='/' && !path[1])) strcpy(absolute,"/");
-  else {
-    size_t n=strlen(path); if(n+2>sizeof(absolute)) return false;
-    absolute[0]='/'; memcpy(absolute+1,path,n+1);
-  }
+  else if (!physicalRootPath(absolute,sizeof(absolute),path)) return false;
   bool ok=local.chdir(absolute);
   if(ok) strcpy(physicalCwd,absolute);
   else if(PcLink::connected()) {
@@ -2231,17 +2234,10 @@ bool HybridSdFs::chdir(const char* path) {
   }
   return ok;
 }
-// Same 260-byte root-relative paths, shared across the three SD operations.
-static bool __attribute__((noinline,noclone)) physicalRootPath(char* absolute, const char* path) {
-  size_t n=strlen(path);
-  if(n+2>260) return false;
-  absolute[0]='/'; memcpy(absolute+1,path,n+1);
-  return true;
-}
 bool HybridSdFs::mkdir(const char* path,bool parents) {
   if(PcLink::usingPcStorage()) return remote.mkdir(path,parents);
   char absolute[260];
-  if(!physicalRootPath(absolute,path)) return false;
+  if(!physicalRootPath(absolute,sizeof(absolute),path)) return false;
   bool ok=local.mkdir(absolute,parents);
   if(!ok && PcLink::connected()) { PcConsole.print(F("[SD] mkdir failed path=")); PcConsole.println(absolute); }
   return ok;
@@ -2249,12 +2245,12 @@ bool HybridSdFs::mkdir(const char* path,bool parents) {
 bool HybridSdFs::exists(const char* path) {
   if(PcLink::usingPcStorage()) return remote.exists(path);
   char absolute[260];
-  return physicalRootPath(absolute,path) && local.exists(absolute);
+  return physicalRootPath(absolute,sizeof(absolute),path) && local.exists(absolute);
 }
 bool HybridSdFs::remove(const char* path) {
   if(PcLink::usingPcStorage()) return remote.remove(path);
   char absolute[260];
-  return physicalRootPath(absolute,path) && local.remove(absolute);
+  return physicalRootPath(absolute,sizeof(absolute),path) && local.remove(absolute);
 }
 bool HybridSdFs::selectPhysical(uint8_t chipSelect) {
   if(!beginPhysical(chipSelect)) return false;

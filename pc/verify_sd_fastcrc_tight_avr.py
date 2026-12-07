@@ -16,11 +16,36 @@ def sections(path):
     off, size, num, names = hdr[6], hdr[11], hdr[12], hdr[13]
     sh = [struct.unpack_from('<10I', data, off+i*size) for i in range(num)]
     st = data[sh[names][4]:sh[names][4]+sh[names][5]]
+    names = [st[s[0]:].split(b'\0', 1)[0].decode() for s in sh]
     result = {}
-    for s in sh:
-        name = st[s[0]:].split(b'\0', 1)[0].decode()
+    for i, s in enumerate(sh):
+        name = names[i]
         if name.startswith('.text.'):
-            result[name[6:]] = struct.unpack_from('<'+'H'*(s[5]//2), data, s[4])
+            result[name[6:]] = list(struct.unpack_from('<'+'H'*(s[5]//2), data, s[4]))
+    # Phase 37: resolve the absolute JMP relocation to the shared epilogue
+    # in a private per-kernel instruction image. The original instruction
+    # remains JMP (3 cycles); only the linked word address is synthesized.
+    tails = {'.text.sdTightGbaReturn', '.text.sdTightPairReturn'}
+    for rel in sh:
+        if rel[1] != 4:  # SHT_RELA
+            continue
+        target = names[rel[7]]
+        if not target.startswith('.text.') or not target.endswith('Send512'):
+            continue
+        syms = sh[rel[6]]
+        for pos in range(rel[4], rel[4]+rel[5], rel[9] or 12):
+            offset, info, addend = struct.unpack_from('<IIi', data, pos)
+            if (info & 255) != 18:  # R_AVR_CALL, also used by JMP
+                continue
+            _, value, _, _, _, ndx = struct.unpack_from('<IIIBBH', data,
+                syms[4] + (info >> 8) * syms[9])
+            assert ndx < len(names) and names[ndx] in tails
+            assert value + addend == 0 and offset % 2 == 0
+            words = result[target[6:]]
+            at = offset // 2
+            assert words[at] == 0x940c and at+2 == len(words)
+            words[at+1] = len(words)
+            words.extend(result[names[ndx][6:]])
     return result
 
 
@@ -112,6 +137,10 @@ def run(words, kind, source, cart, seed, base, addr, delay, rng, jitter=False):
                 v=r[d]-k-(int(C) if op&0xf000==0x4000 else 0);r[d]=v&255;C=v<0;Z=r[d]==0
         elif op&0xfc00 in (0xf000,0xf400):
             if {0:C,1:Z}[op&7]==(op&0xfc00==0xf000):pc+=sign((op>>3)&127,7);cost=2
+        elif op==0x940c:
+            target=words[pc]
+            assert pc<target<len(words)
+            pc=target;cost=3
         elif op&0xf000==0xc000:pc+=sign(op&0xfff,12);cost=2
         elif op&0xfe08==0xfe00:
             if r[d]&(1<<(op&7)):pc+=1;cost=2
