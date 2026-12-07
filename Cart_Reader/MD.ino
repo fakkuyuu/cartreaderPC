@@ -961,7 +961,7 @@ static void readHeaderWords_MD(uint32_t startWord, void* destination, uint8_t by
 static void readHeaderWords_MD(uint32_t startWord, void* destination, uint8_t byteCount) {
   uint8_t* output = (uint8_t*)destination;
   for (uint8_t offset = 0; offset < byteCount; offset += 2) {
-    const word value = readWord_MD(startWord + (offset >> 1));
+    const word value = readWord_MD(startWord++);
     output[offset] = value >> 8;
     output[offset + 1] = value & 0xFF;
   }
