@@ -529,22 +529,23 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 
 /****/
 
-/* [ Standalone SD ROM speed -------------------------------------- ]
-    Accelerate physical SD ROM dumps and full-file CRC32 readback.
-    Set 0 to retain the original read/write path. The optional GBA FASTCRC
-    mode calculates CRC while writing instead of verifying the saved file.
-    Enable FASTCRC only when that verification trade-off is acceptable.
-    Fused SPI operations require SPI_DRIVER_SELECT=3 in ALL C++ units,
-    including SdFat itself. Normal builds do not require this flag.
+/* [ Standalone SD CRC32 readback speed --------------------------- ]
+    Accelerate full-file CRC32 calculation by reading the saved SD file.
+    The complete saved file is still read and checked; ROM writing is unchanged.
+    Set OPTION_SD_ROM_SPEEDUP to 0 to restore the original CRC32 routine.
+    Optional fused SPI receive/CRC requires -DSPI_DRIVER_SELECT=3 globally
+    for ALL C++ translation units, including SdFat itself.
+    Standard builds do not require this flag.
+    To restore the original SD driver as well as CRC32, set this option to 0,
+    remove -DSPI_DRIVER_SELECT=3 (use SdFat's default driver), and clean rebuild
+    the sketch and SdFat library. Setting this option to 0 alone does not
+    disable the external SPI driver when SPI_DRIVER_SELECT=3 is selected.
 */
 #ifndef OPTION_SD_ROM_SPEEDUP
 #define OPTION_SD_ROM_SPEEDUP 1
 #endif
-#ifndef OPTION_GBA_SD_FASTCRC
-#define OPTION_GBA_SD_FASTCRC 0
-#endif
-#if (OPTION_SD_ROM_SPEEDUP != 0 && OPTION_SD_ROM_SPEEDUP != 1) || (OPTION_GBA_SD_FASTCRC != 0 && OPTION_GBA_SD_FASTCRC != 1)
-#error SD speed options must be 0 or 1.
+#if OPTION_SD_ROM_SPEEDUP != 0 && OPTION_SD_ROM_SPEEDUP != 1
+#error OPTION_SD_ROM_SPEEDUP must be 0 or 1.
 #endif
 #define OPTION_SD_CRC32_AVR_ASM OPTION_SD_ROM_SPEEDUP
 #define OPTION_SD_CRC32_PIPELINE OPTION_SD_ROM_SPEEDUP
