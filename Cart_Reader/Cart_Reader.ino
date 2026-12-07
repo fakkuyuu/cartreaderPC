@@ -3580,7 +3580,7 @@ void print_Msg(String string) {
 }
 
 void print_Msg_PaddedHexByte(byte message) {
-  if (message < 16) print_Msg(0, HEX);
+  if (message < 16) print_Msg(byte(0), HEX);
   print_Msg(message, HEX);
 }
 
