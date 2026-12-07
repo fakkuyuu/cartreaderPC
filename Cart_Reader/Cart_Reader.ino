@@ -1144,15 +1144,8 @@ static const char forbiddenFileNameChars[] PROGMEM = "\\/:*?\"<>|";
 #if defined(ENABLE_NES) || defined(ENABLE_GBX) || defined(ENABLE_SNES)
 void setDbSaveTitle(const char* input) {
   size_t length = strlen(input);
-  static const char suffixes[] PROGMEM = ".nes\0.gba\0.sfc\0.smc";
-  if (length >= 4) {
-    for (uint8_t i = 0; i < sizeof(suffixes); i += 5) {
-      if (!strcasecmp_P(input + length - 4, suffixes + i)) {
-        length -= 4;
-        break;
-      }
-    }
-  }
+  if (length >= 4 && (!strcasecmp(input + length - 4, ".nes") || !strcasecmp(input + length - 4, ".gba") || !strcasecmp(input + length - 4, ".sfc") || !strcasecmp(input + length - 4, ".smc")))
+    length -= 4;
   if (length >= sizeof(dbSaveTitle)) {
     length = sizeof(dbSaveTitle) - 1;
     while ((static_cast<uint8_t>(input[length]) & 0xC0) == 0x80)
@@ -1277,14 +1270,11 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
 
   // create a new folder for the rom file
   EEPROM_readAnything(0, foldern);
-#if OPTION_SD_ROM_COMMON_SETUP || defined(ENABLE_GLOBAL_LOG)
-  const bool romFolder = subfolder && !strcmp(subfolder, "ROM");
-#endif
   if (subfolder == NULL) {
     sprintf_P(folder, PSTR("%s/%s/%d"), system, gameName, foldern);
   } else {
 #if OPTION_SD_ROM_COMMON_SETUP
-    if (!PcLink::usingPcStorage() && romFolder) {
+    if (!PcLink::usingPcStorage() && !strcmp(subfolder, "ROM")) {
       const int len = snprintf_P(folder, sizeof(folder), SdSharedFlashText::folderFormat,
                                  system, subfolder, gameName, foldern);
       if (len < 0 || len >= (int)sizeof(folder)) fatalSdError();
@@ -1293,11 +1283,11 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
       sprintf_P(folder, SdSharedFlashText::folderFormat, system, subfolder, gameName, foldern);
   }
 #ifdef ENABLE_GLOBAL_LOG
-  if (romFolder)
+  if (subfolder && !strcmp(subfolder, "ROM"))
     logRomDumpStart();
 #endif
 #if OPTION_SD_ROM_COMMON_SETUP
-  if (romFolder && !PcLink::usingPcStorage()) {
+  if (subfolder && !strcmp(subfolder, "ROM") && !PcLink::usingPcStorage()) {
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3
     const bool allowDedicated = true;
 #else
@@ -3538,10 +3528,19 @@ void print_Msg(const char myString[]) {
 #endif
 }
 
-void print_Msg(unsigned long message, int outputFormat);
 void print_Msg(long unsigned int message) {
-  print_Msg(message, DEC);
+#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
+  display.print(message);
+#endif
+#ifdef ENABLE_SERIAL
+  PcConsole.print(message);
+#endif
+#ifdef ENABLE_GLOBAL_LOG
+  if (shouldWriteDisplayLog()) myLog.print(message);
+#endif
 }
+
+void print_Msg(unsigned long message, int outputFormat);
 void print_Msg(byte message, int outputFormat) {
   print_Msg(static_cast<unsigned long>(message), outputFormat);
 }
@@ -3613,7 +3612,7 @@ void println_Msg(String string) {
 #endif
 }
 
-static void __attribute__((noinline,noclone)) printlnUnsignedNumber(unsigned long message, int outputFormat) {
+void println_Msg(byte message, int outputFormat) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(message, outputFormat);
   display.setCursor(0, display.ty + 8);
@@ -3624,10 +3623,6 @@ static void __attribute__((noinline,noclone)) printlnUnsignedNumber(unsigned lon
 #ifdef ENABLE_GLOBAL_LOG
   if (shouldWriteDisplayLog()) myLog.println(message, outputFormat);
 #endif
-}
-
-void println_Msg(byte message, int outputFormat) {
-  printlnUnsignedNumber(message, outputFormat);
 }
 
 void println_Msg(const char myString[]) {
@@ -3661,7 +3656,16 @@ void println_Msg(const __FlashStringHelper* string) {
 }
 
 void println_Msg(long unsigned int message) {
-  printlnUnsignedNumber(message, DEC);
+#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
+  display.print(message);
+  display.setCursor(0, display.ty + 8);
+#endif
+#ifdef ENABLE_SERIAL
+  PcConsole.println(message);
+#endif
+#ifdef ENABLE_GLOBAL_LOG
+  if (shouldWriteDisplayLog()) myLog.println(message);
+#endif
 }
 
 void printPressButtonPrompt() {

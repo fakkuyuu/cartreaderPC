@@ -1,0 +1,46 @@
+diff --git a/Cart_Reader/NES.ino b/Cart_Reader/NES.ino
+--- a/Cart_Reader/NES.ino
++++ b/Cart_Reader/NES.ino
+@@ -2153,6 +2153,12 @@
+   dumpPRG16KiB(base);
+ }
+ 
++static void __attribute__((noinline,noclone)) selectMapper37Region_NES(word bank, word boundary) {
++  if (bank == 0) writeNESRegister6000(0);
++  else if (bank == boundary) writeNESRegister6000(3);
++  else if (bank == 2U * boundary) writeNESRegister6000(4);
++}
++
+ void readPRG(bool readrom) {
+   if (!readrom) {
+     clearAndUpdateDisplay();
+@@ -2275,13 +2281,7 @@
+           initMmc3OuterBanks_NES();
+           for (size_t i = 0; i < banks; i++) {
+             if (mapper == 37) {
+-              if (i == 0) {
+-                writeNESRegister6000(0);  // Switch to Lower Block ($0000-$FFFF)
+-              } else if (i == 8) {
+-                writeNESRegister6000(3);  // Switch to 2nd 64K Block ($10000-$1FFFF)
+-              } else if (i == 16) {
+-                writeNESRegister6000(4);  // Switch to 128K Block ($20000-$3FFFF)
+-              }
++              selectMapper37Region_NES(i, 8);
+             }
+             if (mapper == 44) {
+               writeNESRegisterA001(0x80 | ((i >> 4) & 0x07));
+@@ -3489,13 +3489,7 @@
+               write_prg_byte(0x4132, (i & 0x100) >> 8 | (i & 0x100) >> 4);
+             }
+             if (mapperForMmc3 == 37) {
+-              if (i == 0) {
+-                writeNESRegister6000(0);
+-              } else if (i == 64) {
+-                writeNESRegister6000(3);
+-              } else if (i == 128) {
+-                writeNESRegister6000(4);
+-              }
++              selectMapper37Region_NES(i, 64);
+             }
+             if (mapperForMmc3 == 44) {
+               writeNESRegisterA001(0x80 | ((i >> 7) & 0x07));

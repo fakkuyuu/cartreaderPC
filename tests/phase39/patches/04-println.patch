@@ -1,0 +1,41 @@
+diff --git a/Cart_Reader/Cart_Reader.ino b/Cart_Reader/Cart_Reader.ino
+--- a/Cart_Reader/Cart_Reader.ino
++++ b/Cart_Reader/Cart_Reader.ino
+@@ -3612,7 +3612,7 @@
+ #endif
+ }
+ 
+-void println_Msg(byte message, int outputFormat) {
++static void __attribute__((noinline,noclone)) printlnUnsignedNumber(unsigned long message, int outputFormat) {
+ #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
+   display.print(message, outputFormat);
+   display.setCursor(0, display.ty + 8);
+@@ -3625,6 +3625,10 @@
+ #endif
+ }
+ 
++void println_Msg(byte message, int outputFormat) {
++  printlnUnsignedNumber(message, outputFormat);
++}
++
+ void println_Msg(const char myString[]) {
+ #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
+   printWrappedDisplayText(myString);
+@@ -3656,16 +3660,7 @@
+ }
+ 
+ void println_Msg(long unsigned int message) {
+-#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
+-  display.print(message);
+-  display.setCursor(0, display.ty + 8);
+-#endif
+-#ifdef ENABLE_SERIAL
+-  PcConsole.println(message);
+-#endif
+-#ifdef ENABLE_GLOBAL_LOG
+-  if (shouldWriteDisplayLog()) myLog.println(message);
+-#endif
++  printlnUnsignedNumber(message, DEC);
+ }
+ 
+ void printPressButtonPrompt() {

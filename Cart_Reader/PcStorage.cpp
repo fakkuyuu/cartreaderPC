@@ -418,20 +418,14 @@ static bool readControlMagic(unsigned long deadline) {
   return true;
 }
 
-// Shared timed control-response header; payload and timeout policy stay with the caller.
-static bool __attribute__((noinline,noclone)) readControlHeader(
-    uint8_t op, uint16_t seq, unsigned long deadline, uint16_t maxLength,
-    uint16_t& length, uint16_t& checksum) {
-  uint8_t r[6];
-  checksum=0xffff;
+// Share only timed reception and CRC; validation remains local.
+static bool __attribute__((noinline,noclone)) readControlBytesP39(uint8_t* r, unsigned long deadline, uint16_t& c) {
+  c=0xffff;
   for(uint8_t i=0;i<6;i++) {
     if(!receiveTimed(r[i],deadline)) return false;
-    checksum=crc(checksum,r[i]);
+    c=crc(c,r[i]);
   }
-  length=r[4]|((uint16_t)r[5]<<8);
-  return r[0]==1 && r[1]==(op|0x80) &&
-      r[2]==(uint8_t)seq && r[3]==(uint8_t)(seq>>8) &&
-      length>=1 && length<=maxLength;
+  return true;
 }
 
 static bool pollInput(uint16_t& replyLength) {
@@ -446,7 +440,10 @@ static bool pollInput(uint16_t& replyLength) {
   uint16_t c;
   unsigned long deadline=millis()+750UL;
   if (!readControlMagic(deadline)) goto failed;
-  if(!readControlHeader(op,seq,deadline,65,replyLength,c)) goto failed;
+  uint8_t r[6];
+  if(!readControlBytesP39(r,deadline,c)) goto failed;
+  replyLength=r[4]|((uint16_t)r[5]<<8);
+  if(r[0]!=1 || r[1]!=(op|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8) || replyLength<1 || replyLength>65) goto failed;
   for(uint16_t i=0;i<replyLength;i++) { if(!receiveTimed(data[i],deadline)) goto failed; c=crc(c,data[i]); }
   if (!readControlChecksum(deadline,c)) goto failed;
   consecutiveFailures=0;
@@ -1519,8 +1516,10 @@ bool tryStart(uint16_t timeoutMs) {
     if(!receiveTimed(b,deadline) || b!=(uint8_t)magic[i]) goto no_host;
     if(i==0) deadline=millis()+timeoutMs;
   }
-  { uint16_t helloLength;
-    if(!readControlHeader(op,seq,deadline,dataCapacity,helloLength,c)) goto no_host;
+  uint8_t r[6];
+  if(!readControlBytesP39(r,deadline,c)) goto no_host;
+  { uint16_t helloLength=r[4]|((uint16_t)r[5]<<8);
+    if(r[0]!=1 || r[1]!=(op|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8) || helloLength<1 || helloLength>dataCapacity) goto no_host;
     uint8_t hello[17];
     for(uint16_t i=0;i<helloLength;i++) {
       if(!receiveTimed(b,deadline)) goto no_host;
@@ -2051,16 +2050,12 @@ static bool __attribute__((noinline)) openPhysicalRelative(::FsFile& file, const
   return physicalPath(absolute, sizeof(absolute), path) && openPhysicalFile(file, absolute, flags);
 }
 
-// Preserve each caller's original capacity (chdir=64; other paths=260).
-static bool __attribute__((noinline,noclone)) physicalRootPath(char* absolute, size_t capacity, const char* path) {
-  size_t n=strlen(path);
-  if(n+2>capacity) return false;
-  absolute[0]='/'; memcpy(absolute+1,path,n+1);
-  return true;
-}
-static bool __attribute__((noinline)) openRemoteDatabase(PcFsFile& file, const char* path, uint8_t flags) {
+static bool __attribute__((noinline)) openRemoteDatabase(PcFsFile& file, const char* path, size_t length, uint8_t flags) {
   char absolute[64];
-  return physicalRootPath(absolute,sizeof(absolute),path) && file.open(absolute,flags);
+  if(length + 2 > sizeof(absolute)) return false;
+  absolute[0] = '/';
+  memcpy(absolute + 1, path, length + 1);
+  return file.open(absolute, flags);
 }
 
 HybridFsFile::HybridFsFile(HybridFsFile&& other) { *this=static_cast<HybridFsFile&&>(other); }
@@ -2080,7 +2075,7 @@ bool HybridFsFile::open(const char* path,uint8_t flags) {
                   !strcasecmp(path + length - 4, ".txt");
   pc = PcLink::usingPcStorage() || (PcLink::connected() && database);
   if(pc) {
-    if(database) return openRemoteDatabase(remote, path, flags);
+    if(database) return openRemoteDatabase(remote, path, length, flags);
     return remote.open(path,flags);
   }
   if(!physicalVolume) return false;
@@ -2202,28 +2197,38 @@ bool HybridSdFs::beginPhysical(uint8_t chipSelect) {
   // back after a real failure; running a healthy HW3 card at 1 MHz made the
   // 285 KB SNES database scan take far longer than upstream firmware.
 #if SPI_DRIVER_SELECT == 3
-  bool initialized = local.begin(SdSpiConfig(chipSelect, SHARED_SPI, SD_SCK_MHZ(50), &sdCrcSpiDriver));
+  if(local.begin(SdSpiConfig(chipSelect, SHARED_SPI, SD_SCK_MHZ(50), &sdCrcSpiDriver))) {
 #else
-  bool initialized = local.begin(chipSelect);
+  if(local.begin(chipSelect)) {
 #endif
-  for(uint8_t i=0; !initialized && i<2; i++) {
+    physicalReady=true; physicalVolume=&local; local.chvol(); return true;
+  }
+  for(uint8_t i=0; i<2; i++) {
     local.end();
     digitalWrite(chipSelect, HIGH);
     delay(50);
 #if SPI_DRIVER_SELECT == 3
-    initialized = local.begin(SdSpiConfig(chipSelect, SHARED_SPI,
-                              i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1), &sdCrcSpiDriver));
+    if(local.begin(SdSpiConfig(chipSelect, SHARED_SPI,
+                              i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1), &sdCrcSpiDriver))) {
 #else
-    initialized = local.begin(chipSelect, i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1));
+    if(local.begin(chipSelect, i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1))) {
 #endif
+      physicalReady=true; physicalVolume=&local; local.chvol(); return true;
+    }
   }
-  if (!initialized) return false;
-  physicalReady=true; physicalVolume=&local; local.chvol(); return true;
+  return false;
 }
 bool HybridSdFs::begin(uint8_t chipSelect) {
   if(PcLink::connected()) { PcLink::setPcStorage(true); return true; }
   PcLink::setPcStorage(false);
   return beginPhysical(chipSelect);
+}
+// Preserve each caller's original capacity (chdir=64; other paths=260).
+static bool __attribute__((noinline,noclone)) physicalRootPath(char* absolute, size_t capacity, const char* path) {
+  size_t n=strlen(path);
+  if(n+2>capacity) return false;
+  absolute[0]='/'; memcpy(absolute+1,path,n+1);
+  return true;
 }
 bool HybridSdFs::chdir(const char* path) {
   if(PcLink::usingPcStorage()) return remote.chdir(path);

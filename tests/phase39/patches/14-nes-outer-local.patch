@@ -1,0 +1,33 @@
+diff --git a/Cart_Reader/NES.ino b/Cart_Reader/NES.ino
+--- a/Cart_Reader/NES.ino
++++ b/Cart_Reader/NES.ino
+@@ -2339,25 +2339,22 @@
+               writeOuterPairR59_NES(((i & 0x70) >> 4) | ((i & 0x180) >> 3), 0x60);
+             }
+             if (mapper == 997) {
+-              if (i >= banks / 2) {
+-                writeNESRegister5000(((i & 0x70) >> 4) | ((i & 0xC00) >> 6) | 0x88);
+-                writeNESRegister6000(((i & 0x70) >> 4) | ((i & 0xC00) >> 6) | 0x88);
+-              } else {
+-                writeNESRegister5000(((i & 0x70) >> 4) | ((i & 0xC00) >> 6));
+-                writeNESRegister6000(((i & 0x70) >> 4) | ((i & 0xC00) >> 6));
+-              }
++              byte outer = ((i & 0x70) >> 4) | ((i & 0xC00) >> 6);
++              if (i >= banks / 2) outer |= 0x88;
++              writeNESRegister5000(outer);
++              writeNESRegister6000(outer);
+               writeNESRegister6001( ((i & 0x80) >> 3) | ((i & 0x300) >> 6) | 0x60);
+               write_prg_byte(0x6002, 0x00);
+               write_prg_byte(0x6003, 0x00);
+             }
+             if ((mapper == 998) || (mapper == 999)) {
+               writeOuterPairR59_NES(((i & 0x70) >> 4), 0x60);
+             }
+             if ((mapper == 224) || (mapper == 268) || (mapper == 995) || (mapper == 996) || (mapper == 997) || (mapper == 998) || (mapper == 999)) {
+               write_prg_byte(0x5002, 0x00);
+               write_prg_byte(0x5003, 0x00);
+               write_prg_byte(0x6002, 0x00);
+               write_prg_byte(0x6003, 0x00);
+             }
+             writeMmc3PairR59_NES(0x06, i);
+             dumpPRG8KiB(base);

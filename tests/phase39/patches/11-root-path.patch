@@ -1,0 +1,74 @@
+diff --git a/Cart_Reader/PcStorage.cpp b/Cart_Reader/PcStorage.cpp
+--- a/Cart_Reader/PcStorage.cpp
++++ b/Cart_Reader/PcStorage.cpp
+@@ -2040,12 +2040,16 @@
+   return physicalPath(absolute, sizeof(absolute), path) && openPhysicalFile(file, absolute, flags);
+ }
+ 
+-static bool __attribute__((noinline)) openRemoteDatabase(PcFsFile& file, const char* path, size_t length, uint8_t flags) {
++// Preserve each caller's original capacity (chdir=64; other paths=260).
++static bool __attribute__((noinline,noclone)) physicalRootPath(char* absolute, size_t capacity, const char* path) {
++  size_t n=strlen(path);
++  if(n+2>capacity) return false;
++  absolute[0]='/'; memcpy(absolute+1,path,n+1);
++  return true;
++}
++static bool __attribute__((noinline)) openRemoteDatabase(PcFsFile& file, const char* path, uint8_t flags) {
+   char absolute[64];
+-  if(length + 2 > sizeof(absolute)) return false;
+-  absolute[0] = '/';
+-  memcpy(absolute + 1, path, length + 1);
+-  return file.open(absolute, flags);
++  return physicalRootPath(absolute,sizeof(absolute),path) && file.open(absolute,flags);
+ }
+ 
+ HybridFsFile::HybridFsFile(HybridFsFile&& other) { *this=static_cast<HybridFsFile&&>(other); }
+@@ -2065,7 +2069,7 @@
+                   !strcasecmp(path + length - 4, ".txt");
+   pc = PcLink::usingPcStorage() || (PcLink::connected() && database);
+   if(pc) {
+-    if(database) return openRemoteDatabase(remote, path, length, flags);
++    if(database) return openRemoteDatabase(remote, path, flags);
+     return remote.open(path,flags);
+   }
+   if(!physicalVolume) return false;
+@@ -2187,39 +2191,32 @@
+   // back after a real failure; running a healthy HW3 card at 1 MHz made the
+   // 285 KB SNES database scan take far longer than upstream firmware.
+ #if SPI_DRIVER_SELECT == 3
+   if(local.begin(SdSpiConfig(chipSelect, SHARED_SPI, SD_SCK_MHZ(50), &sdCrcSpiDriver))) {
+ #else
+   if(local.begin(chipSelect)) {
+ #endif
+     physicalReady=true; physicalVolume=&local; local.chvol(); return true;
+   }
+   for(uint8_t i=0; i<2; i++) {
+     local.end();
+     digitalWrite(chipSelect, HIGH);
+     delay(50);
+ #if SPI_DRIVER_SELECT == 3
+     if(local.begin(SdSpiConfig(chipSelect, SHARED_SPI,
+                               i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1), &sdCrcSpiDriver))) {
+ #else
+     if(local.begin(chipSelect, i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1))) {
+ #endif
+       physicalReady=true; physicalVolume=&local; local.chvol(); return true;
+     }
+   }
+   return false;
+ }
+ bool HybridSdFs::begin(uint8_t chipSelect) {
+   if(PcLink::connected()) { PcLink::setPcStorage(true); return true; }
+   PcLink::setPcStorage(false);
+   return beginPhysical(chipSelect);
+ }
+-// Preserve each caller's original capacity (chdir=64; other paths=260).
+-static bool __attribute__((noinline,noclone)) physicalRootPath(char* absolute, size_t capacity, const char* path) {
+-  size_t n=strlen(path);
+-  if(n+2>capacity) return false;
+-  absolute[0]='/'; memcpy(absolute+1,path,n+1);
+-  return true;
+-}
+ bool HybridSdFs::chdir(const char* path) {
+   if(PcLink::usingPcStorage()) return remote.chdir(path);
+   local.chvol();

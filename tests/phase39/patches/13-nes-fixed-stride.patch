@@ -1,0 +1,59 @@
+diff --git a/Cart_Reader/NES.ino b/Cart_Reader/NES.ino
+--- a/Cart_Reader/NES.ino
++++ b/Cart_Reader/NES.ino
+@@ -2066,5 +2066,13 @@
+   }
+ }
+ 
++// Separate only 32 KiB stride-two paths; retain the stride-one helper ABI.
++static void __attribute__((noinline)) dumpAddrZeroPrgStep2P39_NES(word count, word reg, byte mask, byte shift, word base) {
++  for (word i = 0; i < count; i += 2) {
++    write_prg_byte(reg + ((i & mask) << shift), 0);
++    dumpBankPRG(0, 0x8000, base);
++  }
++}
++
+ static void dumpSequentialPRGBanks(uint16_t count, uint16_t reg, uint8_t shift,
+                                    uint16_t bankSize, uint16_t base, uint16_t start = 0) {
+@@ -2663,10 +2671,7 @@
+       case 58:
+       case 213:
+         banks = prgBanks16K;
+-        for (size_t i = 0; i < banks; i += 2) {
+-          write_prg_byte(0x8000 + (i & 0x07), 0);
+-          dumpPRG32KiB(base);
+-        }
++        dumpAddrZeroPrgStep2P39_NES(banks, 0x8000, 0x07, 0, base);
+         break;
+ 
+       case 59:
+@@ -3048,15 +3053,9 @@
+       case 228:
+         banks = prgBanks16K;
+         writeNESRegister8000(0);
+-        for (size_t i = 0; i < banks; i += 2) {  // up to 1024k PRG
+-          write_prg_byte(0x8000 + ((i & 0x3F) << 6), 0);
+-          dumpPRG32KiB(base);
+-        }
++        dumpAddrZeroPrgStep2P39_NES(banks, 0x8000, 0x3F, 6, base);  // up to 1024k PRG
+         if (prgsize > 5) {  // reading the 3rd 512k PRG chip (Action 52)
+-          for (size_t i = 0; i < 32; i += 2) {
+-            write_prg_byte(0x9800 + ((i & 0x1F) << 6), 0);
+-            dumpPRG32KiB(base);
+-          }
++          dumpAddrZeroPrgStep2P39_NES(32, 0x9800, 0x1F, 6, base);
+         }
+         break;
+ 
+@@ -3296,10 +3295,7 @@
+ 
+       case 519:
+         banks = prgBanks16K;
+-        for (size_t i = 0; i < banks; i += 2) {
+-          write_prg_byte(0x8000 + (i & 0x3F), 0);
+-          dumpPRG32KiB(base);
+-        }
++        dumpAddrZeroPrgStep2P39_NES(banks, 0x8000, 0x3F, 0, base);
+         break;
+ 
+       case 552:

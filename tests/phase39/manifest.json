@@ -1,0 +1,263 @@
+{
+  "schema": 1,
+  "baseline": "7e24922cfdf93163fbc406984f0c0e18c7cfafa7",
+  "previous": "d4a6844389ed04463353a4442359b185a4125fec",
+  "measurements": {
+    "hw3_flash_37": 194066,
+    "hw3_ram_37": 4934,
+    "hw3_flash_38": 194298,
+    "hw3_ram_38": 4926,
+    "gba_sd_37": 450.5,
+    "gba_pc_37": 186.3,
+    "md_sd_37": 366.5
+  },
+  "candidates": [
+    {
+      "id": "01-db-suffix",
+      "target": "Original PROGMEM extension table",
+      "functions": [
+        "setDbSaveTitle"
+      ],
+      "description": "Original PROGMEM extension table",
+      "kind": "isolate",
+      "prior": "R127 related +16/-8; R116 +84/-6",
+      "patch": "patches/01-db-suffix.patch",
+      "paths": [
+        "Cart_Reader/Cart_Reader.ino"
+      ]
+    },
+    {
+      "id": "02-rom-folder",
+      "target": "Original cached ROM-folder predicate",
+      "functions": [
+        "createFolder"
+      ],
+      "description": "Original cached ROM-folder predicate",
+      "kind": "isolate",
+      "prior": "",
+      "patch": "patches/02-rom-folder.patch",
+      "paths": [
+        "Cart_Reader/Cart_Reader.ino"
+      ]
+    },
+    {
+      "id": "03-print",
+      "target": "Original decimal forwarding",
+      "functions": [
+        "print_Msg"
+      ],
+      "description": "Original decimal forwarding",
+      "kind": "isolate",
+      "prior": "",
+      "patch": "patches/03-print.patch",
+      "paths": [
+        "Cart_Reader/Cart_Reader.ino"
+      ]
+    },
+    {
+      "id": "04-println",
+      "target": "Original numeric println helper",
+      "functions": [
+        "println_Msg",
+        "printlnUnsignedNumber"
+      ],
+      "description": "Original numeric println helper",
+      "kind": "isolate",
+      "prior": "",
+      "patch": "patches/04-println.patch",
+      "paths": [
+        "Cart_Reader/Cart_Reader.ino"
+      ]
+    },
+    {
+      "id": "05-nes-conflict",
+      "target": "Original sticky bus-conflict helper",
+      "functions": [
+        "selectConflictBank_NES",
+        "readPRG",
+        "readCHR"
+      ],
+      "description": "Original sticky bus-conflict helper",
+      "kind": "isolate",
+      "prior": "",
+      "patch": "patches/05-nes-conflict.patch",
+      "paths": [
+        "Cart_Reader/NES.ino"
+      ]
+    },
+    {
+      "id": "06-nes-mapper37",
+      "target": "Original Mapper 37 boundaries",
+      "functions": [
+        "selectMapper37Region_NES",
+        "readPRG",
+        "readCHR"
+      ],
+      "description": "Original Mapper 37 boundaries",
+      "kind": "isolate",
+      "prior": "R127 related +4/0; diagnostic remeasurement only",
+      "patch": "patches/06-nes-mapper37.patch",
+      "paths": [
+        "Cart_Reader/NES.ino"
+      ]
+    },
+    {
+      "id": "07-nes-outer",
+      "target": "Original MMC3 outer-register helpers",
+      "functions": [
+        "writeMirroredOuter_NES",
+        "clearOuter6002_6003_NES",
+        "readPRG",
+        "readCHR"
+      ],
+      "description": "Original MMC3 outer-register helpers",
+      "kind": "isolate",
+      "prior": "",
+      "patch": "patches/07-nes-outer.patch",
+      "paths": [
+        "Cart_Reader/NES.ino"
+      ]
+    },
+    {
+      "id": "08-nes-masked",
+      "target": "Original masked data-selected loops",
+      "functions": [
+        "dumpMaskedPrgR67_NES",
+        "readPRG"
+      ],
+      "description": "Original masked data-selected loops",
+      "kind": "isolate",
+      "prior": "",
+      "patch": "patches/08-nes-masked.patch",
+      "paths": [
+        "Cart_Reader/NES.ino"
+      ]
+    },
+    {
+      "id": "09-nes-stride",
+      "target": "Original generic runtime stride",
+      "functions": [
+        "dumpAddrZeroPrg_NES",
+        "readPRG"
+      ],
+      "description": "Original generic runtime stride",
+      "kind": "isolate",
+      "prior": "R125 stride-one version -10/0; runtime stride changes ABI",
+      "patch": "patches/09-nes-stride.patch",
+      "paths": [
+        "Cart_Reader/NES.ino"
+      ]
+    },
+    {
+      "id": "10-pc-header",
+      "target": "Original full header helper",
+      "functions": [
+        "readControlHeader",
+        "pollInput",
+        "tryStart"
+      ],
+      "description": "Original full header helper",
+      "kind": "isolate",
+      "prior": "",
+      "patch": "patches/10-pc-header.patch",
+      "paths": [
+        "Cart_Reader/PcStorage.cpp"
+      ]
+    },
+    {
+      "id": "11-root-path",
+      "target": "Original shared root path helper",
+      "functions": [
+        "physicalRootPath",
+        "openRemoteDatabase",
+        "HybridFsFile::open"
+      ],
+      "description": "Original shared root path helper",
+      "kind": "isolate",
+      "prior": "",
+      "patch": "patches/11-root-path.patch",
+      "paths": [
+        "Cart_Reader/PcStorage.cpp"
+      ]
+    },
+    {
+      "id": "12-sd-init",
+      "target": "Original SD initialization success tail",
+      "functions": [
+        "HybridSdFs::beginPhysical"
+      ],
+      "description": "Original SD initialization success tail",
+      "kind": "isolate",
+      "prior": "R125 related +22/0; diagnostic remeasurement only",
+      "patch": "patches/12-sd-init.patch",
+      "paths": [
+        "Cart_Reader/PcStorage.cpp"
+      ]
+    },
+    {
+      "id": "13-nes-fixed-stride",
+      "target": "Revised fixed stride-two/32KiB loop with five arguments; old stride-one unchanged",
+      "functions": [
+        "dumpAddrZeroPrg_NES",
+        "dumpAddrZeroPrgStep2P39_NES",
+        "readPRG"
+      ],
+      "description": "Revised fixed stride-two/32KiB loop with five arguments; old stride-one unchanged",
+      "kind": "revised",
+      "prior": "New alternative to 09; does not repeat R125",
+      "patch": "patches/13-nes-fixed-stride.patch",
+      "paths": [
+        "Cart_Reader/NES.ino"
+      ]
+    },
+    {
+      "id": "14-nes-outer-local",
+      "target": "Revised Mapper 997 local value without out-of-line write helpers",
+      "functions": [
+        "readPRG"
+      ],
+      "description": "Revised Mapper 997 local value without out-of-line write helpers",
+      "kind": "revised",
+      "prior": "Keeps original reset writes and register order",
+      "patch": "patches/14-nes-outer-local.patch",
+      "paths": [
+        "Cart_Reader/NES.ino"
+      ]
+    },
+    {
+      "id": "15-pc-header-bytes",
+      "target": "Revised three-argument timed byte/CRC helper with original validation at callers",
+      "functions": [
+        "readControlBytesP39",
+        "pollInput",
+        "tryStart"
+      ],
+      "description": "Revised three-argument timed byte/CRC helper with original validation at callers",
+      "kind": "revised",
+      "prior": "Alternative to 10, not full-header validation",
+      "patch": "patches/15-pc-header-bytes.patch",
+      "paths": [
+        "Cart_Reader/PcStorage.cpp"
+      ]
+    },
+    {
+      "id": "16-revised-combined",
+      "target": "Combined provisional revised candidate 13+14+15",
+      "functions": [
+        "readPRG",
+        "dumpAddrZeroPrgStep2P39_NES",
+        "readControlBytesP39",
+        "pollInput",
+        "tryStart"
+      ],
+      "description": "Combined provisional revised candidate 13+14+15",
+      "kind": "combined",
+      "prior": "Not an independently proven winner",
+      "patch": "patches/16-revised-combined.patch",
+      "paths": [
+        "Cart_Reader/NES.ino",
+        "Cart_Reader/PcStorage.cpp"
+      ]
+    }
+  ]
+}

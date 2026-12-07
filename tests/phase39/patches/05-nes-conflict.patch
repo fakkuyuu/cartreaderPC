@@ -1,0 +1,59 @@
+diff --git a/Cart_Reader/NES.ino b/Cart_Reader/NES.ino
+--- a/Cart_Reader/NES.ino
++++ b/Cart_Reader/NES.ino
+@@ -2153,6 +2153,19 @@
+   dumpPRG16KiB(base);
+ }
+ 
++// Preserve the original sticky conflict state across every bank of a dump.
++// The address arithmetic is deliberately 16-bit, as in the original AVR loops.
++static bool __attribute__((noinline,noclone)) selectConflictBank_NES(word searchBase, word bank, bool busConflict) {
++  for (word x = 0; x < 0x8000U; ++x) {
++    if (read_prg_byte(searchBase + x) == bank) {
++      write_prg_byte(searchBase + x, bank);
++      return false;
++    }
++  }
++  if (busConflict) write_prg_byte(searchBase + bank, bank);
++  return busConflict;
++}
++
+ void readPRG(bool readrom) {
+   if (!readrom) {
+     clearAndUpdateDisplay();
+@@ -2213,16 +2226,7 @@
+         banks = prgBanks16K;
+         busConflict = true;
+         for (size_t i = 0; i < banks; i++) {
+-          for (size_t x = 0; x < 0x8000; x++) {
+-            if (read_prg_byte(0xC000 + x) == i) {
+-              write_prg_byte(0xC000 + x, i);
+-              busConflict = false;
+-              break;
+-            }
+-          }
+-          if (busConflict) {
+-            write_prg_byte(0xC000 + i, i);
+-          }
++          busConflict = selectConflictBank_NES(0xC000, i, busConflict);
+           dumpPRG16KiB(base);
+         }
+         break;
+@@ -3437,16 +3441,7 @@
+           banks = chrBanks4K / 2;
+           busConflict = true;
+           for (size_t i = 0; i < banks; i++) {
+-            for (size_t x = 0; x < 0x8000; x++) {
+-              if (read_prg_byte(0x8000 + x) == i) {
+-                write_prg_byte(0x8000 + x, i);
+-                busConflict = false;
+-                break;
+-              }
+-            }
+-            if (busConflict) {
+-              write_prg_byte(0x8000 + i, i);
+-            }
++            busConflict = selectConflictBank_NES(0x8000, i, busConflict);
+             dumpCHR8KiB();
+           }
+           break;

@@ -1,0 +1,51 @@
+diff --git a/Cart_Reader/PcStorage.cpp b/Cart_Reader/PcStorage.cpp
+--- a/Cart_Reader/PcStorage.cpp
++++ b/Cart_Reader/PcStorage.cpp
+@@ -2187,39 +2187,36 @@
+   // back after a real failure; running a healthy HW3 card at 1 MHz made the
+   // 285 KB SNES database scan take far longer than upstream firmware.
+ #if SPI_DRIVER_SELECT == 3
+-  if(local.begin(SdSpiConfig(chipSelect, SHARED_SPI, SD_SCK_MHZ(50), &sdCrcSpiDriver))) {
++  bool initialized = local.begin(SdSpiConfig(chipSelect, SHARED_SPI, SD_SCK_MHZ(50), &sdCrcSpiDriver));
+ #else
+-  if(local.begin(chipSelect)) {
++  bool initialized = local.begin(chipSelect);
+ #endif
+-    physicalReady=true; physicalVolume=&local; local.chvol(); return true;
+-  }
+-  for(uint8_t i=0; i<2; i++) {
++  for(uint8_t i=0; !initialized && i<2; i++) {
+     local.end();
+     digitalWrite(chipSelect, HIGH);
+     delay(50);
+ #if SPI_DRIVER_SELECT == 3
+-    if(local.begin(SdSpiConfig(chipSelect, SHARED_SPI,
+-                              i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1), &sdCrcSpiDriver))) {
++    initialized = local.begin(SdSpiConfig(chipSelect, SHARED_SPI,
++                              i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1), &sdCrcSpiDriver));
+ #else
+-    if(local.begin(chipSelect, i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1))) {
++    initialized = local.begin(chipSelect, i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1));
+ #endif
+-      physicalReady=true; physicalVolume=&local; local.chvol(); return true;
+-    }
+   }
+-  return false;
++  if (!initialized) return false;
++  physicalReady=true; physicalVolume=&local; local.chvol(); return true;
+ }
+ bool HybridSdFs::begin(uint8_t chipSelect) {
+   if(PcLink::connected()) { PcLink::setPcStorage(true); return true; }
+   PcLink::setPcStorage(false);
+   return beginPhysical(chipSelect);
+ }
+ // Preserve each caller's original capacity (chdir=64; other paths=260).
+ static bool __attribute__((noinline,noclone)) physicalRootPath(char* absolute, size_t capacity, const char* path) {
+   size_t n=strlen(path);
+   if(n+2>capacity) return false;
+   absolute[0]='/'; memcpy(absolute+1,path,n+1);
+   return true;
+ }
+ bool HybridSdFs::chdir(const char* path) {
+   if(PcLink::usingPcStorage()) return remote.chdir(path);
+   local.chvol();

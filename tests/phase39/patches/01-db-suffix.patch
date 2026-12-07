@@ -1,0 +1,21 @@
+diff --git a/Cart_Reader/Cart_Reader.ino b/Cart_Reader/Cart_Reader.ino
+--- a/Cart_Reader/Cart_Reader.ino
++++ b/Cart_Reader/Cart_Reader.ino
+@@ -1144,8 +1144,15 @@
+ #if defined(ENABLE_NES) || defined(ENABLE_GBX) || defined(ENABLE_SNES)
+ void setDbSaveTitle(const char* input) {
+   size_t length = strlen(input);
+-  if (length >= 4 && (!strcasecmp(input + length - 4, ".nes") || !strcasecmp(input + length - 4, ".gba") || !strcasecmp(input + length - 4, ".sfc") || !strcasecmp(input + length - 4, ".smc")))
+-    length -= 4;
++  static const char suffixes[] PROGMEM = ".nes\0.gba\0.sfc\0.smc";
++  if (length >= 4) {
++    for (uint8_t i = 0; i < sizeof(suffixes); i += 5) {
++      if (!strcasecmp_P(input + length - 4, suffixes + i)) {
++        length -= 4;
++        break;
++      }
++    }
++  }
+   if (length >= sizeof(dbSaveTitle)) {
+     length = sizeof(dbSaveTitle) - 1;
+     while ((static_cast<uint8_t>(input[length]) & 0xC0) == 0x80)
