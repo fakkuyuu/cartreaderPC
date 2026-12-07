@@ -661,41 +661,31 @@ void showCartInfo_GB() {
       "M161",
     };
     static_assert(sizeof(MapperNames) <= 128, "Mapper label offsets must fit in seven bits");
-    struct MapperRange { uint8_t firstLow; uint8_t span; uint8_t nameAndHighBit; };
-    static const MapperRange mapperRanges[] PROGMEM = {
-      {0, 0, offsetof(MapperNames, mapperLabel0)},
-      {8, 1, offsetof(MapperNames, mapperLabel0)},
-      {1, 2, offsetof(MapperNames, mapperLabel1)},
-      {5, 1, offsetof(MapperNames, mapperLabel2)},
-      {11, 2, offsetof(MapperNames, mapperLabel3)},
-      {15, 4, offsetof(MapperNames, mapperLabel4)},
-      {21, 2, offsetof(MapperNames, mapperLabel5)},
-      {25, 4, offsetof(MapperNames, mapperLabel6)},
-      {53, 0, 0x80 | offsetof(MapperNames, mapperLabel6)},
-      {32, 0, offsetof(MapperNames, mapperLabel7)},
-      {34, 0, offsetof(MapperNames, mapperLabel8)},
-      {252, 0, offsetof(MapperNames, mapperLabel9)},
-      {253, 0, offsetof(MapperNames, mapperLabel10)},
-      {254, 0, offsetof(MapperNames, mapperLabel11)},
-      {255, 0, offsetof(MapperNames, mapperLabel12)},
-      {1, 0, 0x80 | offsetof(MapperNames, mapperLabel13)},
-      {3, 0, 0x80 | offsetof(MapperNames, mapperLabel13)},
-      {4, 0, 0x80 | offsetof(MapperNames, mapperLabel14)}
+    // Direct indices cover header mapper IDs 0..34 and seven sparse labels.
+    // 0xFF denotes an unsupported mapper and prints no name, as before.
+    static const byte mapperLabels[] PROGMEM = {
+      offsetof(MapperNames, mapperLabel0), offsetof(MapperNames, mapperLabel1), offsetof(MapperNames, mapperLabel1), offsetof(MapperNames, mapperLabel1), 0xFF, offsetof(MapperNames, mapperLabel2), offsetof(MapperNames, mapperLabel2),
+      0xFF, offsetof(MapperNames, mapperLabel0), offsetof(MapperNames, mapperLabel0), 0xFF, offsetof(MapperNames, mapperLabel3), offsetof(MapperNames, mapperLabel3), offsetof(MapperNames, mapperLabel3),
+      0xFF, offsetof(MapperNames, mapperLabel4), offsetof(MapperNames, mapperLabel4), offsetof(MapperNames, mapperLabel4), offsetof(MapperNames, mapperLabel4), offsetof(MapperNames, mapperLabel4), 0xFF,
+      offsetof(MapperNames, mapperLabel5), offsetof(MapperNames, mapperLabel5), offsetof(MapperNames, mapperLabel5), 0xFF, offsetof(MapperNames, mapperLabel6), offsetof(MapperNames, mapperLabel6), offsetof(MapperNames, mapperLabel6),
+      offsetof(MapperNames, mapperLabel6), offsetof(MapperNames, mapperLabel6), 0xFF, 0xFF, offsetof(MapperNames, mapperLabel7), 0xFF, offsetof(MapperNames, mapperLabel8),
+      offsetof(MapperNames, mapperLabel9), offsetof(MapperNames, mapperLabel10), offsetof(MapperNames, mapperLabel11), offsetof(MapperNames, mapperLabel12), offsetof(MapperNames, mapperLabel13), offsetof(MapperNames, mapperLabel14), offsetof(MapperNames, mapperLabel6),
     };
     const uint16_t type = uint16_t(romType);
-    if (type <= 0x1FFu) {
-      const byte typeLow = byte(type);
-      const byte typeHighBit = byte((type >> 1) & 0x80);
-      for (byte i = 0; i < sizeof(mapperRanges) / sizeof(mapperRanges[0]); ++i) {
-        const byte nameAndHighBit = pgm_read_byte(&mapperRanges[i].nameAndHighBit);
-        if ((nameAndHighBit & 0x80) != typeHighBit) continue;
-        const byte firstLow = pgm_read_byte(&mapperRanges[i].firstLow);
-        if (byte(typeLow - firstLow) <= pgm_read_byte(&mapperRanges[i].span)) {
-          print_Msg(FS(reinterpret_cast<const char*>(&names) + (nameAndHighBit & 0x7F)));
-          break;
-        }
-      }
-    }
+    byte labelIndex = 4;  // Unsupported slot in mapperLabels.
+    if (type < 35)
+      labelIndex = byte(type);
+    else if (type >= 252 && type <= 255)
+      labelIndex = byte(type - 217);
+    else if (type == 0x101 || type == 0x103)
+      labelIndex = 39;
+    else if (type == 0x104)
+      labelIndex = 40;
+    else if (type == 0x135)
+      labelIndex = 41;
+    const byte nameOffset = pgm_read_byte(mapperLabels + labelIndex);
+    if (nameOffset != 0xFF)
+      print_Msg(FS(reinterpret_cast<const char*>(&names) + nameOffset));
 
     printBlankLine();
     printRomSizeLabel();
