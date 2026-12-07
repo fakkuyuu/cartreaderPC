@@ -197,7 +197,11 @@ gbaSdFastCrcSend512:
     inc r20
     .endm
     BEGIN snesSdFastCrcSend512
+#if OPTION_SD_FASTCRC_PHASE34
+    PAGE_START 0
+#else
     PAGE_START
+#endif
     SNES r16,r17,r18,r19
     STATUS
     SNES r17,r18,r19,r16
@@ -205,7 +209,11 @@ gbaSdFastCrcSend512:
     SNES r18,r19,r16,r17
     STATUS
     SNES r19,r16,r17,r18
+#if OPTION_SD_FASTCRC_PHASE34
+    PAGE_END snesSdFastCrcSend512,0
+#else
     PAGE_END snesSdFastCrcSend512
+#endif
 
 // GB: replace the four address-settling NOPs with outgoing sum and
 // CRC index generation (5 cycles). CRC loads provide the RD-low delay.
@@ -245,7 +253,24 @@ gbaSdFastCrcSend512:
 
 // MD: same CE/RD/PJ/PG ordering and one address settle NOP. Cache
 // PH/PJ latch values once per sector; upper address ports set by caller.
-    .macro MD_FIRST a,b,c,d
+    .macro MD_CRC a,b,c,d,ram=0
+    CRC_INDEX \a
+    .if \ram
+    movw r30,r0
+    add r30,r14
+    adc r31,r15
+    ld r22,Z+
+    eor \b,r22
+    ld r22,Z+
+    eor \c,r22
+    ld r22,Z+
+    eor \d,r22
+    ld \a,Z
+    .else
+    CRC_LOAD \a,\b,\c,\d,r15
+    .endif
+    .endm
+    .macro MD_FIRST a,b,c,d,ram=0
     START
     out 0x11,r20
 #if OPTION_SD_FASTCRC_PHASE33
@@ -257,11 +282,15 @@ gbaSdFastCrcSend512:
     sts 0x102,r3
     sts 0x102,r5
     sts 0x105,r7
+#if OPTION_SD_FASTCRC_PHASE34
+    out 0x14,r21
+#else
     cbi 0x14,5
+#endif
 #if !OPTION_SD_FASTCRC_PHASE33
     add r11,r22
 #endif
-    CRC \a,\b,\c,\d,r15
+    MD_CRC \a,\b,\c,\d,\ram
     in r23,0x00
     st Y+,r23
     in r23,0x06
@@ -269,22 +298,36 @@ gbaSdFastCrcSend512:
     sts 0x102,r6
     sts 0x102,r2
     sts 0x105,r8
+#if OPTION_SD_FASTCRC_PHASE34
+    out 0x14,r9
+#else
     sbi 0x14,5
+#endif
 #if !OPTION_SD_FASTCRC_PHASE33
     inc r20
 #endif
     .endm
-    .macro MD_SECOND a,b,c,d
+    .macro MD_SECOND a,b,c,d,ram=0
     START
     SUMLOW
-    CRC \a,\b,\c,\d,r15
+    MD_CRC \a,\b,\c,\d,\ram
 #if OPTION_SD_FASTCRC_PHASE33
     // Aligned sector is exactly one 256-word page. Keep Z from INC
     // until the loop branch after the second word.
     inc r20
 #endif
     .endm
-    BEGIN mdSdFastCrcSend512
+    .macro MD_KERNEL name,ram=0
+    BEGIN \name
+#if OPTION_SD_FASTCRC_PHASE34
+    push r9
+    // PG5 is the remaining MD read strobe. Preserve all other latch bits.
+    in r23,0x14
+    ori r23,0x20
+    mov r9,r23
+    andi r23,0xdf
+    mov r21,r23
+#endif
     push r6
     push r7
     push r8
@@ -308,13 +351,13 @@ gbaSdFastCrcSend512:
     rjmp 3f
 2:  STATUS
 3:
-    MD_FIRST r16,r17,r18,r19
+    MD_FIRST r16,r17,r18,r19,\ram
     STATUS
-    MD_SECOND r17,r18,r19,r16
+    MD_SECOND r17,r18,r19,r16,\ram
     STATUS
-    MD_FIRST r18,r19,r16,r17
+    MD_FIRST r18,r19,r16,r17,\ram
     STATUS
-    MD_SECOND r19,r16,r17,r18
+    MD_SECOND r19,r16,r17,r18,\ram
 #if !OPTION_SD_FASTCRC_PHASE33
     dec r24
 #endif
@@ -323,7 +366,15 @@ gbaSdFastCrcSend512:
 4:  pop r8
     pop r7
     pop r6
-    RETURN mdSdFastCrcSend512
+#if OPTION_SD_FASTCRC_PHASE34
+    pop r9
+#endif
+    RETURN \name
+    .endm
+    MD_KERNEL mdSdFastCrcSend512
+#if OPTION_MD_SD_RAM_CRC
+    MD_KERNEL mdSdFastCrcRamSend512,1
+#endif
 
 // N64: existing ALE/latch setup remains in caller. Preserve big-endian
 // PINK then PINF read order and the original RD minimum low interval.

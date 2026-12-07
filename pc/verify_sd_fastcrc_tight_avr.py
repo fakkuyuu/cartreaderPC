@@ -36,8 +36,13 @@ def run(words, kind, source, cart, seed, base, addr, delay, rng, jitter=False):
     mem = bytearray(65536); flash = bytearray(65536)
     src, dst = (0x400,0x800) if rng.randrange(2) else (0x800,0x400)
     ptr = 0x300
+    ram = kind == 'mdram'
+    if ram: kind = 'md'
     mem[src:src+512] = source; mem[dst-1:dst+513] = b'\xa5'*514
     mem[ptr-1:ptr+3] = b'\xaa\x55\x55\xbb'; flash[base:base+1024] = TABLE
+    if ram:
+        assert not (base < max(src,dst)+512 and base+1024 > min(src,dst))
+        mem[base:base+1024] = TABLE
     def pair(n): return r[n] | r[n+1]<<8
     def setpair(n,v): r[n],r[n+1] = v&255,(v>>8)&255
     setpair(24,src);setpair(22,dst)
@@ -115,6 +120,11 @@ def run(words, kind, source, cart, seed, base, addr, delay, rng, jitter=False):
             reg=28 if op&0xfe0f==0x9209 else 26;mem[pair(reg)]=r[d]
             if op&0xfe0f!=0x920c:setpair(reg,pair(reg)+1)
             cost=2
+        elif op&0xfe0f in (0x8000,0x9001):
+            assert ram and base<=pair(30)<base+1024
+            r[d]=mem[pair(30)]
+            if op&0xfe0f==0x9001:setpair(30,pair(30)+1)
+            cost=2
         elif op&0xfe0f in (0x9004,0x9005):
             assert base<=pair(30)<base+1024
             r[d]=flash[pair(30)]
@@ -128,6 +138,9 @@ def run(words, kind, source, cart, seed, base, addr, delay, rng, jitter=False):
                     if tx and cycles>=ready:acked=True;min_status=min(min_status,cycles-last_tx)
                 elif io==0x2e:
                     assert cycles>=ready and acked;drained=True;acked=False;r[d]=0xff
+                elif io==0x14:
+                    assert kind=='md'
+                    r[d]=pg
                 elif io in (0,6,15):r[d]=read_cart({0:'a',6:'c',15:'f'}[io])
                 else:raise AssertionError(hex(io))
             else:
@@ -136,6 +149,9 @@ def run(words, kind, source, cart, seed, base, addr, delay, rng, jitter=False):
                     if tx:min_wire=min(min_wire,cycles-last_tx)
                     tx.append(r[d]);last_tx=cycles;ready=cycles+delay;acked=False;drained=False
                 elif io==0x11:portf=r[d];last_addr=cycles
+                elif io==0x14:
+                    assert kind=='md' and not((pg^r[d])&~32)
+                    control('g',pg,r[d],32);pg=r[d]
                 else:raise AssertionError(hex(io))
         elif op&0xfe0f==0x9000:
             a=words[pc];pc+=1;cost=2
@@ -161,6 +177,7 @@ def run(words, kind, source, cart, seed, base, addr, delay, rng, jitter=False):
     pattern=['ce-','rd-','j-','g-','ce+','rd+','j+','g+'] if kind=='md' else ['rd-','rd+']
     assert controls==([] if kind=='snes' else pattern*(512 if kind=='gb' else 256))
     assert bytes(tx)==source and reads==512 and drained
+    if ram: assert mem[base:base+1024]==TABLE
     assert mem[dst:dst+512]==cart and mem[dst-1]==mem[dst+512]==0xa5
     assert mem[src:src+512]==source and mem[ptr-1]==0xaa and mem[ptr+2]==0xbb
     assert (pair(22)|pair(24)<<16)==zlib.crc32(source,seed^0xffffffff)^0xffffffff
@@ -172,15 +189,17 @@ def run(words, kind, source, cart, seed, base, addr, delay, rng, jitter=False):
 
 def main():
     code=sections(sys.argv[1]);rng=random.Random(2901)
-    for kind in ('gba','snes','gb','md','n64'):
+    for kind in ('gba','snes','gb','md','n64','mdram'):
+        symbol='mdSdFastCrcRamSend512' if kind=='mdram' else kind+'SdFastCrcSend512'
+        if symbol not in code and kind=='mdram': continue
         count=0;stats=[]
-        for base in (0x100,0x1200,0xfc00):
+        for base in ((0x1200,0x1341,0x17ff) if kind=='mdram' else (0x100,0x1200,0xfc00)):
             for data in (bytes(512),bytes([255])*512,bytes(range(256))*2,rng.randbytes(512)):
                 for raw in (0,0xffffffff,0x12345678,rng.randrange(1<<32)):
                     for delay in (16,17,18):
                         addr=rng.choice((0,0x200,0x7e00,0xfe00)) if kind in ('gb','snes') else rng.choice((0,0x7f00,0xff00))
                         if kind=='gb':addr&=0x7fff
-                        result=run(code[kind+'SdFastCrcSend512'],kind,data,rng.randbytes(512),raw,base,addr,delay,rng,delay==18)
+                        result=run(code[symbol],kind,data,rng.randbytes(512),raw,base,addr,delay,rng,delay==18)
                         count+=1
                         if delay!=18:stats.append(result)
         print(kind,'PASS',count,'cases; cycles',min(x[0] for x in stats),max(x[0] for x in stats),'min status',min(x[1] for x in stats),'min wire',min(x[2] for x in stats),flush=True)

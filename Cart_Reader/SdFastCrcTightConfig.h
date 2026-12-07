@@ -16,3 +16,21 @@
 #if OPTION_SD_FASTCRC_PHASE33 != 0 && OPTION_SD_FASTCRC_PHASE33 != 1
 #error OPTION_SD_FASTCRC_PHASE33 must be 0 or 1.
 #endif
+
+// Phase 34: cache MD's PORTG latch and reuse SNES's aligned page counter.
+// Both require the same exclusive GPIO ownership as the original tight path.
+#ifndef OPTION_SD_FASTCRC_PHASE34
+#define OPTION_SD_FASTCRC_PHASE34 1
+#endif
+#if OPTION_SD_FASTCRC_PHASE34 != 0 && OPTION_SD_FASTCRC_PHASE34 != 1
+#error OPTION_SD_FASTCRC_PHASE34 must be 0 or 1.
+#endif
+
+// Optional MD RAM-table specialization. Never reduce the existing sampled
+// 1280-byte reserve; low-RAM builds use the normal Flash kernel.
+#ifndef OPTION_MD_SD_RAM_CRC
+#define OPTION_MD_SD_RAM_CRC OPTION_SD_FASTCRC_PHASE34
+#endif
+#if OPTION_MD_SD_RAM_CRC != 0 && OPTION_MD_SD_RAM_CRC != 1
+#error OPTION_MD_SD_RAM_CRC must be 0 or 1.
+#endif

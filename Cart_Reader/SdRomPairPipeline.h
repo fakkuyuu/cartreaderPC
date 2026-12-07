@@ -48,12 +48,15 @@ struct SdRomPairPipeline {
   bool write(File& file, SdRomFastStream& stream, uint8_t* base,
       uint32_t nextAddress, bool more, SdRomPairSum mode,
       Arm arm, Finish finish, Update update) {
-    if (!extra || !data || !stream.canAccept512(stream.bytes, stream.total) ||
-        !stream.total || file.curPosition() != stream.bytes) return false;
+    // Keep the original size/alignment/position checks, sharing one
+    // remaining-length calculation between validation and prefetch arming.
+    if (!extra || !data || stream.bytes > stream.total || (stream.total & 511UL))
+      return false;
+    const uint32_t remaining = stream.total - stream.bytes;
+    if (remaining < 512 || file.curPosition() != stream.bytes) return false;
     SdFastCrcCandidate candidate{stream.raw, 0};
     uint8_t* next = data == base ? extra : base;
-    const bool armed = more && !(nextAddress & 511UL) &&
-                       stream.total - stream.bytes > 512;
+    const bool armed = more && !(nextAddress & 511UL) && remaining > 512;
     if (armed) arm(data, next, nextAddress, candidate);
     const size_t written = file.write(data, 512);
     ready = armed && finish(written);

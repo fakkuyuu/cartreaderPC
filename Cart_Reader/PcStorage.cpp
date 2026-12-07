@@ -569,26 +569,30 @@ static void sendCommonFastFrame512(uint32_t block, uint8_t round, bool end,
   else gbaWriteByteFast(uint8_t(check >> 8));
 }
 
+// Shared compact wire header. Keep exactly the absolute six-byte CRC16
+// coverage, packed block/round/end fields and optional two-byte magic.
+static uint16_t __attribute__((noinline, noclone)) sendCompactRetryHeader(
+    uint32_t block, uint8_t round, bool end, bool shortMagic) {
+  const uint8_t* table = data + 16;
+  const uint16_t packed = (uint16_t(block) & 1023U) |
+                          (uint16_t(round) << 10) | (uint16_t(end) << 14);
+  gbaWriteByteFast('G'); gbaWriteByteFast('B');
+  if (!shortMagic) { gbaWriteByteFast('2'); gbaWriteByteFast('M'); }
+  gbaWriteByteFast(uint8_t(packed));
+  gbaWriteByteFast(uint8_t(packed >> 8));
+  uint16_t check = gbaRamCrc16(0xffff, uint8_t(block), table);
+  check = gbaRamCrc16(check, uint8_t(block >> 8), table);
+  check = gbaRamCrc16(check, uint8_t(block >> 16), table);
+  check = gbaRamCrc16(check, uint8_t(block >> 24), table);
+  check = gbaRamCrc16(check, round, table);
+  return gbaRamCrc16(check, uint8_t(end), table);
+}
+
 template <bool ShortMagic = false>
 static void sendGbaCompactFastFrame(uint32_t block, uint8_t round, bool end,
                                     void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*)) {
   const uint8_t* const table = data + 16;
-  const uint16_t packed = (uint16_t(block) & 1023U) |
-                          (uint16_t(round) << 10) | (uint16_t(end) << 14);
-  gbaWriteByteFast('G'); gbaWriteByteFast('B');
-  if (!ShortMagic) { gbaWriteByteFast('2'); gbaWriteByteFast('M'); }
-  gbaWriteByteFast((uint8_t)packed);
-  gbaWriteByteFast((uint8_t)(packed >> 8));
-
-  // Wire-compatible with mode 31: CRC still covers the reconstructed
-  // six-byte absolute header, including the original round and end flag.
-  // Use the already copied RAM table for header AND payload.
-  uint16_t check = gbaRamCrc16(0xffff, (uint8_t)block, table);
-  check = gbaRamCrc16(check, (uint8_t)(block >> 8), table);
-  check = gbaRamCrc16(check, (uint8_t)(block >> 16), table);
-  check = gbaRamCrc16(check, (uint8_t)(block >> 24), table);
-  check = gbaRamCrc16(check, round, table);
-  check = gbaRamCrc16(check, (uint8_t)end, table);
+  uint16_t check = sendCompactRetryHeader(block, round, end, ShortMagic);
 
   // The short-magic specialization is used exclusively for mode 39 end markers.
   if (!ShortMagic && !end) {
@@ -786,22 +790,23 @@ static inline __attribute__((always_inline)) uint32_t gbaInlineCrc32(
   return (c >> 8) ^ table[uint8_t(c) ^ b];
 }
 
+static void __attribute__((noinline, noclone)) sendInlineRetryTrailer(
+    uint16_t check, uint32_t digest) {
+  digest = ~digest;
+  gbaWriteByteFast(uint8_t(check));
+  gbaWriteByteFast(uint8_t(check >> 8));
+  gbaWriteByteFast(uint8_t(digest));
+  gbaWriteByteFast(uint8_t(digest >> 8));
+  gbaWriteByteFast(uint8_t(digest >> 16));
+  gbaWriteByteFast(uint8_t(digest >> 24));
+}
+
 template <uint16_t FrameSize, bool DirectGbaWord = false>
 static void __attribute__((noinline)) sendGbaInlineCrc32Frame(
     uint32_t block, uint8_t round, void (*beginBlock)(uint32_t),
     void (*readWord)(uint8_t*), const uint32_t* table32, bool shortMagic = false) {
   const uint8_t* const table16 = data + 16;
-  const uint16_t packed = (uint16_t(block) & 1023U) | (uint16_t(round) << 10);
-  gbaWriteByteFast('G'); gbaWriteByteFast('B');
-  if (!shortMagic) { gbaWriteByteFast('2'); gbaWriteByteFast('M'); }
-  gbaWriteByteFast(uint8_t(packed));
-  gbaWriteByteFast(uint8_t(packed >> 8));
-  uint16_t check = gbaRamCrc16(0xffff, uint8_t(block), table16);
-  check = gbaRamCrc16(check, uint8_t(block >> 8), table16);
-  check = gbaRamCrc16(check, uint8_t(block >> 16), table16);
-  check = gbaRamCrc16(check, uint8_t(block >> 24), table16);
-  check = gbaRamCrc16(check, round, table16);
-  check = gbaRamCrc16(check, 0, table16);
+  uint16_t check = sendCompactRetryHeader(block, round, false, shortMagic);
 
   const uint32_t payloadStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
   uint32_t digest = 0xffffffffUL;
@@ -832,13 +837,7 @@ static void __attribute__((noinline)) sendGbaInlineCrc32Frame(
   } while (--wordsLeft);
   if (OPTION_VERBOSE_PROFILE) gbaPayloadUs += micros() - payloadStart;
 
-  digest = ~digest;
-  gbaWriteByteFast(uint8_t(check));
-  gbaWriteByteFast(uint8_t(check >> 8));
-  gbaWriteByteFast(uint8_t(digest));
-  gbaWriteByteFast(uint8_t(digest >> 8));
-  gbaWriteByteFast(uint8_t(digest >> 16));
-  gbaWriteByteFast(uint8_t(digest >> 24));
+  sendInlineRetryTrailer(check, digest);
 }
 
 #ifdef ENABLE_MD
@@ -851,16 +850,7 @@ static void __attribute__((noinline)) sendMdInlineCrc32FastFrame(
     uint32_t block, uint8_t round, void (*beginBlock)(uint32_t),
     const uint32_t* table32) {
   const uint8_t* const table16 = data + 16;
-  const uint16_t packed = (uint16_t(block) & 1023U) | (uint16_t(round) << 10);
-  gbaWriteByteFast('G'); gbaWriteByteFast('B');
-  gbaWriteByteFast(uint8_t(packed));
-  gbaWriteByteFast(uint8_t(packed >> 8));
-  uint16_t check = gbaRamCrc16(0xffff, uint8_t(block), table16);
-  check = gbaRamCrc16(check, uint8_t(block >> 8), table16);
-  check = gbaRamCrc16(check, uint8_t(block >> 16), table16);
-  check = gbaRamCrc16(check, uint8_t(block >> 24), table16);
-  check = gbaRamCrc16(check, round, table16);
-  check = gbaRamCrc16(check, 0, table16);
+  uint16_t check = sendCompactRetryHeader(block, round, false, true);
 
   const uint32_t payloadStart = OPTION_VERBOSE_PROFILE ? micros() : 0;
   beginBlock(block << 9);
@@ -903,13 +893,7 @@ static void __attribute__((noinline)) sendMdInlineCrc32FastFrame(
   ::finishRetryBlock_MD(sum);
   if (OPTION_VERBOSE_PROFILE) gbaPayloadUs += micros() - payloadStart;
 
-  digest = ~digest;
-  gbaWriteByteFast(uint8_t(check));
-  gbaWriteByteFast(uint8_t(check >> 8));
-  gbaWriteByteFast(uint8_t(digest));
-  gbaWriteByteFast(uint8_t(digest >> 8));
-  gbaWriteByteFast(uint8_t(digest >> 16));
-  gbaWriteByteFast(uint8_t(digest >> 24));
+  sendInlineRetryTrailer(check, digest);
 }
 #endif
 
@@ -1499,6 +1483,7 @@ bool benchmarkOne(uint8_t index, uint32_t& candidate) {
   activeBaud = candidate;
   return true;
 }
+#if OPTION_PC_TX_TEST
 static uint8_t benchmarkByte;
 static void beginBenchmarkBlock(uint32_t offset) { benchmarkByte = offset; }
 static void readBenchmarkWord(uint8_t* word) {
@@ -1557,6 +1542,11 @@ void transmitTest(bool test2M, bool compareRetry) {
   PcConsole.print(F("[TX test] transfer_us=")); PcConsole.println(transferUs);
   printTxTestLine(F("complete"));
 }
+#else
+void transmitTest(bool, bool) {
+  PcConsole.println(F("[TX test] disabled in this build"));
+}
+#endif
 static size_t checkedPathLength(const char* path) {
   size_t length = strlen(path);
   if (length > 260) stop();
@@ -1708,11 +1698,13 @@ bool PcFsFile::romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*
   return true;
 }
 
+#if OPTION_PC_TX_TEST
 void PcFsFile::benchmarkRetry(void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), uint32_t& elapsed) {
   const uint32_t length = 1048576UL;
   if (PcLink::gbaRetryTransfer(handle, length, beginBlock, readWord, PcLink::RETRY_PROFILE_BENCHMARK, &elapsed))
     pos = size = length;
 }
+#endif
 
 void PcFsFile::close() {
   if(!handle) return;
@@ -1822,8 +1814,9 @@ bool PcFsFile::rename(const char* name) {
 void PcSerial::flush() {
   if(!PcLink::connected()) { out=0; return; }
   if(!out) return;
-  memcpy(PcLink::data,output,out);
-  PcLink::notify(13,out); // console output is one-way; never block on a log ACK
+  // The private output buffer already owns the exact bytes. The notify
+  // routine consumes them synchronously; no intermediate 64-byte copy.
+  PcLink::notifyPayload(13,output,out); // one-way console, no log ACK
   out=0;
 }
 size_t PcSerial::write(uint8_t c) {

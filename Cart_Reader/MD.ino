@@ -1456,6 +1456,11 @@ static uint16_t __attribute__((noinline)) readMdSdBlock_MD(uint32_t address, uin
 }
 #if SD_OTHER_PREFETCH_ENABLED
 #if OPTION_MD_SD_AVR
+#if OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC
+// Scoped to one synchronous physical ROM dump. Never borrowed from the
+// PC control buffer or used by the PC 2M transport.
+static uint32_t* mdSdRamCrcTable;
+#endif
 static void sendRomSector_MD(const uint8_t* src, uint8_t* dst, uint32_t address,
                              SdFastCrcCandidate& candidate) {
   // The driver only accepts aligned 512-byte offsets; word addresses
@@ -1463,6 +1468,13 @@ static void sendRomSector_MD(const uint8_t* src, uint8_t* dst, uint32_t address,
   const uint32_t wordAddress = address >> 1;
   PORTK = uint8_t(wordAddress >> 8);
   PORTL = uint8_t(wordAddress >> 16);
+#if OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC
+  if (mdSdRamCrcTable) {
+    candidate.raw = mdSdFastCrcRamSend512(src, dst, uint16_t(wordAddress),
+        candidate.raw, mdSdRamCrcTable, &candidate.sum);
+    return;
+  }
+#endif
   candidate.raw = mdSdFastCrcSend512(src, dst, uint16_t(wordAddress),
       candidate.raw, PcLink::crc32FlashTable(), &candidate.sum);
 }
@@ -1619,6 +1631,18 @@ void readROM_MD() {
     SdRomPairPipeline pipeline;
     beginSdOtherPrefetch(pipeline, stream, scope);
     if (pipeline.extra) {
+#if OPTION_MD_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC
+      // Extra 512-byte prefetch buffer is already allocated. Maintain the
+      // same 1280-byte sampled reserve; no weaker threshold for speed.
+      if (PcLink::sampleRam(PcLink::RAM_TRANSFER) >= 2306) {
+        mdSdRamCrcTable = PcLink::acquireSdCrc32RamTable();
+        if (mdSdRamCrcTable && PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
+          free(mdSdRamCrcTable);
+          mdSdRamCrcTable = nullptr;
+        }
+      }
+      sdHostCrcTable(mdSdRamCrcTable != nullptr);
+#endif
       pipeline.resetBank(sdBuffer);
       for (uint32_t offset = 0; offset < cartSize; offset += 512UL) {
         if (!(offset & 32767UL)) blinkLED();
@@ -1633,6 +1657,10 @@ void readROM_MD() {
         if (!((offset + 512UL) & 1023UL))
           drawSdRomProgress(offset + 512UL, totalProgressBar);
       }
+#if OPTION_MD_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC
+      free(mdSdRamCrcTable);
+      mdSdRamCrcTable = nullptr;
+#endif
       calcCKS = stream.sum;
     } else
 #endif

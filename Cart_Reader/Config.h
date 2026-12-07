@@ -522,6 +522,15 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #error OPTION_SD_WRITE_BENCH must be 0 or 1.
 #endif
 
+// Optional synthetic 1 MiB PC transfer tests (T/Y/W), not the automatic
+// link checks or manual baud scan. Independent override for daily builds.
+#ifndef OPTION_PC_TX_TEST
+#define OPTION_PC_TX_TEST OPTION_VERBOSE_PROFILE
+#endif
+#if OPTION_PC_TX_TEST != 0 && OPTION_PC_TX_TEST != 1
+#error OPTION_PC_TX_TEST must be 0 or 1.
+#endif
+
 // Experiment: dedicated SPI only during full physical CRC32 readback on HW3.
 // Set to 0 for the profiled shared-SPI A/B build. HW4/HW5 remain shared.
 #ifndef OPTION_SD_CRC32_DEDICATED_SPI
