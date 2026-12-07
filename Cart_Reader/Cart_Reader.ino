@@ -1270,11 +1270,14 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
 
   // create a new folder for the rom file
   EEPROM_readAnything(0, foldern);
+#if OPTION_SD_ROM_COMMON_SETUP || defined(ENABLE_GLOBAL_LOG)
+  const bool romFolder = subfolder && !strcmp(subfolder, "ROM");
+#endif
   if (subfolder == NULL) {
     sprintf_P(folder, PSTR("%s/%s/%d"), system, gameName, foldern);
   } else {
 #if OPTION_SD_ROM_COMMON_SETUP
-    if (!PcLink::usingPcStorage() && !strcmp(subfolder, "ROM")) {
+    if (!PcLink::usingPcStorage() && romFolder) {
       const int len = snprintf_P(folder, sizeof(folder), SdSharedFlashText::folderFormat,
                                  system, subfolder, gameName, foldern);
       if (len < 0 || len >= (int)sizeof(folder)) fatalSdError();
@@ -1283,11 +1286,11 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
       sprintf_P(folder, SdSharedFlashText::folderFormat, system, subfolder, gameName, foldern);
   }
 #ifdef ENABLE_GLOBAL_LOG
-  if (subfolder && !strcmp(subfolder, "ROM"))
+  if (romFolder)
     logRomDumpStart();
 #endif
 #if OPTION_SD_ROM_COMMON_SETUP
-  if (subfolder && !strcmp(subfolder, "ROM") && !PcLink::usingPcStorage()) {
+  if (romFolder && !PcLink::usingPcStorage()) {
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3
     const bool allowDedicated = true;
 #else
