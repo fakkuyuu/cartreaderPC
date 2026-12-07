@@ -2055,7 +2055,7 @@ static void __attribute__((noinline)) dumpMaskedPrgR67_NES(word count, word reg,
 }
 
 // Address-selected PRG banks with a zero data byte, retaining the original mask and stride.
-static void __attribute__((noinline)) dumpAddrZeroPrg_NES(word count, word reg, word mask, byte shift, word size, word base, word step = 1) {
+static void __attribute__((noinline)) dumpAddrZeroPrg_NES(word count, word reg, word mask, byte shift, word size, word base, byte step = 1) {
   for (word i = 0; i < count; i += step) {
     write_prg_byte(reg + ((i & mask) << shift), 0);
     dumpBankPRG(0, size, base);
