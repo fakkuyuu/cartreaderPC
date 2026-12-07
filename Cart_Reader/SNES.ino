@@ -22,8 +22,8 @@ static boolean compareChecksumValue_SNES(uint16_t value, bool supplied);
    Variables
  *****************************************/
 // Define SNES Cart Reader Variables
-int romSpeed = 0;  // 0 = SlowROM, 3 = FastROM
-int romChips = 0;  // 0 = ROM only, 1 = ROM & RAM, 2 = ROM & Save RAM,  3 = ROM & DSP1, 4 = ROM & RAM & DSP1, 5 = ROM & Save RAM & DSP1, 19 = ROM & SFX
+byte romSpeed = 0;  // Header upper nibble: 0 = SlowROM, 3 = FastROM
+byte romChips = 0;  // Header byte: 0 = ROM only, 1 = ROM & RAM, 2 = ROM & Save RAM,  3 = ROM & DSP1, 4 = ROM & RAM & DSP1, 5 = ROM & Save RAM & DSP1, 19 = ROM & SFX
 // 227 = ROM & RAM & GameBoy data, 243 = CX4, 246 = ROM & DSP2
 byte romSizeExp = 0;  // ROM-Size Exponent
 boolean NP = false;
