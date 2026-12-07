@@ -28,12 +28,18 @@ function Initialize-Phase41Toolchain([string]$Repo, [string]$Output) {
   Write-Host $script:Phase41Compiler
 }
 
-function Measure-Phase41Firmware([string]$Ref, [string]$Board, [string]$Tag) {
+function Measure-Phase41Firmware([string]$Ref, [string]$Board, [string]$Tag, [bool]$ControllerTest = $false, [string]$LinkExtra = '', [bool]$CanonicalPath = $false) {
   if ($Ref -notmatch '^[0-9a-f]{40}$' -or $Board -notin @('HW3','HW5') -or $Tag -notmatch '^[A-Za-z0-9_-]+$') { throw 'Invalid build identity' }
   $dest = Join-Path $script:Phase41Output $Tag
   $src = Join-Path $script:Phase41Temp "src-$Tag"
   $build = Join-Path $script:Phase41Temp "build-$Tag"
   $zip = Join-Path $script:Phase41Temp "$Tag.zip"
+  if ($LinkExtra -notin @('', '-flto-partition=none')) { throw 'Unsupported diagnostic linker option' }
+  if ($CanonicalPath) {
+    $src = Join-Path $script:Phase41Temp 'canonical-source'
+    $build = Join-Path $script:Phase41Temp 'canonical-build'
+    foreach ($owned in @($src,$build)) { if (Test-Path -LiteralPath $owned) { Remove-Item -LiteralPath $owned -Recurse -Force } }
+  }
   New-Item -ItemType Directory -Path $dest,$src,$build | Out-Null
   git -C $script:Phase41Repo archive --format=zip "--output=$zip" $Ref Cart_Reader
   Expand-Archive -LiteralPath $zip -DestinationPath $src
@@ -51,13 +57,19 @@ function Measure-Phase41Firmware([string]$Ref, [string]$Board, [string]$Tag) {
   if ($Board -eq 'HW5') {
     $cfg = [regex]::Replace($cfg, '(?m)^#define HW3\b', '//#define HW3')
     $cfg = [regex]::Replace($cfg, '(?m)^//#define HW5\b', '#define HW5')
-    [IO.File]::WriteAllText($config, $cfg, [Text.UTF8Encoding]::new($false))
   }
+  if ($ControllerTest) {
+    if ([regex]::Matches($cfg, '(?m)^//#define ENABLE_CONTROLLERTEST\b').Count -ne 1) { throw 'Expected one disabled controller-test setting' }
+    $cfg = [regex]::Replace($cfg, '(?m)^//#define ENABLE_CONTROLLERTEST\b', '#define ENABLE_CONTROLLERTEST')
+  }
+  if ($Board -eq 'HW5' -or $ControllerTest) { [IO.File]::WriteAllText($config, $cfg, [Text.UTF8Encoding]::new($false)) }
   Copy-Item -LiteralPath $config -Destination (Join-Path $dest 'build-Config.h')
   $map = (Join-Path $dest 'firmware.map').Replace('\','/')
   $ide = $script:Phase41Ide
   $flags = $script:Phase41Flags
-  $args = @('-compile','-verbose','-logger=machine','-hardware',"$ide/hardware",'-tools',"$ide/tools-builder",'-tools',"$ide/hardware/tools/avr",'-built-in-libraries',"$ide/libraries",'-libraries',"$ide/portable/sketchbook/libraries",'-fqbn=arduino:avr:mega:cpu=atmega2560','-ide-version=10819','-prefs',"compiler.cpp.extra_flags=-mcall-prologues $flags",'-prefs',"compiler.c.extra_flags=-mcall-prologues $flags",'-prefs',"compiler.S.extra_flags=$flags",'-prefs',('compiler.c.elf.extra_flags="-Wl,--relax,-Map,'+$map+'"'),'-build-path',$build,"$src/Cart_Reader/Cart_Reader.ino")
+  $linkPreference = 'compiler.c.elf.extra_flags="-Wl,--relax,-Map,'+$map+'"'
+  if ($LinkExtra) { $linkPreference += ' ' + $LinkExtra }
+  $args = @('-compile','-verbose','-logger=machine','-hardware',"$ide/hardware",'-tools',"$ide/tools-builder",'-tools',"$ide/hardware/tools/avr",'-built-in-libraries',"$ide/libraries",'-libraries',"$ide/portable/sketchbook/libraries",'-fqbn=arduino:avr:mega:cpu=atmega2560','-ide-version=10819','-prefs',"compiler.cpp.extra_flags=-mcall-prologues $flags",'-prefs',"compiler.c.extra_flags=-mcall-prologues $flags",'-prefs',"compiler.S.extra_flags=$flags",'-prefs',$linkPreference,'-build-path',$build,"$src/Cart_Reader/Cart_Reader.ino")
   $log = Join-Path $dest 'build.log'
   $previous = $PSNativeCommandUseErrorActionPreference
   $PSNativeCommandUseErrorActionPreference = $false
@@ -76,7 +88,7 @@ function Measure-Phase41Firmware([string]$Ref, [string]$Board, [string]$Tag) {
   if (!(Test-Path -LiteralPath $map) -or !(Test-Path -LiteralPath $elf)) { throw 'Missing linked ELF or map' }
   $bin = $script:Phase41Bin
   & "$bin/avr-nm.exe" -S --size-sort -C $elf | Set-Content (Join-Path $dest 'avr-nm.txt') -Encoding utf8
-  & "$bin/avr-objdump.exe" -d -C $elf | Set-Content (Join-Path $dest 'avr-objdump.txt') -Encoding utf8
+  & "$bin/avr-objdump.exe" -d -z -C $elf | Set-Content (Join-Path $dest 'avr-objdump.txt') -Encoding utf8
   $sections = & "$bin/avr-size.exe" -A $elf
   $sections | Set-Content (Join-Path $dest 'avr-size.txt') -Encoding utf8
   $values = @{}
@@ -87,7 +99,7 @@ function Measure-Phase41Firmware([string]$Ref, [string]$Board, [string]$Tag) {
   $row = [ordered]@{
     commit=$Ref; board=$Board; status='ok'; flash=($values['.text']+$values['.data']); ram=($values['.data']+$values['.bss']+$values['.noinit']);
     text=$values['.text']; data=$values['.data']; bss=$values['.bss']; noinit=$values['.noinit'];
-    compiler=$script:Phase41Compiler; sdfat='2.3.0'; flags=$flags; linker_flags='-Wl,--relax';
+    compiler=$script:Phase41Compiler; sdfat='2.3.0'; flags=$flags; linker_flags=('-Wl,--relax ' + $LinkExtra).Trim(); controller_test=$ControllerTest; canonical_path=$CanonicalPath;
     config_sha256=(Get-FileHash -LiteralPath $config).Hash; hex_sha256=(Get-FileHash -LiteralPath (Join-Path $dest 'firmware.hex')).Hash;
     profile='phase40-six-cores-fast'; artifact=$Tag
   }
