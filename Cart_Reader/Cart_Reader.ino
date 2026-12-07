@@ -1112,10 +1112,12 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 //******************************************
 #if (defined(ENABLE_NES) || defined(ENABLE_MSX) || defined(ENABLE_GBX) || defined(ENABLE_TRS80) || defined(ENABLE_JAGUAR))
 int __attribute__((noinline)) int_pow(int base, int exp) {  // Power for int
-  // All normal cartridge capacity calls use base two. Keep the generic
-  // path for other bases and negative exponents.
-  if (base == 2 && exp >= 0)
-    return exp < 16 ? int(uint16_t(1) << exp) : 0;
+  // Base two has the same magnitude-based exponent loop for either sign.
+  // Unsigned subtraction also handles the minimum AVR int without overflow.
+  if (base == 2) {
+    const uint16_t magnitude = exp < 0 ? uint16_t(0u - uint16_t(exp)) : uint16_t(exp);
+    return magnitude < 16 ? int(uint16_t(1) << magnitude) : 0;
+  }
   int result = 1;
   while (exp) {
     if (exp & 1)
