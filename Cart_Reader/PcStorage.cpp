@@ -1777,7 +1777,10 @@ bool PcFsFile::metadata(uint16_t n) {
   if(PcLink::data[0]) return false;
   if(n!=7) PcLink::stop();
   handle=PcLink::data[1]; kind=PcLink::data[2];
-  size=PcLink::get32(PcLink::data+3); pos=0; used=0; dirty=false;
+  static_assert(sizeof(size) == 4, "PC metadata size must use four bytes");
+  static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "PC metadata copy requires little-endian layout");
+  // Copy the fixed little-endian field without another decoder call.
+  memcpy(&size, PcLink::data + 3, sizeof(size)); pos=0; used=0; dirty=false;
   return handle!=0;
 }
 bool PcFsFile::open(const char* path,uint8_t flags) {
