@@ -997,7 +997,7 @@ static bool snesSaveTitleIsUnique(const char* headerCrc) {
     for (int i = 0; i < count; ++i) {
       const byte c = sdBuffer[i];
       if (c == '\n') {
-        line = (line + 1) % 3;
+        if (++line == 3) line = 0;
         column = 0;
         match = true;
       } else if (line == 1 && column < 23) {
