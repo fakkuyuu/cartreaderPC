@@ -1,0 +1,1561 @@
+--- baseline
+
++++ 03-nes-byte-stride
+
+@@ -1,9 +1,14 @@
+
+-<dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]> [1]
+-ldi r26, 0x09
+-ldi r27, 0x00
+-ldi r30, 0x6A
+-ldi r31, 0xB9
+-jmp <.Loc.12>
++<dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned char) [clone .constprop]> [1]
++push r14
++push r16
++push r17
++push r28
++push r29
++rcall <L0^A>
++rcall <L0^A>
++rcall <L0^A>
++in r28, 0x3d
++in r29, 0x3e
+ std Y+1, r24
+ std Y+2, r25
+ std Y+3, r22
+@@ -11,24 +16,31 @@
+
+ std Y+5, r20
+ std Y+6, r21
+ std Y+7, r18
+-std Y+8, r1
+-std Y+9, r1
+-ldd r18, Y+8
+-ldd r19, Y+9
++std Y+8, r16
++std Y+9, r17
++ldi r16, 0x00
++ldi r17, 0x00
+ ldd r24, Y+1
+ ldd r25, Y+2
+-cp r18, r24
+-cpc r19, r25
+-brcs .+8
++cp r16, r24
++cpc r17, r25
++brcs .+24
+ adiw r28, 0x09
+-ldi r30, 0x06
+-jmp <.Loc.12>
++in r0, 0x3f
++cli
++out 0x3e, r29
++out 0x3f, r0
++out 0x3d, r28
++pop r29
++pop r28
++pop r17
++pop r16
++pop r14
++ret
+ ldd r24, Y+5
+ ldd r25, Y+6
+-ldd r18, Y+8
+-ldd r19, Y+9
+-and r24, r18
+-and r25, r19
++and r24, r16
++and r25, r17
+ ldd r0, Y+7
+ rjmp <.L2^B13>
+ add r24, r24
+@@ -43,24 +55,21 @@
+
+ rcall <write_prg_byte(unsigned int, unsigned char)>
+ ldi r20, 0x00
+ ldi r21, 0x80
+-movw r22, r16
++ldd r22, Y+8
++ldd r23, Y+9
+ ldi r24, 0x00
+ ldi r25, 0x00
+ rcall <dumpBankPRG(unsigned int, unsigned int, unsigned int)>
+-ldd r24, Y+8
+-ldd r25, Y+9
+-add r24, r14
+-adc r25, r15
+-std Y+8, r24
+-std Y+9, r25
++add r16, r14
++adc r17, r1
+ rjmp <.L438>
+ <readPRG(bool)> [1]
+ ldi r26, 0x6C
+ ldi r27, 0x00
+-ldi r30, 0x2B
++ldi r30, 0x32
+ ldi r31, 0xBA
+ jmp <.Loc.4>
+-mov r11, r24
++mov r15, r24
+ cpse r24, r1
+ rjmp <.L456>
+ call <clearAndUpdateDisplay()>
+@@ -72,7 +81,7 @@
+
+ ldi r18, 0x05
+ dec r18
+ brne .-4
+-cpse r11, r1
++cpse r15, r1
+ rjmp <.L457>
+ ldi r22, 0xA4
+ ldi r23, 0x04
+@@ -94,7 +103,7 @@
+
+ adiw r24, 0x0e
+ call <PcFsFile::close()>
+ call <HybridFsFile::operator bool() const [clone .constprop]>
+-mov r10, r24
++mov r14, r24
+ cp r24, r1
+ brne .+2
+ rjmp <.L459>
+@@ -111,7 +120,7 @@
+
+ brcc .+14
+ movw r30, r18
+ eor r24, r24
+-subi r30, 0x78
++subi r30, 0x79
+ sbci r31, 0x8A
+ sbci r24, 0xFE
+ jmp <__tablejump2__>
+@@ -124,12 +133,12 @@
+
+ add r12, r12
+ adc r13, r13
+ rcall <initMmc3OuterBanks_NES()>
+-mov r10, r1
+-ldi r16, 0x00
+-ldi r17, 0x00
+-movw r8, r12
+-lsr r9
+-ror r8
++mov r14, r1
++ldi r16, 0x00
++ldi r17, 0x00
++movw r10, r12
++lsr r11
++ror r10
+ cp r16, r12
+ cpc r17, r13
+ brcs .+2
+@@ -137,7 +146,7 @@
+
+ lds r24, 0x0F47
+ lds r25, 0x0F48
+ sbiw r24, 0x25
+-brne .+26
++brne .+28
+ ldi r24, 0x00
+ cp r16, r1
+ cpc r17, r1
+@@ -148,9 +157,9 @@
+
+ breq .+8
+ cpi r16, 0x10
+ cpc r17, r1
+-brne .+66
++brne .+68
+ ldi r24, 0x04
+-rcall <writeNESRegister6000(unsigned char)>
++call <writeNESRegister6000(unsigned char)>
+ lds r24, 0x0F47
+ lds r25, 0x0F48
+ sbiw r24, 0x2c
+@@ -177,12 +186,12 @@
+
+ brne .-8
+ subi r25, 0xA0
+ call <write_prg_byte(unsigned int, unsigned char)>
+-mov r7, r16
++mov r9, r16
+ lds r24, 0x0F47
+ lds r25, 0x0F48
+ sbiw r24, 0x31
+ brne .+12
+-mov r24, r10
++mov r24, r14
+ add r24, r24
+ andi r24, 0xC0
+ ori r24, 0x01
+@@ -207,7 +216,7 @@
+
+ cpi r24, 0xF8
+ cpc r25, r1
+ brne .+8
+-mov r24, r10
++mov r24, r14
+ andi r24, 0x40
+ call <writeNESRegister6000(unsigned char)>
+ lds r24, 0x0F47
+@@ -343,7 +352,7 @@
+
+ cpi r24, 0x5F
+ sbci r25, 0x01
+ brne .+10
+-mov r22, r10
++mov r22, r14
+ ldi r24, 0x01
+ ldi r25, 0x50
+ call <write_prg_byte(unsigned int, unsigned char)>
+@@ -352,7 +361,7 @@
+
+ cpi r24, 0x6E
+ sbci r25, 0x01
+ brne .+12
+-mov r22, r7
++mov r22, r9
+ mov r24, r16
+ andi r24, 0x70
+ ldi r25, 0x68
+@@ -414,10 +423,10 @@
+
+ cpi r24, 0xE5
+ sbci r25, 0x03
+ brne .+102
+-movw r14, r16
++movw r6, r16
+ ldi r20, 0x06
+-lsr r15
+-ror r14
++lsr r7
++ror r6
+ dec r20
+ brne .-8
+ movw r24, r16
+@@ -427,18 +436,18 @@
+
+ dec r21
+ brne .-8
+ andi r24, 0x07
+-mov r25, r14
++mov r25, r6
+ andi r25, 0x30
+-mov r6, r24
+-or r6, r25
+-mov r24, r6
+-cp r16, r8
+-cpc r17, r9
++mov r8, r24
++or r8, r25
++mov r24, r8
++cp r16, r10
++cpc r17, r11
+ brcs .+4
+ ori r24, 0x88
+-mov r6, r24
++mov r8, r24
+ call <writeNESRegister5000(unsigned char)>
+-mov r24, r6
++mov r24, r8
+ call <writeNESRegister6000(unsigned char)>
+ movw r24, r16
+ ldi r19, 0x03
+@@ -447,7 +456,7 @@
+
+ dec r19
+ brne .-8
+ andi r24, 0x10
+-mov r25, r14
++mov r25, r6
+ andi r25, 0x0C
+ or r24, r25
+ ori r24, 0x60
+@@ -504,7 +513,7 @@
+
+ ldi r24, 0x03
+ ldi r25, 0x60
+ call <write_prg_byte(unsigned int, unsigned char)>
+-mov r22, r7
++mov r22, r9
+ ldi r24, 0x06
+ call <writeMmc3PairR59_NES(unsigned char, unsigned char)>
+ ldi r24, 0x00
+@@ -512,8 +521,8 @@
+
+ rcall <dumpPRG8KiB(unsigned int)>
+ subi r16, 0xFF
+ sbci r17, 0xFF
+-inc r10
+-inc r10
++inc r14
++inc r14
+ rjmp <.L589>
+ ldi r22, 0x04
+ ldi r24, 0xA5
+@@ -528,7 +537,7 @@
+
+ ldi r24, 0x00
+ ldi r25, 0x80
+ rcall <dumpPRG8KiB(unsigned int)>
+-cpse r11, r1
++cpse r15, r1
+ rjmp <.L459>
+ ldi r24, 0xF6
+ ldi r25, 0x0D
+@@ -601,30 +610,30 @@
+
+ cpc r17, r13
+ brne .+2
+ rjmp <.L461>
+-mov r14, r1
++mov r10, r1
+ ldi r25, 0xC0
+-mov r15, r25
+-movw r24, r14
++mov r11, r25
++movw r24, r10
+ rcall <read_prg_byte(unsigned int) [clone .lto_priv]>
+ cp r24, r16
+ cpc r1, r17
+ brne .+18
+ mov r22, r16
+-movw r24, r14
+-call <write_prg_byte(unsigned int, unsigned char)>
+-mov r10, r1
++movw r24, r10
++call <write_prg_byte(unsigned int, unsigned char)>
++mov r14, r1
+ rcall <dumpPRG16KiB(unsigned int) [clone .constprop]>
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ rjmp <.L582>
+ ldi r25, 0xFF
+-sub r14, r25
+-sbc r15, r25
++sub r10, r25
++sbc r11, r25
++cp r10, r1
++ldi r18, 0x40
++cpc r11, r18
++brne .-42
+ cp r14, r1
+-ldi r18, 0x40
+-cpc r15, r18
+-brne .-42
+-cp r10, r1
+ breq .-28
+ mov r22, r16
+ movw r24, r16
+@@ -687,7 +696,7 @@
+
+ cpc r17, r13
+ brne .+2
+ rjmp <.L461>
+-mov r15, r16
++mov r14, r16
+ lds r24, 0x0F47
+ lds r25, 0x0F48
+ sbiw r24, 0x22
+@@ -701,7 +710,7 @@
+
+ ldi r24, 0x00
+ ldi r25, 0x00
+ call <delay>
+-mov r24, r15
++mov r24, r14
+ call <writeNESRegister8000(unsigned char)>
+ ldi r24, 0x00
+ ldi r25, 0x80
+@@ -939,18 +948,18 @@
+
+ adc r13, r13
+ add r12, r12
+ adc r13, r13
+-mov r14, r1
+-mov r15, r1
+-cp r14, r12
+-cpc r15, r13
++mov r10, r1
++mov r11, r1
++cp r10, r12
++cpc r11, r13
+ brcs .+2
+ rjmp <.L461>
+ ldi r16, 0xF8
+ ldi r17, 0x5F
+ ldi r25, 0x08
+-mov r10, r25
+-add r10, r14
+-mov r22, r10
++mov r14, r25
++add r14, r10
++mov r22, r14
+ add r22, r16
+ movw r24, r16
+ call <write_prg_byte(unsigned int, unsigned char)>
+@@ -964,8 +973,8 @@
+
+ ldi r25, 0x80
+ rcall <dumpPRG32KiB(unsigned int)>
+ ldi r24, 0x08
+-add r14, r24
+-adc r15, r1
++add r10, r24
++adc r11, r1
+ rjmp <.L645>
+ add r12, r12
+ adc r13, r13
+@@ -1041,14 +1050,14 @@
+
+ sbc r13, r25
+ asr r13
+ ror r12
+-mov r15, r1
++mov r14, r1
+ ldi r16, 0x00
+ ldi r17, 0x00
+ cp r16, r12
+ cpc r17, r13
+ brne .+2
+ rjmp <.L461>
+-mov r22, r15
++mov r22, r14
+ movw r24, r16
+ subi r24, 0x60
+ sbc r25, r1
+@@ -1057,7 +1066,7 @@
+
+ ldi r24, 0x01
+ ldi r25, 0x41
+ call <write_prg_byte(unsigned int, unsigned char)>
+-mov r22, r15
++mov r22, r14
+ ldi r24, 0x02
+ ldi r25, 0x41
+ call <write_prg_byte(unsigned int, unsigned char)>
+@@ -1083,7 +1092,7 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ ldi r18, 0x10
+-add r15, r18
++add r14, r18
+ rjmp <.L654>
+ movw r24, r12
+ sbrc r13, 7
+@@ -1211,10 +1220,10 @@
+
+ sbc r13, r1
+ add r12, r12
+ adc r13, r13
+-mov r14, r1
+-mov r15, r1
+-cp r14, r12
+-cpc r15, r13
++mov r10, r1
++mov r11, r1
++cp r10, r12
++cpc r11, r13
+ brcs .+32
+ ldi r16, 0x00
+ ldi r17, 0x40
+@@ -1231,21 +1240,21 @@
+
+ cpc r17, r25
+ brne .-26
+ rjmp <.L461>
+-movw r22, r14
++movw r22, r10
+ lsr r23
+ ror r22
+ lsr r23
+ ror r22
+ mov r24, r22
+ andi r24, 0xC0
+-mov r10, r24
+-ldi r16, 0x00
+-ldi r17, 0x00
+-mov r8, r14
+-mov r25, r14
++mov r14, r24
++ldi r16, 0x00
++ldi r17, 0x00
++mov r8, r10
++mov r25, r10
+ andi r25, 0xC0
+ mov r9, r25
+-mov r22, r10
++mov r22, r14
+ mov r24, r9
+ call <setOuterPrg45R67_NES(unsigned char, unsigned char)>
+ mov r22, r8
+@@ -1260,7 +1269,7 @@
+
+ ldi r18, 0x20
+ cpc r17, r18
+ brne .-34
+-movw r22, r14
++movw r22, r10
+ subi r22, 0xFF
+ sbci r23, 0xFF
+ lsr r23
+@@ -1269,12 +1278,12 @@
+
+ ror r22
+ mov r24, r22
+ andi r24, 0xC0
+-mov r10, r24
++mov r14, r24
+ inc r8
+ mov r25, r8
+ andi r25, 0xC0
+ mov r9, r25
+-mov r22, r10
++mov r22, r14
+ mov r24, r9
+ call <setOuterPrg45R67_NES(unsigned char, unsigned char)>
+ mov r22, r8
+@@ -1290,8 +1299,8 @@
+
+ cpc r17, r18
+ brne .-34
+ ldi r24, 0x02
+-add r14, r24
+-adc r15, r1
++add r10, r24
++adc r11, r1
+ rjmp <.L663>
+ sbrs r13, 7
+ rjmp <.L668>
+@@ -1384,16 +1393,16 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ rjmp <.L674>
++mov r14, r1
+ mov r10, r1
+-mov r14, r1
+-mov r15, r1
+-cp r14, r12
+-cpc r15, r13
++mov r11, r1
++cp r10, r12
++cpc r11, r13
+ brne .+2
+ rjmp <.L461>
+ ldi r16, 0x00
+ ldi r17, 0x00
+-mov r22, r10
++mov r22, r14
+ ldi r24, 0x00
+ ldi r25, 0x88
+ call <write_prg_pulsem2(unsigned int, unsigned char)>
+@@ -1409,14 +1418,13 @@
+
+ cpc r17, r24
+ brne .-36
+ ldi r25, 0xFF
+-sub r14, r25
+-sbc r15, r25
++sub r10, r25
++sbc r11, r25
+ ldi r18, 0x20
+-add r10, r18
++add r14, r18
+ rjmp <.L676>
+ ldi r17, 0x02
+ mov r14, r17
+-mov r15, r1
+ ldi r16, 0x00
+ ldi r17, 0x80
+ ldi r18, 0x00
+@@ -1424,16 +1432,16 @@
+
+ ldi r21, 0x00
+ movw r22, r16
+ movw r24, r12
+-rcall <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]>
+-rjmp <.L461>
+-mov r14, r1
+-mov r15, r1
+-movw r16, r14
++rcall <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned char) [clone .constprop]>
++rjmp <.L461>
++mov r10, r1
++mov r11, r1
++movw r16, r10
+ cp r16, r12
+ cpc r17, r13
+ brcs .+2
+ rjmp <.L461>
+-mov r24, r14
++mov r24, r10
+ andi r24, 0x70
+ ldi r25, 0x80
+ call <write_reg_m59(unsigned int)>
+@@ -1443,8 +1451,8 @@
+
+ subi r16, 0xFE
+ sbci r17, 0xFF
+ ldi r24, 0x20
+-add r14, r24
+-adc r15, r1
++add r10, r24
++adc r11, r1
+ rjmp <.L678>
+ rcall <dumpPRG16KiB(unsigned int) [clone .constprop]>
+ ldi r17, 0x00
+@@ -1462,9 +1470,9 @@
+
+ cpi r17, 0x03
+ brne .-30
+ rjmp <.L461>
+-mov r14, r1
+-mov r15, r1
+-movw r16, r14
++mov r10, r1
++mov r11, r1
++movw r16, r10
+ cp r16, r12
+ cpc r17, r13
+ brne .+2
+@@ -1473,7 +1481,7 @@
+
+ lsr r25
+ ror r24
+ andi r24, 0x0F
+-mov r18, r14
++mov r18, r10
+ andi r18, 0x20
+ or r24, r18
+ ldi r22, 0x00
+@@ -1483,8 +1491,8 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ ldi r25, 0x20
+-add r14, r25
+-adc r15, r1
++add r10, r25
++adc r11, r1
+ rjmp <.L681>
+ sbrs r13, 7
+ rjmp <.L683>
+@@ -1493,9 +1501,9 @@
+
+ sbc r13, r18
+ asr r13
+ ror r12
+-mov r14, r1
++mov r10, r1
+ ldi r26, 0x80
+-mov r15, r26
++mov r11, r26
+ ldi r16, 0x00
+ ldi r17, 0x00
+ cp r16, r12
+@@ -1507,8 +1515,8 @@
+
+ eor r25, r25
+ bld r24, 6
+ ldi r22, 0x00
+-add r24, r14
+-adc r25, r15
++add r24, r10
++adc r25, r11
+ call <write_prg_byte(unsigned int, unsigned char)>
+ ldi r24, 0x00
+ ldi r25, 0x80
+@@ -1516,7 +1524,7 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ ldi r24, 0x02
+-add r15, r24
++add r11, r24
+ rjmp <.L684>
+ ldi r16, 0x00
+ ldi r17, 0x80
+@@ -1728,14 +1736,14 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ rjmp <.L697>
+-mov r15, r1
++mov r14, r1
+ ldi r16, 0x00
+ ldi r17, 0x00
+ cp r16, r12
+ cpc r17, r13
+ brne .+2
+ rjmp <.L461>
+-mov r22, r15
++mov r22, r14
+ ori r22, 0x01
+ mov r24, r16
+ call <writePair68R61_NES(unsigned char, unsigned char)>
+@@ -1743,7 +1751,7 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ ldi r18, 0x10
+-add r15, r18
++add r14, r18
+ rjmp <.L699>
+ ldi r16, 0x00
+ ldi r17, 0x00
+@@ -1752,18 +1760,18 @@
+
+ cpc r9, r13
+ brne .+2
+ rjmp <.L461>
+-mov r14, r1
++mov r10, r1
+ ldi r19, 0xC0
+-mov r15, r19
+-movw r24, r14
++mov r11, r19
++movw r24, r10
+ call <read_prg_byte(unsigned int) [clone .lto_priv]>
+ cp r24, r16
+ cpc r1, r17
+ brne .+26
+ mov r22, r16
+-movw r24, r14
+-call <write_prg_byte(unsigned int, unsigned char)>
+-mov r10, r1
++movw r24, r10
++call <write_prg_byte(unsigned int, unsigned char)>
++mov r14, r1
+ call <dumpPRG16KiB(unsigned int) [clone .constprop]>
+ ldi r25, 0xFF
+ sub r8, r25
+@@ -1772,10 +1780,10 @@
+
+ sbci r17, 0xFF
+ rjmp <.L701>
+ ldi r24, 0xFF
+-sub r14, r24
+-sbc r15, r24
++sub r10, r24
++sbc r11, r24
+ brne .-46
+-cp r10, r1
++cp r14, r1
+ breq .-30
+ mov r22, r16
+ movw r24, r8
+@@ -1964,20 +1972,20 @@
+
+ cpc r17, r13
+ brcs .+2
+ rjmp <.L461>
+-mov r15, r1
++mov r14, r1
+ ldi r24, 0x04
+ rjmp <.L720>
+-mov r15, r24
++mov r14, r24
+ call <writeNESRegisterE000(unsigned char)>
+-mov r22, r15
++mov r22, r14
+ add r22, r16
+ ldi r24, 0x00
+ ldi r25, 0xF0
+ call <write_prg_byte(unsigned int, unsigned char)>
+ ldi r24, 0x01
+-add r24, r15
++add r24, r14
+ ldi r18, 0x03
+-cpse r15, r18
++cpse r14, r18
+ rjmp <.L817>
+ ldi r24, 0x00
+ ldi r25, 0x60
+@@ -2004,20 +2012,20 @@
+
+ cpc r17, r13
+ brne .+2
+ rjmp <.L461>
+-movw r14, r16
+-ldi r18, 0x04
+-lsr r15
+-ror r14
+-dec r18
++movw r10, r16
++ldi r24, 0x04
++lsr r11
++ror r10
++dec r24
+ brne .-8
+-mov r22, r14
+-mov r24, r14
++mov r22, r10
++mov r24, r10
+ call <writeMmc3PairR59_NES(unsigned char, unsigned char)>
+-mov r22, r14
++mov r22, r10
+ ldi r24, 0x02
+ ldi r25, 0x80
+ call <write_prg_byte(unsigned int, unsigned char)>
+-mov r22, r14
++mov r22, r10
+ ldi r24, 0x03
+ ldi r25, 0x80
+ call <write_prg_byte(unsigned int, unsigned char)>
+@@ -2061,10 +2069,10 @@
+
+ brne .+2
+ rjmp <.L461>
+ movw r22, r16
+-ldi r24, 0x04
++ldi r27, 0x04
+ lsr r23
+ ror r22
+-dec r24
++dec r27
+ brne .-8
+ andi r22, 0x03
+ ldi r24, 0x00
+@@ -2132,34 +2140,34 @@
+
+ brcs .+2
+ rjmp <.L461>
+ movw r22, r16
+-ldi r27, 0x03
++ldi r26, 0x03
+ lsr r23
+ ror r22
+-dec r27
++dec r26
+ brne .-8
+ mov r9, r22
+-mov r14, r1
+-mov r15, r1
++mov r10, r1
++mov r11, r1
+ mov r18, r16
+ andi r18, 0x07
+-mov r10, r18
++mov r14, r18
+ mov r22, r9
+ ldi r24, 0x02
+ ldi r25, 0x48
+ call <write_prg_byte(unsigned int, unsigned char)>
+-mov r22, r10
++mov r22, r14
+ ldi r24, 0x01
+ ldi r25, 0x48
+ call <write_prg_byte(unsigned int, unsigned char)>
+-movw r22, r14
++movw r22, r10
+ ldi r24, 0x00
+ ldi r25, 0x80
+ call <dumpPRG(unsigned int, unsigned int)>
+ ldi r24, 0x02
+-add r15, r24
+-cp r14, r1
+-ldi r25, 0x80
+-cpc r15, r25
++add r11, r24
++cp r10, r1
++ldi r25, 0x80
++cpc r11, r25
+ brne .-42
+ subi r16, 0xFE
+ sbci r17, 0xFF
+@@ -2177,9 +2185,8 @@
+
+ ror r24
+ call <dumpMaskedPrgR67_NES(unsigned int, unsigned int, unsigned char, unsigned char, unsigned char, unsigned int, unsigned int) [clone .constprop]>
+ rjmp <.L461>
+-ldi r31, 0x01
+-mov r14, r31
+-mov r15, r1
++eor r14, r14
++inc r14
+ ldi r16, 0x00
+ ldi r17, 0x40
+ ldi r18, 0x00
+@@ -2188,14 +2195,13 @@
+
+ ldi r22, 0x00
+ ldi r23, 0x80
+ movw r24, r12
+-call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]>
++call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned char) [clone .constprop]>
+ rjmp <.L461>
+ movw r24, r12
+ sbrc r13, 7
+ adiw r24, 0x01
+-ldi r23, 0x01
+-mov r14, r23
+-mov r15, r1
++eor r14, r14
++inc r14
+ ldi r16, 0x00
+ ldi r17, 0x80
+ ldi r18, 0x00
+@@ -2204,11 +2210,10 @@
+
+ movw r22, r16
+ asr r25
+ ror r24
+-call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]>
+-rjmp <.L461>
+-ldi r22, 0x01
+-mov r14, r22
+-mov r15, r1
++call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned char) [clone .constprop]>
++rjmp <.L461>
++eor r14, r14
++inc r14
+ ldi r16, 0x00
+ ldi r17, 0x40
+ ldi r18, 0x01
+@@ -2217,7 +2222,7 @@
+
+ ldi r22, 0x00
+ ldi r23, 0x80
+ movw r24, r12
+-call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]>
++call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned char) [clone .constprop]>
+ rjmp <.L461>
+ ldi r16, 0x00
+ ldi r17, 0x40
+@@ -2246,9 +2251,8 @@
+
+ subi r16, 0xFE
+ sbci r17, 0xFF
+ rjmp <.L735>
+-ldi r20, 0x01
+-mov r14, r20
+-mov r15, r1
++eor r14, r14
++inc r14
+ ldi r16, 0x00
+ ldi r17, 0x40
+ ldi r18, 0x02
+@@ -2257,20 +2261,20 @@
+
+ ldi r22, 0x00
+ ldi r23, 0x80
+ movw r24, r12
+-call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]>
+-rjmp <.L461>
+-mov r14, r1
+-mov r15, r1
+-movw r16, r14
++call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned char) [clone .constprop]>
++rjmp <.L461>
++mov r10, r1
++mov r11, r1
++movw r16, r10
+ cp r16, r12
+ cpc r17, r13
+ brne .+2
+ rjmp <.L461>
+-bst r15, 0
++bst r11, 0
+ eor r24, r24
+ eor r25, r25
+ bld r25, 1
+-mov r18, r14
++mov r18, r10
+ andi r18, 0xE0
+ mov r24, r18
+ ldi r22, 0x00
+@@ -2284,18 +2288,18 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ ldi r18, 0x04
+-add r14, r18
+-adc r15, r1
++add r10, r18
++adc r11, r1
+ rjmp <.L737>
+ mov r8, r1
+ mov r9, r1
+-movw r14, r8
++movw r10, r8
+ movw r16, r8
+ cp r16, r12
+ cpc r17, r13
+ brne .+2
+ rjmp <.L461>
+-mov r25, r15
++mov r25, r11
+ andi r25, 0x40
+ movw r18, r8
+ andi r18, 0xC0
+@@ -2307,7 +2311,7 @@
+
+ call <writePrgBankAndDump16_NES(unsigned int, unsigned char, unsigned int) [clone .constprop]>
+ subi r16, 0xFF
+ sbci r17, 0xFF
+-inc r15
++inc r11
+ ldi r25, 0x40
+ add r8, r25
+ adc r9, r1
+@@ -2319,17 +2323,17 @@
+
+ brcs .+2
+ rjmp <.L461>
+ bst r16, 6
+-eor r10, r10
+-bld r10, 0
++eor r14, r14
++bld r14, 0
+ bst r16, 5
+ eor r9, r9
+ bld r9, 7
+ mov r24, r16
+ andi r24, 0x1F
+ or r9, r24
+-mov r14, r1
+-mov r15, r1
+-mov r22, r10
++mov r10, r1
++mov r11, r1
++mov r22, r14
+ ldi r24, 0x01
+ ldi r25, 0x80
+ call <write_prg_pulsem2(unsigned int, unsigned char)>
+@@ -2337,13 +2341,13 @@
+
+ ldi r24, 0x00
+ ldi r25, 0x80
+ call <write_prg_pulsem2(unsigned int, unsigned char)>
+-movw r24, r14
++movw r24, r10
+ call <dumpPRG_pulsem2(unsigned int, unsigned int) [clone .constprop]>
+ ldi r18, 0x02
+-add r15, r18
+-cp r14, r1
++add r11, r18
++cp r10, r1
+ ldi r24, 0x80
+-cpc r15, r24
++cpc r11, r24
+ brne .-38
+ subi r16, 0xFE
+ sbci r17, 0xFF
+@@ -2351,9 +2355,8 @@
+
+ movw r24, r12
+ sbrc r13, 7
+ adiw r24, 0x01
+-ldi r18, 0x01
+-mov r14, r18
+-mov r15, r1
++eor r14, r14
++inc r14
+ ldi r16, 0x00
+ ldi r17, 0x80
+ ldi r18, 0x03
+@@ -2363,13 +2366,12 @@
+
+ ldi r23, 0x80
+ asr r25
+ ror r24
+-call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]>
++call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned char) [clone .constprop]>
+ rjmp <.L461>
+ ldi r24, 0x00
+ call <writeNESRegister8000(unsigned char)>
+-ldi r24, 0x02
+-mov r14, r24
+-mov r15, r1
++ldi r27, 0x02
++mov r14, r27
+ ldi r16, 0x00
+ ldi r17, 0x80
+ ldi r18, 0x06
+@@ -2377,7 +2379,7 @@
+
+ ldi r21, 0x00
+ movw r22, r16
+ movw r24, r12
+-call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]>
++call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned char) [clone .constprop]>
+ lds r24, 0x0F3D
+ cpi r24, 0x06
+ brcc .+2
+@@ -2389,7 +2391,7 @@
+
+ ldi r23, 0x98
+ ldi r24, 0x20
+ ldi r25, 0x00
+-call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]>
++call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned char) [clone .constprop]>
+ rjmp <.L461>
+ ldi r24, 0x00
+ call <writeNESRegister8000(unsigned char)>
+@@ -2443,8 +2445,8 @@
+
+ ror r12
+ asr r13
+ ror r12
+-mov r15, r1
+-mov r24, r15
++mov r14, r1
++mov r24, r14
+ call <writeNESRegister8000(unsigned char)>
+ ldi r16, 0x00
+ ldi r17, 0x00
+@@ -2456,9 +2458,9 @@
+
+ movw r24, r12
+ call <dumpSequentialPRGBanks(unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]>
+ ldi r24, 0x08
+-add r15, r24
++add r14, r24
+ ldi r25, 0x20
+-cpse r15, r25
++cpse r14, r25
+ rjmp <.L749>
+ jmp <.L461>
+ sbrs r13, 7
+@@ -2502,54 +2504,54 @@
+
+ subi r16, 0xFE
+ sbci r17, 0xFF
+ rjmp <.L753>
+-ldi r27, 0xE0
+-mov r14, r27
+-ldi r27, 0x7F
+-mov r15, r27
+-mov r10, r1
++ldi r30, 0xE0
++mov r12, r30
++ldi r30, 0x7F
++mov r13, r30
++mov r14, r1
+ ldi r24, 0x01
+-cpse r10, r24
++cpse r14, r24
+ rjmp <.L755>
+ lds r24, 0x0F3D
+ cpi r24, 0x07
+ brcc .+4
+ jmp <.L461>
+-movw r16, r14
++movw r16, r12
+ rjmp <.L756>
+ ldi r25, 0x02
+-cpse r10, r25
++cpse r14, r25
+ rjmp <.L757>
+ lds r24, 0x0F3D
+ cpi r24, 0x08
+ rjmp <.L879>
+ ldi r16, 0x00
+ ldi r17, 0x80
+-cpse r10, r1
++cpse r14, r1
+ rjmp <.L820>
+-mov r12, r1
+-mov r13, r1
++mov r10, r1
++mov r11, r1
+ ldi r22, 0x00
+ movw r24, r16
+-add r24, r12
+-adc r25, r13
++add r24, r10
++adc r25, r11
+ call <write_prg_byte(unsigned int, unsigned char)>
+ ldi r24, 0x00
+ ldi r25, 0x80
+ call <dumpPRG32KiB(unsigned int)>
+ ldi r18, 0xFF
+-sub r12, r18
+-sbc r13, r18
++sub r10, r18
++sbc r11, r18
+ ldi r24, 0x20
+-cp r12, r24
+-cpc r13, r1
++cp r10, r24
++cpc r11, r1
+ brne .-34
+-inc r10
++inc r14
+ ldi r25, 0xE0
+-sub r14, r25
++sub r12, r25
+ ldi r25, 0xFE
+-sbc r15, r25
++sbc r13, r25
+ ldi r18, 0x04
+-cpse r10, r18
++cpse r14, r18
+ rjmp <.L491>
+ jmp <.L461>
+ ldi r16, 0x00
+@@ -2559,10 +2561,10 @@
+
+ brne .+4
+ jmp <.L461>
+ movw r24, r16
+-ldi r26, 0x03
++ldi r23, 0x03
+ lsr r25
+ ror r24
+-dec r26
++dec r23
+ brne .-8
+ andi r24, 0x07
+ ldi r22, 0x00
+@@ -2614,9 +2616,8 @@
+
+ ror r24
+ call <dumpMaskedPrgR67_NES(unsigned int, unsigned int, unsigned char, unsigned char, unsigned char, unsigned int, unsigned int) [clone .constprop]>
+ jmp <.L461>
+-ldi r21, 0x01
+-mov r14, r21
+-mov r15, r1
++eor r14, r14
++inc r14
+ ldi r16, 0x00
+ ldi r17, 0x40
+ ldi r18, 0x02
+@@ -2626,7 +2627,7 @@
+
+ ldi r23, 0x84
+ ldi r24, 0x20
+ ldi r25, 0x00
+-call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]>
++call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned char) [clone .constprop]>
+ ldi r18, 0x02
+ ldi r20, 0xFF
+ ldi r21, 0xFF
+@@ -2634,7 +2635,7 @@
+
+ ldi r23, 0x80
+ ldi r24, 0x08
+ ldi r25, 0x00
+-call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]>
++call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned char) [clone .constprop]>
+ jmp <.L461>
+ sbrs r13, 7
+ rjmp <.L765>
+@@ -2643,16 +2644,16 @@
+
+ sbc r13, r25
+ asr r13
+ ror r12
+-mov r14, r1
+-mov r15, r1
+-cp r14, r12
+-cpc r15, r13
++mov r10, r1
++mov r11, r1
++cp r10, r12
++cpc r11, r13
+ brcs .+4
+ jmp <.L461>
+ ldi r16, 0x00
+ ldi r17, 0x60
+ mov r22, r16
+-or r22, r14
++or r22, r10
+ movw r24, r16
+ call <write_prg_byte(unsigned int, unsigned char)>
+ subi r16, 0xFF
+@@ -2665,8 +2666,8 @@
+
+ ldi r25, 0x80
+ call <dumpPRG32KiB(unsigned int)>
+ ldi r24, 0x04
+-add r14, r24
+-adc r15, r1
++add r10, r24
++adc r11, r1
+ rjmp <.L766>
+ add r12, r12
+ adc r13, r13
+@@ -2690,19 +2691,19 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ rjmp <.L768>
+-mov r14, r1
+-mov r15, r1
+-movw r16, r14
++mov r10, r1
++mov r11, r1
++movw r16, r10
+ cp r16, r12
+ cpc r17, r13
+ brne .+4
+ jmp <.L461>
+-movw r24, r14
++movw r24, r10
+ add r24, r24
+ adc r25, r25
+ andi r24, 0x80
+ andi r25, 0x03
+-mov r18, r14
++mov r18, r10
+ andi r18, 0x20
+ or r24, r18
+ mov r22, r16
+@@ -2711,8 +2712,8 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ ldi r25, 0x20
+-add r14, r25
+-adc r15, r1
++add r10, r25
++adc r11, r1
+ rjmp <.L770>
+ add r12, r12
+ adc r13, r13
+@@ -2740,14 +2741,14 @@
+
+ sbc r13, r18
+ asr r13
+ ror r12
+-mov r14, r1
+-mov r15, r1
+-movw r16, r14
++mov r10, r1
++mov r11, r1
++movw r16, r10
+ cp r16, r12
+ cpc r17, r13
+ brne .+4
+ jmp <.L461>
+-mov r24, r14
++mov r24, r10
+ andi r24, 0x18
+ mov r22, r16
+ ldi r25, 0x80
+@@ -2758,8 +2759,8 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ ldi r24, 0x08
+-add r14, r24
+-adc r15, r1
++add r10, r24
++adc r11, r1
+ rjmp <.L775>
+ ldi r16, 0x00
+ ldi r17, 0x00
+@@ -2767,8 +2768,8 @@
+
+ cpc r17, r13
+ brne .+4
+ jmp <.L461>
+-mov r14, r1
+-mov r15, r1
++mov r10, r1
++mov r11, r1
+ ldi r22, 0x00
+ ldi r24, 0x00
+ ldi r25, 0x60
+@@ -2777,26 +2778,26 @@
+
+ ldi r24, 0x01
+ ldi r25, 0x60
+ call <write_prg_pulsem2(unsigned int, unsigned char)>
+-movw r24, r14
++movw r24, r10
+ call <dumpPRG_pulsem2(unsigned int, unsigned int) [clone .constprop]>
+ ldi r25, 0x02
+-add r15, r25
+-cp r14, r1
++add r11, r25
++cp r10, r1
+ ldi r18, 0x40
+-cpc r15, r18
++cpc r11, r18
+ brne .-38
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ rjmp <.L777>
+ mov r8, r1
+ mov r9, r1
+-movw r14, r8
++movw r10, r8
+ movw r16, r8
+ cp r16, r12
+ cpc r17, r13
+ brne .+4
+ jmp <.L461>
+-mov r25, r15
++mov r25, r11
+ andi r25, 0x78
+ mov r18, r8
+ andi r18, 0x40
+@@ -2807,7 +2808,7 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ ldi r24, 0x04
+-add r15, r24
++add r11, r24
+ ldi r25, 0x40
+ add r8, r25
+ adc r9, r1
+@@ -2858,14 +2859,14 @@
+
+ sbc r13, r24
+ asr r13
+ ror r12
+-mov r15, r1
++mov r14, r1
+ ldi r16, 0x00
+ ldi r17, 0x00
+ cp r16, r12
+ cpc r17, r13
+ brne .+4
+ jmp <.L461>
+-mov r22, r15
++mov r22, r14
+ ori r22, 0x40
+ ldi r24, 0x04
+ ldi r25, 0x60
+@@ -2876,7 +2877,7 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ ldi r25, 0x08
+-add r15, r25
++add r14, r25
+ rjmp <.L785>
+ ldi r16, 0x00
+ ldi r17, 0x00
+@@ -2901,14 +2902,14 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ rjmp <.L787>
+-mov r10, r1
++mov r14, r1
+ ldi r16, 0x00
+ ldi r17, 0x00
+ cp r16, r12
+ cpc r17, r13
+ brne .+4
+ jmp <.L461>
+-mov r24, r10
++mov r24, r14
+ andi r24, 0x40
+ mov r25, r16
+ andi r25, 0x07
+@@ -2916,30 +2917,30 @@
+
+ mov r9, r24
+ set
+ bld r9, 3
+-mov r14, r1
+-mov r15, r1
++mov r10, r1
++mov r11, r1
+ mov r22, r9
+ ldi r24, 0x00
+ ldi r25, 0x60
+ call <write_prg_pulsem2(unsigned int, unsigned char)>
+-movw r24, r14
++movw r24, r10
+ call <dumpPRG_pulsem2(unsigned int, unsigned int) [clone .constprop]>
+ ldi r18, 0x02
+-add r15, r18
+-cp r14, r1
++add r11, r18
++cp r10, r1
+ ldi r24, 0x40
+-cpc r15, r24
++cpc r11, r24
+ brne .-28
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ ldi r25, 0x08
+-add r10, r25
++add r14, r25
+ rjmp <.L789>
+ mov r6, r1
+ mov r7, r1
+-movw r14, r6
+-cp r14, r12
+-cpc r15, r13
++movw r10, r6
++cp r10, r12
++cpc r11, r13
+ brne .+4
+ jmp <.L461>
+ mov r8, r6
+@@ -2963,8 +2964,8 @@
+
+ cpc r17, r25
+ brne .-24
+ ldi r18, 0xFF
+-sub r14, r18
+-sbc r15, r18
++sub r10, r18
++sbc r11, r18
+ ldi r24, 0x04
+ add r6, r24
+ adc r7, r1
+@@ -3061,7 +3062,6 @@
+
+ rjmp <.L800>
+ ldi r22, 0x02
+ mov r14, r22
+-mov r15, r1
+ ldi r16, 0x00
+ ldi r17, 0x80
+ ldi r18, 0x00
+@@ -3069,18 +3069,18 @@
+
+ ldi r21, 0x00
+ movw r22, r16
+ movw r24, r12
+-call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned int) [clone .constprop]>
++call <dumpAddrZeroPrg_NES(unsigned int, unsigned int, unsigned int, unsigned char, unsigned int, unsigned int, unsigned char) [clone .constprop]>
+ jmp <.L461>
+ add r12, r12
+ adc r13, r13
+-mov r15, r1
++mov r14, r1
+ ldi r16, 0x00
+ ldi r17, 0x00
+ cp r16, r12
+ cpc r17, r13
+ brcs .+4
+ jmp <.L461>
+-bst r15, 3
++bst r14, 3
+ eor r24, r24
+ bld r24, 5
+ movw r18, r16
+@@ -3088,7 +3088,7 @@
+
+ ror r18
+ andi r18, 0x04
+ or r24, r18
+-mov r25, r15
++mov r25, r14
+ andi r25, 0x10
+ or r24, r25
+ movw r18, r16
+@@ -3114,7 +3114,7 @@
+
+ subi r16, 0xFF
+ sbci r17, 0xFF
+ ldi r18, 0x08
+-add r15, r18
++add r14, r18
+ rjmp <.L802>
+ <readPRG(bool)::__c> [1]
+ <readPRG(bool)::__c> [2]

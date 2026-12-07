@@ -1,0 +1,7 @@
+--- baseline
+
++++ 05-nes-mmc6-signature
+
+@@ -0,0 +1 @@
+
++<checkMMC6()::signature> [1]

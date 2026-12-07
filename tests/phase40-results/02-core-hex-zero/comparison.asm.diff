@@ -1,0 +1,44 @@
+--- baseline
+
++++ 02-core-hex-zero
+
+@@ -2,31 +2,13 @@
+
+ push r28
+ mov r28, r24
+ cpi r24, 0x10
+-brcc .+54
+-ldi r18, 0x10
+-ldi r22, 0x00
+-ldi r23, 0x00
+-movw r20, r22
+-ldi r24, 0x81
+-ldi r25, 0x06
+-call <Print::printNumber(unsigned long, unsigned char)>
+-ldi r18, 0x10
+-ldi r22, 0x00
+-ldi r23, 0x00
+-movw r20, r22
+-ldi r24, 0x4D
+-ldi r25, 0x0D
+-call <Print::printNumber(unsigned long, unsigned char)>
+-rcall <shouldWriteDisplayLog()>
+-cp r24, r1
+-breq .+16
+-ldi r18, 0x10
+-ldi r22, 0x00
+-ldi r23, 0x00
+-movw r20, r22
+-ldi r24, 0x62
+-ldi r25, 0x0E
+-call <Print::printNumber(unsigned long, unsigned char)>
++brcc .+12
++ldi r20, 0x10
++ldi r21, 0x00
++ldi r24, 0x00
++ldi r25, 0x00
++movw r22, r24
++rcall <print_Msg(unsigned long, int)>
+ mov r22, r28
+ ldi r23, 0x00
+ ldi r24, 0x00

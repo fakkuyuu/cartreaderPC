@@ -1,0 +1,143 @@
+--- baseline
+
++++ 06-gb-mapper-byte-range
+
+@@ -1,6 +1,4 @@
+
+ <showCartInfo_GB()> [1]
+-push r28
+-push r29
+ call <display_Clear()>
+ ldi r22, 0xF0
+ ldi r23, 0x04
+@@ -24,37 +22,34 @@
+
+ ldi r24, 0xCC
+ ldi r25, 0x04
+ call <print_Msg(__FlashStringHelper const*)>
+-lds r22, 0x0532
+-lds r23, 0x0533
++lds r20, 0x0532
++mov r24, r20
++lds r25, 0x0533
++cpi r25, 0x02
++brcc .+56
++lsr r25
++ror r24
+ ldi r18, 0x96
+ ldi r19, 0x04
+-ldi r26, 0xCC
+-ldi r27, 0x04
++ldi r22, 0xCC
++ldi r23, 0x04
+ movw r30, r18
+ adiw r30, 0x02
+-lpm r24, Z
++lpm r25, Z
++mov r21, r24
++eor r21, r25
++brpl .+2
++rjmp <.L1594>
+ movw r30, r18
+-lpm r25, Z
+-mov r20, r24
+-ldi r21, 0x00
+-bst r20, 7
+-eor r20, r20
+-eor r21, r21
+-bld r21, 0
+-mov r20, r25
+-cp r22, r20
+-cpc r23, r21
+-brcc .+2
+-rjmp <.L1593>
++lpm r21, Z
+ adiw r30, 0x01
+ lpm r30, Z
+-movw r28, r22
+-sub r28, r20
+-sbc r29, r21
+-cp r30, r28
+-cpc r1, r29
++mov r31, r20
++sub r31, r21
++cp r30, r31
+ brcs .+118
+-andi r24, 0x7F
++andi r25, 0x7F
++mov r24, r25
+ ldi r25, 0x00
+ subi r24, 0xBC
+ sbci r25, 0xFB
+@@ -87,13 +82,12 @@
+
+ cpc r27, r1
+ brne .+2
+ rjmp <.L1597>
+-brcc .+40
++brcc .+38
+ cpi r24, 0x01
+ cpc r25, r1
+ cpc r26, r1
+ cpc r27, r1
+-brne .+2
+-rjmp <.L1599>
++breq .+124
+ sbiw r26, 0x00
+ sbci r25, 0x00
+ sbci r24, 0x02
+@@ -103,20 +97,20 @@
+
+ rjmp <.L1617>
+ subi r18, 0xFD
+ sbci r19, 0xFF
+-cp r26, r18
+-cpc r27, r19
++cp r22, r18
++cpc r23, r19
+ breq .+2
+ rjmp <.L1595>
+-rjmp <.L1594>
++rjmp <.L1593>
+ cpi r24, 0x04
+ cpc r25, r1
+ cpc r26, r1
+ cpc r27, r1
+-breq .+120
++breq .+116
+ sbiw r26, 0x00
+ sbci r25, 0x00
+ sbci r24, 0x05
+-breq .+118
++breq .+114
+ ldi r24, 0x0A
+ ldi r25, 0x04
+ rjmp <.L1617>
+@@ -124,14 +118,12 @@
+
+ lds r25, 0x0533
+ cpi r24, 0x06
+ cpc r25, r1
+-brne .+22
++brne .+18
+ ldi r24, 0x1D
+ ldi r25, 0x04
+ call <print_Msg(__FlashStringHelper const*)>
+ call <printBlankLine()>
+-call <blankLineAndWaitForButton()>
+-pop r29
+-pop r28
++jmp <blankLineAndWaitForButton()>
+ ret
+ cpi r24, 0x22
+ cpc r25, r1
+@@ -146,7 +138,7 @@
+
+ rjmp <.L1617>
+ cpi r24, 0xFD
+ cpc r25, r1
+-brne .-76
++brne .-72
+ ldi r24, 0x0F
+ ldi r25, 0x04
+ rjmp <.L1617>

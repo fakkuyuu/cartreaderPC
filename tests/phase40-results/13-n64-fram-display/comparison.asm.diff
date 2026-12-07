@@ -1,0 +1,106 @@
+--- baseline
+
++++ 13-n64-fram-display
+
+@@ -19,12 +19,19 @@
+
+ ldi r24, 0x08
+ ldi r25, 0x00
+ call <readN64WordsToBuffer(unsigned int)>
+-lds r24, 0x0877
+-cpi r24, 0x1E
+-brne .+26
++lds r28, 0x0877
++cpi r28, 0x1E
++brne .+42
+ ldi r24, 0x02
+ sts 0x0237, r24
+-ldi r24, 0x89
++ldi r24, 0x75
++ldi r25, 0x1A
++call <println_Msg(__FlashStringHelper const*)>
++cpi r28, 0x8E
++breq .+4
++cpi r28, 0x84
++brne .+8
++ldi r24, 0x2B
+ ldi r25, 0x1A
+ call <println_Msg(__FlashStringHelper const*)>
+ call <display_Update()>
+@@ -32,40 +39,28 @@
+
+ pop r29
+ pop r28
+ ret
+-cpi r24, 0x1D
++cpi r28, 0x1D
+ brne .+16
+ ldi r24, 0x01
+ sts 0x0237, r24
+ sts 0x0EF2, r1
+-ldi r24, 0x79
++ldi r24, 0x65
+ ldi r25, 0x1A
+-rjmp <.L725>
+-cpi r24, 0xF1
++rjmp <.L713>
++cpi r28, 0xF1
+ brne .+16
+ ldi r24, 0x01
+ sts 0x0237, r24
+ sts 0x0EF2, r24
+-ldi r24, 0x68
++ldi r24, 0x54
+ ldi r25, 0x1A
+-rjmp <.L725>
+-cpi r24, 0x8E
+-breq .+8
++rjmp <.L713>
++cpi r28, 0x8E
++breq .+44
++cpi r28, 0x84
++breq .+40
+ ldi r28, 0x70
+ ldi r29, 0x08
+-cpi r24, 0x84
+-brne .+32
+-ldi r24, 0x01
+-sts 0x0237, r24
+-sts 0x0EF2, r1
+-ldi r24, 0x53
+-ldi r25, 0x1A
+-call <println_Msg(__FlashStringHelper const*)>
+-ldi r24, 0x3F
+-ldi r25, 0x1A
+-rjmp <.L725>
+-ldi r24, 0x3C
+-ldi r25, 0x1A
+-call <print_Msg(__FlashStringHelper const*)>
+ ld r22, Y+
+ ldi r23, 0x00
+ ldi r24, 0x00
+@@ -76,11 +71,21 @@
+
+ ldi r24, 0x08
+ cpi r28, 0x78
+ cpc r29, r24
+-brne .-32
++brne .+28
+ call <printBlankLine()>
+-ldi r24, 0x2B
++ldi r24, 0x85
+ ldi r25, 0x1A
+ call <print_FatalError(__FlashStringHelper const*)>
++ldi r24, 0x01
++sts 0x0237, r24
++sts 0x0EF2, r1
++ldi r24, 0x3F
++ldi r25, 0x1A
++rjmp <.L713>
++ldi r24, 0x96
++ldi r25, 0x1A
++call <print_Msg(__FlashStringHelper const*)>
++rjmp <.L717>
+ <getFramType()::__c> [1]
+ <getFramType()::__c> [2]
+ <getFramType()::__c> [3]

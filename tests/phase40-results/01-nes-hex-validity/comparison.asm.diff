@@ -1,0 +1,53 @@
+--- baseline
+
++++ 01-nes-hex-validity
+
+@@ -16,30 +16,31 @@
+
+ cpi r24, 0x06
+ brcs .+2
+ ldi r25, 0xFF
+-ldd r18, Z+1
+-ldi r24, 0xD0
++ldd r24, Z+1
++ldi r18, 0xD0
++add r18, r24
++cpi r18, 0x0A
++brcs .+14
++mov r18, r24
++ori r18, 0x20
++ldi r24, 0x9F
+ add r24, r18
+-cpi r24, 0x0A
+-brcs .+18
++cpi r24, 0x06
++brcc .+16
++subi r18, 0x57
+ mov r24, r18
+-ori r24, 0x20
+-ldi r18, 0x9F
+-add r18, r24
+-subi r24, 0x57
+-cpi r18, 0x06
+-brcs .+4
+-ldi r25, 0x00
+-rjmp <.L696>
+-cpi r25, 0x10
+-brcc .-8
++or r24, r25
+ swap r25
+ andi r25, 0xF0
+-or r25, r24
++or r25, r18
++cpi r24, 0x10
++brcs .+2
++ldi r25, 0x00
+ movw r26, r22
+ st X+, r25
+ movw r22, r26
+ adiw r30, 0x02
+ cp r30, r20
+ cpc r31, r21
+-brne .-78
++brne .-80
+ ret

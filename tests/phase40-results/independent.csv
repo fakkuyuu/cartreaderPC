@@ -1,0 +1,18 @@
+﻿id,Flash B,static RAM B,Flash delta B,RAM delta B,size screen,candidate SHA
+baseline,193984,4934,0,0,baseline/unchanged,8e2d3dbe5bd9956bad2edede8d400a0b6de7ea8f
+01-nes-hex-validity,193986,4934,2,0,no,77bb332280d99df9b82337025609e22747dfdd13
+02-core-hex-zero,193942,4934,-42,0,improvement,a31c3cd7fc30ba538dcb727b50b66c49d4c3e035
+03-nes-byte-stride,193982,4934,-2,0,improvement,f18db98bf941d1d5aaa1071bcfdb00a452ffab2e
+04-nes-ram-menu-value,193966,4934,-18,0,improvement,3a976747c2dd1db45478dd879f519769838ec838
+05-nes-mmc6-signature,193984,4934,0,0,baseline/unchanged,bf3023ad62d9721f1d6c00fad395c9fcc23313be
+06-gb-mapper-byte-range,193968,4934,-16,0,improvement,2fa077de298df65a78294ba9f6f5fd57f236bf6c
+07-gb-header-offset,193984,4934,0,0,baseline/unchanged,a150182452d6b7976eff31377832a3df9f47f36a
+08-gba-header-word-index,193984,4934,0,0,baseline/unchanged,e48501337f9457bc06678ffcbf9fcddc28b839c1
+09-snes-db-line-cycle,193970,4934,-14,0,improvement,0a298432f2ddadd62e4e2f9440b6c80d1fd1ed73
+10-md-size-unit-compare,193990,4934,6,0,no,55b15fa54b3bbcd715552ae230247b146a3bebed
+11-md-manual-size,193974,4934,-10,0,improvement,7855cf71ad7c87206d6f046b2f737b43d83c077d
+12-md-header-next-word,193994,4934,10,0,no,12ad4af9950cda1b96ae5919d62617b988bdf62a
+13-n64-fram-display,193994,4934,10,0,no,3400d9e8efb2877ed97bd73338c67f69b6e38b14
+14-pc-record-sentinel,193964,4934,-20,0,improvement,b0a1117cdf6ef890f44de711b1209593002addb8
+15-pc-physical-root-join,193972,4934,-12,0,improvement,93a5a58b852d61a2d058b63b566b977f83b675bd
+16-core-pow-two-negative,193984,4934,0,0,baseline/unchanged,c6e585a7fae1bcb8e412bb47554f4ddd594354bd

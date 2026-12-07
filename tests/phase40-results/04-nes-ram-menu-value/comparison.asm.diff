@@ -1,0 +1,75 @@
+--- baseline
+
++++ 04-nes-ram-menu-value
+
+@@ -1,32 +1,25 @@
+
+ <printRamSize_NES(int)> [1]
+-push r28
+-push r29
+-movw r28, r24
++ldi r26, 0x02
++ldi r27, 0x00
++ldi r30, 0xDA
++ldi r31, 0xAC
++jmp <.Loc.16>
++std Y+1, r24
++std Y+2, r25
+ call <display_Clear()>
+-ldi r24, 0xF6
++ldi r24, 0xF2
+ ldi r25, 0x2B
+ call <print_Msg(__FlashStringHelper const*)>
+-lds r24, 0x0F47
+-lds r25, 0x0F48
+-sbiw r24, 0x13
+-brne .+20
+-cpi r28, 0x02
+-cpc r29, r1
+-brne .+14
+-ldi r24, 0xF2
+-ldi r25, 0x2B
+-call <println_Msg(__FlashStringHelper const*)>
+-pop r29
+-pop r28
+-ret
+-movw r24, r28
++ldd r24, Y+1
++ldd r25, Y+2
+ rcall <ramDisplaySizeR70_NES(int)>
+ movw r22, r24
+ ldi r24, 0x00
+ ldi r25, 0x00
+ call <println_Msg(unsigned long)>
+-rjmp <.L91>
+-<printRamSize_NES(int)::__c> [1]
++adiw r28, 0x02
++ldi r30, 0x02
++jmp <.Loc.16>
+ <ramDisplaySizeR70_NES(int)> [1]
+ lds r20, 0x0F47
+ lds r21, 0x0F48
+@@ -38,8 +31,8 @@
+
+ cpi r24, 0x02
+ cpc r25, r1
+ breq .+12
+-subi r24, 0xFF
+-sbci r25, 0xD3
++subi r24, 0x03
++sbci r25, 0xD4
+ movw r30, r24
+ lpm r24, Z
+ mov r18, r24
+@@ -47,8 +40,8 @@
+
+ movw r24, r18
+ ret
+ movw r30, r24
+-subi r30, 0xFF
+-sbci r31, 0xD3
++subi r30, 0x03
++sbci r31, 0xD4
+ lpm r30, Z
+ mov r18, r30
+ ldi r19, 0x00

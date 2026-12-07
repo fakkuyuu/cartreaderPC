@@ -1,0 +1,90 @@
+--- baseline
+
++++ 12-md-header-next-word
+
+@@ -1,41 +1,48 @@
+
+ <readHeaderWords_MD(unsigned long, void*, unsigned char)> [1]
+-ldi r26, 0x07
+-ldi r27, 0x00
+-ldi r30, 0x29
+-ldi r31, 0x6C
+-jmp <.Loc.15>
+-std Y+1, r22
+-std Y+2, r23
+-std Y+3, r24
+-std Y+4, r25
+-std Y+5, r18
+-std Y+6, r20
+-std Y+7, r21
+-ldi r17, 0x00
+-mov r24, r17
+-lsr r24
+-ldd r18, Y+1
+-ldd r19, Y+2
+-ldd r20, Y+3
+-ldd r21, Y+4
+-add r18, r24
+-adc r19, r1
+-adc r20, r1
+-adc r21, r1
+-movw r22, r18
+-movw r24, r20
++push r12
++push r13
++push r14
++push r15
++push r17
++push r28
++push r29
++rcall <L0^A>
++in r28, 0x3d
++in r29, 0x3e
++movw r12, r22
++movw r14, r24
++mov r17, r20
++std Y+1, r18
++std Y+2, r20
++std Y+3, r21
++movw r22, r12
++movw r24, r14
++ldi r18, 0xFF
++sub r12, r18
++sbc r13, r18
++sbc r14, r18
++sbc r15, r18
+ rcall <readWord_MD(unsigned long)>
+-ldd r30, Y+6
+-ldd r31, Y+7
++ldd r30, Y+2
++ldd r31, Y+3
+ st Z, r25
+ std Z+1, r24
+-subi r17, 0xFE
+ adiw r30, 0x02
+-std Y+6, r30
+-std Y+7, r31
+-ldd r31, Y+5
+-cp r17, r31
+-brcs .-48
+-adiw r28, 0x07
+-ldi r30, 0x03
+-jmp <.Loc.15>
++std Y+2, r30
++std Y+3, r31
++mov r24, r30
++sub r24, r17
++ldd r31, Y+1
++cp r24, r31
++brcs .-40
++pop r0
++pop r0
++pop r0
++pop r29
++pop r28
++pop r17
++pop r15
++pop r14
++pop r13
++pop r12
++ret

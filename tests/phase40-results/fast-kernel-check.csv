@@ -1,0 +1,17 @@
+candidate,gbaSdFastCrcSend512,gbaSdFastCrcRamSend512,snesSdFastCrcSend512,snesSdFastCrcRamSend512,gbSdFastCrcSend512,gbSdFastCrcRamSend512,mdSdFastCrcSend512,mdSdFastCrcRamSend512,n64SdFastCrcSend512,n64SdFastCrcRamSend512,sdTightGbaReturn,sdTightPairReturn
+01-nes-hex-validity,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+02-core-hex-zero,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+03-nes-byte-stride,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+04-nes-ram-menu-value,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+05-nes-mmc6-signature,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+06-gb-mapper-byte-range,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+07-gb-header-offset,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+08-gba-header-word-index,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+09-snes-db-line-cycle,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+10-md-size-unit-compare,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+11-md-manual-size,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+12-md-header-next-word,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+13-n64-fram-display,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+14-pc-record-sentinel,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+15-pc-physical-root-join,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
+16-core-pow-two-negative,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical,identical
