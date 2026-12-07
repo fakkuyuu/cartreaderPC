@@ -823,6 +823,17 @@ if (myFile.open("gba.txt", O_READ)) {
 
 }
 
+static void showHeaderChecksumError_GBA(byte calcChecksum) __attribute__((noinline));
+static void showHeaderChecksumError_GBA(byte calcChecksum) {
+  char calcChecksumStr[3];
+  display_Clear();
+  print_Msg(FS(SharedFlashText::textResult));
+  formatFixedHex(calcChecksumStr, calcChecksum, 2);
+  println_Msg(calcChecksumStr);
+  print_Error(FS(SharedFlashText::textChecksumError));
+  blankLineAndWaitForButton();
+}
+
 void getCartInfo_GBA() {
   dbSaveTitle[0] = '\0';
   char saveTypeStr[14];
@@ -881,16 +892,8 @@ void getCartInfo_GBA() {
     formatFixedHex(checksumStr, sdBuffer[0xBD], 2);
 
     // Compare checksum
-    if (sdBuffer[0xBD] != calcChecksum) {
-      char calcChecksumStr[3];
-      display_Clear();
-      print_Msg(FS(SharedFlashText::textResult));
-      // Turn into string
-      formatFixedHex(calcChecksumStr, calcChecksum, 2);
-      println_Msg(calcChecksumStr);
-      print_Error(FS(SharedFlashText::textChecksumError));
-      blankLineAndWaitForButton();
-    }
+    if (sdBuffer[0xBD] != calcChecksum)
+      showHeaderChecksumError_GBA(calcChecksum);
 
     /* Convert saveTypeStr to saveType
       Save types in ROM
