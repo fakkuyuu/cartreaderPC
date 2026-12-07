@@ -1,0 +1,45 @@
+name: Phase 41 protected FAST size measurement
+
+on:
+  push:
+    branches: [experiment/speed-standalone-sd-phase41-actions]
+    paths:
+      - 'tests/phase41/request.json'
+      - '.github/workflows/phase41-size.yml'
+      - '.github/scripts/phase41-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase41-protected-fast
+  cancel-in-progress: false
+
+jobs:
+  baseline:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build and calibrate the current FAST profile
+        shell: pwsh
+        run: |
+          . ./.github/scripts/phase41-build.ps1
+          $out = Join-Path $env:GITHUB_WORKSPACE 'phase41-baseline'
+          $request = Get-Content tests/phase41/request.json -Raw | ConvertFrom-Json
+          Initialize-Phase41Toolchain $env:GITHUB_WORKSPACE $out
+          $calibration = Measure-Phase41Firmware $request.calibration.head 'HW3' 'calibration-hw3'
+          if ($calibration.flash -ne $request.calibration.flash -or $calibration.ram -ne $request.calibration.ram) { throw 'Phase 39 calibration mismatch; stop before comparing candidates' }
+          $hw3 = Measure-Phase41Firmware $request.base 'HW3' 'baseline-hw3'
+          $hw5 = Measure-Phase41Firmware $request.base 'HW5' 'baseline-hw5'
+          @{base=$request.base; workflow_commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; hw3=$hw3; hw5=$hw5; calibration=$calibration} | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $out 'baseline.json') -Encoding utf8
+          "HW3: $($hw3.flash) Flash / $($hw3.ram) RAM; HW5: $($hw5.flash) Flash / $($hw5.ram) RAM" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase41-baseline
+          path: phase41-baseline/
+          if-no-files-found: error

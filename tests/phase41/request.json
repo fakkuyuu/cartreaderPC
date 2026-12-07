@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "phase41",
+  "mode": "baseline",
+  "base": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+  "calibration": {
+    "head": "8e2d3dbe5bd9956bad2edede8d400a0b6de7ea8f",
+    "flash": 193984,
+    "ram": 4934
+  },
+  "auto_integrate": false,
+  "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+  "candidates": []
+}
