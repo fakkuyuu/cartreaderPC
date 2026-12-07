@@ -250,6 +250,12 @@ static void __attribute__((noinline)) fatalSaveTypeN64() {
   print_FatalError(FS(SharedFlashText::textSavetypeError));
 }
 
+static void updateEepromPages_N64() __attribute__((noinline));
+static void updateEepromPages_N64() {
+  if (saveType == 5 || saveType == 6)
+    eepPages = saveType == 6 ? 256 : 64;
+}
+
 void n64CartMenu() {
   // create menu with title and 6 options to choose from
   unsigned char mainMenu;
@@ -364,8 +370,7 @@ void n64CartMenu() {
       static const byte saveTypesP32[] PROGMEM = {0, 5, 6, 1, 4};
       if (N64SaveMenu < 5) {
         saveType = pgm_read_byte(&saveTypesP32[N64SaveMenu]);
-        if (N64SaveMenu == 1 || N64SaveMenu == 2)
-          eepPages = N64SaveMenu == 1 ? 64 : 256;
+        updateEepromPages_N64();
       }
       break;
 
@@ -1888,8 +1893,7 @@ void printCartInfo_N64() {
     };
     const byte labelIndex = saveType < sizeof(saveLabels) / sizeof(saveLabels[0]) ? saveType : 0;
     println_Msg(FS((const char*)pgm_read_ptr(&saveLabels[labelIndex])));
-    if (saveType == 5 || saveType == 6)
-      eepPages = saveType == 6 ? 256 : 64;
+    updateEepromPages_N64();
 
     print_Msg(FS(SharedFlashText::textCRC1));
     println_Msg(checksumStr);
