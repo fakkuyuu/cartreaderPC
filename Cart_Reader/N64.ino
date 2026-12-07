@@ -2613,33 +2613,30 @@ void getFramType() {
 
   // Read Status
   readN64WordsToBuffer(8);
+  const byte type = sdBuffer[7];
+  const __FlashStringHelper* caption;
   //MX29L1100
-  if (sdBuffer[7] == 0x1e) {
+  if (type == 0x1e) {
     flashramType = 2;
-    println_Msg(F("Type: MX29L1100"));
-    display_Update();
+    caption = F("Type: MX29L1100");
   }
   //MX29L1101
-  else if (sdBuffer[7] == 0x1d) {
+  else if (type == 0x1d) {
     flashramType = 1;
     MN63F81MPN = false;
-    println_Msg(F("Type: MX29L1101"));
-    display_Update();
+    caption = F("Type: MX29L1101");
   }
   //MN63F81MPN
-  else if (sdBuffer[7] == 0xf1) {
+  else if (type == 0xf1) {
     flashramType = 1;
     MN63F81MPN = true;
-    println_Msg(F("Type: MN63F81MPN"));
-    display_Update();
+    caption = F("Type: MN63F81MPN");
   }
   // 29L1100KC-15B0 compat MX29L1101
-  else if ((sdBuffer[7] == 0x8e) || (sdBuffer[7] == 0x84)) {
+  else if (type == 0x8e || type == 0x84) {
     flashramType = 1;
     MN63F81MPN = false;
-    println_Msg(F("Type: 29L1100KC-15B0"));
-    println_Msg(F("(compat. MX29L1101)"));
-    display_Update();
+    caption = F("Type: 29L1100KC-15B0");
   }
   // Type unknown
   else {
@@ -2651,6 +2648,10 @@ void getFramType() {
     printBlankLine();
     print_FatalError(F("Flashram unknown"));
   }
+  println_Msg(caption);
+  if (type == 0x8e || type == 0x84)
+    println_Msg(F("(compat. MX29L1101)"));
+  display_Update();
   // Pull ale_H(PC1) high
   PORTC |= (1 << 1);
 }
