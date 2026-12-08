@@ -967,12 +967,19 @@ static void readHeaderWords_MD(uint32_t startWord, void* destination, uint8_t by
   }
 }
 
+static uint32_t readMdHeaderDword(uint32_t wordAddress) __attribute__((noinline,noclone));
+static uint32_t readMdHeaderDword(uint32_t wordAddress) {
+  const uint16_t high = readWord_MD(wordAddress);
+  const uint16_t low = readWord_MD(wordAddress + 1);
+  return (uint32_t(high) << 16) | low;
+}
+
 void getCartInfo_MD() {
   // Set control
   dataIn_MD();
 
   // Get cart size
-  cartSize = ((long(readWord_MD(0xD2)) << 16) | readWord_MD(0xD3)) + 1;
+  cartSize = readMdHeaderDword(0xD2) + 1;
 
   // Check for 32x compatibility
   if ((readWord_MD(0x104 / 2) == 0x2033) && (readWord_MD(0x106 / 2) == 0x3258))
@@ -1037,7 +1044,7 @@ void getCartInfo_MD() {
       // Lock-on cart checksum
       chksumLockon = readWord_MD(0x1000C7);
       // Lock-on cart size
-      cartSizeLockon = ((long(readWord_MD(0x1000D2)) << 16) | readWord_MD(0x1000D3)) + 1;
+      cartSizeLockon = readMdHeaderDword(0x1000D2) + 1;
 
       // Get IdLockon
       readHeaderWords_MD(0x200180UL / 2, idLockon, 14);
@@ -1118,8 +1125,8 @@ void getCartInfo_MD() {
       const bool singleByteSram = sramType == 0xF820 || sramType == 0xF840;
       if (singleByteSram || sramType == 0xE020) {
         // Get sram start and end, only for the original recognized types.
-        sramBase = ((long(readWord_MD(0xDA)) << 16) | readWord_MD(0xDB));
-        sramEnd = ((long(readWord_MD(0xDC)) << 16) | readWord_MD(0xDD));
+        sramBase = readMdHeaderDword(0xDA);
+        sramEnd = readMdHeaderDword(0xDC);
       }
       if (singleByteSram) {  // SRAM/FRAM ODD/EVEN BYTES
         if (sramBase == 0x20000020 && sramEnd == 0x00010020) {  // Fix for Psy-o-blade
