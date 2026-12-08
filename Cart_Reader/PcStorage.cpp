@@ -1608,42 +1608,34 @@ static bool __attribute__((noinline)) benchmarkDumpRoundsR128(uint32_t baud) {
   return true;
 }
 
+// Common baud probe, retaining the distinct recovery/reporting policies
+// of the full sweep and the one-rate diagnostic.
+enum BenchmarkProbeP50 : uint8_t { PROBE_START_FAILED, PROBE_TEST_FAILED, PROBE_PASSED };
+static BenchmarkProbeP50 probeBenchmarkRateP50(uint32_t candidate) __attribute__((noinline,noclone));
+static BenchmarkProbeP50 probeBenchmarkRateP50(uint32_t candidate) {
+  const uint32_t previous = activeBaud;
+  if (!startBenchmarkRate(candidate)) return PROBE_START_FAILED;
+  if (!benchmarkDumpRoundsR128(candidate)) {
+    restoreTestBaud(previous);
+    return PROBE_TEST_FAILED;
+  }
+  activeBaud = candidate;
+  return PROBE_PASSED;
+}
 uint32_t benchmark() {
-  // Exact or low-error divisors for the Mega2560's 16 MHz UART.
-  for (uint8_t r = 0; r < 7; r++) {
-    uint32_t candidate = pgm_read_dword(&benchmarkRates[r]);
-    uint32_t previous = activeBaud;
-    if (!startBenchmarkRate(candidate)) break;
-    if (benchmarkDumpRoundsR128(candidate)) {
-      activeBaud = candidate;
-      printBenchmarkResult(true, candidate);
-    } else {
-      restoreTestBaud(previous);
-      // The host may still be blocked in a one-second read at the failed
-      // speed. Keep silent long enough for its timeout/fallback, then send
-      // the recovery status at the restored speed.
-      delay(3200);
-      printBenchmarkResult(false, candidate);
-      // A USB-UART can reject 666667 while supporting standard 1M/2M rates.
-      // Treat every candidate as an independent test.
-      continue;
-    }
+  for (uint8_t r = 0; r < 7; ++r) {
+    const uint32_t candidate = pgm_read_dword(&benchmarkRates[r]);
+    const BenchmarkProbeP50 result = probeBenchmarkRateP50(candidate);
+    if (result == PROBE_START_FAILED) break;
+    if (result == PROBE_TEST_FAILED) delay(3200);
+    printBenchmarkResult(result == PROBE_PASSED, candidate);
   }
   return activeBaud;
 }
 bool benchmarkOne(uint8_t index, uint32_t& candidate) {
   if (index >= 7) return false;
   candidate = pgm_read_dword(&benchmarkRates[index]);
-  uint32_t previous = activeBaud;
-  if (!startBenchmarkRate(candidate)) return false;
-  // Stress rates above 500 kbaud for 64 KiB. The former 8 KiB probe could
-  // occasionally accept 2 Mbaud even though a real ROM failed immediately.
-  if (!benchmarkDumpRoundsR128(candidate)) {
-    restoreTestBaud(previous);
-    return false;
-  }
-  activeBaud = candidate;
-  return true;
+  return probeBenchmarkRateP50(candidate) == PROBE_PASSED;
 }
 #if OPTION_PC_TX_TEST
 static uint8_t benchmarkByte;
