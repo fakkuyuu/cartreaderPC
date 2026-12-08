@@ -579,6 +579,16 @@ boolean blankcheckFlash_GBM() {
   return 1;
 }
 
+static void unlockGbmDirectWriteP51(byte command) __attribute__((noinline));
+static void unlockGbmDirectWriteP51(byte command) {
+  writeByte_GBM(0x5555, 0xAA);
+  writeByte_GBM(0x2AAA, 0x55);
+  writeByte_GBM(0x5555, 0x60);
+  writeByte_GBM(0x5555, 0xAA);
+  writeByte_GBM(0x2AAA, 0x55);
+  writeByte_GBM(0x5555, command);
+}
+
 void writeFlash_GBM() {
   print_Msg(FS(SharedFlashText::writingProgress));
   display_Update();
@@ -608,12 +618,7 @@ void writeFlash_GBM() {
     send_GBM(0x08);
 
     // Unprotect sector 0
-    writeByte_GBM(0x5555, 0xAA);
-    writeByte_GBM(0x2AAA, 0x55);
-    writeByte_GBM(0x5555, 0x60);
-    writeByte_GBM(0x5555, 0xAA);
-    writeByte_GBM(0x2AAA, 0x55);
-    writeByte_GBM(0x5555, 0x40);
+    unlockGbmDirectWriteP51(0x40);
 
     // Check if flashrom is ready for writing or busy
     while ((readByte_GBM(0) & 0x80) != 0x80) {}
@@ -836,12 +841,7 @@ void writeMapping_GBM() {
     send_GBM(0x08);
 
     // Unlock write to map area
-    writeByte_GBM(0x5555, 0xAA);
-    writeByte_GBM(0x2AAA, 0x55);
-    writeByte_GBM(0x5555, 0x60);
-    writeByte_GBM(0x5555, 0xAA);
-    writeByte_GBM(0x2AAA, 0x55);
-    writeByte_GBM(0x5555, 0xE0);
+    unlockGbmDirectWriteP51(0xE0);
 
     // Check if flashrom is ready for writing or busy
     while ((readByte_GBM(0) & 0x80) != 0x80) {}
