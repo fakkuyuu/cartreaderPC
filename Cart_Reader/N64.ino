@@ -1846,11 +1846,11 @@ void verifyMPK() {
       readBlock(block, currSdBuffer + currBlock);
 
       // Check against file on SD card
+      byte mismatches = 0;
       for (byte currByte = 0; currByte < 32; currByte++) {
-        if (sdBuffer[currBlock + currByte] != block[currByte]) {
-          writeErrors++;
-        }
+        if (sdBuffer[currBlock + currByte] != block[currByte]) ++mismatches;
       }
+      writeErrors += mismatches;
       // Real N64 has about 627us pause between banks, add a bit extra delay
       if (currBlock < 479)
         delayMicroseconds(1500);
