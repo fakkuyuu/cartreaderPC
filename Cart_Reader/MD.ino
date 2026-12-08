@@ -3078,6 +3078,14 @@ bool identifySramCFI_MD(byte currChip) {
   return firstWord != readBack;
 }
 
+static void recordCfiChipP51_MD(byte currChip, unsigned long size) __attribute__((noinline));
+static void recordCfiChipP51_MD(byte currChip, unsigned long size) {
+  totalChipsCFI++;
+  flashSizeCFI[currChip] = size;
+  print_Msg(FS(SharedFlashText::textChip));
+  print_Msg(currChip);
+}
+
 bool identifyFlashCFIChip_MD(byte currChip) {
   startCFIMode_MD(currChip);
   dataIn_MD();
@@ -3110,10 +3118,7 @@ bool identifyFlashCFIChip_MD(byte currChip) {
     return false;
   }
 
-  totalChipsCFI++;
-  flashSizeCFI[currChip] = size;
-  print_Msg(FS(SharedFlashText::textChip));
-  print_Msg(currChip);
+  recordCfiChipP51_MD(currChip, size);
   print_Msg(F(" CFI "));
   print_Msg(size >> 17);
   println_Msg(F("MBit x16"));
@@ -3137,10 +3142,7 @@ bool identifyCFI_29F800_MD(byte currChip) {
   dataIn_MD();
   word deviceId = readFlashCFI_MD(currChip, 0x01);
   if (deviceId == 0x2258) {
-    totalChipsCFI++;
-    flashSizeCFI[currChip] = 1048576;
-    print_Msg(FS(SharedFlashText::textChip));
-    print_Msg(currChip);
+    recordCfiChipP51_MD(currChip, 1048576);
     println_Msg(F(" 8MBit 29F800"));
     display_Update();
     return true;
