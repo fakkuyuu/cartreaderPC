@@ -1070,11 +1070,8 @@ void getCartInfo_GB() {
   // Get name
   byte myByte = 0;
   byte myLength = 0;
-  byte x = 0;
-  if (sdBuffer[0x143] == 0x80 || sdBuffer[0x143] == 0xC0) {
-    x++;
-  }
-  for (int addr = 0x0134; addr <= 0x0143 - x; addr++) {
+  const bool cgbHeader = sdBuffer[0x143] == 0x80 || sdBuffer[0x143] == 0xC0;
+  for (int addr = 0x0134; addr <= 0x0143 - cgbHeader; addr++) {
     myByte = sdBuffer[addr];
     if (isprint(myByte) && !strchr_P(forbiddenFileNameChars, myByte)) {
       romName[myLength++] = char(myByte);
@@ -1085,7 +1082,7 @@ void getCartInfo_GB() {
 
   // Find Game PcConsole
   cartID[0] = 0;
-  if (sdBuffer[0x143] == 0x80 || sdBuffer[0x143] == 0xC0) {
+  if (cgbHeader) {
     if (romName[myLength - 4] && strchr_P(PSTR("ABHKV"), romName[myLength - 4]) &&
         romName[myLength - 1] && strchr_P(PSTR("ABDEFIJKPSUXY"), romName[myLength - 1])) {
       memcpy(cartID, romName + myLength - 4, 4);
