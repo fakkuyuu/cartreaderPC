@@ -323,8 +323,7 @@ void readROM_GBM(word numBanks) {
   sd.mkdir("NP", true);
   sd.chdir("NP");
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   // Open file on sd card
   if (!openNamedOutputFile()) {
@@ -714,8 +713,7 @@ void readMapping_GBM() {
   sd.mkdir("NP", true);
   sd.chdir("NP");
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   // Open file on sd card
   if (!openNamedOutputFile()) {

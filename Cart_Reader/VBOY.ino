@@ -482,8 +482,7 @@ void readSRAM_VB() {
 
   createFolder("VBOY", "SAVE", romName, "srm");
 
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   if (!openNamedOutputFile()) {
     fatalSdError();

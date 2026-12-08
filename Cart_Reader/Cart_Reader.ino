@@ -1307,6 +1307,12 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
   sd.chdir(folder);
 }
 
+static void advanceDumpFolderNumber() __attribute__((noinline));
+static void advanceDumpFolderNumber() {
+  ++foldern;
+  EEPROM_writeAnything(0, foldern);
+}
+
 void printAndIncrementFolder(bool displayClear, bool fastSdDisplay) {
   // Save location
   if (displayClear) {
@@ -1316,8 +1322,7 @@ void printAndIncrementFolder(bool displayClear, bool fastSdDisplay) {
   if (fastSdDisplay) updateSdVerifyDisplay();
   else display_Update();
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 }
 
 void printAndIncrementFolder(bool displayClear = false) {
@@ -3228,8 +3233,7 @@ void setup() {
     EEPROM_readAnything(0, foldern);
     if ((myLog.fileSize() > 262144) && (foldern < 9999) && (foldern > 0)) {
       sprintf_P(folder, PSTR("OSCR_LOG_%d.txt"), foldern);
-      foldern = foldern + 1;
-      EEPROM_writeAnything(0, foldern);
+      advanceDumpFolderNumber();
       myLog.rename(folder);
       myLog.close();
 #if OPTION_SD_LOG_BULK && OPTION_SD_LOG_INCREMENTAL

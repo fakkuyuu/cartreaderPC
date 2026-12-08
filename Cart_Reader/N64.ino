@@ -1581,8 +1581,7 @@ void readMPK() {
   sprintf_P(fileName, PSTR("%d.mpk"), foldern);
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open crc file on sd card
   sprintf_P(filePath, PSTR("%d.crc"), foldern - 1);

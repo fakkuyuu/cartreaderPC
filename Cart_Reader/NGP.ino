@@ -250,8 +250,7 @@ void scanChip_NGP() {
     fatalCreateFileError();
 
   // write new folder number back to EEPROM
-  foldern++;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   // write software info to report file
   printReportLabelLine_NGP(F("Name: "), romName);

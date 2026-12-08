@@ -215,8 +215,7 @@ void sfmFlashMenu() {
         sd.mkdir("NP", true);
         sd.chdir("NP");
         // write new folder number back to eeprom
-        foldern = foldern + 1;
-        EEPROM_writeAnything(0, foldern);
+        advanceDumpFolderNumber();
 
         // Read flash
         readFlash_SFM();
@@ -817,8 +816,7 @@ void readROM_SFM() {
   display_Update();
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open file on sd card
   if (!openNamedOutputFile()) {
@@ -1297,8 +1295,7 @@ void readMapping() {
   sd.chdir("NP");
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open file on sd card
   if (!openNamedOutputFile()) {
