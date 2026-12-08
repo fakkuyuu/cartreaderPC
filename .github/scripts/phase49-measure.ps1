@@ -68,3 +68,10 @@ try {
   $report | ConvertTo-Json -Depth 15 | Set-Content (Join-Path $out 'results.json') -Encoding utf8
   "Candidate $($candidate.id): $($report.status), Flash $($report.flash_delta), RAM $($report.ram_delta); speed guard $($report.speed_guard.status)" >> $env:GITHUB_STEP_SUMMARY
 }
+
+# A measured candidate rejected by the source/instruction guard is a valid
+# experiment result, not a failed runner. Do not leak the last native exit
+# code into the GitHub Actions PowerShell wrapper. Real build/validation
+# exceptions still fail the job after the report is saved.
+if ($report.status -eq 'ok') { exit 0 }
+exit 1
