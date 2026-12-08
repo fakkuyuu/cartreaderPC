@@ -3415,6 +3415,14 @@ void wait() {
 
 #ifdef ENABLE_GLOBAL_LOG
 // Copies the last part of the current log file to the dump folder
+#if OPTION_SD_LOG_BULK
+static void restoreSdLogPositionP49(uint32_t length, const __FlashStringHelper* error) __attribute__((noinline,noclone));
+static void restoreSdLogPositionP49(uint32_t length, const __FlashStringHelper* error) {
+  myLog.seekSet(length);
+  print_Error(error);
+}
+#endif
+
 void save_log() {
   if (PcLink::usingPcStorage() || !loggingEnabled || !myLog) return;
   PcLink::writeDumpTimestamp(myLog, FS(SharedFlashText::textDumpFinished), PcLink::hostTime());
@@ -3437,15 +3445,13 @@ void save_log() {
   const bool scanned = sdLogFindStart(myLog, sdBuffer, logLength, copyStart);
 #endif
   if (!scanned) {
-    myLog.seekSet(logLength);
-    print_Error(F("SD log scan failed"));
+    restoreSdLogPositionP49(logLength, F("SD log scan failed"));
     return;
   }
   const uint32_t scanUs = profileLog ? micros() - scanStarted : 0;
   const uint32_t copyStarted = profileLog ? micros() : 0;
   if (!sd.chdir(folder)) {
-    myLog.seekSet(logLength);
-    print_Error(F("SD log directory failed"));
+    restoreSdLogPositionP49(logLength, F("SD log directory failed"));
     return;
   }
   setOutputFileName(romName, "txt");
@@ -3456,8 +3462,7 @@ void save_log() {
   const bool copied = sdLogCopy(myLog, myFile, sdBuffer, copyStart, logLength);
   closeCurrentFile();
   if (!copied) {
-    myLog.seekSet(logLength);
-    print_Error(F("SD log copy failed"));
+    restoreSdLogPositionP49(logLength, F("SD log copy failed"));
     return;
   }
   if (profileLog) {
