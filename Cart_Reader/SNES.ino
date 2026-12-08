@@ -814,45 +814,8 @@ static void showCorruptSnesHeader() {
   println_Msg(FS(SharedFlashText::textOrMissing));
 }
 
-void getCartInfo_SNES() {
-  boolean manualConfig = 0;
-
-  //Prime SA1 cartridge
-  PORTL = 192;
-  for (uint16_t currByte = 0; currByte < 1024; currByte++) {
-    PORTF = currByte & 0xFF;
-    PORTK = currByte >> 8;
-
-    // Wait for the Byte to appear on the data bus
-    // Arduino running at 16Mhz -> one nop = 62.5ns
-    // slowRom is good for 200ns, fastRom is <= 120ns; S-CPU best case read speed: 3.57MHz / 280ns
-    // let's be conservative and use 6 x 62.5 = 375ns
-    NOP;
-    NOP;
-    NOP;
-    NOP;
-    NOP;
-    NOP;
-  }
-
-  // Print start page
-  if (checkcart_SNES() == 0) {
-    // Checksum either corrupt or 0000
-    manualConfig = 1;
-    errorLvl = 1;
-    rgbLed(red_color);
-
-    showCorruptSnesHeader();
-    printBlankLine();
-    printBlankLine();
-    println_Msg(FS(SharedFlashText::textPressButtonFor));
-    println_Msg(F("manual configuration"));
-    println_Msg(F("or powercycle if SA1"));
-    updateDisplayAndWait();
-    // Wait() clears errors but in this case we still have an error
-    errorLvl = 1;
-  }
-
+static void showCartInfoP49_SNES() __attribute__((noinline,noclone));
+static void showCartInfoP49_SNES() {
   display_Clear();
   showRomNameLine();
 
@@ -977,6 +940,48 @@ void getCartInfo_SNES() {
 #ifdef ENABLE_SERIAL
   println_Msg(FS(FSTRING_SPACE));
 #endif
+}
+
+void getCartInfo_SNES() {
+  boolean manualConfig = 0;
+
+  //Prime SA1 cartridge
+  PORTL = 192;
+  for (uint16_t currByte = 0; currByte < 1024; currByte++) {
+    PORTF = currByte & 0xFF;
+    PORTK = currByte >> 8;
+
+    // Wait for the Byte to appear on the data bus
+    // Arduino running at 16Mhz -> one nop = 62.5ns
+    // slowRom is good for 200ns, fastRom is <= 120ns; S-CPU best case read speed: 3.57MHz / 280ns
+    // let's be conservative and use 6 x 62.5 = 375ns
+    NOP;
+    NOP;
+    NOP;
+    NOP;
+    NOP;
+    NOP;
+  }
+
+  // Print start page
+  if (checkcart_SNES() == 0) {
+    // Checksum either corrupt or 0000
+    manualConfig = 1;
+    errorLvl = 1;
+    rgbLed(red_color);
+
+    showCorruptSnesHeader();
+    printBlankLine();
+    printBlankLine();
+    println_Msg(FS(SharedFlashText::textPressButtonFor));
+    println_Msg(F("manual configuration"));
+    println_Msg(F("or powercycle if SA1"));
+    updateDisplayAndWait();
+    // Wait() clears errors but in this case we still have an error
+    errorLvl = 1;
+  }
+
+  showCartInfoP49_SNES();
 
   // Start manual config
   if (manualConfig == 1) {
