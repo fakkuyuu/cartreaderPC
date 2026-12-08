@@ -1075,15 +1075,20 @@ void flash_wait_status_PCE(uint8_t expected) {
 // Flashes a reproduction HuCard that's directly wired to a flash chip
 // Supported flash: SST39SF0x0, MX29F0x0 1Mbit-8Mbit
 // Developed against Ichigobankai's design https://github.com/partlyhuman/HuCARD-repro
+static void beginPceFlashCommandP51(byte cmd) __attribute__((noinline));
+static void beginPceFlashCommandP51(byte cmd) {
+  flash_mode_PCE();
+  write_byte_PCE(0x5555, 0xAA);
+  write_byte_PCE(0x2AAA, 0x55);
+  write_byte_PCE(0x5555, cmd);
+}
+
 void flash_PCE() {
   println_Msg(F("Detecting..."));
   display_Update();
 
   // SOFTWARE ID PROGRAM
-  flash_mode_PCE();
-  write_byte_PCE(0x5555, 0xAA);
-  write_byte_PCE(0x2AAA, 0x55);
-  write_byte_PCE(0x5555, 0x90);
+  beginPceFlashCommandP51(0x90);
   data_input_PCE();
   // tIDA = 150ns
   NOP; NOP; NOP;
@@ -1091,10 +1096,7 @@ void flash_PCE() {
   uint16_t deviceId = (read_byte_PCE(0x0) << 8) | read_byte_PCE(0x1);
 
   // EXIT SOFTWARE ID PROGRAM
-  flash_mode_PCE();
-  write_byte_PCE(0x5555, 0xAA);
-  write_byte_PCE(0x2AAA, 0x55);
-  write_byte_PCE(0x5555, 0xF0);
+  beginPceFlashCommandP51(0xF0);
 
   flashSize = 0;
   switch (deviceId) {
@@ -1145,10 +1147,7 @@ void flash_PCE() {
     display_Update();
 
     // CHIP ERASE PROGRAM
-    flash_mode_PCE();
-    write_byte_PCE(0x5555, 0xAA);
-    write_byte_PCE(0x2AAA, 0x55);
-    write_byte_PCE(0x5555, 0x80);
+    beginPceFlashCommandP51(0x80);
     write_byte_PCE(0x5555, 0xAA);
     write_byte_PCE(0x2AAA, 0x55);
     write_byte_PCE(0x5555, 0x10);
