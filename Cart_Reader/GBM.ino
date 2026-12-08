@@ -363,75 +363,25 @@ void readROM_GBM(word numBanks) {
   GB Memory Functions
 **********************/
 void send_GBM(byte myCommand) {
+  // All valid commands share the initial command write and final execute.
+  // The two extended commands retain their original ordered payload writes.
   switch (myCommand) {
-    case 0x01:
-      //CMD_01h -> ???
-      writeByte_GBM(0x0120, 0x01);
-      writeByte_GBM(0x013F, 0xA5);
+    case 0x01: case 0x02: case 0x03: case 0x04: case 0x05:
+    case 0x08: case 0x09: case 0x0A: case 0x10: case 0x11:
       break;
-
-    case 0x02:
-      //CMD_02h -> Write enable Step 2
-      writeByte_GBM(0x0120, 0x02);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
-    case 0x03:
-      //CMD_03h -> Undo write Step 2
-      writeByte_GBM(0x0120, 0x03);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
-    case 0x04:
-      //CMD_04h -> Disable mapping; makes the entire flash and SRAM accessible
-      writeByte_GBM(0x0120, 0x04);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
-    case 0x05:
-      //CMD_05h -> Enable mapping; re-enables the mapping that was previously selected by 0xCn
-      writeByte_GBM(0x0120, 0x05);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
-    case 0x08:
-      //CMD_08h -> disable writes/reads to/from special Nintendo Power registers (those at 0120h..013Fh)
-      writeByte_GBM(0x0120, 0x08);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
-    case 0x09:
-      //CMD_09h Wakeup -> re-enable access to ports 0120h..013Fh
-      writeByte_GBM(0x0120, 0x09);
-      writeByte_GBM(0x0121, 0xAA);
-      writeByte_GBM(0x0122, 0x55);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
-    case 0x0A:
-      //CMD_0Ah -> Write enable Step 1
-      writeByte_GBM(0x0120, 0x0A);
-      writeByte_GBM(0x0125, 0x62);
-      writeByte_GBM(0x0126, 0x04);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
-    case 0x10:
-      //CMD_10h -> disable writes to normal MBC registers (such like 2100h)
-      writeByte_GBM(0x0120, 0x10);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
-    case 0x11:
-      //CMD_11h -> re-enable access to MBC registers like 0x2100
-      writeByte_GBM(0x0120, 0x11);
-      writeByte_GBM(0x013F, 0xA5);
-      break;
-
     default:
       print_FatalError(FS(SharedFlashText::textUnknownCommand));
-      break;
+      return;
   }
+  writeByte_GBM(0x0120, myCommand);
+  if (myCommand == 0x09) {
+    writeByte_GBM(0x0121, 0xAA);
+    writeByte_GBM(0x0122, 0x55);
+  } else if (myCommand == 0x0A) {
+    writeByte_GBM(0x0125, 0x62);
+    writeByte_GBM(0x0126, 0x04);
+  }
+  writeByte_GBM(0x013F, 0xA5);
 }
 
 #if defined(ENABLE_FLASH)
