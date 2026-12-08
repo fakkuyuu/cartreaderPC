@@ -471,21 +471,18 @@ void writeROM_SV(void) {
   }
 }
 
-void eraseCheck_SV(void) {
-  byte ret;
+// Share status polling without shortening either CE settling delay.
+// The detection path alone retains its 10000 retry limit.
+static void pollStatusP50_SV(word address, byte mask, byte pending, bool limited) __attribute__((noinline,noclone));
+static void pollStatusP50_SV(word address, byte mask, byte pending, bool limited) {
   dataIn();
   controlIn_SNES();
-
-  // Read register
-  ret = readBank_SV(0xC0, 0x0004);
-
-  // CE or OE must be toggled with each subsequent status read or the
-  // completion of a program or erase operation will not be evident.
-  while ((ret & 0x80) == 0x00) {  //Wait until X.bit7 = 1
+  byte ret = readBank_SV(0xC0, address);
+  uint16_t remaining = 10000;
+  while ((ret & mask) == pending) {
+    if (limited && remaining-- == 0) break;
     controlOut_SNES();
-    // Switch CS(PH3) High
     PORTH |= (1 << 3);
-    // Leave CE high for at least 60ns
     __asm__("nop\n\t"
             "nop\n\t"
             "nop\n\t"
@@ -493,139 +490,21 @@ void eraseCheck_SV(void) {
             "nop\n\t"
             "nop\n\t");
     controlIn_SNES();
-    // Leave CE low for at least 50ns
     __asm__("nop\n\t"
             "nop\n\t"
             "nop\n\t"
             "nop\n\t"
             "nop\n\t"
             "nop\n\t");
-    // Read register
-    ret = readBank_SV(0xC0, 0x0004);
+    ret = readBank_SV(0xC0, address);
   }
-  // Switch to write
   dataOut();
   controlOut_SNES();
 }
-
-void supplyCheck_SV(void) {
-  byte ret;
-  dataIn();
-  controlIn_SNES();
-
-  // Read register
-  ret = readBank_SV(0xC0, 0x0004);
-
-  // CE or OE must be toggled with each subsequent status read or the
-  // completion of a program or erase operation will not be evident.
-  while ((ret & 0x08) == 0x08) {  //Wait until X.bit3 = 0
-    controlOut_SNES();
-    // Switch CS(PH3) High
-    PORTH |= (1 << 3);
-    // Leave CE high for at least 60ns
-    __asm__("nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t");
-    controlIn_SNES();
-    // Leave CE low for at least 50ns
-    __asm__("nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t");
-    // Read register
-    ret = readBank_SV(0xC0, 0x0004);
-  }
-  // Switch to write
-  dataOut();
-  controlOut_SNES();
-}
-
-void writeCheck_SV(void) {
-  byte ret;
-  dataIn();
-  controlIn_SNES();
-
-  // Read register
-  ret = readBank_SV(0xC0, 0x0000);
-
-  // CE or OE must be toggled with each subsequent status read or the
-  // completion of a program or erase operation will not be evident.
-  while ((ret & 0x80) == 0x00) {
-    controlOut_SNES();
-    // Switch CS(PH3) High
-    PORTH |= (1 << 3);
-    // Leave CE high for at least 60ns
-    __asm__("nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t");
-    controlIn_SNES();
-    // Leave CE low for at least 50ns
-    __asm__("nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t");
-    // Read register
-    ret = readBank_SV(0xC0, 0x0000);
-  }
-  // Switch to write
-  dataOut();
-  controlOut_SNES();
-}
-
-
-void detectCheck_SV(void) {
-  int i = 0;
-  byte ret;
-  dataIn();
-  controlIn_SNES();
-
-  // Read register
-  ret = readBank_SV(0xC0, 0x0002);
-
-  // CE or OE must be toggled with each subsequent status read or the
-  // completion of a program or erase operation will not be evident.
-  while ((ret & 0x80) == 0x00) {
-    i++;
-    if (i > 10000) {
-      //timeout
-      break;
-    }
-    controlOut_SNES();
-    // Switch CS(PH3) High
-    PORTH |= (1 << 3);
-    // Leave CE high for at least 60ns
-    __asm__("nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t");
-    controlIn_SNES();
-    // Leave CE low for at least 50ns
-    __asm__("nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t"
-            "nop\n\t");
-    // Read register
-    ret = readBank_SV(0xC0, 0x0002);
-  }
-  // Switch to write
-  dataOut();
-  controlOut_SNES();
-}
-
+void eraseCheck_SV(void) { pollStatusP50_SV(0x0004, 0x80, 0x00, false); }
+void supplyCheck_SV(void) { pollStatusP50_SV(0x0004, 0x08, 0x08, false); }
+void writeCheck_SV(void) { pollStatusP50_SV(0x0000, 0x80, 0x00, false); }
+void detectCheck_SV(void) { pollStatusP50_SV(0x0002, 0x80, 0x00, true); }
 
 void eraseAll_SV(void) {
   dataOut();
