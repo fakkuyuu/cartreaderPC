@@ -51,7 +51,7 @@ function Measure-Phase49CheckedProfile([string]$Ref, $Spec, [string]$Tag, $Refer
   $Record.profile=$Spec.name; $Record.reference_kind=$Spec.reference; $Record.reference=$Reference
   $Record.status='running'; $Record.measured=$null; $Record.guard=$null; $Record.reason=''
   try {
-    $Record.measured = Measure-Phase49Firmware $Ref $Spec.board $Tag $Spec.controller_test
+    $Record.measured = Measure-Phase49Firmware $Ref $Spec.board $Tag $Spec.controller_test '' $false ([string]$Spec.feature_profile)
     $Record.baseline_flash_delta = $Record.measured.flash - $profileBaselines[$Spec.name].flash
     $Record.baseline_ram_delta = $Record.measured.ram - $profileBaselines[$Spec.name].ram
     $previous = $PSNativeCommandUseErrorActionPreference
@@ -85,8 +85,10 @@ try {
   git -C $wt config user.name 'github-actions[bot]'
   git -C $wt config user.email '41898282+github-actions[bot]@users.noreply.github.com'
   $eligible = @()
+  $featureSources = @{}
+  $features = @($check.carried_feature_profiles | Where-Object { $_ } | Sort-Object -Unique)
   foreach ($candidate in $check.eligible) {
-    $item = [ordered]@{id=$candidate.id; head=$candidate.head; controller_test_validation=($candidate.controller_test_validation -eq $true); decision='rejected'; reason=''; failed_profile=$null; profiles=@(); independent_delta=$null; independent_ram_delta=$null; independent_hw5_delta=$null; independent_hw5_ram_delta=$null; incremental_delta=$null; incremental_ram_delta=$null; accepted_commit=$null; conflict_paths=@()}
+    $item = [ordered]@{id=$candidate.id; head=$candidate.head; controller_test_validation=($candidate.controller_test_validation -eq $true); decision='rejected'; reason=''; failed_profile=$null; profiles=@(); independent_delta=$null; independent_ram_delta=$null; independent_hw5_delta=$null; independent_hw5_ram_delta=$null; independent_features=@(); incremental_delta=$null; incremental_ram_delta=$null; accepted_commit=$null; conflict_paths=@()}
     $report.candidates += $item
     try {
       if ($candidate.reviewed -ne $true) { throw 'Candidate has not been reviewed' }
@@ -101,7 +103,22 @@ try {
         $item.independent_hw5_delta = $result.hw5_measurement.flash - $initial5.flash
         $item.independent_hw5_ram_delta = $result.hw5_measurement.ram - $initial5.ram
       }
-      if (!(Test-SizeImprovement $item.independent_delta $item.independent_ram_delta $false $false)) { throw 'Independent Flash/RAM policy rejected' }
+      if ($item.independent_delta -gt 0 -or $item.independent_ram_delta -gt 0) { throw 'Independent normal Flash/RAM increase' }
+      $improved = $item.independent_delta -lt 0 -or $item.independent_ram_delta -lt 0
+      $candidateFeatures = @($candidate.feature_profiles | Where-Object { $_ })
+      $item.independent_features = @($result.feature_measurements | Where-Object { $_ })
+      if ($item.independent_features.Count -ne 2 * $candidateFeatures.Count) { throw 'Missing or unexpected feature measurements' }
+      foreach ($feature in $candidateFeatures) {
+        foreach ($board in @('HW3','HW5')) {
+          $matches = @($item.independent_features | Where-Object { $_.feature_profile -eq $feature -and $_.board -eq $board })
+          if ($matches.Count -ne 1) { throw "Missing feature measurement: $feature-$board" }
+          $row = $matches[0]
+          if ($row.base.commit -ne $request.base -or $row.head.commit -ne $candidate.head -or $row.base.profile -ne $request.build_profile -or $row.head.profile -ne $request.build_profile -or $row.base.feature_profile -ne $feature -or $row.head.feature_profile -ne $feature -or $row.base.board -ne $board -or $row.head.board -ne $board -or $row.base.config_sha256 -ne $row.head.config_sha256 -or $row.guard.baseline -ne $request.base -or $row.guard.head -ne $candidate.head) { throw "Feature provenance mismatch: $feature-$board" }
+          if ($row.guard.status -ne 'ok' -or $row.head.flash -gt $row.base.flash -or $row.head.ram -gt $row.base.ram) { throw "Feature policy rejected: $feature-$board" }
+          if ($board -eq 'HW3' -and ($row.head.flash -lt $row.base.flash -or $row.head.ram -lt $row.base.ram)) { $improved = $true }
+        }
+      }
+      if (!$improved) { throw 'No independent Flash/RAM reduction in normal or feature HW3' }
       if ($request.mode -eq 'resume') {
         # Reevaluate the immutable measured ELF with the current reviewed guard.
         # This changes neither the independent sizes nor its ledger identity.
@@ -117,9 +134,40 @@ try {
         if ($result.hw5_guard.status -ne 'ok') { throw 'Independent HW5 protected instructions changed' }
       }
       if ($item.controller_test_validation -and $result.controller_test_passed -ne $true) { throw 'Controller-enabled HW3/HW5 validation missing' }
+      foreach ($row in $item.independent_features) {
+        $key = "$($row.feature_profile)-$($row.board)"
+        $dir = Join-Path (Split-Path -Parent $file) "base-$key"
+        if ($featureSources.ContainsKey($key)) {
+          if (!(Test-Phase49RebuildIdentity $featureSources[$key].measurement $row.base)) { throw "Inconsistent independent feature baseline: $key" }
+        } else {
+          $featureSources[$key] = @{measurement=$row.base; directory=$dir}
+        }
+      }
+      $features = @((@($features) + $candidateFeatures) | Sort-Object -Unique)
       $item.decision = 'eligible'
       $eligible += $item
     } catch { $item.reason = $_.Exception.Message }
+  }
+  # Establish every optional profile required by an eligible candidate or
+  # inherited from an earlier adopted round. Check all of them on every
+  # cumulative trial, so another candidate cannot undo an optional saving.
+  $report.feature_profiles = @($features)
+  foreach ($feature in $features) {
+    foreach ($board in @('HW3','HW5')) {
+      $key = "$feature-$board"
+      if ($featureSources.ContainsKey($key)) {
+        $reference = $featureSources[$key].measurement
+        $dir = $featureSources[$key].directory
+      } else {
+        $tag = "base-$key"
+        $reference = Measure-Phase49Firmware $request.base $board $tag $false '' $false $feature
+        $dir = Join-Path $out $tag
+      }
+      python (Join-Path $PSScriptRoot 'phase49-check.py') inspect $dir | Out-Host
+      $profileBaselines[$key] = $reference
+      $profileDirectories[$key] = $dir
+      $state.profiles[$key] = $reference
+    }
   }
   Save-Phase49Integration
   $index = 0
@@ -137,7 +185,7 @@ try {
       $item.failed_profile='source'
       python (Join-Path $PSScriptRoot 'phase49-check.py') source $repo $request.base $trial (Join-Path $out "trial-$index-source-guard.json") | Out-Host
       $item.failed_profile=$null
-      $plan = @(Get-Phase49ProfilePlan $state.controller_enabled $item.controller_test_validation)
+      $plan = @(Get-Phase49ProfilePlan $state.controller_enabled $item.controller_test_validation $features)
       if ($state.controller_enabled -or $item.controller_test_validation) {
         $item.failed_profile='controller-baseline'
         Initialize-Phase49ControllerBaselines
@@ -158,7 +206,7 @@ try {
           throw "$($spec.name): $($validation.reason)"
         }
       }
-      $outcome = Get-Phase49TrialOutcome $state $trial $item.controller_test_validation $item.profiles
+      $outcome = Get-Phase49TrialOutcome $state $trial $item.controller_test_validation $item.profiles $features
       if (!$outcome.adopted) { throw $outcome.reason }
       $state=$outcome.state; $item.decision='adopted'; $item.accepted_commit=$trial; $item.reason='All required profile size and protected instruction guards passed'
     } catch {
@@ -169,7 +217,7 @@ try {
     Save-Phase49Integration
   }
   $accepted=$state.commit
-  foreach ($spec in @(Get-Phase49ProfilePlan $state.controller_enabled $false)) {
+  foreach ($spec in @(Get-Phase49ProfilePlan $state.controller_enabled $false $features)) {
     $validation = [ordered]@{profile=$spec.name; status='pending'}
     $report.final_profiles += $validation
     $reference = if ($spec.reference -eq 'baseline') { $profileBaselines[$spec.name] } else { $state.profiles[$spec.name] }
@@ -191,16 +239,22 @@ try {
   New-Item -ItemType Directory -Force -Path $docs | Out-Null
   Copy-Item (Join-Path $out 'integration.json') (Join-Path $docs 'integration.json')
   Copy-Item (Join-Path $repo 'tests/phase49/request.json') (Join-Path $docs 'request.json')
-  $lines = @('# Protected FAST integration', '', "Request: $($request.id)", "Profile: $($request.build_profile)", '', "Firmware commit: $accepted", "Run: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID", '', "HW3 baseline: $($initial.flash) B Flash / $($initial.ram) B static RAM.", "HW3 final: $($final3.flash) / $($final3.ram) B; delta $($report.delta) / $($report.ram_delta) B.", "HW5 baseline: $($initial5.flash) / $($initial5.ram) B.", "HW5 final: $($final5.flash) / $($final5.ram) B; delta $($report.hw5_delta) / $($report.hw5_ram_delta) B.", '', 'Every trial must pass HW3 and HW5 before the accepted commit or profile sizes advance. HW3 requires at least one reduction and no increase; HW5 cannot increase from the current accepted profile. If the controller-state candidate is present, enabled-controller HW3/HW5 must also remain no larger than their enabled baselines and pass the same instruction guard. A failed profile rejects only that trial and restores the previously accepted commit.', '', '| Candidate | HW3 independent Flash | HW3 independent RAM | HW5 independent Flash | HW5 independent RAM | Trial HW3 Flash | Trial HW3 RAM | Decision | Reason |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |')
+  $lines = @('# Protected FAST integration', '', "Request: $($request.id)", "Profile: $($request.build_profile)", '', "Firmware commit: $accepted", "Run: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID", '', "HW3 baseline: $($initial.flash) B Flash / $($initial.ram) B static RAM.", "HW3 final: $($final3.flash) / $($final3.ram) B; delta $($report.delta) / $($report.ram_delta) B.", "HW5 baseline: $($initial5.flash) / $($initial5.ram) B.", "HW5 final: $($final5.flash) / $($final5.ram) B; delta $($report.hw5_delta) / $($report.hw5_ram_delta) B.", '', 'Every trial must pass HW3 and HW5 before the accepted commit or profile sizes advance. At least one normal or optional HW3 profile must decrease; no measured normal or optional HW3/HW5 profile may increase from the current accepted profile. If the controller-state candidate is present, enabled-controller HW3/HW5 must also remain no larger than their enabled baselines and pass the same instruction guard. A failed profile rejects only that trial and restores the previously accepted commit.', '', '| Candidate | HW3 independent Flash | HW3 independent RAM | HW5 independent Flash | HW5 independent RAM | Trial HW3 Flash | Trial HW3 RAM | Decision | Reason |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |')
   foreach ($item in $report.candidates) { $lines += "| $($item.id) | $($item.independent_delta) | $($item.independent_ram_delta) | $($item.independent_hw5_delta) | $($item.independent_hw5_ram_delta) | $($item.incremental_delta) | $($item.incremental_ram_delta) | $($item.decision) | $($item.reason) |" }
+  $lines += @('', '## Independent optional-feature measurements', '', '| Candidate | Feature profile | Board | Flash delta B | RAM delta B | Guard |', '| --- | --- | --- | ---: | ---: | --- |')
+  foreach ($item in $report.candidates) {
+    foreach ($row in $item.independent_features) {
+      $lines += "| $($item.id) | $($row.feature_profile) | $($row.board) | $($row.flash_delta) | $($row.ram_delta) | $($row.guard.status) |"
+    }
+  }
   $lines += @('', '## Per-profile trial evidence', '', '| Candidate | Profile | Reference Flash/RAM | Measured Flash/RAM | Delta Flash/RAM | Guard | Status | Reason |', '| --- | --- | ---: | ---: | ---: | --- | --- | --- |')
   foreach ($item in $report.candidates) {
     foreach ($profile in $item.profiles) {
       $lines += "| $($item.id) | $($profile.profile) | $($profile.reference.flash)/$($profile.reference.ram) ($($profile.reference_kind)) | $($profile.measured.flash)/$($profile.measured.ram) | $($profile.flash_delta)/$($profile.ram_delta) | $($profile.guard_status) | $($profile.status) | $($profile.reason) |"
     }
   }
-  $lines += @('', '## Final rebuilds', '', '| Profile | Flash | RAM | Guard |', '| --- | ---: | ---: | --- |')
-  foreach ($profile in $report.final_profiles) { $lines += "| $($profile.profile) | $($profile.measured.flash) | $($profile.measured.ram) | $($profile.guard_status) |" }
+  $lines += @('', '## Final rebuilds', '', '| Profile | Flash | RAM | Flash delta from round base | RAM delta from round base | Guard |', '| --- | ---: | ---: | ---: | ---: | --- |')
+  foreach ($profile in $report.final_profiles) { $lines += "| $($profile.profile) | $($profile.measured.flash) | $($profile.measured.ram) | $($profile.baseline_flash_delta) | $($profile.baseline_ram_delta) | $($profile.guard_status) |" }
   $lines += @('', 'Every final profile is rebuilt and must reproduce its accepted Flash/RAM, HEX and Config hash before publication.')
   $lines += @('', 'All adopted candidates passed the conservative protected-source and linked-instruction checks. The selected branch is published only after PC regression parity and the existing SD host tests pass. Physical cartridge/SD timing and actual throughput remain untested.', '', 'Companion PC tool: retain the phase45 EXE; no PC tool changes. ELF, HEX, map, size reports and disassembly are attached to the Actions run.')
   $lines | Set-Content (Join-Path $docs 'README.md') -Encoding utf8

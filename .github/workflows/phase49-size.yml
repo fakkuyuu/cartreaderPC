@@ -62,6 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           python .github/scripts/test-phase49-guard.py
+          python .github/scripts/test-phase49-features.py
           python .github/scripts/test-phase49-resume.py
           git fetch origin refs/heads/experiment/size-measurement-results:refs/remotes/origin/experiment/size-measurement-results
           git show refs/remotes/origin/experiment/size-measurement-results:size-measurements/candidate-ledger.json > "$RUNNER_TEMP/phase49-ledger.json"
@@ -170,7 +171,7 @@ jobs:
     needs: [prepare, baseline]
     if: needs.prepare.outputs.count != '0' && needs.prepare.outputs.mode == 'full'
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       max-parallel: 16
@@ -244,7 +245,7 @@ jobs:
     needs: [prepare, baseline, aggregate]
     if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.prepare.outputs.mode == 'resume' || (needs.baseline.result == 'success' && needs.aggregate.result == 'success')) && needs.prepare.outputs.auto_integrate == 'true' && needs.prepare.outputs.count != '0' }}
     runs-on: windows-latest
-    timeout-minutes: 100
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
         with:

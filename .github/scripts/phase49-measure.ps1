@@ -48,6 +48,25 @@ try {
     } finally { $PSNativeCommandUseErrorActionPreference = $oldNative }
     $report.hw5_guard = Get-Content (Join-Path $out 'head-hw5/protected-comparison.json') -Raw | ConvertFrom-Json
   }
+  $report.feature_measurements = @()
+  foreach ($feature in @($candidate.feature_profiles | Where-Object { $_ })) {
+    foreach ($board in @('HW3','HW5')) {
+      $suffix = "$feature-$board"
+      $before = Measure-Phase49Firmware $request.base $board "base-$suffix" $false '' $false $feature
+      $after = Measure-Phase49Firmware $candidate.head $board "head-$suffix" $false '' $false $feature
+      $priorNative = $PSNativeCommandUseErrorActionPreference
+      $PSNativeCommandUseErrorActionPreference = $false
+      try {
+        python (Join-Path $PSScriptRoot 'phase49-check.py') compare (Join-Path $out "base-$suffix") (Join-Path $out "head-$suffix") (Join-Path $out "head-$suffix") | Out-Host
+        $guardExit = $LASTEXITCODE
+      } finally { $PSNativeCommandUseErrorActionPreference = $priorNative }
+      $comparison = Get-Content (Join-Path $out "head-$suffix/protected-comparison.json") -Raw | ConvertFrom-Json
+      if ($guardExit -ne 0 -and $comparison.status -eq 'ok') { throw 'Feature guard execution failed' }
+      $row = @{feature_profile=$feature; board=$board; base=$before; head=$after; flash_delta=$after.flash-$before.flash; ram_delta=$after.ram-$before.ram; guard=$comparison}
+      $report.feature_measurements += $row
+      "Feature $suffix : Flash $($row.flash_delta), RAM $($row.ram_delta); guard $($comparison.status)" >> $env:GITHUB_STEP_SUMMARY
+    }
+  }
   if ($candidate.controller_test_validation -eq $true) {
     $report.controller_tests = @()
     $report.controller_test_passed = $true

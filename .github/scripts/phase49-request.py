@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import re
+import runpy
 import subprocess
 from pathlib import Path
 
@@ -113,6 +114,9 @@ def prepare(repo, out, ledger):
     else:
         subprocess.run(["python", str(repo / ".github/scripts/size-candidate-ledger.py"), "precheck", "--repo", str(repo), "--request", str(repo / "tests/phase49/request.json"), "--ledger", str(ledger), "--out", str(out / "precheck.json")], check=True)
         precheck = read(out / "precheck.json")
+        features = runpy.run_path(str(Path(__file__).with_name("phase49-features.py")))
+        precheck = features["configure"](repo, request, precheck, read(ledger))
+        save(out / "precheck.json", precheck)
     save(out / "request.json", request)
     emit_outputs(request, precheck)
 
@@ -142,6 +146,10 @@ def aggregate(repo, out):
     lines = [f"# {request['id']} independent FAST measurements", "", "Base: `" + request["base"] + "`.", "", "| Candidate | HW3 Flash B | HW3 RAM B | HW5 Flash B | HW5 RAM B | HW3 guard | HW5 guard | Status |", "| --- | ---: | ---: | ---: | ---: | --- | --- | --- |"]
     for row in report["candidates"]:
         lines.append("| {id} | {flash} | {ram} | {flash5} | {ram5} | {guard} | {guard5} | {status} |".format(id=row["candidate"]["id"], flash=row.get("flash_delta", ""), ram=row.get("ram_delta", ""), flash5=row.get("hw5_flash_delta", ""), ram5=row.get("hw5_ram_delta", ""), guard5=(row.get("hw5_guard") or {}).get("status", ""), guard=(row.get("speed_guard") or {}).get("status", ""), status=row["status"]))
+    lines += ["", "## Independent optional-feature measurements", "", "| Candidate | Profile | Board | Flash B | RAM B | Guard |", "| --- | --- | --- | ---: | ---: | --- |"]
+    for row in report["candidates"]:
+        for feature in row.get("feature_measurements", []):
+            lines.append("| {id} | {profile} | {board} | {flash} | {ram} | {guard} |".format(id=row["candidate"]["id"], profile=feature["feature_profile"], board=feature["board"], flash=feature["flash_delta"], ram=feature["ram_delta"], guard=feature["guard"]["status"]))
     (out / "results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

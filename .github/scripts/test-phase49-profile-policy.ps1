@@ -50,4 +50,26 @@ Assert-Profile (($state | ConvertTo-Json -Depth 10 -Compress) -eq $before) 'succ
 Assert-Profile (@(Get-Phase49ProfilePlan $accepted.state.controller_enabled $false).Count -eq 4) 'controller remains required after adoption'
 Assert-Profile (!(Test-Phase49RebuildIdentity $three (Measurement 'HW3' $false 1000 100 'changed-hex'))) 'same-size final rebuild with changed HEX is rejected'
 Assert-Profile (Test-Phase49RebuildIdentity $three (Measurement 'HW3' $false 1000 100)) 'identical final rebuild is accepted'
-Write-Host 'Phase 49 profile/rollback fixtures passed (16 assertions).'
+$feature = 'extra-FLASH-GBX'
+$featurePlan = @(Get-Phase49ProfilePlan $false $false @($feature))
+Assert-Profile ($featurePlan.Count -eq 4 -and !$featurePlan[0].require_improvement) 'feature permits unchanged normal profile'
+$extra3 = Measurement 'HW3' $false 1500 100
+$extra5 = Measurement 'HW5' $false 1400 110
+$extra3.feature_profile=$feature; $extra5.feature_profile=$feature
+$extraReduced = Measurement 'HW3' $false 1480 100
+$extraReduced.feature_profile=$feature
+$sameNormal3 = Get-Phase49ProfileDecision $featurePlan[0] $three $three 'ok' $false
+$sameNormal5 = Get-Phase49ProfileDecision $featurePlan[1] $five $five 'ok' $false
+$extraGood3 = Get-Phase49ProfileDecision $featurePlan[2] $extra3 $extraReduced 'ok' $false
+$extraGood5 = Get-Phase49ProfileDecision $featurePlan[3] $extra5 $extra5 'ok' $false
+$featureResult = Get-Phase49TrialOutcome $state 'feature-only' $false @($sameNormal3,$sameNormal5,$extraGood3,$extraGood5) @($feature)
+Assert-Profile ($featureResult.adopted) 'optional-only reduction is adopted'
+$extraSame3 = Get-Phase49ProfileDecision $featurePlan[2] $extra3 $extra3 'ok' $false
+$zeroResult = Get-Phase49TrialOutcome $state 'all-zero' $false @($sameNormal3,$sameNormal5,$extraSame3,$extraGood5) @($feature)
+Assert-Profile (!$zeroResult.adopted) 'no measured reduction remains rejected'
+$extraGrowth = Measurement 'HW5' $false 1401 110
+$extraGrowth.feature_profile=$feature
+$extraBad5 = Get-Phase49ProfileDecision $featurePlan[3] $extra5 $extraGrowth 'ok' $false
+$badResult = Get-Phase49TrialOutcome $state 'feature-regression' $false @($sameNormal3,$sameNormal5,$extraGood3,$extraBad5) @($feature)
+Assert-Profile (!$badResult.adopted) 'feature HW5 growth rejects entire trial'
+Write-Host 'Phase 49 profile/rollback and optional-feature fixtures passed.'

@@ -515,6 +515,16 @@ def record_independent(ledger_path: Path, precheck_path: Path, report_path: Path
             entry["independent_ram_delta"] = int(rows[-1]["ram"]) - int(rows[0]["ram"])
             entry["independent_decision"] = decision_from_deltas(entry["independent_flash_delta"], entry["independent_ram_delta"], (report.get("request") or {}).get("acceptance_policy"))
             entry["measurement_status"] = "ok"
+            if measured.get("feature_measurements"):
+                entry["independent_feature_deltas"] = [
+                    {k: row[k] for k in ("feature_profile", "board", "flash_delta", "ram_delta")} | {"guard": row["guard"]["status"]}
+                    for row in measured["feature_measurements"]
+                ]
+                extra = entry["independent_feature_deltas"]
+                normal_ok = entry["independent_flash_delta"] <= 0 and entry["independent_ram_delta"] <= 0 and measured.get("hw5_flash_delta", 0) <= 0 and measured.get("hw5_ram_delta", 0) <= 0
+                extra_ok = all(row["flash_delta"] <= 0 and row["ram_delta"] <= 0 and row["guard"] == "ok" for row in extra)
+                if normal_ok and extra_ok and any(row["board"] == "HW3" and (row["flash_delta"] < 0 or row["ram_delta"] < 0) for row in extra):
+                    entry["independent_decision"] = "independent_improvement"
         else:
             entry["independent_decision"] = "build_failed_or_missing"
             entry["measurement_status"] = measured.get("status") or "missing"
@@ -554,6 +564,12 @@ def record_integration(ledger_path: Path, integration_path: Path, out_path: Path
         match["accepted_commit"] = item.get("accepted_commit")
         match["conflict_paths"] = item.get("conflict_paths") or []
         match["integration_base_sha"] = base
+        match["integration_feature_deltas"] = [
+            {k: profile.get(k) for k in ("profile", "flash_delta", "ram_delta", "guard_status", "status")}
+            for profile in item.get("profiles", []) if str(profile.get("profile", "")).startswith("extra-")
+        ]
+    if integration.get("status") == "measured" and integration.get("firmware_commit"):
+        ledger.setdefault("feature_profiles_by_firmware", {})[integration["firmware_commit"]] = integration.get("feature_profiles", [])
     save_json(out_path, ledger)
 
 
