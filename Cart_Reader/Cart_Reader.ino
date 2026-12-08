@@ -160,6 +160,7 @@ void showRomNameAndSerial() __attribute__((noinline));
 void closeAndShowSramWritten() __attribute__((noinline));
 void showResettingAndUpdate() __attribute__((noinline));
 void showFlashingFileAndUpdate() __attribute__((noinline));
+void showReproIdSizeP51(unsigned long sizeMb) __attribute__((noinline));
 void formatFlashId() __attribute__((noinline));
 
 void readROM_SNES() __attribute__((noinline));
@@ -4083,6 +4084,14 @@ void __attribute__((noinline)) showResettingAndUpdate() {
 void __attribute__((noinline)) showFlashingFileAndUpdate() {
   print_STR(flashing_file_STR, 0);
   showPathEllipsisAndUpdate();
+}
+
+void showReproIdSizeP51(unsigned long sizeMb) {
+  print_Msg(FS(SharedFlashText::textID));
+  print_Msg(flashid_str);
+  print_Msg(FS(SharedFlashText::textSize));
+  print_Msg(sizeMb);
+  println_Msg(FS(SharedFlashText::unitMB));
 }
 
 void __attribute__((noinline)) formatFlashId() {
