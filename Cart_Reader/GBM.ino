@@ -495,15 +495,13 @@ boolean readFlashID_GBM() {
   flashid = readByte_GBM(0) << 8;
   flashid |= readByte_GBM(1);
   sprintf(flashid_str, "%04X", flashid);
+  print_Msg(FS(SharedFlashText::textFlashID));
+  println_Msg(flashid_str);
   if (flashid == 0xC289) {
-    print_Msg(FS(SharedFlashText::textFlashID));
-    println_Msg(flashid_str);
     display_Update();
     resetFlash_GBM();
     return 1;
   } else {
-    print_Msg(FS(SharedFlashText::textFlashID));
-    println_Msg(flashid_str);
     print_FatalError(FS(SharedFlashText::textUnknownFlashID));
     resetFlash_GBM();
     return 0;
