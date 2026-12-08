@@ -1928,6 +1928,13 @@ void starting_letter__subDraw(byte selection, byte line, const char* databaseNam
 }
 #endif /* (ENABLE_OLED | ENABLE_LCD) */
 
+static void showAlphabetWaitP51() __attribute__((noinline));
+static void showAlphabetWaitP51() {
+  display_Clear();
+  println_Msg(FS(SharedFlashText::textPleaseWait));
+  display_Update();
+}
+
 byte starting_letter(const char* databaseName) {
 #ifdef ENABLE_GLOBAL_LOG
   // Disable log to prevent unnecessary logging
@@ -1968,9 +1975,7 @@ byte starting_letter(const char* databaseName) {
         PcConsole.read();
         pcDirectDatabaseOffset = readDirectMenuHex(8);
         pcDirectDatabaseSelection = true;
-        display_Clear();
-        println_Msg(FS(SharedFlashText::textPleaseWait));
-        display_Update();
+        showAlphabetWaitP51();
         break;
       } else if (direct == '?') {
         PcConsole.read();
@@ -1999,9 +2004,7 @@ byte starting_letter(const char* databaseName) {
       starting_letter__subDraw(selection, line, databaseName);
     } else if (b == 3) {  // Long Press - Execute
       if ((selection + line * 7) != 27) {
-        display_Clear();
-        println_Msg(FS(SharedFlashText::textPleaseWait));
-        display_Update();
+        showAlphabetWaitP51();
       }
       break;
     }
