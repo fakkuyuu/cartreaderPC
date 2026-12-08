@@ -3501,11 +3501,7 @@ void flashRepro_GBA(boolean option) {
 
   if ((flashid == 0x8802) || (flashid == 0x8816) || (flashid == 0x227E) || (flashid == 0x8812)) {
     byte blockNum = 0;
-    print_Msg(FS(SharedFlashText::textID));
-    print_Msg(flashid_str);
-    print_Msg(FS(SharedFlashText::textSize));
-    print_Msg(cartSize / 0x100000);
-    println_Msg(FS(SharedFlashText::unitMB));
+    showReproIdSizeP51(cartSize / 0x100000);
     // MX29GL128E or MSP55LV128(N)
     if (flashid == 0x227E) {
       // MX is 0xC2 and MSP55LV128 is 0x4 and MSP55LV128N 0x1
