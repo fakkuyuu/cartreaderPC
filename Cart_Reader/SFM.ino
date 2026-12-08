@@ -398,7 +398,7 @@ void getGames(char gameCode[8][20], boolean* hasMenu, byte* numGames) {
   // Check if menu is present
   *hasMenu = true;
   static const byte menuString[] PROGMEM = { 0x4D, 0x45, 0x4E, 0x55, 0x20, 0x50, 0x52, 0x4F, 0x47, 0x52, 0x41, 0x4D };
-  for (int i = 0; i < 12; i++) {
+  for (byte i = 0; i < 12; i++) {
     if (pgm_read_byte(&menuString[i]) != readBank_SFM(0xC0, 0x7FC0 + i)) {
       *hasMenu = false;
     }
@@ -413,9 +413,10 @@ void getGames(char gameCode[8][20], boolean* hasMenu, byte* numGames) {
     }
 
     // Get game info
-    for (int i = 0; i < *numGames; i++) {
+    for (byte i = 0; i < *numGames; i++) {
       // Read starting address and size
-      gameAddress[i] = 0xC0 + readBank_SFM(0xC6, i * 0x2000 + 0x01) * 0x8;
+      const word rowBase = word(i) << 13;
+      gameAddress[i] = 0xC0 + readBank_SFM(0xC6, rowBase + 0x01) * 0x8;
       // gameSize[i] = readBank_SFM(0xC6, i * 0x2000 + 0x03) * 128;
       // saveSize[i] = readBank_SFM(0xC6, i * 0x2000 + 0x05) / 8;
 
@@ -437,10 +438,10 @@ void getGames(char gameCode[8][20], boolean* hasMenu, byte* numGames) {
       // Read game code
       byte myByte = 0;
       byte myLength = 0;
-      for (int j = 0; j < 9; j++) {
-        myByte = readBank_SFM(0xC6, i * 0x2000 + 0x07 + j);
+      for (byte j = 0; j < 9; j++) {
+        myByte = readBank_SFM(0xC6, rowBase + 0x07 + j);
         // Remove funny characters
-        if (((myByte >= ',' && myByte <= '9') || (myByte >= 'A' && myByte <= 'z')) && myLength < 9) {
+        if ((myByte >= ',' && myByte <= '9') || (myByte >= 'A' && myByte <= 'z')) {
           gameCode[i][myLength] = myByte;
           myLength++;
         }
@@ -461,15 +462,9 @@ void getGames(char gameCode[8][20], boolean* hasMenu, byte* numGames) {
     }
 
     // gameVersion[0] = readBank_SFM(0xC0, base + 0xDB);
-    gameCode[0][0] = 'G';
-    gameCode[0][1] = 'A';
-    gameCode[0][2] = 'M';
-    gameCode[0][3] = 'E';
-    gameCode[0][4] = '-';
-    gameCode[0][5] = readBank_SFM(0xC0, base + 0xB2);
-    gameCode[0][6] = readBank_SFM(0xC0, base + 0xB3);
-    gameCode[0][7] = readBank_SFM(0xC0, base + 0xB4);
-    gameCode[0][8] = readBank_SFM(0xC0, base + 0xB5);
+    memcpy_P(gameCode[0], PSTR("GAME-"), 5);
+    for (byte j = 0; j < 4; ++j)
+      gameCode[0][5 + j] = readBank_SFM(0xC0, base + 0xB2 + j);
     gameCode[0][9] = '\0';
     // gameSize[0] = 1 << (readBank_SFM(0xC0, base + 0xD7) - 7);
   }
