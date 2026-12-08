@@ -318,8 +318,7 @@ void readROM_GBM(word numBanks) {
 
   // Get name, add extension and convert to char array for sd lib
   EEPROM_readAnything(0, foldern);
-  sprintf(fileName, "GBM%d", foldern);
-  strcat(fileName, ".bin");
+  sprintf_P(fileName, PSTR("GBM%d.bin"), foldern);
   sd.mkdir("NP", true);
   sd.chdir("NP");
   // write new folder number back to eeprom
