@@ -1,0 +1,196 @@
+{
+  "schema": 1,
+  "id": "phase49",
+  "mode": "full",
+  "base": "10f4a86ddde1a55d555ce26808d8d57fc270e26e",
+  "auto_integrate": true,
+  "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+  "build_profile": "fast15-v1-gba1-none",
+  "expected_base_flash": 235056,
+  "expected_base_ram": 5144,
+  "candidates": [
+    {
+      "id": "p49-browser-row-copy",
+      "head": "2ec51bd7c05db13b9138219ad9189687172cef01",
+      "target": "Core: fileBrowser",
+      "functions": [
+        "fileBrowser"
+      ],
+      "description": "Bounded label copy replaces fixed percent-s formats; preserve directory slash, 19-character display limit, name hash and selection identity.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-db-select-shared-exit",
+      "head": "93d424787f47ea057c511de61e5e7fc71f18847b",
+      "target": "Core: database selection",
+      "functions": [
+        "checkCartSelection"
+      ],
+      "description": "Share selected-record exit; preserve direct PC data callback, name callback, close and return order, navigation and parsed mapper data.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-sd-log-error-tail",
+      "head": "ae059437b55ec4b339cc1010955f9b9261bd10d3",
+      "target": "Core: SD log failure handling",
+      "functions": [
+        "save_log",
+        "restoreSdLogPositionP49"
+      ],
+      "description": "Share three log seek-and-error tails; retain successful SD log paths, error messages, sync, cache and close handling.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-sd-init-attempt-loop",
+      "head": "ed383cfb637c47c4e1d60fbcdc4cdbd1feb3b9be",
+      "target": "PC/SD: initialization",
+      "functions": [
+        "HybridSdFs::beginPhysical"
+      ],
+      "description": "Unify first and fallback initialization, preserving 50/4/1 MHz order and exact retry-only end/high/delay, ready fast path, success state and failure.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-sd-browser-copy-cleanup",
+      "head": "002dbf85592fc1fdfe0e1d71db7aee6318219dd4",
+      "target": "PC/SD: copy failure handling",
+      "functions": [
+        "copyOnePhysicalFile",
+        "discardPhysicalCopyP49"
+      ],
+      "description": "Share cancellation and failed-copy cleanup; preserve close order, remove, diagnostics and return values; normal copy loop unchanged.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-gba-db-id-read",
+      "head": "356b303cf7a5d3bdb7f9dc8f81ba163e6a7a54d5",
+      "target": "GBA: database ID",
+      "functions": [
+        "findGbaSaveInfoR83_GBA",
+        "readGbaDbIdP49"
+      ],
+      "description": "Share skip-nine and four ordered byte reads in search and selection, preserving EOF conversion and terminator.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-gba-save-caption-call",
+      "head": "61e92cf87c573ffa191331c7117d4061ff99196c",
+      "target": "GBA: save Flash caption",
+      "functions": [
+        "gbaMenu"
+      ],
+      "description": "Select the original label before one print-and-wait call for each family; preserve chip IDs, unknown label, erase, verify and bank operations.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-gb-save-size-label-table",
+      "head": "e9fd8261cb4eaadcccf6de96129de98b12bfee57",
+      "target": "GB: save-size display",
+      "functions": [
+        "showCartInfo_GB"
+      ],
+      "description": "Five ordinary SRAM size labels in PROGMEM; retain MBC2/MBC7/TAMA5 and MBC6 special labels, suffix offsets and unknown values.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-gb-cgb-header-condition",
+      "head": "a5244c21b2cd25e19f776d11bd9dc84f8a4ea061",
+      "target": "GB: header metadata",
+      "functions": [
+        "getCartInfo_GB"
+      ],
+      "description": "Reuse the exact CGB flag decision in title and serial extraction; preserve filtering and title byte range for all header values.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-md-eeprom-reject-tail",
+      "head": "95708901fa8a514a3b58441d1224ceaad3a7d0a3",
+      "target": "MD: EEPROM detection",
+      "functions": [
+        "getCartInfo_MD"
+      ],
+      "description": "Share mutually exclusive invalid EEPROM checks while retaining original conditional bus probes and all three state assignments.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-md-cart-info-outline",
+      "head": "fce1ab26a0ae845919dfebd37829ad1c36743f2a",
+      "target": "MD: cart information display",
+      "functions": [
+        "getCartInfo_MD",
+        "showCartInfoP49_MD"
+      ],
+      "description": "Outline the original display block and pass bramCheck, retaining display/wait order and all pre-display operations.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-snes-cart-info-outline",
+      "head": "0fb06c19ab472cbbf4af88d28c8cf11c68ea7a5b",
+      "target": "SNES: cart information display",
+      "functions": [
+        "getCartInfo_SNES",
+        "showCartInfoP49_SNES"
+      ],
+      "description": "Outline original display block, preserving SA mapper state, wait and serial output; priming and header validation unchanged.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-n64-db-terminated-field",
+      "head": "c641e6b23ab221f135b0917f077eeb9e1378e50c",
+      "target": "N64: database fields",
+      "functions": [
+        "getCartInfo_N64",
+        "readTerminatedN64DbFieldP49"
+      ],
+      "description": "Share counted read and termination for CRC and size, retaining exact -1/short-read behavior, seek order and retry eligibility.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-msx-setting-validation",
+      "head": "d1a3a8aa0249df0a6dfed056a24649356ddfc691",
+      "target": "MSX: setting validation",
+      "functions": [
+        "checkStatus_MSX",
+        "validateMsxSettingP49"
+      ],
+      "description": "Share three byte validation and EEPROM reset paths; preserve all initial reads, limits, write addresses and ordering.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-sfm-game-code-index",
+      "head": "fcdd7191a9a4148b0f4fbf634e7c9c62a81a817c",
+      "target": "SFM: game metadata",
+      "functions": [
+        "getGames"
+      ],
+      "description": "Narrow bounded game metadata indices, reuse row base, remove redundant maximum check and loop four single-game code reads; preserve addresses, order and filter.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    },
+    {
+      "id": "p49-ngp-header-byte-indices",
+      "head": "1641b18601d7ab1f4e633f7eed03ac75668cb27b",
+      "target": "NGP: header metadata",
+      "functions": [
+        "getCartInfo_NGP"
+      ],
+      "description": "Byte counters for 28 and 17 byte header reads; preserve bus sequence, identification, signature and slash substitution.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none"
+    }
+  ]
+}
