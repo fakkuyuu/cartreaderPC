@@ -47824,7 +47824,15 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_or_validation_failed",
       "failure_reason": "Build failed (1): base-extra-FLASH-GBX-HW3",
-      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent measurement did not succeed",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "117fc00601e4afcd0aaac598a81b46bb55381ba2",
@@ -47861,7 +47869,15 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_or_validation_failed",
       "failure_reason": "Build failed (1): base-extra-FLASH-GBX-HW3",
-      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent measurement did not succeed",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "b98b279a3e770e3abc69f509d304a3cdccfc8cd5",
@@ -47894,7 +47910,15 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_or_validation_failed",
       "failure_reason": "Build failed (1): base-extra-FLASH-GBX-HW3",
-      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent measurement did not succeed",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "ed7a0e6ba02043a0757db5e92ac0c7550a417344",
@@ -47929,7 +47953,15 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_or_validation_failed",
       "failure_reason": "Build failed (1): base-extra-FLASH-GBX-PCE-HW3",
-      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent measurement did not succeed",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "8a3421a1b8b7ee97bdaa214628c6ae23d22a8e02",
@@ -47964,7 +47996,15 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_or_validation_failed",
       "failure_reason": "Build failed (1): base-extra-FLASH-GBX-NES-HW3",
-      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent measurement did not succeed",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "18465d7e864600a87428941aade227c9195a1907",
@@ -48001,7 +48041,15 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_or_validation_failed",
       "failure_reason": "Build failed (1): base-extra-FLASH-GBX-MD-HW3",
-      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent measurement did not succeed",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "1fd9c3d820945b1d6fc65a880a50db865364d5f1",
@@ -48037,7 +48085,15 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_or_validation_failed",
       "failure_reason": "Build failed (1): base-extra-FLASH-GBX-MD-HW3",
-      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent measurement did not succeed",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "4013578aa2f4d3dce48ecb7f1356777fb82a9a51",
@@ -48072,7 +48128,15 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_or_validation_failed",
       "failure_reason": "Build failed (1): base-extra-FLASH-GBX-SFM-SNES-HW3",
-      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent measurement did not succeed",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "e44e9ad5f612caac3048cf67618e96e7ebaa8979",
@@ -48109,7 +48173,15 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_or_validation_failed",
       "failure_reason": "Build failed (1): base-extra-FLASH-GBX-HW3",
-      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent measurement did not succeed",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "c07087ddf123d715e790bb112990ca5e4525caab",
@@ -48149,7 +48221,15 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_or_validation_failed",
       "failure_reason": "Build failed (1): base-extra-FLASH-GBX-SFM-SNES-HW3",
-      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent measurement did not succeed",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "7523516ff1c5b69f745f2469a228075f740c892d",
@@ -48189,7 +48269,15 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_or_validation_failed",
       "failure_reason": "Build failed (1): base-extra-FLASH-GBX-N64-HW3",
-      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent measurement did not succeed",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "819fc747e293b8005d2cd1b2f75e5ddcc567cd8f",
@@ -48229,7 +48317,15 @@
       "independent_decision": "build_failed_or_missing",
       "measurement_status": "build_or_validation_failed",
       "failure_reason": "Build failed (1): base-extra-FLASH-FLASH8-GBX-MD-SNES-HW3",
-      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent measurement did not succeed",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+      "integration_feature_deltas": []
     }
   ],
   "duplicate_attempts": [
@@ -48637,5 +48733,8 @@
       "reason": "Identical candidate already exists on this base.",
       "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46275926090"
     }
-  ]
+  ],
+  "feature_profiles_by_firmware": {
+    "cfa4144ce59abc14b52e469786bd65cd132a18e3": []
+  }
 }
