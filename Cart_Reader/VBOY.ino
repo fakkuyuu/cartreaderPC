@@ -291,9 +291,9 @@ void getCartInfo_VB() {
   // Set control
   dataIn_VB();
 
-  for (unsigned long address = 0x10000; address <= 0x400000; address *= 2) {
+  for (byte units64K = 1; units64K <= 64; units64K <<= 1) {
     // Get PcConsole
-    word vbSerial = readWord_VB((address - 0x204) / 2);  // Cart PcConsole
+    word vbSerial = readWord_VB((uint32_t(units64K) << 15) - 0x102);  // Cart PcConsole
 
     // Get Rom/Sram sizes for known serials
     static const uint16_t serials[] PROGMEM = {
