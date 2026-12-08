@@ -48326,6 +48326,664 @@
       "conflict_paths": [],
       "integration_base_sha": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
       "integration_feature_deltas": []
+    },
+    {
+      "patch_id": "0e8c4aee9f95cd3408c06768cf8ade4c9c1a18bc",
+      "diff_sha256": "a6996d6956a0aa71d9a3dcd32bf388d687b1212d712727671c43f28b454388c1",
+      "files": [
+        "Cart_Reader/GBM.ino"
+      ],
+      "functions": [
+        "prepareGbmEraseP51",
+        "eraseFlash_GBM",
+        "eraseMapping_GBM"
+      ],
+      "function_contexts": [
+        "boolean readFlashID_GBM() {",
+        "void eraseFlash_GBM() {",
+        "void eraseMapping_GBM() {"
+      ],
+      "target": "GBM.ino / prepareGbmEraseP51, eraseFlash_GBM, eraseMapping_GBM",
+      "description": "Share identical enable-write, sector-unprotect and busy-poll sequence; preserve all commands and polling.",
+      "subject": "[skip ci] Rebase p51fix-gbm-erase-preflight onto corrected shared flashSize storage",
+      "candidate_id": "p51fix2-gbm-erase-preflight",
+      "base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "head_sha": "a0137a88036e68ddbe026c9cf97216559b4a5d06",
+      "run_id": "48083470448",
+      "run_attempt": "1",
+      "round_id": "phase51-feature-repair2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "0d7921b829862d17412b07d051841b2ed323e2ff",
+        "1439c52159f6947da219d861a3b86721672d0206"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48083470448",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW3",
+          "flash_delta": -86,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW5",
+          "flash_delta": -86,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "patch_id": "117fc00601e4afcd0aaac598a81b46bb55381ba2",
+      "diff_sha256": "9744ff0ac01ff985896ee7616d0837d34d1eba0cf65a252f3fc58deb1681c59b",
+      "files": [
+        "Cart_Reader/GBM.ino"
+      ],
+      "functions": [
+        "enterGbmHiddenMappingP51",
+        "readMapping_GBM",
+        "blankcheckMapping_GBM"
+      ],
+      "function_contexts": [
+        "void writeFlash_GBM() {",
+        "void readMapping_GBM() {",
+        "boolean blankcheckMapping_GBM() {"
+      ],
+      "target": "GBM.ino / enterGbmHiddenMappingP51, readMapping_GBM, blankcheckMapping_GBM",
+      "description": "Share exact seven-write hidden mapping entry; retain bank selection and order.",
+      "subject": "[skip ci] Rebase p51fix-gbm-hidden-mapping-entry onto corrected shared flashSize storage",
+      "candidate_id": "p51fix2-gbm-hidden-mapping-entry",
+      "base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "head_sha": "d264fc8f236ec4add822ca41db7fbff698e8aee1",
+      "run_id": "48083470448",
+      "run_attempt": "1",
+      "round_id": "phase51-feature-repair2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "60b216fa52ebfdd9738b00ddf7f1fe72e9bdfca0",
+        "34a7d404f8c04a2b75cdd2aa2e47603a1ab8d3d2"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48083470448",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW3",
+          "flash_delta": -72,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW5",
+          "flash_delta": -72,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "patch_id": "b98b279a3e770e3abc69f509d304a3cdccfc8cd5",
+      "diff_sha256": "dfa61c7966da3c692e88e181ce0206485042e416d67424c3513e28c97522be5f",
+      "files": [
+        "Cart_Reader/GBM.ino"
+      ],
+      "functions": [
+        "readFlashID_GBM"
+      ],
+      "function_contexts": [
+        "boolean readFlashID_GBM() {"
+      ],
+      "target": "GBM.ino / readFlashID_GBM",
+      "description": "Hoist identical ID display before success/failure branch while preserving display order and reset/error paths.",
+      "subject": "[skip ci] Rebase p51fix-gbm-flash-id-prefix onto corrected shared flashSize storage",
+      "candidate_id": "p51fix2-gbm-flash-id-prefix",
+      "base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "head_sha": "d54ae4c1e39924d691768b0e9220c396568d1625",
+      "run_id": "48083470448",
+      "run_attempt": "1",
+      "round_id": "phase51-feature-repair2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "50fe958c3fba593dfc17e406f2add2fefa7de32e",
+        "3f07141b01abf1fa353504f846706049015c4d7e"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48083470448",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW3",
+          "flash_delta": -16,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW5",
+          "flash_delta": -16,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "patch_id": "ed7a0e6ba02043a0757db5e92ac0c7550a417344",
+      "diff_sha256": "2092b15bcd53a9a8c793bf1a7f9f665ba69f5803bb2df38130608036d96569ca",
+      "files": [
+        "Cart_Reader/PCE.ino"
+      ],
+      "functions": [
+        "beginPceFlashCommandP51",
+        "flash_PCE"
+      ],
+      "function_contexts": [
+        "void flash_wait_status_PCE(uint8_t expected) {",
+        "void flash_PCE() {"
+      ],
+      "target": "PCE.ino / beginPceFlashCommandP51, flash_PCE",
+      "description": "Share three non-payload flash-mode and command preambles with the original 90/F0/80 command values and delays.",
+      "subject": "[skip ci] Rebase p51fix-pce-flash-command-entry onto corrected shared flashSize storage",
+      "candidate_id": "p51fix2-pce-flash-command-entry",
+      "base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "head_sha": "2ac47dc3d6cd662300330871dd9b4b34c9bfbf0f",
+      "run_id": "48083470448",
+      "run_attempt": "1",
+      "round_id": "phase51-feature-repair2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "27d05d315b2084229c2a615c626c8c0ac197e335",
+        "d9fe94fab0f3acc5b5f73050d503b7c57b7a7601"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48083470448",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX-PCE",
+          "board": "HW3",
+          "flash_delta": -48,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX-PCE",
+          "board": "HW5",
+          "flash_delta": -48,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "patch_id": "8a3421a1b8b7ee97bdaa214628c6ae23d22a8e02",
+      "diff_sha256": "49530701ddfa0420e28cac2244d560bc0f3eefe7269853d4bf595998df74e95f",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "showNesUnsupportedFlashP51",
+        "nesFlashMenu"
+      ],
+      "function_contexts": [
+        "void nesChipMenu() {",
+        "void nesFlashMenu() {"
+      ],
+      "target": "NES.ino / showNesUnsupportedFlashP51, nesFlashMenu",
+      "description": "Share identical unsupported cartridge screen prefix; keep mapper-specific suffix and confirmation paths.",
+      "subject": "[skip ci] Rebase p51fix-nes-flash-unsupported-prefix onto corrected shared flashSize storage",
+      "candidate_id": "p51fix2-nes-flash-unsupported-prefix",
+      "base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "head_sha": "c4a31c4848c0ed230c51cd5166a6f307432119db",
+      "run_id": "48083470448",
+      "run_attempt": "1",
+      "round_id": "phase51-feature-repair2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "b55b1b069c1242a737377576d438b28db711bb11",
+        "fdb57b76af171f42c2909d57b7f3e56e12f996c2"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48083470448",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX-NES",
+          "board": "HW3",
+          "flash_delta": -16,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX-NES",
+          "board": "HW5",
+          "flash_delta": -16,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "patch_id": "18465d7e864600a87428941aade227c9195a1907",
+      "diff_sha256": "54dc9e26a1087dd50f2bc2bb7a633b47f7f27b33a22ec08c67a848cc1eb867af",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "recordCfiChipP51_MD",
+        "identifyFlashCFIChip_MD",
+        "identifyCFI_29F800_MD"
+      ],
+      "function_contexts": [
+        "bool identifySramCFI_MD(byte currChip) {",
+        "bool identifyFlashCFIChip_MD(byte currChip) {",
+        "bool identifyCFI_29F800_MD(byte currChip) {"
+      ],
+      "target": "MD.ino / recordCfiChipP51_MD, identifyFlashCFIChip_MD, identifyCFI_29F800_MD",
+      "description": "Share CFI chip count, capacity assignment and report prefix; preserve capacity values and suffixes.",
+      "subject": "[skip ci] Rebase p51fix-md-cfi-chip-record onto corrected shared flashSize storage",
+      "candidate_id": "p51fix2-md-cfi-chip-record",
+      "base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "head_sha": "499eb7e1f523ffdb9f164c68effaad77bdc2fcd6",
+      "run_id": "48083470448",
+      "run_attempt": "1",
+      "round_id": "phase51-feature-repair2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "5f74f15b4cf112a9e8d0b73c6efc73c40773bbb1",
+        "475e719d5043cad614e0cdc1ae21702df78e2b90"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48083470448",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX-MD",
+          "board": "HW3",
+          "flash_delta": 60,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX-MD",
+          "board": "HW5",
+          "flash_delta": 60,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "patch_id": "1fd9c3d820945b1d6fc65a880a50db865364d5f1",
+      "diff_sha256": "f3c7170ba88ab860cdaa1f66261e9dfe9a96a67b0991efad398e0fddddd53428",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "openMdProgramImageP51",
+        "write29F1610_MD",
+        "write29GL_MD"
+      ],
+      "function_contexts": [
+        "void resetFlash_MD() {",
+        "void write29F1610_MD() {"
+      ],
+      "target": "MD.ino / openMdProgramImageP51, write29F1610_MD, write29GL_MD",
+      "description": "Share path, flashing caption, successful open and file size setup; retain error branches and flash loops.",
+      "subject": "[skip ci] Rebase p51fix-md-program-image-open onto corrected shared flashSize storage",
+      "candidate_id": "p51fix2-md-program-image-open",
+      "base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "head_sha": "4424e2c677bfaafa0e7d18b4be74692f091f6602",
+      "run_id": "48083470448",
+      "run_attempt": "1",
+      "round_id": "phase51-feature-repair2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "dc8ec780c2851a48e14d1fd8ea483bd83d21d0fc",
+        "b54a405b006ea175138a9c2eca107eaf332a07c5"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48083470448",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX-MD",
+          "board": "HW3",
+          "flash_delta": 26,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX-MD",
+          "board": "HW5",
+          "flash_delta": 28,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "patch_id": "4013578aa2f4d3dce48ecb7f1356777fb82a9a51",
+      "diff_sha256": "f08346ccfb745712a8e9c2a796e7ebe454461078b94fe56f5448a35cdf9d4067",
+      "files": [
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "switchSfmHiromP51",
+        "sfmFlashMenu"
+      ],
+      "function_contexts": [
+        "void sfmGameOptions() {",
+        "void sfmFlashMenu() {"
+      ],
+      "target": "SFM.ino / switchSfmHiromP51, sfmFlashMenu",
+      "description": "Share full HiROM switch and success status, not the old OK-only change; preserve return-dependent control flow.",
+      "subject": "[skip ci] Rebase p51fix-sfm-hirom-switch-status onto corrected shared flashSize storage",
+      "candidate_id": "p51fix2-sfm-hirom-switch-status",
+      "base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "head_sha": "0af13bf80039851d75ec66243253a4de5a70afa9",
+      "run_id": "48083470448",
+      "run_attempt": "1",
+      "round_id": "phase51-feature-repair2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "f84b1be9091aa9234cac768981bed929f773956a",
+        "d4cf4439ebdee83f961f9cfe169595938e47d56b"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48083470448",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX-SFM-SNES",
+          "board": "HW3",
+          "flash_delta": -48,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX-SFM-SNES",
+          "board": "HW5",
+          "flash_delta": -52,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "patch_id": "e44e9ad5f612caac3048cf67618e96e7ebaa8979",
+      "diff_sha256": "aa73da7d7b9db5d15ad9bd9978acc2c06f5ccf4cd1b8f569e3accf981340b4d6",
+      "files": [
+        "Cart_Reader/GBM.ino"
+      ],
+      "functions": [
+        "unlockGbmDirectWriteP51",
+        "writeFlash_GBM",
+        "writeMapping_GBM"
+      ],
+      "function_contexts": [
+        "boolean blankcheckFlash_GBM() {",
+        "void writeFlash_GBM() {",
+        "void writeMapping_GBM() {"
+      ],
+      "target": "GBM.ino / unlockGbmDirectWriteP51, writeFlash_GBM, writeMapping_GBM",
+      "description": "Share direct six-write prelude with final 40/E0 command parameter; keep busy polling and payload loops unchanged.",
+      "subject": "[skip ci] Rebase p51fix-gbm-direct-write-unlock onto corrected shared flashSize storage",
+      "candidate_id": "p51fix2-gbm-direct-write-unlock",
+      "base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "head_sha": "bab3ed6f67b39e78ecd0f0d074020f54cbc51138",
+      "run_id": "48083470448",
+      "run_attempt": "1",
+      "round_id": "phase51-feature-repair2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "3d7a0b22fdad15213e69d26472718bc831162429",
+        "075bb7ea69cd4e1bf652b31af882869ba36bf676"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48083470448",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW3",
+          "flash_delta": -38,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW5",
+          "flash_delta": -38,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "patch_id": "c07087ddf123d715e790bb112990ca5e4525caab",
+      "diff_sha256": "778b2bdcd9526a814b5184ac3e97f863e750c4f7472bc7fb9db44dc4b88405c6",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/GBM.ino",
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "showNpEraseWarningP51",
+        "gbmMenu",
+        "sfmFlashMenu"
+      ],
+      "function_contexts": [
+        "void blankLineAndUpdate() __attribute__((noinline));",
+        "void __attribute__((noinline)) closeAndClearDisplay() {",
+        "void gbmMenu() {",
+        "void sfmFlashMenu() {"
+      ],
+      "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpEraseWarningP51, gbmMenu, sfmFlashMenu",
+      "description": "Share three identical NP erase warning text blocks, preserving extra newlines and confirmation.",
+      "subject": "[skip ci] Rebase p51fix-np-erase-warning onto corrected shared flashSize storage",
+      "candidate_id": "p51fix2-np-erase-warning",
+      "base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "head_sha": "7ca7625671b1821f4f3938c58a1e2714a59cdd40",
+      "run_id": "48083470448",
+      "run_attempt": "1",
+      "round_id": "phase51-feature-repair2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "048df1c75e1d7871d2c71bc46a5fe6d60c1cd259",
+        "70f7fb84f9099b435aa21b785124583d2836ef2f"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48083470448",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX-SFM-SNES",
+          "board": "HW3",
+          "flash_delta": -58,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX-SFM-SNES",
+          "board": "HW5",
+          "flash_delta": -58,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "patch_id": "7523516ff1c5b69f745f2469a228075f740c892d",
+      "diff_sha256": "e1cf1f2495f504d0dc34b6898d8f6191b5548dee29b9c12996fa88622e1af500",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/GBA.ino",
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "showReproIdSizeP51",
+        "flashRepro_GBA",
+        "flashRepro_N64"
+      ],
+      "function_contexts": [
+        "void showRomNameAndSerial() __attribute__((noinline));",
+        "void __attribute__((noinline)) showFlashingFileAndUpdate() {",
+        "void flashRepro_GBA(boolean option) {",
+        "void flashRepro_N64() {"
+      ],
+      "target": "Cart_Reader.ino, GBA.ino, N64.ino / showReproIdSizeP51, flashRepro_GBA, flashRepro_N64",
+      "description": "Share exact flash ID and MiB report; keep each caller's size conversion and output order.",
+      "subject": "[skip ci] Rebase p51fix-repro-id-size-report onto corrected shared flashSize storage",
+      "candidate_id": "p51fix2-repro-id-size-report",
+      "base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "head_sha": "1cdbb89b02eac6bc0a3d69e8c40c9cf3a0af19b4",
+      "run_id": "48083470448",
+      "run_attempt": "1",
+      "round_id": "phase51-feature-repair2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "a5ffe31aea6466170b2dc92f50a7a596022f1282",
+        "e2103ac932cefd1aa347380208e467759f76ef9d"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48083470448",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX-N64",
+          "board": "HW3",
+          "flash_delta": 4,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX-N64",
+          "board": "HW5",
+          "flash_delta": 2,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "patch_id": "819fc747e293b8005d2cd1b2f75e5ddcc567cd8f",
+      "diff_sha256": "232cdbb0fcac89162b0a8fbd4b7a1ba05d9d756b5f61f876497f1606001884e0",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/MD.ino",
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "promptCfiResetP51",
+        "reproCFIMenu",
+        "identifyFlashCFI_MD"
+      ],
+      "function_contexts": [
+        "void showErasingAndUpdate() __attribute__((noinline));",
+        "void __attribute__((noinline)) showBlankCheckAndUpdate() {",
+        "void identifyFlashCFI_MD() {",
+        "void reproCFIMenu() {"
+      ],
+      "target": "Cart_Reader.ino, SNES.ino, MD.ino / promptCfiResetP51, reproCFIMenu, identifyFlashCFI_MD",
+      "description": "Share exact CFI confirmation, display wait and reset tail, without inserting a new blank line.",
+      "subject": "[skip ci] Rebase p51fix-cfi-reset-prompt onto corrected shared flashSize storage",
+      "candidate_id": "p51fix2-cfi-reset-prompt",
+      "base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "head_sha": "d06580e272579e79545c221945dc358565ff8aaf",
+      "run_id": "48083470448",
+      "run_attempt": "1",
+      "round_id": "phase51-feature-repair2",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "4a479f9aa4715e314609d081ccafa46357a70a48",
+        "811830d316e2399ecb4390ed54c8735ff67c4c93"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48083470448",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-FLASH8-GBX-MD-SNES",
+          "board": "HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-FLASH8-GBX-MD-SNES",
+          "board": "HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     }
   ],
   "duplicate_attempts": [
