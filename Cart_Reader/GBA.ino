@@ -235,17 +235,16 @@ void gbaMenu() {
         case 4:
           // 512K FLASH
 
-          if (flashid == 0x1F3D) {
-            printFlashTypeAndWait(F("Atmel AT29LV512"));
-          } else if (flashid == 0xBFD4) {
-            printFlashTypeAndWait(F("SST 39VF512"));
-          } else if (flashid == 0xC21C) {
-            printFlashTypeAndWait(F("Macronix MX29L512"));
-          } else if (flashid == 0x321B) {
-            printFlashTypeAndWait(F("Panasonic MN63F805MNP"));
-          } else {
-            printFlashTypeAndWait(FS(SharedFlashText::textUnknown));
-            //print_FatalError(FSTRING_EMPTY);
+          {
+            const __FlashStringHelper* caption;
+            switch (flashid) {
+              case 0x1F3D: caption = F("Atmel AT29LV512"); break;
+              case 0xBFD4: caption = F("SST 39VF512"); break;
+              case 0xC21C: caption = F("Macronix MX29L512"); break;
+              case 0x321B: caption = F("Panasonic MN63F805MNP"); break;
+              default: caption = FS(SharedFlashText::textUnknown); break;
+            }
+            printFlashTypeAndWait(caption);
           }
 
           if (flashid == 0x1F3D) {  // Atmel
@@ -264,13 +263,14 @@ void gbaMenu() {
         case 5:
           // 1M FLASH
 
-          if (flashid == 0xC209) {
-            printFlashTypeAndWait(F("Macronix MX29L010"));
-          } else if (flashid == 0x6213) {
-            printFlashTypeAndWait(F("SANYO LE26FV10N1TS"));
-          } else {
-            printFlashTypeAndWait(FS(SharedFlashText::textUnknown));
-            //print_FatalError(FSTRING_EMPTY);
+          {
+            const __FlashStringHelper* caption;
+            switch (flashid) {
+              case 0xC209: caption = F("Macronix MX29L010"); break;
+              case 0x6213: caption = F("SANYO LE26FV10N1TS"); break;
+              default: caption = FS(SharedFlashText::textUnknown); break;
+            }
+            printFlashTypeAndWait(caption);
           }
 
           eraseFLASH_GBA();
