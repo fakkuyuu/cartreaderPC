@@ -724,14 +724,14 @@ uint32_t calculateCRC(FsFile& infile) {
   const bool restored = !restoreSharedSpi || sd.setPhysicalDedicatedSpi(false);
   if (profile) {
     const uint32_t elapsed = micros() - passStarted;
-    PcConsole.print(F("[SD CRC32 profile] dedicated=")); PcConsole.print(dedicated);
+    pcPrintSdMetric(F("[SD CRC32 profile] dedicated="), dedicated);
     PcConsole.print(F(" table=")); PcConsole.print(usedRam ? SD_SHARED_FLASH(ramName) : SD_SHARED_FLASH(flashName));
     pcPrintSdMetric(SD_SHARED_FLASH(bytes), result.bytes);
     pcPrintSdMetric(SD_SHARED_FLASH(readUs), result.readUs);
     pcPrintSdMetric(F(" crc_us="), result.crcUs);
     pcPrintSdMetric(SD_SHARED_FLASH(elapsedUs), elapsed);
-    PcConsole.print(F(" complete=")); PcConsole.print(result.complete);
-    PcConsole.print(F(" restored=")); PcConsole.print(restored);
+    pcPrintSdMetric(F(" complete="), result.complete);
+    pcPrintSdMetric(F(" restored="), restored);
     PcConsole.print(F(" rx="));
 #if SPI_DRIVER_SELECT == 3
     PcConsole.print(fusedBlocks ? F("FUSED") : F("EXT-C"));
@@ -749,11 +749,11 @@ uint32_t calculateCRC(FsFile& infile) {
     PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("C") : SD_SHARED_FLASH(flashName));
 #endif
 #if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
-    PcConsole.print(F("[SD CRC32 alignment] status=")); PcConsole.print(alignment.status);
+    pcPrintSdMetric(F("[SD CRC32 alignment] status="), alignment.status);
     PcConsole.print(F(" gap_before=")); PcConsole.print(alignment.before);
     PcConsole.print(F(" gap_after=")); PcConsole.print(alignment.after);
-    PcConsole.print(F(" table_lo=")); PcConsole.print(tableLow);
-    PcConsole.print(F(" spi_code=")); PcConsole.println(spiCode);
+    pcPrintSdMetric(F(" table_lo="), tableLow);
+    pcPrintSdMetricLine(F(" spi_code="), spiCode);
 #endif
   }
   if (!restored || !result.complete) {
@@ -1369,7 +1369,7 @@ static void __attribute__((noinline)) beginSdRomWrite(SdRomWriteScope& scope, ui
   if (status == GBA_SD_PREALLOC_FAILED)
     print_FatalError(F("SD ROM reserve/restore failed"));
   if (OPTION_VERBOSE_PROFILE && PcLink::connected()) {
-    PcConsole.print(F("[SD ROM write] preallocate=")); PcConsole.print(uint8_t(status));
+    pcPrintSdMetric(F("[SD ROM write] preallocate="), uint8_t(status));
     PcConsole.print(SD_SHARED_FLASH(dedicated)); PcConsole.print(sd.physicalDedicatedSpi());
     PcConsole.print(SD_SHARED_FLASH(prepUs)); PcConsole.println(micros() - started);
   }
@@ -1383,9 +1383,9 @@ static void __attribute__((noinline)) finishSdRomWrite(SdRomWriteScope& scope) {
 // writer, even in compact builds. Fused/missed block counts remain verbose.
 static void __attribute__((noinline)) reportPceWsSdMode(const SdRomWriteScope& scope, bool prefetch) {
   if (PcLink::usingPcStorage() || !PcLink::connected()) return;
-  PcConsole.print(F("[SD PCE/WS] reserved=")); PcConsole.print(scope.expected != 0);
+  pcPrintSdMetric(F("[SD PCE/WS] reserved="), scope.expected != 0);
   PcConsole.print(F(" dedicated=")); PcConsole.print(sd.physicalDedicatedSpi());
-  PcConsole.print(F(" prefetch=")); PcConsole.print(prefetch);
+  pcPrintSdMetric(F(" prefetch="), prefetch);
   const bool avrSelected = prefetch && OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT;
   PcConsole.print(F(" avr_selected="));
 #if OPTION_PCE_WS_SD_PHASE46
@@ -1433,8 +1433,7 @@ static void __attribute__((noinline)) finishSdFastStream(SdRomFastStream& stream
   const bool closed = scope.expected ? scope.finish(myFile, sd) :
                                       stream.closeComplete(myFile, stream.total);
   if (!complete || !closed) print_FatalError(F("SD FASTCRC incomplete/close failed"));
-  PcConsole.print(F("[SD FASTCRC] mode=FAST readback=0 bytes="));
-  PcConsole.println(stream.bytes);
+  pcPrintSdMetricLine(F("[SD FASTCRC] mode=FAST readback=0 bytes="), stream.bytes);
   println_Msg(SD_SHARED_FLASH(fastNoReread));
 }
 #endif
@@ -1521,7 +1520,7 @@ static void __attribute__((noinline)) finishSdOtherPrefetch(SdRomPairPipeline& p
   releaseSdOtherPrefetchBuffer(pipeline);
 #if OPTION_VERBOSE_PROFILE
   if (stream.total && PcLink::connected()) {
-    PcConsole.print(F("[SD ROM pipeline] enabled=")); PcConsole.print(enabled);
+    pcPrintSdMetric(F("[SD ROM pipeline] enabled="), enabled);
     pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), pipeline.fused);
     pcPrintSdMetricLine(SD_SHARED_FLASH(misses), pipeline.misses);
   }
@@ -4469,8 +4468,7 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
       if (incomingByte == 'b' || incomingByte == 'B') {
         PcConsole.println(F("[Benchmark] command received"));
         uint32_t selectedBaud = PcLink::benchmark();
-        PcConsole.print(F("[Benchmark] stable baud="));
-        PcConsole.println(selectedBaud);
+        pcPrintSdMetricLine(F("[Benchmark] stable baud="), selectedBaud);
         delay(750);
         rebootAfterPcBenchmark();
       }

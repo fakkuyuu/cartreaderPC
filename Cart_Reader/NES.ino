@@ -7,6 +7,13 @@
 
 #ifdef ENABLE_NES
 
+#ifndef OPTION_NES_SHARED_OUTER_BANKS
+#define OPTION_NES_SHARED_OUTER_BANKS 1
+#endif
+#if OPTION_NES_SHARED_OUTER_BANKS
+#include "NesOuterBanks.h"
+#endif
+
 #ifndef OPTION_NES_PACKED_BANK_RECIPES
 #define OPTION_NES_PACKED_BANK_RECIPES 1
 #endif
@@ -2172,6 +2179,25 @@ static bool __attribute__((noinline)) trySimpleNesRomBanks(bool chr,uint16_t map
 }
 #endif
 
+#if OPTION_NES_SHARED_OUTER_BANKS
+// Keep the physical write/read primitives and all ROM data loops intact.
+static void __attribute__((noinline,noclone)) sharedMmc3Outer_NES(
+    bool chr, uint16_t selected, uint16_t bank, uint16_t banks) {
+  nesMmc3OuterBank(chr, selected, bank, banks,
+      [](uint16_t addr, uint8_t value) { write_prg_byte(addr, value); });
+}
+
+static void __attribute__((noinline,noclone)) sharedBusConflict_NES(
+    bool chr, uint16_t banks, uint16_t base, bool mapper94) {
+  nesBusConflictBanks(banks, chr ? 0x8000 : 0xC000,
+      mapper94 ? 0x4000 : 0x8000, chr || mapper94 ? 0x8000 : 0xC000,
+      mapper94 ? 2 : 0,
+      [](uint16_t addr) { return read_prg_byte(addr); },
+      [](uint16_t addr, uint8_t value) { write_prg_byte(addr, value); },
+      [&]() { if (chr) dumpCHR8KiB(); else dumpPRG16KiB(base); });
+}
+#endif
+
 void readPRG(bool readrom) {
   if (!readrom) {
     clearAndUpdateDisplay();
@@ -2184,7 +2210,9 @@ void readPRG(bool readrom) {
     CreatePRGFileInSD();
 
   word base = 0x8000;
+#if !OPTION_NES_SHARED_OUTER_BANKS
   bool busConflict = false;
+#endif
   uint16_t banks;
 
   if (myFile) {
@@ -2233,6 +2261,9 @@ void readPRG(bool readrom) {
       case 2:   // bus conflicts - fixed last bank
       case 30:  // bus conflicts in non-flashable configuration
         banks = prgBanks16K;
+#if OPTION_NES_SHARED_OUTER_BANKS
+        sharedBusConflict_NES(false, banks, base, false);
+#else
         busConflict = true;
         for (size_t i = 0; i < banks; i++) {
           for (size_t x = 0; x < 0x8000; x++) {
@@ -2247,6 +2278,7 @@ void readPRG(bool readrom) {
           }
           dumpPRG16KiB(base);
         }
+#endif
         break;
 
       case 4:
@@ -2296,6 +2328,9 @@ void readPRG(bool readrom) {
           banks = prgBanks16K * 2;
           initMmc3OuterBanks_NES();
           for (size_t i = 0; i < banks; i++) {
+#if OPTION_NES_SHARED_OUTER_BANKS
+            sharedMmc3Outer_NES(false, mapper, i, banks);
+#else
             if (mapper == 37) {
               if (i == 0) {
                 writeNESRegister6000(0);  // Switch to Lower Block ($0000-$FFFF)
@@ -2381,6 +2416,7 @@ void readPRG(bool readrom) {
               write_prg_byte(0x6002, 0x00);
               write_prg_byte(0x6003, 0x00);
             }
+#endif
             writeMmc3PairR59_NES(0x06, i);
             dumpPRG8KiB(base);
           }
@@ -2852,6 +2888,9 @@ void readPRG(bool readrom) {
 
       case 94:  // bus conflicts - fixed last bank
         banks = prgBanks16K;
+#if OPTION_NES_SHARED_OUTER_BANKS
+        sharedBusConflict_NES(false, banks, base, true);
+#else
         busConflict = true;
         for (size_t i = 0; i < banks; i++) {
           for (size_t x = 0; x < 0x4000; x++) {
@@ -2866,6 +2905,7 @@ void readPRG(bool readrom) {
           }
           dumpPRG16KiB(base);
         }
+#endif
         break;
 
       case 97:   // fixed first bank
@@ -3470,7 +3510,9 @@ void readCHR(bool readrom) {
   }
 
   uint16_t banks;
+#if !OPTION_NES_SHARED_OUTER_BANKS
   bool busConflict = false;
+#endif
 
   rgbLed(green_color);
   set_address(0);
@@ -3514,6 +3556,9 @@ void readCHR(bool readrom) {
         case 148:  // Sachen SA-008-A and Tengen 800008 - Bus conflicts
         case 152:  // 128K
           banks = chrBanks4K / 2;
+#if OPTION_NES_SHARED_OUTER_BANKS
+          sharedBusConflict_NES(true, banks, 0, false);
+#else
           busConflict = true;
           for (size_t i = 0; i < banks; i++) {
             for (size_t x = 0; x < 0x8000; x++) {
@@ -3528,6 +3573,7 @@ void readCHR(bool readrom) {
             }
             dumpCHR8KiB();
           }
+#endif
           break;
 
         case 4:
@@ -3564,6 +3610,9 @@ void readCHR(bool readrom) {
           initMmc3OuterBanks_NES();
           
           for (size_t i = 0; i < banks; i++) {
+#if OPTION_NES_SHARED_OUTER_BANKS
+            sharedMmc3Outer_NES(true, mapperForMmc3, i, banks);
+#else
             if (mapperForMmc3 == 12) {
               write_prg_byte(0x4132, (i & 0x100) >> 8 | (i & 0x100) >> 4);
             }
@@ -3624,6 +3673,7 @@ void readCHR(bool readrom) {
               writeNESRegister5000((i & 0x80) >> 4);
               writeNESRegister6000((i & 0x80) >> 4);
             }
+#endif
             writeMmc3PairR59_NES(0x02, i);
             dumpBankCHR(0x1000, 0x1400);
           }

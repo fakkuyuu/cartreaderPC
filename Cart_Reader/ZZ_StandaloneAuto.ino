@@ -86,8 +86,7 @@ void sdHostFinish() {
   PcConsole.print(ok ? F(" OK bytes=") : F(" FAIL bytes="));
   PcConsole.println(sdHost.size);
   if (sdHost.kind == 1) {
-    PcConsole.print(F("[SD verify us] crc_post="));
-    PcConsole.print(sdHost.crcUs);
+    pcPrintSdMetric(F("[SD verify us] crc_post="), sdHost.crcUs);
     pcPrintSdMetricLine(F(" db_lookup="), sdHost.dbUs);
     if (sdHost.crcTable) {
       PcConsole.print(F("[SD CRC32] table="));

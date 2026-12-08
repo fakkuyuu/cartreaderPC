@@ -1029,8 +1029,8 @@ void read_rom_PCE(void) {
   // Report only after the tracked file is closed and the loaned sector
   // buffer released. The diagnostic itself is outside the SD write interval.
   if (PcLink::connected() && !PcLink::usingPcStorage()) {
-    PcConsole.print(F("[PCE SD init] reused=")); PcConsole.print(reusedReadState);
-    PcConsole.print(F(" setup_us=")); PcConsole.println(sdInitUs);
+    pcPrintSdMetric(F("[PCE SD init] reused="), reusedReadState);
+    pcPrintSdMetricLine(F(" setup_us="), sdInitUs);
   }
 #endif
   reader.verify();

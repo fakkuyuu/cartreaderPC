@@ -2,6 +2,7 @@
 #include "StandaloneAuto.h"
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "PcStorage.h"
+#include "PcTimedReplyHeader.h"
 #include "SdWriteBench.h"
 #include "SdDumpDirectory.h"
 #undef FsFile
@@ -418,6 +419,15 @@ static bool readControlMagic(unsigned long deadline) {
   return true;
 }
 
+// HELLO, input polling and echo use one absolute-deadline header parser.
+static bool __attribute__((noinline,noclone)) readTimedControlHeader(
+    unsigned long deadline, uint8_t op, uint16_t seq,
+    uint16_t& length, uint16_t& check) {
+  return pcReadTimedReplyHeader(op, seq, length, check,
+      [deadline](uint8_t& value) { return receiveTimed(value, deadline); },
+      [](uint16_t c, uint8_t b) { return crc(c, b); });
+}
+
 static bool pollInput(uint16_t& replyLength) {
 #if SD_PC_LOAN_ENABLED
   if (sdPcLoan.active) { replyLength=0; return false; }
@@ -430,10 +440,8 @@ static bool pollInput(uint16_t& replyLength) {
   uint16_t c;
   unsigned long deadline=millis()+750UL;
   if (!readControlMagic(deadline)) goto failed;
-  c=0xffff; uint8_t r[6];
-  for(uint8_t i=0;i<6;i++) { if(!receiveTimed(r[i],deadline)) goto failed; c=crc(c,r[i]); }
-  replyLength=r[4]|((uint16_t)r[5]<<8);
-  if(r[0]!=1 || r[1]!=(op|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8) || replyLength<1 || replyLength>65) goto failed;
+  if (!readTimedControlHeader(deadline, op, seq, replyLength, c) ||
+      replyLength < 1 || replyLength > 65) goto failed;
   for(uint16_t i=0;i<replyLength;i++) { if(!receiveTimed(data[i],deadline)) goto failed; c=crc(c,data[i]); }
   if (!readControlChecksum(deadline,c)) goto failed;
   consecutiveFailures=0;
@@ -457,10 +465,9 @@ static bool echoTest(uint16_t length, uint8_t pattern) {
   unsigned long deadline=millis()+2500UL;
   uint8_t b;
   if (!readControlMagic(deadline)) return false;
-  c=0xffff; uint8_t r[6];
-  for(uint8_t i=0;i<6;i++) { if(!receiveTimed(r[i],deadline)) return false; c=crc(c,r[i]); }
-  uint16_t n=r[4]|((uint16_t)r[5]<<8);
-  if(r[0]!=1 || r[1]!=(18|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8) || n!=length+1) return false;
+  uint16_t n;
+  if (!readTimedControlHeader(deadline, 18, seq, n, c) || n != length + 1)
+    return false;
   for(uint16_t i=0;i<n;i++) {
     if(!receiveTimed(b,deadline)) return false;
     c=crc(c,b);
@@ -1433,26 +1440,20 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     PcConsole.print(pce ? F("[PCE 2M] active=1 baud=2000000 wire_mode=")
                        : F("[WS 2M] active=1 baud=2000000 wire_mode="));
     PcConsole.print(requestedMode);
-    PcConsole.print(F(" frame=")); PcConsole.print(1U << frameShift);
-    PcConsole.print(F(" window=")); PcConsole.print(uint32_t(window) << frameShift);
-    PcConsole.print(F(" ram_crc16=")); PcConsole.print(ramCrc ? 1 : 0);
-    PcConsole.print(F(" inline_crc32=")); PcConsole.println(inlineCrc ? 1 : 0);
+    pcPrintSdMetric(F(" frame="), 1U << frameShift);
+    pcPrintSdMetric(F(" window="), uint32_t(window) << frameShift);
+    pcPrintSdMetric(F(" ram_crc16="), ramCrc ? 1 : 0);
+    pcPrintSdMetricLine(F(" inline_crc32="), inlineCrc ? 1 : 0);
   }
 #if OPTION_VERBOSE_PROFILE
   PcConsole.print(pce ? F("[PCE") : ws ? F("[WS") : mode == PcLink::RETRY_PROFILE_N64 ? F("[N64") : mode == PcLink::RETRY_PROFILE_MD ? F("[MD") : mode == PcLink::RETRY_PROFILE_SNES || mode == PcLink::RETRY_PROFILE_SNES_EXPERIMENTAL ? F("[SNES") : mode == PcLink::RETRY_PROFILE_BENCHMARK ? F("[Benchmark") : F("[GBA"));
-  PcConsole.print(F(" 2M profile] payload_us="));
-  PcConsole.print(gbaPayloadUs);
-  PcConsole.print(F(" reply_us="));
-  PcConsole.print(replyUs);
-  PcConsole.print(F(" stream_us="));
-  PcConsole.println(streamUs);
+  pcPrintSdMetric(F(" 2M profile] payload_us="), gbaPayloadUs);
+  pcPrintSdMetric(F(" reply_us="), replyUs);
+  pcPrintSdMetricLine(F(" stream_us="), streamUs);
   if (repair) {
-    PcConsole.print(F("[GBA 2M CRC32 repair] digest_send_us="));
-    PcConsole.println(repairUs);
-    PcConsole.print(F("[GBA 2M CRC32 repair] ram_batches="));
-    PcConsole.print(repairRamBatches);
-    PcConsole.print(F(" flash_batches="));
-    PcConsole.print(repairFlashBatches);
+    pcPrintSdMetricLine(F("[GBA 2M CRC32 repair] digest_send_us="), repairUs);
+    pcPrintSdMetric(F("[GBA 2M CRC32 repair] ram_batches="), repairRamBatches);
+    pcPrintSdMetric(F(" flash_batches="), repairFlashBatches);
     PcConsole.print(F(" ram_wrapper_gap="));
     PcConsole.println(repairRamBatches ? repairRamGap : -1);
   }
@@ -1464,32 +1465,24 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   }
 #ifdef ENABLE_GBX
   if (fastHandoff && !pce) {
-    PcConsole.print(F("[GBA 2M AVR word] direct="));
-    PcConsole.println(directGbaWord ? 1 : 0);
+    pcPrintSdMetricLine(F("[GBA 2M AVR word] direct="), directGbaWord ? 1 : 0);
   }
 #endif
   if (commonFast) {
-    PcConsole.print(F("[Common 2M fast] mode="));
-    PcConsole.print(requestedMode);
-    PcConsole.print(F(" window="));
-    PcConsole.print(uint32_t(window) << frameShift);
-    PcConsole.print(F(" ram_crc=1 fast_tx=1 crc32="));
-    PcConsole.print(commonRepair ? 1 : 0);
-    PcConsole.print(F(" md_direct="));
-    PcConsole.print(commonAdvanced && mode == RETRY_PROFILE_MD ? 1 : 0);
+    pcPrintSdMetric(F("[Common 2M fast] mode="), requestedMode);
+    pcPrintSdMetric(F(" window="), uint32_t(window) << frameShift);
+    pcPrintSdMetric(F(" ram_crc=1 fast_tx=1 crc32="), commonRepair ? 1 : 0);
+    pcPrintSdMetric(F(" md_direct="), commonAdvanced && mode == RETRY_PROFILE_MD ? 1 : 0);
     PcConsole.print(F(" min_window_gap="));
     PcConsole.println(ramCrcMinGap);
   }
   if (!pce && mode == RETRY_PROFILE_GBA && (frameShift == 8 || inline512)) {
-    PcConsole.print(F("[GBA 2M RAM CRC] active="));
-    PcConsole.print(ramCrc ? 1 : 0);
+    pcPrintSdMetric(F("[GBA 2M RAM CRC] active="), ramCrc ? 1 : 0);
     if (ramCrc) {
       PcConsole.print(F(" reused_bytes=512 min_window_gap="));
       PcConsole.print(ramCrcMinGap);
-      PcConsole.print(F(" frame_overhead="));
-      PcConsole.print(shortHeader ? 10 : inlineCrc ? 12 : compact ? 8 : 12);
-      PcConsole.print(F(" fast_tx="));
-      PcConsole.println(compact ? 1 : 0);
+      pcPrintSdMetric(F(" frame_overhead="), shortHeader ? 10 : inlineCrc ? 12 : compact ? 8 : 12);
+      pcPrintSdMetricLine(F(" fast_tx="), compact ? 1 : 0);
     } else PcConsole.println();
   }
 #endif
@@ -1532,10 +1525,9 @@ bool tryStart(uint16_t timeoutMs) {
     if(!receiveTimed(b,deadline) || b!=(uint8_t)magic[i]) goto no_host;
     if(i==0) deadline=millis()+timeoutMs;
   }
-  c=0xffff; uint8_t r[6];
-  for(uint8_t i=0;i<6;i++) { if(!receiveTimed(r[i],deadline)) goto no_host; c=crc(c,r[i]); }
-  { uint16_t helloLength=r[4]|((uint16_t)r[5]<<8);
-    if(r[0]!=1 || r[1]!=(op|0x80) || r[2]!=(uint8_t)seq || r[3]!=(uint8_t)(seq>>8) || helloLength<1 || helloLength>dataCapacity) goto no_host;
+  { uint16_t helloLength;
+    if (!readTimedControlHeader(deadline, op, seq, helloLength, c) ||
+        helloLength < 1 || helloLength > dataCapacity) goto no_host;
     uint8_t hello[17];
     for(uint16_t i=0;i<helloLength;i++) {
       if(!receiveTimed(b,deadline)) goto no_host;
@@ -1577,12 +1569,10 @@ bool tryStart(uint16_t timeoutMs) {
   }
   }
   PcConsole.println(F("[Browser protocol] 1"));
-  PcConsole.print(F("[Transfer block active] "));
-  PcConsole.print(transferBlockSize);
+  pcPrintSdMetric(F("[Transfer block active] "), transferBlockSize);
   PcConsole.println(F(" bytes"));
-  PcConsole.print(F("[Checkpoint active] "));
-  PcConsole.println((uint16_t)checkpointBlocks*transferBlockSize/1024);
-  PcConsole.print(F("[TX buffer] ")); PcConsole.println(SERIAL_TX_BUFFER_SIZE);
+  pcPrintSdMetricLine(F("[Checkpoint active] "), (uint16_t)checkpointBlocks*transferBlockSize/1024);
+  pcPrintSdMetricLine(F("[TX buffer] "), SERIAL_TX_BUFFER_SIZE);
   return true;
 no_host:
   while(Serial.available()) Serial.read();
@@ -1602,8 +1592,7 @@ void printBenchmarkResult(bool passed, uint32_t baud) {
 }
 
 static bool startBenchmarkRate(uint32_t candidate) {
-  PcConsole.print(F("[Benchmark] testing baud="));
-  PcConsole.println(candidate);
+  pcPrintSdMetricLine(F("[Benchmark] testing baud="), candidate);
   put32(data, candidate);
   call(17, 4); // Host acknowledges at the old baud before either side switches.
   if (data[0]) return false;
@@ -1707,12 +1696,11 @@ void transmitTest(bool test2M, bool compareRetry) {
     uint32_t retryUs = 0;
     file.benchmarkRetry(beginBenchmarkBlock, readBenchmarkWord, retryUs);
     file.close();
-    PcConsole.print(F("[Benchmark] retry comparison "));
-    PcConsole.print(transferUs);
+    pcPrintSdMetric(F("[Benchmark] retry comparison "), transferUs);
     PcConsole.print(' ');
     PcConsole.println(retryUs);
   }
-  PcConsole.print(F("[TX test] transfer_us=")); PcConsole.println(transferUs);
+  pcPrintSdMetricLine(F("[TX test] transfer_us="), transferUs);
   printTxTestLine(F("complete"));
 }
 #else
@@ -1856,20 +1844,20 @@ void PcFsFile::checkpointFrame(uint32_t expectedEnd) {
   }
 }
 bool PcFsFile::romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes, bool experimental, PcLink::GbaRepairDigest repairDigest) {
-  if (!writable || !handle || pos || !length || length % 512) return false;
-  if (!PcLink::gbaRetryTransfer(handle, length, beginBlock, readWord, experimental ? 13 : snes ? 11 : 0,
-                                nullptr, nullptr, false, nullptr, repairDigest)) return false;
-  pos = size = length;
-  return true;
+  return romRetry2M(length, beginBlock, readWord,
+      experimental ? PcLink::RETRY_PROFILE_SNES_EXPERIMENTAL :
+      snes ? PcLink::RETRY_PROFILE_SNES : PcLink::RETRY_PROFILE_GBA,
+      nullptr, false, nullptr, repairDigest);
 }
 
-bool PcFsFile::romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*),
+bool __attribute__((noinline,noclone)) PcFsFile::romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*),
                            PcLink::RetryProfile profile, void (*roundStarted)(uint8_t),
-                           bool fallbackBeforePayload, void (*progress)(uint32_t)) {
+                           bool fallbackBeforePayload, void (*progress)(uint32_t),
+                           PcLink::GbaRepairDigest repairDigest) {
   if (!writable || !handle || pos || !length || length % 512) return false;
   if (!PcLink::gbaRetryTransfer(handle, length, beginBlock, readWord,
                                 (uint8_t)profile, nullptr, roundStarted,
-                                fallbackBeforePayload, progress)) return false;
+                                fallbackBeforePayload, progress, repairDigest)) return false;
   pos = size = length;
   return true;
 }
@@ -2062,7 +2050,7 @@ static bool openPhysicalFile(::FsFile& file, const char* path, uint8_t flags) {
   bool opened = file.open(physicalVolume, path, flags);
   if(!opened && PcLink::connected()) {
     PcConsole.print(F("[SD] open failed path=")); PcConsole.print(path);
-    PcConsole.print(F(" flags=")); PcConsole.print(flags);
+    pcPrintSdMetric(F(" flags="), flags);
     PcConsole.print(F(" code=")); PcConsole.print(physicalVolume->sdErrorCode(),HEX);
     PcConsole.print(F(" data=")); PcConsole.println(physicalVolume->sdErrorData(),HEX);
   }
@@ -2362,9 +2350,9 @@ bool HybridSdFs::setPhysicalDedicatedSpi(bool dedicated) {
 // Do not change normal dump settings until the winning case is measured.
 static bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,
                              bool dedicated, bool preallocate) {
-  PcConsole.print(F("[SD bench] chunk=")); PcConsole.print(chunk);
-  PcConsole.print(SD_SHARED_FLASH(dedicated)); PcConsole.print(dedicated);
-  PcConsole.print(F(" prealloc=")); PcConsole.println(preallocate);
+  pcPrintSdMetric(F("[SD bench] chunk="), chunk);
+  pcPrintSdMetric(SD_SHARED_FLASH(dedicated), dedicated);
+  pcPrintSdMetricLine(F(" prealloc="), preallocate);
   ::FsFile file;
   uint8_t* buffer = sdBuffer;
   // Keep at least 1280 B sampled gap for the filesystem calls and interrupts.
@@ -2495,7 +2483,7 @@ static bool copyOnePhysicalFile(const char* name) {
     done+=count;
     PcLink::sampleRam(PcLink::RAM_PC_WRITE);
     if(sdCopyProgressDue(done,total)) {
-      PcConsole.print(F("[SD Progress]\t")); PcConsole.print(done);
+      pcPrintSdMetric(F("[SD Progress]\t"), done);
       PcConsole.print('\t'); PcConsole.println(total);
     }
   }

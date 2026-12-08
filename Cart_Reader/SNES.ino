@@ -425,7 +425,7 @@ void snesMenu() {
 #endif
           if (fullProfile) {
             const uint32_t elapsed = micros() - fullStarted;
-            PcConsole.print(F("[SNES SD total] elapsed_us=")); PcConsole.println(elapsed);
+            pcPrintSdMetricLine(F("[SNES SD total] elapsed_us="), elapsed);
           }
           sdHostFinish();
           display_Update();
@@ -1650,7 +1650,7 @@ static bool readFastRomBanks_SNES(const SnesSdFastRomPlan& plan, SnesSdFastCrcSt
   sd.finishPhysicalWritePrefetch(0);
   PcLink::releaseSdFastPrefetch(extra);
   if (OPTION_VERBOSE_PROFILE) {
-    PcConsole.print(F("[SNES SD pipeline] enabled=")); PcConsole.print(enabled);
+    pcPrintSdMetric(F("[SNES SD pipeline] enabled="), enabled);
     pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), fused);
     pcPrintSdMetricLine(SD_SHARED_FLASH(misses), misses);
   }
@@ -1704,8 +1704,7 @@ static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
 #endif
   if (!wrote || !complete || !closed)
     print_FatalError(F("SNES FASTCRC incomplete/close failed"));
-  PcConsole.print(F("[SNES SD FASTCRC] mode=FAST readback=0 bytes="));
-  PcConsole.println(state.bytes);
+  pcPrintSdMetricLine(F("[SNES SD FASTCRC] mode=FAST readback=0 bytes="), state.bytes);
   return true;
 }
 #endif

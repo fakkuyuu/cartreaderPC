@@ -108,7 +108,7 @@ void gbaMenu() {
 #endif
       if (fullProfile) {
         const uint32_t elapsed = micros() - fullStarted;
-        PcConsole.print(F("[GBA SD stage] readrom_end_us=")); PcConsole.println(elapsed);
+        pcPrintSdMetricLine(F("[GBA SD stage] readrom_end_us="), elapsed);
       }
       changeToStorageRoot();
       if (!PcLink::usingPcStorage()) {
@@ -125,7 +125,7 @@ void gbaMenu() {
 #endif
         if (fullProfile) {
           const uint32_t elapsed = micros() - fullStarted;
-          PcConsole.print(F("[GBA SD stage] checksum_end_us=")); PcConsole.println(elapsed);
+          pcPrintSdMetricLine(F("[GBA SD stage] checksum_end_us="), elapsed);
         }
 #if OPTION_GBA_SD_CRC_MODE == 1
         if (headerOk) compareCRCWithSource("gba.txt", fastRaw, 1, 0, true);
@@ -146,13 +146,13 @@ void gbaMenu() {
         save_log();
         if (profileLog) {
           const uint32_t logUs = micros() - logStarted;
-          PcConsole.print(F("[GBA SD log us] save=")); PcConsole.println(logUs);
+          pcPrintSdMetricLine(F("[GBA SD log us] save="), logUs);
         }
       }
 #endif
       if (fullProfile) {
         const uint32_t fullUs = micros() - fullStarted;
-        PcConsole.print(F("[GBA SD total] elapsed_us=")); PcConsole.println(fullUs);
+        pcPrintSdMetricLine(F("[GBA SD total] elapsed_us="), fullUs);
       }
       }
       // Prints string out of the common strings array either with or without newline
@@ -1343,12 +1343,12 @@ static void __attribute__((noinline)) createRomFile_GBA() {
     PcConsole.print(F("[GBA SD setup] before_open_us="));
 #if OPTION_VERBOSE_PROFILE && OPTION_GBA_SD_SETUP_DETAIL_PROFILE
     PcConsole.print(uiFinished - setupStarted);
-    PcConsole.print(F(" path_log_us=")); PcConsole.print(pathFinished - setupStarted);
-    PcConsole.print(F(" mkdir_us=")); PcConsole.print(dirReport.mkdirUs);
-    PcConsole.print(F(" chdir_us=")); PcConsole.print(dirReport.chdirUs);
-    PcConsole.print(F(" ui_us=")); PcConsole.print(uiFinished - dirFinished);
-    PcConsole.print(F(" switch_other_us=")); PcConsole.print(dirFinished - pathFinished - dirReport.mkdirUs - dirReport.chdirUs);
-    PcConsole.print(SD_SHARED_FLASH(dedicated)); PcConsole.println(dirReport.dedicated);
+    pcPrintSdMetric(F(" path_log_us="), pathFinished - setupStarted);
+    pcPrintSdMetric(F(" mkdir_us="), dirReport.mkdirUs);
+    pcPrintSdMetric(F(" chdir_us="), dirReport.chdirUs);
+    pcPrintSdMetric(F(" ui_us="), uiFinished - dirFinished);
+    pcPrintSdMetric(F(" switch_other_us="), dirFinished - pathFinished - dirReport.mkdirUs - dirReport.chdirUs);
+    pcPrintSdMetricLine(SD_SHARED_FLASH(dedicated), dirReport.dedicated);
 #else
     PcConsole.println(uiFinished - setupStarted);
 #endif
@@ -1399,12 +1399,9 @@ void readROM_GBA() {
   retryPaddingBlockGBA=false;
   if (retrySucceeded) {
     if (OPTION_VERBOSE_PROFILE && (repairSeqBlocksGBA || repairSeqFallbackGBA)) {
-      PcConsole.print(F("[GBA 2M CRC32 repair] seq_blocks="));
-      PcConsole.print(repairSeqBlocksGBA);
-      PcConsole.print(F(" seq_probes="));
-      PcConsole.print(repairSeqProbeGBA);
-      PcConsole.print(F(" seq_fallback="));
-      PcConsole.println(repairSeqFallbackGBA ? 1 : 0);
+      pcPrintSdMetric(F("[GBA 2M CRC32 repair] seq_blocks="), repairSeqBlocksGBA);
+      pcPrintSdMetric(F(" seq_probes="), repairSeqProbeGBA);
+      pcPrintSdMetricLine(F(" seq_fallback="), repairSeqFallbackGBA ? 1 : 0);
     }
     if (needsPadding) {
       showRomPadding_GBA(retryPaddingByteGBA);
@@ -1458,8 +1455,7 @@ void readROM_GBA() {
     if (!alreadyDedicated)
       restoreSharedSpi = sd.setPhysicalDedicatedSpi(true);
 #if OPTION_VERBOSE_PROFILE
-    PcConsole.print(F("[GBA SD SPI] dedicated="));
-    PcConsole.println((alreadyDedicated || restoreSharedSpi) ? 1 : 0);
+    pcPrintSdMetricLine(F("[GBA SD SPI] dedicated="), (alreadyDedicated || restoreSharedSpi) ? 1 : 0);
 #endif
   }
 #endif
@@ -1550,8 +1546,7 @@ void readROM_GBA() {
         sdPrefetched = false;
 #endif
         seqData = sdBuffer;
-        PcConsole.print(F("[GBA SD seq] mismatch_address="));
-        PcConsole.println(myAddress);
+        pcPrintSdMetricLine(F("[GBA SD seq] mismatch_address="), myAddress);
         if (!myFile.seek(0)) {
           print_FatalError(F("GBA SD sequential rewind failed"));
         }
@@ -1765,22 +1760,22 @@ void readROM_GBA() {
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
   if (OPTION_VERBOSE_PROFILE && seqAttempted) {
 #if OPTION_GBA_SD_PREALLOCATE
-    PcConsole.print(F("[GBA SD preallocate] status=")); PcConsole.print(uint8_t(preallocStatus));
+    pcPrintSdMetric(F("[GBA SD preallocate] status="), uint8_t(preallocStatus));
     pcPrintSdMetricLine(SD_SHARED_FLASH(prepUs), preallocUs);
 #endif
     pcPrintSdMetric(F("[GBA SD seq] blocks="), seqBlocks);
-    PcConsole.print(F(" full_probes=")); PcConsole.print(seqFullProbes);
-    PcConsole.print(F(" fallback=")); PcConsole.print(seqActive ? 0 : 1);
+    pcPrintSdMetric(F(" full_probes="), seqFullProbes);
+    pcPrintSdMetric(F(" fallback="), seqActive ? 0 : 1);
 #if OPTION_GBA_SD_SEQ_PROBE_INDEXED
     PcConsole.println(F(" probe=INDEX8"));
 #else
     PcConsole.println(F(" probe=ORIG"));
 #endif
 #if OPTION_GBA_SD_SPARSE_PANEL && defined(ENABLE_OLED)
-    PcConsole.print(F("[GBA SD progress] panel_stride=")); PcConsole.println(seqActive ? 4 : 1);
+    pcPrintSdMetricLine(F("[GBA SD progress] panel_stride="), seqActive ? 4 : 1);
 #endif
 #if OPTION_GBA_SD_WRITE_PREFETCH
-    PcConsole.print(F("[GBA SD write prefetch] enabled=")); PcConsole.print(sdPrefetchEnabled);
+    pcPrintSdMetric(F("[GBA SD write prefetch] enabled="), sdPrefetchEnabled);
     pcPrintSdMetric(F(" blocks="), sdPrefetchBlocks);
     pcPrintSdMetric(SD_SHARED_FLASH(misses), sdPrefetchMisses);
 #if OPTION_GBA_SD_CRC_MODE == 1
@@ -1793,7 +1788,7 @@ void readROM_GBA() {
 #if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
 #if OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR
 #if OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
-    PcConsole.print(F(" engine=AVR3 early_poll_blocks=")); PcConsole.println(gbaSdEarlyPollBlocks);
+    pcPrintSdMetricLine(F(" engine=AVR3 early_poll_blocks="), gbaSdEarlyPollBlocks);
 #else
     PcConsole.println(F(" engine=AVR2"));
 #endif
@@ -1811,7 +1806,7 @@ void readROM_GBA() {
   }
 #endif
   if(OPTION_VERBOSE_PROFILE && usePrefetch) {
-    PcConsole.print(F("[Prefetch] GBA blocks=")); PcConsole.println(prefetchedBlocks);
+    pcPrintSdMetricLine(F("[Prefetch] GBA blocks="), prefetchedBlocks);
   }
 #if OPTION_GBA_SD_CRC_MODE != 0
   if (fastEnabled) {
