@@ -629,8 +629,8 @@ static word addrCRC(word address) {
   static const char n64_address_crc_table[] PROGMEM = { 0x15, 0x1F, 0x0B, 0x16, 0x19, 0x07, 0x0E, 0x1C, 0x0D, 0x1A, 0x01 };
   const char* cur_xor = n64_address_crc_table;
   byte crc = 0;
-  for (word mask = 0x0020; mask; mask <<= 1, cur_xor++) {
-    if (address & mask) {
+  for (word bits = address >> 5; bits; bits >>= 1, ++cur_xor) {
+    if (bits & 1) {
       crc ^= pgm_read_byte(cur_xor);
     }
   }
