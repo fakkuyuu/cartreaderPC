@@ -253,7 +253,18 @@ class N64RetryTests(unittest.TestCase):
         local_blink = reader.rsplit("void blinkLEDLocal()", 1)[1].split("}", 1)[0]
         self.assertNotIn("PcLink::activityBlinking()", local_blink)
         storage = (Path(__file__).resolve().parents[1] / "Cart_Reader" / "PcStorage.cpp").read_text(encoding="utf-8")
-        self.assertIn("if (mode == PcLink::RETRY_PROFILE_N64) gbaN64Handoff();", storage)
+        # Wide direct-RX windows must restore interrupt receive before the
+        # six-byte N64 handoff. Verify both operations stay inside the N64
+        # guard, and that the handoff precedes the final baud restoration.
+        transfer = storage.split("static bool gbaRetryTransfer(", 1)[1].split("\nbool enterDumpBaud()", 1)[0]
+        gated = re.search(r"if\s*\(mode\s*==\s*PcLink::RETRY_PROFILE_N64\)\s*\{([^{}]*)\}", transfer)
+        self.assertIsNotNone(gated)
+        gated_body = re.sub(r"//[^\n]*", "", gated.group(1))
+        self.assertRegex(gated_body, r"^\s*if\s*\(directRx\)\s*UCSR0B\s*\|=\s*_BV\(RXCIE0\);"
+                                    r"\s*gbaN64Handoff\(\);\s*$")
+        self.assertEqual(transfer.count("gbaN64Handoff();"), 1)
+        self.assertLess(gated.end(), transfer.index("delay(150);"))
+        self.assertLess(transfer.index("delay(150);"), transfer.rindex("Serial.begin(safeBaud);"))
         self.assertIn("static void gbaN64Handoff()", storage)
         # The fixed handoff packets include the same CRC16 bytes the host
         # validates and sends. Verify the bytes, not the old array spelling.

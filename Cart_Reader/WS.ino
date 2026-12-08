@@ -4,6 +4,9 @@
 #ifdef ENABLE_WS
 #if OPTION_WS_ROM_FAST
 #include "PceWsRomFast.h"
+#if OPTION_PCE_WS_PC_2M
+#include "WsPcRom.h"
+#endif
 #endif
 // Cartridge pinout
 // 48P 1.25mm pitch connector
@@ -430,6 +433,10 @@ static void getDeveloperName_WS(uint8_t id) {
 #if OPTION_WS_ROM_FAST
 // The ROM window is always segment 2, with a 64 KiB mapper bank.
 // Keep the original CART/OE strobe and all three access NOPs.
+#if OPTION_PCE_WS_PC_2M
+// Eliminate the per-word helper call without changing the bus interval.
+static inline void readRomWordFast_WS(uint8_t low, uint8_t* out) __attribute__((always_inline));
+#endif
 static inline void readRomWordFast_WS(uint8_t low, uint8_t* out) {
   PORTF = low;
   PORTH &= ~((1 << 3) | (1 << 6));
@@ -456,6 +463,49 @@ static void readFastRomBlock_WS(uint16_t address, uint8_t* out) {
     } while (low);
   }
 }
+
+#if OPTION_PCE_WS_PC_2M
+// The raw retry protocol owns UART0 and its private CRPC buffer. Borrow the
+// otherwise idle SD sector buffer for 128 replacement sums, then return it
+// before ordinary file/console work. No extra heap or permanent sum table.
+static WsPcRomChecksum wsPcChecksum;
+static uint16_t wsPcBank = 256;
+static uint8_t wsPcLow;
+
+static void beginWsPcRetryBlock(uint32_t offset) {
+  wsPcChecksum.begin(offset, cartSize, wsWitch);
+  const uint8_t bank = wsPcRomBankForOffset(cartSize, offset);
+  if (wsPcBank != bank) {
+    dataOut_WS();
+    writeByte_WSPort(0xc2, bank);
+    if (wsGameChecksum == 0xeafd) writeByte_WSPort(0xcd, bank & 3);
+    dataIn_WS();
+    wsPcBank = bank;
+  }
+  // Every frame starts from its absolute file offset, including selective
+  // retries that move backwards across a mapper or 256-byte page boundary.
+  PORTL = 2;
+  PORTK = uint8_t(offset >> 8);
+  wsPcLow = uint8_t(offset);
+}
+
+static void readWsPcRetryWord(uint8_t* output) {
+  readRomWordFast_WS(wsPcLow, output);
+  wsPcLow += 2;
+  if (!wsPcLow) ++PORTK;
+  wsPcChecksum.addWord(output[0], output[1]);
+}
+
+static void wsPcRetryRoundStarted(uint8_t round) {
+  wsPcChecksum.roundStarted(round);
+}
+
+static void wsPcRetryProgress(uint32_t) {
+  // The host reports raw-transfer progress. Avoid CRPC messages or panel
+  // flushes while UART0 is carrying retry frames and acknowledgements.
+  blinkLEDLocal();
+}
+#endif
 
 #if SD_OTHER_PREFETCH_ENABLED
 #if OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT
@@ -489,6 +539,13 @@ static void readRomPair_WS(uint32_t address, uint8_t* out) {
 #endif
 #endif
 
+static void finishRomLed_WS() {
+  if (wsGameChecksum == 0xeafd) {
+    dataOut_WS();
+    writeByte_WSPort(0xcd, 0x00);
+  }
+}
+
 static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc, bool& supplied) {
   rawCrc = 0;
   supplied = false;
@@ -513,6 +570,30 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
   showRomOutputFolder(true);
   if (!openNamedRomOutputFile())
     fatalCreateFileError();
+#if OPTION_PCE_WS_PC_2M
+  const bool pcRetry = PcLink::usingPcStorage() && myFile.isPc()
+                       && wsPcRomSizeSupported(cartSize);
+  if (pcRetry) {
+    static_assert(sizeof(sdBuffer) >= WsPcRomChecksum::storageBytes,
+                  "WS retry sums fit the idle sector buffer");
+    startProgressBar(cartSize);
+    wsPcChecksum.reset(sdBuffer);
+    wsPcBank = 256;
+    const bool transferred = myFile.romRetry2M(
+        cartSize, beginWsPcRetryBlock, readWsPcRetryWord,
+        PcLink::RETRY_PROFILE_WS, wsPcRetryRoundStarted, false, wsPcRetryProgress);
+    wsPcChecksum.finish();
+    if (transferred) {
+      const uint16_t checksum = wsPcChecksum.value();
+      draw_progressbar(cartSize, cartSize);
+      closeCurrentFile();
+      finishRomLed_WS();
+      return checksum;
+    }
+    // An explicit pre-payload refusal leaves the file empty. The ordinary
+    // ROM path below restores every bank and owns sdBuffer again.
+  }
+#endif
 #if OPTION_SD_ROM_WRITE_FAST || OPTION_SD_OTHER_FASTCRC
   SdRomWriteScope scope;
 #endif
@@ -552,7 +633,10 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
   uint32_t progress = 0;
   uint16_t checksum = 0;
 
-  startProgressBar(cartSize);
+#if OPTION_WS_ROM_FAST && OPTION_PCE_WS_PC_2M
+  if (!pcRetry)
+#endif
+    startProgressBar(cartSize);
 
   // start reading rom
   for (; bank <= 0xff; bank++) {
@@ -647,10 +731,7 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
 #endif
 
   // turn off LEDs (only for BANC33)
-  if (wsGameChecksum == 0xeafd) {
-    dataOut_WS();
-    writeByte_WSPort(0xcd, 0x00);
-  }
+  finishRomLed_WS();
 
   return checksum;
 }

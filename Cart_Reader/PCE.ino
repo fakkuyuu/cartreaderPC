@@ -15,6 +15,9 @@
 #ifdef ENABLE_PCE
 #if OPTION_PCE_ROM_FAST
 #include "PceWsRomFast.h"
+#if OPTION_PCE_WS_PC_2M
+#include "PcePcRom.h"
+#endif
 #endif
 
 /******************************************
@@ -410,6 +413,9 @@ uint32_t detect_rom_size_PCE(void) {
 #if OPTION_PCE_ROM_FAST
 // Preserve the complete original 16-cycle access delay and CS/RD state.
 // Only the sequential address work and the bit-order conversion change.
+#if OPTION_PCE_WS_PC_2M
+static inline uint8_t readRomBusByte_PCE(uint8_t low) __attribute__((always_inline));
+#endif
 static inline uint8_t readRomBusByte_PCE(uint8_t low) {
   PORTF = low;
   __asm__ __volatile__(
@@ -435,6 +441,38 @@ static void readFastRomBlock_PCE(uint32_t address, uint8_t* out, bool swap) {
     }
   }
 }
+
+#if OPTION_PCE_WS_PC_2M
+// Every initial frame and retry reconstructs the original ROM mapping.
+// Aligned chunks are at most 512 bytes and never cross a mapper window.
+static uint16_t pce2mSizeKiB;
+static uint8_t pce2mBank, pce2mLow;
+
+static void beginPceRetryBlock(uint32_t offset) {
+  const PcePcRomLocation location = pcePcRomLocation(pce2mSizeKiB, offset);
+  if (location.bank != 0xff && location.bank != pce2mBank) {
+    data_output_PCE();
+    write_byte_PCE(0x1ff0U + location.bank, 0xff);
+    data_input_PCE();
+    pce2mBank = location.bank;
+  }
+  PORTL = (PORTL & 0xf0) | uint8_t(location.address >> 16);
+  PORTK = uint8_t(location.address >> 8);
+  pce2mLow = uint8_t(location.address);
+}
+
+static inline __attribute__((always_inline)) void readPceRetryPair(uint8_t* output, bool swap) {
+  const uint8_t low = pce2mLow;
+  const uint8_t a = readRomBusByte_PCE(low);
+  const uint8_t b = readRomBusByte_PCE(uint8_t(low + 1));
+  output[0] = swap ? pgm_read_byte(pceRomReverseTable + a) : a;
+  output[1] = swap ? pgm_read_byte(pceRomReverseTable + b) : b;
+  pce2mLow += 2;
+  if (!pce2mLow) ++PORTK;
+}
+static void readPceRetryWordRaw(uint8_t* output) { readPceRetryPair(output, false); }
+static void readPceRetryWordSwap(uint8_t* output) { readPceRetryPair(output, true); }
+#endif
 
 #if SD_OTHER_PREFETCH_ENABLED
 #if OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT
@@ -908,6 +946,25 @@ void read_rom_PCE(void) {
 
   //Initialize progress bar by setting processed size as 0
   const uint32_t totalBytes = rom_size * 1024UL;
+#if OPTION_PCE_ROM_FAST && OPTION_PCE_WS_PC_2M
+  if (PcLink::usingPcStorage() && myFile.isPc() && pcePcRomSizeSupported(rom_size)) {
+    pce2mSizeKiB = uint16_t(rom_size);
+    pce2mBank = 0xff;
+    const bool swap = pce_internal_mode == HUCARD || pce_internal_mode == PCE_FLASH;
+    if (myFile.romRetry2M(totalBytes, beginPceRetryBlock,
+                         swap ? readPceRetryWordSwap : readPceRetryWordRaw,
+                         PcLink::RETRY_PROFILE_PCE, nullptr)) {
+      pin_init_PCE();
+      closeCurrentFile();
+      compareCRC("pce.txt", 0, 1, 0);
+      sdHostFinish();
+      blankLineAndWaitForButton();
+      return;
+    }
+    // An explicit refusal occurs before the first ROM byte is sent.
+    // The file is still empty and the original block reader is safe.
+  }
+#endif
   draw_progressbar(0, totalBytes);
 
 #if OPTION_PCE_ROM_FAST

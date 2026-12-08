@@ -4,6 +4,11 @@
 #include <SdFat.h>
 #include "GbaSdPreallocate.h"
 
+// Firmware-only PCE/WS fast transport; 0 retains the phase-43 PC path.
+#ifndef OPTION_PCE_WS_PC_2M
+#define OPTION_PCE_WS_PC_2M 1
+#endif
+
 // Preserve native SdFat types before the OSCR compatibility macros below.
 using PhysicalFsFile = ::FsFile;
 using PhysicalSdFs = ::SdFs;
@@ -18,7 +23,10 @@ enum RetryProfile : uint8_t {
   RETRY_PROFILE_SNES_EXPERIMENTAL = 13,
   RETRY_PROFILE_MD = 14,
   RETRY_PROFILE_N64 = 15,
-  RETRY_PROFILE_MD_WIDE = 42  // caller owns 128 checksum slots; legacy fallback is safe
+  RETRY_PROFILE_MD_WIDE = 42, // caller owns 128 checksum slots; legacy fallback is safe
+  // Local aliases, never new wire IDs: existing EXEs receive GBA/MD frames.
+  RETRY_PROFILE_PCE = 52,    // GBA short CRC32 frames with callback ROM mapping
+  RETRY_PROFILE_WS = 53     // MD 64 KiB maximum; callback ROM and checksum only
 };
 // Sampled heap/stack gap, not a stack watermark or total allocator free space.
 enum RamStage : uint8_t { RAM_MENU, RAM_PROTOCOL, RAM_LIST_OPEN, RAM_LIST_ENTRY,
