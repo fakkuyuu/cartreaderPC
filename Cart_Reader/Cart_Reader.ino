@@ -4167,6 +4167,12 @@ void __attribute__((noinline)) showVerifiedAndUpdate() {
   display_Update();
 }
 
+static void reportSaveVerification(unsigned long errors) __attribute__((noinline));
+static void reportSaveVerification(unsigned long errors) {
+  if (errors) showVerificationErrorCount(errors);
+  else showVerifiedAndUpdate();
+}
+
 void __attribute__((noinline)) showBlankCheckAndUpdate() {
   println_Msg(FS(SharedFlashText::blankCheckProgress));
   display_Update();
