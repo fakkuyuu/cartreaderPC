@@ -3875,6 +3875,11 @@ void __attribute__((noinline)) showVerificationBytesTail() {
 }
 
 /* Fixed-width uppercase hex for byte/word/CRC fields whose values fit their width. */
+static void formatHeaderChecksumBytes(byte high, byte low) __attribute__((noinline));
+static void formatHeaderChecksumBytes(byte high, byte low) {
+  formatFixedHex(checksumStr, (uint16_t(high) << 8) | low, 4);
+}
+
 void __attribute__((noinline)) formatFixedHex(char* dest, uint32_t value, uint8_t digits) {
   dest += digits;
   *dest = '\0';

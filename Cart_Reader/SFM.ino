@@ -718,7 +718,7 @@ boolean checkcart_SFM() {
   formatFixedHex(crcStr, calculateCRC(snesHeader, 80), 8);
 
   // Get Checksum as string
-  sprintf(checksumStr, "%02X%02X", readBank_SFM(0, 65503), readBank_SFM(0, 65502));
+  formatHeaderChecksumBytes(readBank_SFM(0, 65503), readBank_SFM(0, 65502));
 
   romType = readBank_SFM(0, 0xFFD5);
   if ((romType >> 5) != 1) {  // Detect invalid romType byte due to too long ROM name (22 chars)
