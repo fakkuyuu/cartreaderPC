@@ -1458,8 +1458,7 @@ static void openGbSaveOutput() {
   createFolder("GB", "SAVE", romName, "sav");
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open file on sd card
   if (!openNamedOutputFile()) {
@@ -3086,8 +3085,7 @@ void readMegaMem_GB() {
   display_Update();
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open file on sd card
   if (!openNamedOutputFile()) {

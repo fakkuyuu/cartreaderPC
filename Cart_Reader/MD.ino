@@ -1870,8 +1870,7 @@ void readSram_MD() {
   createFolder("MD", "SAVE", romName, "srm");
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   // Open file on sd card
   if (!openNamedOutputFile()) {
@@ -2658,8 +2657,7 @@ void writeEepromByte(word address) {
 static void openMdBackupOutput() __attribute__((noinline));
 static void openMdBackupOutput() {
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   println_Msg(FS(SharedFlashText::textReading));
   display_Update();

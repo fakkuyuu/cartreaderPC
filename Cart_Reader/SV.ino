@@ -234,8 +234,7 @@ void readSRAM_SV() {
   createFolder("SNES", "SAVE", "BSX", "srm");
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open file on sd card
   if (!openNamedOutputFile()) {

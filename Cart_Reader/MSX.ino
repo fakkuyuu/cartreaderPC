@@ -672,8 +672,7 @@ void readRAM_MSX() {
 
     if (msxsize == 0) {
       // write new folder number back to EEPROM
-      foldern++;
-      EEPROM_writeAnything(0, foldern);
+      advanceDumpFolderNumber();
     }
 
     switch (msxmapper) {
