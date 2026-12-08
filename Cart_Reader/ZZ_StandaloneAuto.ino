@@ -289,7 +289,17 @@ int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin
   }
   if(standaloneStage!=1) { standaloneError();return -1; }
   const bool rootMenu=standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader));
+  const char* rootAnswer = nullptr;
+  if (rootMenu && standaloneRun >= 1 && standaloneRun <= 9) {
+    if (standaloneRun <= 2) rootAnswer = modeItem1;
+    else if (standaloneRun == 7 || standaloneRun == 8) rootAnswer = modeItem7;
+    else rootAnswer = reinterpret_cast<const char*>(standaloneLabel(standaloneRun, false));
+  }
   for(uint8_t i=0;i<count;i++) {
+    if (rootAnswer) {
+      if (!strcmp_P(answers[i], rootAnswer)) return i;
+      continue;
+    }
     uint8_t target=standaloneTarget(title,answers[i],false);
     if(rootMenu) {
       if((standaloneRun<=2 && !strcmp_P(answers[i],modeItem1))
