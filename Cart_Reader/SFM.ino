@@ -76,6 +76,12 @@ static void reportPowercycleP22_SFM() {
   print_FatalError(FS(SharedFlashText::textPowercycleSFMCart));
 }
 
+static void selectSfmGameAndWait(byte command) __attribute__((noinline,noclone));
+static void selectSfmGameAndWait(byte command) {
+  send_SFM(command);
+  delay(200);
+}
+
 void sfmGameMenu() {
   char menuOptionsSFMGames[8][20];
   byte numGames;
@@ -95,15 +101,13 @@ void sfmGameMenu() {
       gameSubMenu = question_box(FS(SharedFlashText::textSelectGame), menuOptionsSFMGames, numGames, 0);
 
       // Switch to game
-      send_SFM(gameSubMenu + 0x80);
-      delay(200);
+      selectSfmGameAndWait(gameSubMenu + 0x80);
       // Check for successfull switch
       byte timeout = 0;
       while (readBank_SFM(0, 0x2400) != 0x7D) {
         delay(200);
         // Try again
-        send_SFM(gameSubMenu + 0x80);
-        delay(200);
+        selectSfmGameAndWait(gameSubMenu + 0x80);
         timeout++;
         // Abort, something is wrong
         if (timeout == 5) {
@@ -119,8 +123,7 @@ void sfmGameMenu() {
     } else {
       // No menu so switch to only game
       // Switch to game
-      send_SFM(0x80);
-      delay(200);
+      selectSfmGameAndWait(0x80);
 
     }
     strcpy(romName, menuOptionsSFMGames[codeRow]);
