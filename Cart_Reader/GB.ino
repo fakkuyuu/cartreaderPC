@@ -653,41 +653,35 @@ void showCartInfo_GB() {
       "MBC1M",
       "M161",
     };
-    static_assert(sizeof(MapperNames) <= 128, "Mapper label offsets must fit in seven bits");
-    struct MapperRange { uint8_t firstLow; uint8_t span; uint8_t nameAndHighBit; };
-    static const MapperRange mapperRanges[] PROGMEM = {
-      {0, 0, offsetof(MapperNames, mapperLabel0)},
-      {8, 1, offsetof(MapperNames, mapperLabel0)},
-      {1, 2, offsetof(MapperNames, mapperLabel1)},
-      {5, 1, offsetof(MapperNames, mapperLabel2)},
-      {11, 2, offsetof(MapperNames, mapperLabel3)},
-      {15, 4, offsetof(MapperNames, mapperLabel4)},
-      {21, 2, offsetof(MapperNames, mapperLabel5)},
-      {25, 4, offsetof(MapperNames, mapperLabel6)},
-      {53, 0, 0x80 | offsetof(MapperNames, mapperLabel6)},
-      {32, 0, offsetof(MapperNames, mapperLabel7)},
-      {34, 0, offsetof(MapperNames, mapperLabel8)},
-      {252, 0, offsetof(MapperNames, mapperLabel9)},
-      {253, 0, offsetof(MapperNames, mapperLabel10)},
-      {254, 0, offsetof(MapperNames, mapperLabel11)},
-      {255, 0, offsetof(MapperNames, mapperLabel12)},
-      {1, 0, 0x80 | offsetof(MapperNames, mapperLabel13)},
-      {3, 0, 0x80 | offsetof(MapperNames, mapperLabel13)},
-      {4, 0, 0x80 | offsetof(MapperNames, mapperLabel14)}
+    constexpr byte noLabel = 0xFF;
+    static_assert(sizeof(MapperNames) < noLabel, "Reserve an offset for unknown mappers");
+    static const byte nameOffsets[] PROGMEM = {
+      // mapper IDs 0 through 34
+      offsetof(MapperNames, mapperLabel0), offsetof(MapperNames, mapperLabel1), offsetof(MapperNames, mapperLabel1), offsetof(MapperNames, mapperLabel1),
+      noLabel, offsetof(MapperNames, mapperLabel2), offsetof(MapperNames, mapperLabel2), noLabel,
+      offsetof(MapperNames, mapperLabel0), offsetof(MapperNames, mapperLabel0), noLabel, offsetof(MapperNames, mapperLabel3),
+      offsetof(MapperNames, mapperLabel3), offsetof(MapperNames, mapperLabel3), noLabel, offsetof(MapperNames, mapperLabel4),
+      offsetof(MapperNames, mapperLabel4), offsetof(MapperNames, mapperLabel4), offsetof(MapperNames, mapperLabel4), offsetof(MapperNames, mapperLabel4),
+      noLabel, offsetof(MapperNames, mapperLabel5), offsetof(MapperNames, mapperLabel5), offsetof(MapperNames, mapperLabel5),
+      noLabel, offsetof(MapperNames, mapperLabel6), offsetof(MapperNames, mapperLabel6), offsetof(MapperNames, mapperLabel6),
+      offsetof(MapperNames, mapperLabel6), offsetof(MapperNames, mapperLabel6), noLabel, noLabel,
+      offsetof(MapperNames, mapperLabel7), noLabel, offsetof(MapperNames, mapperLabel8),
+      // IDs 252 through 255
+      offsetof(MapperNames, mapperLabel9), offsetof(MapperNames, mapperLabel10), offsetof(MapperNames, mapperLabel11), offsetof(MapperNames, mapperLabel12),
+      // IDs 257 through 260
+      offsetof(MapperNames, mapperLabel13), noLabel, offsetof(MapperNames, mapperLabel13), offsetof(MapperNames, mapperLabel14),
+      // ID 309
+      offsetof(MapperNames, mapperLabel6),
     };
     const uint16_t type = uint16_t(romType);
-    if (type <= 0x1FFu) {
-      const byte typeLow = byte(type);
-      const byte typeHighBit = byte((type >> 1) & 0x80);
-      for (byte i = 0; i < sizeof(mapperRanges) / sizeof(mapperRanges[0]); ++i) {
-        const byte nameAndHighBit = pgm_read_byte(&mapperRanges[i].nameAndHighBit);
-        if ((nameAndHighBit & 0x80) != typeHighBit) continue;
-        const byte firstLow = pgm_read_byte(&mapperRanges[i].firstLow);
-        if (byte(typeLow - firstLow) <= pgm_read_byte(&mapperRanges[i].span)) {
-          print_Msg(FS(reinterpret_cast<const char*>(&names) + (nameAndHighBit & 0x7F)));
-          break;
-        }
-      }
+    byte index = noLabel;
+    if (type <= 34) index = byte(type);
+    else if (type >= 252 && type <= 255) index = 35 + byte(type - 252);
+    else if (type >= 257 && type <= 260) index = 39 + byte(type - 257);
+    else if (type == 309) index = 43;
+    if (index != noLabel) {
+      const byte offset = pgm_read_byte(nameOffsets + index);
+      if (offset != noLabel) print_Msg(FS(reinterpret_cast<const char*>(&names) + offset));
     }
 
     printBlankLine();
