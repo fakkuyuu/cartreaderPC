@@ -83,6 +83,10 @@ def prepare(repo, out, ledger):
     profiles = ["fast15-v1-gba1-default","fast15-v1-gba2-default","fast15-v1-gba1-none","fast15-v1-gba2-none"]
     assert request["build_profile"] in profiles
     if request["mode"] == "baseline":
+        assert request.get("reference_mode", "exact-local") in ("exact-local", "actions-pinned")
+        if request.get("reference_mode") == "actions-pinned":
+            assert request["calibration_profiles"] == [request["build_profile"]]
+            assert any(type(r.get("actions_flash")) is int and type(r.get("actions_ram")) is int for r in request["calibration_references"])
         assert request["calibration_profiles"] and all(p in profiles for p in request["calibration_profiles"])
         assert len(set(request["calibration_profiles"])) == len(request["calibration_profiles"])
         assert len(request["calibration_references"]) == 2

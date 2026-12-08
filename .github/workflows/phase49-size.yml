@@ -94,7 +94,22 @@ jobs:
           $request = Get-Content tests/phase49/request.json -Raw | ConvertFrom-Json
           Initialize-Phase49Toolchain $env:GITHUB_WORKSPACE $out
           $calibration = $null
-          if ($request.mode -eq 'baseline') {
+          if ($request.mode -eq 'baseline' -and $request.reference_mode -eq 'actions-pinned') {
+            $referenceRows = @()
+            foreach ($reference in $request.calibration_references) {
+              $row = Measure-Phase49Firmware $reference.head 'HW3' "reference-$($reference.head.Substring(0,7))"
+              $referenceRows += [ordered]@{
+                head=$reference.head; local_flash=$reference.flash; local_ram=$reference.ram;
+                actions_flash=$row.flash; actions_ram=$row.ram;
+                flash_difference=$row.flash-$reference.flash; ram_difference=$row.ram-$reference.ram
+              }
+              @{profile=$request.build_profile; reference_mode='actions-pinned'; rows=$referenceRows} | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $out 'reference-comparison.json') -Encoding utf8
+              if ($reference.actions_flash -ne $null -and ($row.flash -ne $reference.actions_flash -or $row.ram -ne $reference.actions_ram)) {
+                throw 'Previously measured Actions profile did not reproduce its own exact reference size'
+              }
+            }
+            $calibration = @{profile=$request.build_profile; reference_mode='actions-pinned'; references=$referenceRows; local_identity='not established'}
+          } elseif ($request.mode -eq 'baseline') {
             # Calibration only. Both physical historical measurements must
             # match; never assume a different profile is the user's build.
             $trials = @()
@@ -130,12 +145,19 @@ jobs:
           $hw3 = Measure-Phase49Firmware $request.base 'HW3' 'baseline-hw3'
           $hw5 = Measure-Phase49Firmware $request.base 'HW5' 'baseline-hw5'
           if ($null -ne $request.expected_base_flash -and ($hw3.flash -ne $request.expected_base_flash -or $hw3.ram -ne $request.expected_base_ram)) { throw 'HW3 baseline calibration mismatch' }
-          python .github/scripts/phase49-check.py inspect (Join-Path $out 'baseline-hw3')
-          python .github/scripts/phase49-check.py inspect (Join-Path $out 'baseline-hw5')
           @{base=$request.base; workflow_commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; hw3=$hw3; hw5=$hw5; calibration=$calibration} | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $out 'baseline.json') -Encoding utf8
           "HW3: $($hw3.flash) Flash / $($hw3.ram) RAM; HW5: $($hw5.flash) Flash / $($hw5.ram) RAM" >> $env:GITHUB_STEP_SUMMARY
+          python .github/scripts/phase49-check.py inspect (Join-Path $out 'baseline-hw3')
+          python .github/scripts/phase49-check.py inspect (Join-Path $out 'baseline-hw5')
           if ($request.mode -eq 'baseline') {
-            "Calibration matched: $($calibration.profile). Phase48 is measured, not automatically adopted." >> $env:GITHUB_STEP_SUMMARY
+            if ($request.reference_mode -eq 'actions-pinned') {
+              "Pinned Actions baseline: $($calibration.profile). Local-build identity remains unverified. No firmware adoption." >> $env:GITHUB_STEP_SUMMARY
+              foreach ($row in $calibration.references) {
+                "Reference $($row.head.Substring(0,7)): Actions $($row.actions_flash)/$($row.actions_ram) B, local $($row.local_flash)/$($row.local_ram) B." >> $env:GITHUB_STEP_SUMMARY
+              }
+            } else {
+              "Exact local-size calibration matched: $($calibration.profile)." >> $env:GITHUB_STEP_SUMMARY
+            }
           }
       - uses: actions/upload-artifact@v4
         if: always()

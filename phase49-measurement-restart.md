@@ -17,3 +17,7 @@ Precheck uses the existing shared candidate ledger; it rejects identical prior p
 Workflow: .github/workflows/phase49-size.yml; requests: tests/phase49/request.json. Independent and cumulative reports include per-candidate Flash/RAM deltas and decisions, ELF, map, objdump and HEX in Actions artifacts. Historical candidate ledger remains shared and prior branches are preserved.
 
 This is a restoration of the measurement infrastructure with an initial calibration request. No new 16-candidate round is submitted in the calibration request, and no whole-firmware measurement is claimed before Actions returns.
+
+## Restart after run 48026868010
+
+The initial calibration compiled successfully but no profile reproduced the local phase47 size. The closest profile, fast15-v1-gba1-none, measured phase47 at 236310/5144 B (local 236110/5138). Rather than retry an arbitrary local setting or falsely claim equality, explicitly use this already measured Actions profile. Require its previously recorded phase47 size to reproduce, measure phase46 and phase48 with precisely the same pinned configuration, and keep local and Actions sizes separate. Only the Actions baseline will be used for future independent/cumulative comparisons. Future full requests still require exact measured Actions baseline values and artifact identity. All local firmware, source configuration and speed guards are unchanged. No local identity or physical timing is claimed.
