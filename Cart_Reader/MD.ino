@@ -3042,9 +3042,7 @@ void identifyFlashCFI_MD() {
   } else {
     println_Msg(FS(SharedFlashText::textCFIQueryFailed));
     resetFlashCFIChip_MD(0);
-    print_STR(press_button_STR, 0);
-    updateDisplayAndWait();
-    resetArduino();
+    promptCfiResetP51();
     return;
   }
 
