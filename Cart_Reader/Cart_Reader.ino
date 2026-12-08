@@ -179,6 +179,7 @@ void showErasingAndUpdate() __attribute__((noinline));
 void showPressButtonAndUpdate() __attribute__((noinline));
 void showVerifiedAndUpdate() __attribute__((noinline));
 void showBlankCheckAndUpdate() __attribute__((noinline));
+void promptCfiResetP51() __attribute__((noinline));
 void promptAndResetArduino() __attribute__((noinline, noreturn));
 void writeMPK() __attribute__((noinline));
 void resetFileBrowserToRoot() __attribute__((noinline));
@@ -4183,6 +4184,12 @@ static void reportSaveVerification(unsigned long errors) {
 void __attribute__((noinline)) showBlankCheckAndUpdate() {
   println_Msg(FS(SharedFlashText::blankCheckProgress));
   display_Update();
+}
+
+void promptCfiResetP51() {
+  print_STR(press_button_STR, 0);
+  updateDisplayAndWait();
+  resetArduino();
 }
 
 void __attribute__((noinline)) promptAndResetArduino() {
