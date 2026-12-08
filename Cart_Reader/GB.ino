@@ -711,44 +711,28 @@ void showCartInfo_GB() {
     //println_Msg(romBanks);
 
     print_Msg(FS(SharedFlashText::textSaveSize));
-    switch (sramSize) {
-      case 0:
-        if (romType == 6) {
-          print_Msg(F("512 Byte"));
-        } else if (romType == 0x22) {
-          print_Msg(lastByte);
-          print_Msg(F(" Byte"));
-        } else if (romType == 0xFD) {
-          print_Msg(F("32 Byte"));
-        } else {
-          print_Msg(FS(SharedFlashText::textNone));
-        }
-        break;
-      case 1:
-        print_Msg(FS(SharedFlashText::text32KB + 1));
-        break;
-
-      case 2:
-        print_Msg(FS(SharedFlashText::text128KB + 2));
-        break;
-
-      case 3:
-        if (romType == 0x20) {
-          print_Msg(F("1.03 MB"));
-        } else {
-          print_Msg(FS(SharedFlashText::text32KB));
-        }
-        break;
-
-      case 4:
-        print_Msg(FS(SharedFlashText::text128KB));
-        break;
-
-      case 5:
-        print_Msg(FS(SharedFlashText::text64KB));
-        break;
-
-      default: print_Msg(FS(SharedFlashText::textNone));
+    if (sramSize == 0) {
+      if (romType == 6) {
+        print_Msg(F("512 Byte"));
+      } else if (romType == 0x22) {
+        print_Msg(lastByte);
+        print_Msg(F(" Byte"));
+      } else if (romType == 0xFD) {
+        print_Msg(F("32 Byte"));
+      } else {
+        print_Msg(FS(SharedFlashText::textNone));
+      }
+    } else if (sramSize == 3 && romType == 0x20) {
+      print_Msg(F("1.03 MB"));
+    } else {
+      static const char* const sizes[] PROGMEM = {
+        SharedFlashText::text32KB + 1, SharedFlashText::text128KB + 2,
+        SharedFlashText::text32KB, SharedFlashText::text128KB, SharedFlashText::text64KB
+      };
+      if (sramSize >= 1 && sramSize <= sizeof(sizes) / sizeof(sizes[0]))
+        print_Msg(FS((const char*)pgm_read_ptr(&sizes[sramSize - 1])));
+      else
+        print_Msg(FS(SharedFlashText::textNone));
     }
     printBlankLine();
     //print_Msg(F("Checksum: "));
