@@ -38,7 +38,7 @@ function Initialize-Phase49Toolchain([string]$Repo, [string]$Output) {
   Write-Host $script:Phase49Compiler
 }
 
-function Measure-Phase49Firmware([string]$Ref, [string]$Board, [string]$Tag, [bool]$ControllerTest = $false, [string]$LinkExtra = '', [bool]$CanonicalPath = $false) {
+function Measure-Phase49Firmware([string]$Ref, [string]$Board, [string]$Tag, [bool]$ControllerTest = $false, [string]$LinkExtra = '', [bool]$CanonicalPath = $false, [string]$FeatureProfile = '') {
   if ($Ref -notmatch '^[0-9a-f]{40}$' -or $Board -notin @('HW3','HW5') -or $Tag -notmatch '^[A-Za-z0-9_-]+$') { throw 'Invalid build identity' }
   $dest = Join-Path $script:Phase49Output $Tag
   $src = Join-Path $script:Phase49Temp "src-$Tag"
@@ -69,6 +69,19 @@ function Measure-Phase49Firmware([string]$Ref, [string]$Board, [string]$Tag, [bo
     $pattern = '(?m)^([ \t]*)//[ \t]*(#define[ \t]+' + $core + '\b)'
     if ([regex]::Matches($cfg,$pattern).Count -ne 1) { throw "Unexpected core setting: $core" }
     $cfg = $cfg -replace $pattern, '$1$2'
+  }
+  $enabledCores = @('GBX','MD','N64','NES','SMS','SNES','NGP','MSX','PCE','POKE','SFM','SV','ST','VBOY','WS')
+  if ($FeatureProfile) {
+    if ($FeatureProfile -notmatch '^extra-(?:[A-Z0-9]+-)*[A-Z0-9]+$') { throw 'Invalid feature profile name' }
+    $enabledCores = @($FeatureProfile.Substring(6).Split('-'))
+    $known = @('2600','5200','7800','JAGUAR','LYNX','ATARI8','BALLY','LJ','LJPRO','PCW','PV1000','COLV','C64','VIC20','ARC','FAIRCHILD','FLASH','FLASH8','FLASH16','GBX','INTV','LEAP','NGP','N64','NES','ODY2','MSX','PCE','POKE','RCA','SMS','MD','SFM','SV','ST','GPC','SNES','TI99','PYUUTA','TRS80','VECTREX','VBOY','VSMILE','WSV','WS','SUPRACAN','LOOPY','CPS3','CONTROLLERTEST')
+    if ('GBX' -notin $enabledCores -or @($enabledCores | Where-Object { $_ -notin $known }).Count) { throw 'Invalid feature core set' }
+    foreach ($core in $known) {
+      $pattern = '(?m)^([ \t]*)(?://[ \t]*)?(#define[ \t]+ENABLE_' + $core + '\b)'
+      if ([regex]::Matches($cfg,$pattern).Count -ne 1) { throw "Unexpected feature setting: $core" }
+      $replacement = if ($core -in $enabledCores) { '$1$2' } else { '$1//$2' }
+      $cfg = [regex]::Replace($cfg, $pattern, $replacement)
+    }
   }
   if ($Board -eq 'HW5') {
     $cfg = [regex]::Replace($cfg, '(?m)^#define HW3\b', '//#define HW3')
@@ -119,7 +132,7 @@ function Measure-Phase49Firmware([string]$Ref, [string]$Board, [string]$Tag, [bo
     text=$values['.text']; data=$values['.data']; bss=$values['.bss']; noinit=$values['.noinit'];
     compiler=$script:Phase49Compiler; sdfat='2.3.0'; flags=$flags; linker_flags=('-Wl,--relax ' + $LinkExtra).Trim(); controller_test=$ControllerTest; canonical_path=$CanonicalPath;
     config_sha256=(Get-FileHash -LiteralPath $config).Hash; hex_sha256=(Get-FileHash -LiteralPath (Join-Path $dest 'firmware.hex')).Hash;
-    profile=$script:Phase49Profile; artifact=$Tag
+    profile=$script:Phase49Profile; artifact=$Tag; feature_profile=$FeatureProfile; enabled_cores=$enabledCores
   }
   $row | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $dest 'size.json') -Encoding utf8
   Write-Host "SIZE_RESULT $Tag $($row.flash) Flash / $($row.ram) static RAM"

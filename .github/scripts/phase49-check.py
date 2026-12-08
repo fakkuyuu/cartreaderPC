@@ -372,7 +372,18 @@ def inspect(directory: Path):
     sram_references = []
     functions = disassembly(directory / "avr-objdump.txt", prologue_returns, code_pointers, sram_references)
     protected = {name: code for name, code in functions.items() if name in KERNELS or name in SUPPORT_FUNCTIONS or (PC_HOT.search(name) and "::__" not in name)}
-    missing = [name for name in KERNELS if name not in functions] if size["board"] == "HW3" else []
+    required = KERNELS
+    if size.get("feature_profile"):
+        enabled = set(size["enabled_cores"])
+        if "GBX" not in enabled:
+            raise ValueError("Feature profile must keep GBX protection")
+        prefixes = {"gba", "gb", "sdTight"}
+        for core, names in {"SNES": ("snes",), "MD": ("md",), "N64": ("n64",),
+                            "PCE": ("pceRaw", "pceSwap"), "WS": ("ws",)}.items():
+            if core in enabled:
+                prefixes.update(names)
+        required = [name for name in KERNELS if any(name.startswith(prefix) for prefix in prefixes)]
+    missing = [name for name in required if name not in functions] if size["board"] == "HW3" else []
     missing_support = sorted(SUPPORT_FUNCTIONS - functions.keys())
     tables = []
     for line in (directory / "avr-nm.txt").read_text(encoding="utf-8-sig").splitlines():
@@ -397,6 +408,11 @@ def inspect(directory: Path):
 
 
 def compare(before: Path, after: Path, output: Path):
+    left_size, right_size = read_json(before / "size.json"), read_json(after / "size.json")
+    if left_size.get("feature_profile") or right_size.get("feature_profile"):
+        for field in ("feature_profile", "enabled_cores", "board", "profile", "config_sha256"):
+            if left_size.get(field) != right_size.get(field):
+                raise ValueError("Feature comparison identity mismatch: " + field)
     left, right = inspect(before), inspect(after)
     changes, kernel_changes, pc_changes, support_changes = [], [], [], []
     def grouped(functions):
