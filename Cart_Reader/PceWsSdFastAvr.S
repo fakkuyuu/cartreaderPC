@@ -33,6 +33,17 @@
     sbrs r0,7
     rjmp 1b
     .endm
+    // Same guarded F_CPU/2 SPI schedule as SdFastCrcTightAvr.S.
+    // Every path to STATUS has >= 18 CPU cycles since the last SPDR
+    // write, including the shortest RAM CRC32 WS second-byte path.
+    // Reading SPSR acknowledges SPIF; the last byte still polls/drains.
+    .macro STATUS
+#if OPTION_PCE_WS_SD_PHASE46
+    in r0,0x2d
+#else
+    WAIT
+#endif
+    .endm
     .macro START
     ld r22,X+
     out 0x2e,r22
@@ -71,11 +82,11 @@
     mov r5,r24
     sts 0x108,r21
     rjmp 3f
-2:  WAIT
+2:  STATUS
 3:
     .endm
     .macro FINISH name,ws=0
-    // The last INC supplies Z at the 256-byte page boundary.
+    // The last low-address increment supplies Z at the page boundary.
     breq 4f
     rjmp 2b
 4:  dec r5
@@ -129,11 +140,11 @@
     BEGIN \name
     PAGE_START
     PCE r16,r17,r18,r19,\ram,\swap
-    WAIT
+    STATUS
     PCE r17,r18,r19,r16,\ram,\swap
-    WAIT
+    STATUS
     PCE r18,r19,r16,r17,\ram,\swap
-    WAIT
+    STATUS
     PCE r19,r16,r17,r18,\ram,\swap
     FINISH \name
     .endm
@@ -163,8 +174,13 @@
     START
     SUM
     CRC \a,\b,\c,\d,\ram
+#if OPTION_PCE_WS_SD_PHASE46
+    // Low byte wraps at each page; SUBI has the required Z result.
+    subi r20,0xfe
+#else
     inc r20
     inc r20
+#endif
     .endm
     .macro WS_KERNEL name,ram=0
     BEGIN \name
@@ -175,11 +191,11 @@
     mov r3,r23
     PAGE_START
     WS_FIRST r16,r17,r18,r19,\ram
-    WAIT
+    STATUS
     WS_SECOND r17,r18,r19,r16,\ram
-    WAIT
+    STATUS
     WS_FIRST r18,r19,r16,r17,\ram
-    WAIT
+    STATUS
     WS_SECOND r19,r16,r17,r18,\ram
     FINISH \name,1
     .endm

@@ -1386,8 +1386,13 @@ static void __attribute__((noinline)) reportPceWsSdMode(const SdRomWriteScope& s
   PcConsole.print(F("[SD PCE/WS] reserved=")); PcConsole.print(scope.expected != 0);
   PcConsole.print(F(" dedicated=")); PcConsole.print(sd.physicalDedicatedSpi());
   PcConsole.print(F(" prefetch=")); PcConsole.print(prefetch);
+  const bool avrSelected = prefetch && OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT;
   PcConsole.print(F(" avr_selected="));
-  PcConsole.println(prefetch && OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT);
+#if OPTION_PCE_WS_SD_PHASE46
+  PcConsole.print(avrSelected);
+  PcConsole.print(F(" scheduled="));
+#endif
+  PcConsole.println(avrSelected);
 }
 #endif
 #endif
@@ -2705,8 +2710,14 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool 
   }
   if (processed == 0) {
     progressbarMessage(F("["), false, reportToPc);
-    if (reportToPc) updateProgressDisplay(true);
-    else updateProgressDisplayLocal();
+    if (reportToPc) {
+#if OPTION_PCE_WS_SD_PHASE46 && OPTION_PCE_WS_SD_PHASE45 && OPTION_SD_ROM_SPARSE_PROGRESS && defined(HW3) && !defined(ENABLE_LCD) && defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST
+      updateProgressDisplay(!sdProgressDeferShortPceEdge(processed, total,
+          mode == CORE_PCE && !PcLink::usingPcStorage(), sparsePanel));
+#else
+      updateProgressDisplay(true);
+#endif
+    } else updateProgressDisplayLocal();
     return;
   }
   current = previous;
@@ -2731,13 +2742,20 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool 
       }
     }
     // Keep every PC/log progress update; defer only the panel transfer.
-    const bool refreshPanel =
+    bool refreshPanel =
 #if OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD) && ((defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST))
         sparsePanel && total <= 524288UL && pceWsPhysicalSdProgress()
             ? sdProgressShortPanelDue(previous, current, steps, true)
             :
 #endif
         sdProgressPanelDue(previous, current, steps, sparsePanel);
+#if OPTION_PCE_WS_SD_PHASE46 && OPTION_PCE_WS_SD_PHASE45 && OPTION_SD_ROM_SPARSE_PROGRESS && defined(HW3) && !defined(ENABLE_LCD) && defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST
+    // The final bracket is still emitted and logged. The following
+    // compareCRCWithSource/compareCRC draws it with the CRC32 screen.
+    if (sdProgressDeferShortPceEdge(processed, total,
+          mode == CORE_PCE && !PcLink::usingPcStorage(), sparsePanel))
+      refreshPanel = false;
+#endif
     //update previous "*" status
     previous = current;
     //Update display

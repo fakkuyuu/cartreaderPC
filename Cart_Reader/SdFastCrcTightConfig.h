@@ -85,3 +85,14 @@
 #if OPTION_PCE_WS_SD_PHASE45 != 0 && OPTION_PCE_WS_SD_PHASE45 != 1
 #error OPTION_PCE_WS_SD_PHASE45 must be 0 or 1.
 #endif
+
+// Phase 46: use the already guarded F_CPU/2 SPI status-only schedule in
+// PCE/WS fused sector kernels. Keep the final poll/drain and the cartridge
+// access intervals. For short PCE SD ROMs combine panel edges with adjacent
+// folder/CRC screens. 0 restores phase 45 (including its sparse panel policy).
+#ifndef OPTION_PCE_WS_SD_PHASE46
+#define OPTION_PCE_WS_SD_PHASE46 1
+#endif
+#if OPTION_PCE_WS_SD_PHASE46 != 0 && OPTION_PCE_WS_SD_PHASE46 != 1
+#error OPTION_PCE_WS_SD_PHASE46 must be 0 or 1.
+#endif

@@ -984,7 +984,13 @@ void read_rom_PCE(void) {
     // The file is still empty and the original block reader is safe.
   }
 #endif
+#if OPTION_PCE_WS_SD_PHASE46 && OPTION_PCE_WS_SD_PHASE45 && OPTION_SD_ROM_SPARSE_PROGRESS && defined(HW3) && !defined(ENABLE_LCD) && defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST
+  // The folder was rendered before open. Keep the opening bracket in
+  // the framebuffer/console; a short SD ROM need not send the panel again.
+  draw_progressbar(0, totalBytes, true, !PcLink::usingPcStorage());
+#else
   draw_progressbar(0, totalBytes);
+#endif
 
 #if OPTION_PCE_ROM_FAST
   PceFastRom reader(pce_internal_mode == HUCARD || pce_internal_mode == PCE_FLASH);

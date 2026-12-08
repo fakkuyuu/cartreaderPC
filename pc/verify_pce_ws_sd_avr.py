@@ -31,7 +31,7 @@ TABLE = b''.join((zlib.crc32(bytes([i]), 0xffffffff)^0xffffffff).to_bytes(4, 'li
 REVERSE = bytes(int(f'{i:08b}'[::-1], 2) for i in range(256))
 
 
-def run(words, ws, swap, ram, source, cart, seed, base, addr, delay, rng):
+def run(words, ws, swap, ram, source, cart, seed, base, addr, delay, rng, jitter=True):
     r = [rng.randrange(256) for _ in range(32)]; r[1] = 0
     mem = bytearray(65536); flash = bytearray(65536)
     src, dst = (0x400, 0x800) if rng.randrange(2) else (0x800, 0x400)
@@ -81,6 +81,9 @@ def run(words, ws, swap, ram, source, cart, seed, base, addr, delay, rng):
                 r[d] = v&255; C = v>255; Z = r[d]==0
         elif op&0xfe0f in (0x9403,0x940a):
             r[d] = (r[d]+(1 if op&0xfe0f==0x9403 else -1))&255; Z = r[d]==0
+        elif op&0xf000 == 0x5000:  # SUBI: low-byte increment by two
+            d = 16+((op>>4)&15); k = ((op>>4)&0xf0)|(op&15)
+            v = r[d]-k; r[d] = v&255; C = v<0; Z = r[d]==0
         elif op&0xf000 in (0x6000,0x7000):
             d = 16+((op>>4)&15); k = ((op>>4)&0xf0)|(op&15)
             r[d] = r[d]|k if op&0xf000==0x6000 else r[d]&k; Z = r[d]==0
@@ -131,7 +134,7 @@ def run(words, ws, swap, ram, source, cart, seed, base, addr, delay, rng):
             else: raise AssertionError(hex(a))
         else: raise AssertionError(hex(op))
         cycles += cost
-        if rng.randrange(128)==0: cycles += rng.randrange(1,50)
+        if jitter and rng.randrange(128)==0: cycles += rng.randrange(1,50)
     assert not stack and r[1]==0 and all(r[i]==initial[i] for i in list(range(2,18))+[28,29])
     assert ph==init_ph and strobes==(512 if ws else 0)
     assert bytes(tx)==source and reads==512 and drained
@@ -146,6 +149,7 @@ def run(words, ws, swap, ram, source, cart, seed, base, addr, delay, rng):
 
 def main():
     code = sections(sys.argv[1]); rng = random.Random(4301)
+    baseline = sections(sys.argv[2]) if len(sys.argv)>2 else None
     for machine, ws, swap in [('pceRaw',False,False),('pceSwap',False,True),('ws',True,False)]:
         for ram in (False,True):
             name = machine+('SdFastCrcRamSend512' if ram else 'SdFastCrcSend512')
@@ -154,10 +158,20 @@ def main():
             for base in ((0x1200,0x1341,0x17ff) if ram else (0x100,0x1200,0xfc00)):
                 for source in (bytes(512),bytes([255])*512,bytes(range(256))*2,rng.randbytes(512)):
                     for raw in (0,0xffffffff,rng.randrange(1<<32)):
-                        for delay in (16,18):
+                        for delay in (16,18,20):
                             addr = rng.choice((0,0x200,0x7e00,0xfe00))
                             results.append(run(code[name],ws,swap,ram,source,rng.randbytes(512),raw,base,addr,delay,rng))
             print(name, 'PASS', len(results), 'cases; max cycles', max(x[0] for x in results),
                   'min SPI cycles', min(x[1] for x in results), 'min access cycles', min(x[2] for x in results), flush=True)
+            # Compare identical inputs without simulated IRQ stalls. This
+            # reports CPU cycles, not card busy time or real ROM throughput.
+            args = (ws,swap,ram,bytes(range(256))*2,bytes(range(256))*2,
+                    0xffffffff,0x1341 if ram else 0x1200,0xfe00,20)
+            after = run(code[name],*args,random.Random(46),jitter=False)
+            if baseline is not None:
+                before = run(baseline[name],*args,random.Random(46),jitter=False)
+                print(name, 'no-jitter cycles',before[0], '->',after[0],
+                      'saved',before[0]-after[0], flush=True)
+                assert after[0] < before[0]
 
 if __name__=='__main__': main()
