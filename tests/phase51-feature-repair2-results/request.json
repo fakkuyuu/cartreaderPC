@@ -1,0 +1,228 @@
+{
+  "schema": 1,
+  "id": "phase51-feature-repair2",
+  "mode": "full",
+  "base": "4e5772c363b665a9c4088ff5d4412feb44464094",
+  "auto_integrate": true,
+  "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+  "build_profile": "fast15-v1-gba1-none",
+  "expected_base_flash": 234290,
+  "expected_base_ram": 5144,
+  "candidates": [
+    {
+      "id": "p51fix2-gbm-erase-preflight",
+      "head": "a0137a88036e68ddbe026c9cf97216559b4a5d06",
+      "target": "GBM.ino / prepareGbmEraseP51, eraseFlash_GBM, eraseMapping_GBM",
+      "functions": [
+        "prepareGbmEraseP51",
+        "eraseFlash_GBM",
+        "eraseMapping_GBM"
+      ],
+      "description": "Share identical enable-write, sector-unprotect and busy-poll sequence; preserve all commands and polling.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX"
+      ],
+      "retest": true,
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "id": "p51fix2-gbm-hidden-mapping-entry",
+      "head": "d264fc8f236ec4add822ca41db7fbff698e8aee1",
+      "target": "GBM.ino / enterGbmHiddenMappingP51, readMapping_GBM, blankcheckMapping_GBM",
+      "functions": [
+        "enterGbmHiddenMappingP51",
+        "readMapping_GBM",
+        "blankcheckMapping_GBM"
+      ],
+      "description": "Share exact seven-write hidden mapping entry; retain bank selection and order.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX"
+      ],
+      "retest": true,
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "id": "p51fix2-gbm-flash-id-prefix",
+      "head": "d54ae4c1e39924d691768b0e9220c396568d1625",
+      "target": "GBM.ino / readFlashID_GBM",
+      "functions": [
+        "readFlashID_GBM"
+      ],
+      "description": "Hoist identical ID display before success/failure branch while preserving display order and reset/error paths.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX"
+      ],
+      "retest": true,
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "id": "p51fix2-pce-flash-command-entry",
+      "head": "2ac47dc3d6cd662300330871dd9b4b34c9bfbf0f",
+      "target": "PCE.ino / beginPceFlashCommandP51, flash_PCE",
+      "functions": [
+        "beginPceFlashCommandP51",
+        "flash_PCE"
+      ],
+      "description": "Share three non-payload flash-mode and command preambles with the original 90/F0/80 command values and delays.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-PCE"
+      ],
+      "retest": true,
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "id": "p51fix2-nes-flash-unsupported-prefix",
+      "head": "c4a31c4848c0ed230c51cd5166a6f307432119db",
+      "target": "NES.ino / showNesUnsupportedFlashP51, nesFlashMenu",
+      "functions": [
+        "showNesUnsupportedFlashP51",
+        "nesFlashMenu"
+      ],
+      "description": "Share identical unsupported cartridge screen prefix; keep mapper-specific suffix and confirmation paths.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-NES"
+      ],
+      "retest": true,
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "id": "p51fix2-md-cfi-chip-record",
+      "head": "499eb7e1f523ffdb9f164c68effaad77bdc2fcd6",
+      "target": "MD.ino / recordCfiChipP51_MD, identifyFlashCFIChip_MD, identifyCFI_29F800_MD",
+      "functions": [
+        "recordCfiChipP51_MD",
+        "identifyFlashCFIChip_MD",
+        "identifyCFI_29F800_MD"
+      ],
+      "description": "Share CFI chip count, capacity assignment and report prefix; preserve capacity values and suffixes.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-MD"
+      ],
+      "retest": true,
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "id": "p51fix2-md-program-image-open",
+      "head": "4424e2c677bfaafa0e7d18b4be74692f091f6602",
+      "target": "MD.ino / openMdProgramImageP51, write29F1610_MD, write29GL_MD",
+      "functions": [
+        "openMdProgramImageP51",
+        "write29F1610_MD",
+        "write29GL_MD"
+      ],
+      "description": "Share path, flashing caption, successful open and file size setup; retain error branches and flash loops.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-MD"
+      ],
+      "retest": true,
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "id": "p51fix2-sfm-hirom-switch-status",
+      "head": "0af13bf80039851d75ec66243253a4de5a70afa9",
+      "target": "SFM.ino / switchSfmHiromP51, sfmFlashMenu",
+      "functions": [
+        "switchSfmHiromP51",
+        "sfmFlashMenu"
+      ],
+      "description": "Share full HiROM switch and success status, not the old OK-only change; preserve return-dependent control flow.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-SFM-SNES"
+      ],
+      "retest": true,
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "id": "p51fix2-gbm-direct-write-unlock",
+      "head": "bab3ed6f67b39e78ecd0f0d074020f54cbc51138",
+      "target": "GBM.ino / unlockGbmDirectWriteP51, writeFlash_GBM, writeMapping_GBM",
+      "functions": [
+        "unlockGbmDirectWriteP51",
+        "writeFlash_GBM",
+        "writeMapping_GBM"
+      ],
+      "description": "Share direct six-write prelude with final 40/E0 command parameter; keep busy polling and payload loops unchanged.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX"
+      ],
+      "retest": true,
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "id": "p51fix2-np-erase-warning",
+      "head": "7ca7625671b1821f4f3938c58a1e2714a59cdd40",
+      "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpEraseWarningP51, gbmMenu, sfmFlashMenu",
+      "functions": [
+        "showNpEraseWarningP51",
+        "gbmMenu",
+        "sfmFlashMenu"
+      ],
+      "description": "Share three identical NP erase warning text blocks, preserving extra newlines and confirmation.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-SFM-SNES"
+      ],
+      "retest": true,
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "id": "p51fix2-repro-id-size-report",
+      "head": "1cdbb89b02eac6bc0a3d69e8c40c9cf3a0af19b4",
+      "target": "Cart_Reader.ino, GBA.ino, N64.ino / showReproIdSizeP51, flashRepro_GBA, flashRepro_N64",
+      "functions": [
+        "showReproIdSizeP51",
+        "flashRepro_GBA",
+        "flashRepro_N64"
+      ],
+      "description": "Share exact flash ID and MiB report; keep each caller's size conversion and output order.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-N64"
+      ],
+      "retest": true,
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    },
+    {
+      "id": "p51fix2-cfi-reset-prompt",
+      "head": "d06580e272579e79545c221945dc358565ff8aaf",
+      "target": "Cart_Reader.ino, SNES.ino, MD.ino / promptCfiResetP51, reproCFIMenu, identifyFlashCFI_MD",
+      "functions": [
+        "promptCfiResetP51",
+        "reproCFIMenu",
+        "identifyFlashCFI_MD"
+      ],
+      "description": "Share exact CFI confirmation, display wait and reset tail, without inserting a new blank line.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-FLASH8-GBX-MD-SNES"
+      ],
+      "retest": true,
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+    }
+  ],
+  "expected_hw5_flash": 219920,
+  "expected_hw5_ram": 5156,
+  "expected_base_hex": "D6F0DD21480E862220AC6871FB0EF04A730D578A8C28A39383D3567E8E78D6F2",
+  "expected_hw5_hex": "CDA2372A3D621D1F460E1D1D7534535FE4DAB3B54E1E4280EE982281C6244BFD"
+}
