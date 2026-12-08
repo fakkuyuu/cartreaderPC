@@ -278,6 +278,11 @@ void pcVerificationResult(uint8_t code) {
 // Etherkit Clock Generator
 #include <si5351.h>
 Si5351 clockgen;
+static void setFixedClockPlls() __attribute__((noinline));
+static void setFixedClockPlls() {
+  clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
+  clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
+}
 bool i2c_found;
 
 // RTC Library
@@ -2436,8 +2441,7 @@ void mainMenu() {
 *****************************************/
 #if defined(ENABLE_SELFTEST) || defined(OPTION_CLOCKGEN_CALIBRATION)
 static void __attribute__((noinline,noclone)) configureDiagnosticClock() {
-  clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
-  clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
+  setFixedClockPlls();
   clockgen.set_freq(400000000ULL, SI5351_CLK0);
   clockgen.set_freq(100000000ULL, SI5351_CLK1);
   clockgen.set_freq(307200000ULL, SI5351_CLK2);
@@ -2886,8 +2890,7 @@ void clkcal() {
       dont_log = false;
 #endif
       clockgen.set_correction(cal_factor, SI5351_PLL_INPUT_XO);
-      clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
-      clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
+      setFixedClockPlls();
       clockgen.pll_reset(SI5351_PLLA);
       clockgen.pll_reset(SI5351_PLLB);
       clockgen.set_freq(400000000ULL, SI5351_CLK0);
