@@ -1095,22 +1095,20 @@ setram:
 //******************************************
 // CHECK STATUS
 //******************************************
+static void validateMsxSettingP49(byte address, byte& value, byte maximum) __attribute__((noinline,noclone));
+static void validateMsxSettingP49(byte address, byte& value, byte maximum) {
+  if (value > maximum) {
+    value = 0;
+    EEPROM_writeAnything(address, value);
+  }
+}
 void checkStatus_MSX() {
   EEPROM_readAnything(7, msxmapper);
   EEPROM_readAnything(8, msxsize);
   EEPROM_readAnything(10, msxramsize);
-  if (msxmapper > 14) {
-    msxmapper = 0;
-    EEPROM_writeAnything(7, msxmapper);
-  }
-  if (msxsize > 8) {
-    msxsize = 0;
-    EEPROM_writeAnything(8, msxsize);
-  }
-  if (msxramsize > 4) {
-    msxramsize = 0;
-    EEPROM_writeAnything(10, msxramsize);
-  }
+  validateMsxSettingP49(7, msxmapper, 14);
+  validateMsxSettingP49(8, msxsize, 8);
+  validateMsxSettingP49(10, msxramsize, 4);
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   display_Clear();
