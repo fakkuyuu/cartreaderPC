@@ -5133,7 +5133,11 @@ browserstart:
     myFile.getName(name, sizeof(sdBuffer));
     ordinals[row] = ordinal;
     nameIds[row] = browserNameId(name, directory);
-    snprintf(answers[row], FILEOPTS_LENGTH, directory ? "/%s" : "%s", name);
+    char* label = answers[row];
+    if (directory) *label++ = '/';
+    const byte limit = FILEOPTS_LENGTH - 1 - (directory ? 1 : 0);
+    strncpy(label, name, limit);
+    label[limit] = '\0';
   };
 
 page:
