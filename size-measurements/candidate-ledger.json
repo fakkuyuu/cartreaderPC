@@ -48380,7 +48380,44 @@
           "guard": "ok"
         }
       ],
-      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base.",
+      "integration_decision": "adopted",
+      "integration_reason": "All required profile size and protected instruction guards passed",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": "8250671230fa3ba99eb6d64519446fea638940b9",
+      "conflict_paths": [],
+      "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-GBX-HW3",
+          "flash_delta": -86,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW5",
+          "flash_delta": -86,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW3",
+          "flash_delta": -86,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW5",
+          "flash_delta": -86,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        }
+      ]
     },
     {
       "patch_id": "117fc00601e4afcd0aaac598a81b46bb55381ba2",
@@ -48435,7 +48472,44 @@
           "guard": "ok"
         }
       ],
-      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base.",
+      "integration_decision": "adopted",
+      "integration_reason": "All required profile size and protected instruction guards passed",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": "84d8d39def798dd7935b6efb97797635a7c1b8d0",
+      "conflict_paths": [],
+      "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-GBX-HW3",
+          "flash_delta": -72,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW5",
+          "flash_delta": -72,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW3",
+          "flash_delta": -70,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW5",
+          "flash_delta": -72,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        }
+      ]
     },
     {
       "patch_id": "b98b279a3e770e3abc69f509d304a3cdccfc8cd5",
@@ -48486,7 +48560,44 @@
           "guard": "ok"
         }
       ],
-      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base.",
+      "integration_decision": "adopted",
+      "integration_reason": "All required profile size and protected instruction guards passed",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": "b750dcac2d4e078027a61f773e08674470b60c38",
+      "conflict_paths": [],
+      "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-GBX-HW3",
+          "flash_delta": -16,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW5",
+          "flash_delta": -16,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW3",
+          "flash_delta": -16,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW5",
+          "flash_delta": -16,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        }
+      ]
     },
     {
       "patch_id": "ed7a0e6ba02043a0757db5e92ac0c7550a417344",
@@ -48539,7 +48650,15 @@
           "guard": "ok"
         }
       ],
-      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent speed guard requires review",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "8a3421a1b8b7ee97bdaa214628c6ae23d22a8e02",
@@ -48592,7 +48711,15 @@
           "guard": "ok"
         }
       ],
-      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent speed guard requires review",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "18465d7e864600a87428941aade227c9195a1907",
@@ -48647,7 +48774,15 @@
           "guard": "ok"
         }
       ],
-      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base.",
+      "integration_decision": "rejected",
+      "integration_reason": "Feature policy rejected: extra-FLASH-GBX-MD-HW3",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "1fd9c3d820945b1d6fc65a880a50db865364d5f1",
@@ -48701,7 +48836,15 @@
           "guard": "ok"
         }
       ],
-      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base.",
+      "integration_decision": "rejected",
+      "integration_reason": "Feature policy rejected: extra-FLASH-GBX-MD-HW3",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "4013578aa2f4d3dce48ecb7f1356777fb82a9a51",
@@ -48754,7 +48897,44 @@
           "guard": "ok"
         }
       ],
-      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base.",
+      "integration_decision": "adopted",
+      "integration_reason": "All required profile size and protected instruction guards passed",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "conflict_paths": [],
+      "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-GBX-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW3",
+          "flash_delta": -48,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW5",
+          "flash_delta": -52,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        }
+      ]
     },
     {
       "patch_id": "e44e9ad5f612caac3048cf67618e96e7ebaa8979",
@@ -48809,7 +48989,44 @@
           "guard": "ok"
         }
       ],
-      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base.",
+      "integration_decision": "adopted",
+      "integration_reason": "All required profile size and protected instruction guards passed",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": "2c2bc5f0e2178a8308e5866ed153c3e7df323cd4",
+      "conflict_paths": [],
+      "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-GBX-HW3",
+          "flash_delta": -38,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW5",
+          "flash_delta": -38,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW3",
+          "flash_delta": -38,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW5",
+          "flash_delta": -38,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        }
+      ]
     },
     {
       "patch_id": "c07087ddf123d715e790bb112990ca5e4525caab",
@@ -48867,7 +49084,44 @@
           "guard": "ok"
         }
       ],
-      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base.",
+      "integration_decision": "adopted",
+      "integration_reason": "All required profile size and protected instruction guards passed",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": "864b3f08bf854d65a1ce8de8e03feab1dc1bc043",
+      "conflict_paths": [],
+      "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-GBX-HW3",
+          "flash_delta": -2,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW5",
+          "flash_delta": -2,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW3",
+          "flash_delta": -58,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW5",
+          "flash_delta": -58,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        }
+      ]
     },
     {
       "patch_id": "7523516ff1c5b69f745f2469a228075f740c892d",
@@ -48925,7 +49179,15 @@
           "guard": "ok"
         }
       ],
-      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base.",
+      "integration_decision": "rejected",
+      "integration_reason": "Feature policy rejected: extra-FLASH-GBX-N64-HW3",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "819fc747e293b8005d2cd1b2f75e5ddcc567cd8f",
@@ -48983,7 +49245,15 @@
           "guard": "ok"
         }
       ],
-      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
+      "reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base.",
+      "integration_decision": "rejected",
+      "integration_reason": "No independent Flash/RAM reduction in normal or feature HW3",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
+      "integration_feature_deltas": []
     }
   ],
   "duplicate_attempts": [
@@ -49393,6 +49663,10 @@
     }
   ],
   "feature_profiles_by_firmware": {
-    "cfa4144ce59abc14b52e469786bd65cd132a18e3": []
+    "cfa4144ce59abc14b52e469786bd65cd132a18e3": [],
+    "c4157bf0154dc5c7127f8c545b0ce560dc309e4f": [
+      "extra-FLASH-GBX",
+      "extra-FLASH-GBX-SFM-SNES"
+    ]
   }
 }
