@@ -2,13 +2,85 @@
 // FLASHROM MODULE
 // (also includes SNES repro functions)
 //******************************************
+// These helpers are shared by the standalone programmer and cartridge
+// repro writers. ENABLE_FLASH must not depend on ENABLE_FLASH8.
+#if defined(ENABLE_FLASH) || defined(ENABLE_FLASH8)
+// Flash size and write caption are also used by cartridge repro modules.
+unsigned long flashSize;
+static const char flashMenuItemWrite[] PROGMEM = "Write";
+
+bool openFileOnSD() {
+  // Open file on sd card
+  if (openSelectedFileForRead()) {
+    // Get rom size from file
+    fileSize = myFile.fileSize();
+    if (fileSize > flashSize) {
+      display_Clear();
+      println_Msg(filePath);
+      printBlankLine();
+      print_Msg(F("File:"));
+      print_Msg(FS(FSTRING_SPACE));
+      print_Msg(FS(FSTRING_SPACE));
+      print_Msg(FS(FSTRING_SPACE));
+      print_Msg(FS(FSTRING_SPACE));
+      print_Msg(fileSize);
+      printBytesLine();
+      print_Msg(F("Flash:"));
+      print_Msg(FS(FSTRING_SPACE));
+      print_Msg(flashSize);
+      printBytesLine();
+      print_FatalError(file_too_big_STR);
+    }
+    return true;
+  }
+  print_STR(open_file_STR, 1);
+  display_Update();
+  return false;
+}
+
+bool openFlashFile() {
+  // Create filepath
+  sprintf(filePath, "%s/%s", filePath, fileName);
+  print_STR(flashing_file_STR, 0);
+  print_Msg(filePath);
+  println_Msg(FS(SharedFlashText::ellipsis));
+  display_Update();
+
+  return openFileOnSD();
+}
+
+// Shared CFI query-mode classification for GB and standalone Flash.
+static bool applyCFIQueryMode(const char* cfiQRYx8, const char* cfiQRYx16) __attribute__((noinline));
+static bool applyCFIQueryMode(const char* cfiQRYx8, const char* cfiQRYx16) {
+  if (strcmp(cfiQRYx8, "515259") == 0) {
+    println_Msg(FS(SharedFlashText::textNormalCFIX8Mode));
+    flashX16Mode = false;
+    flashSwitchLastBits = false;
+  } else if (strcmp(cfiQRYx8, "52515A") == 0) {
+    println_Msg(FS(SharedFlashText::textSwitchedCFIX8Mode));
+    flashX16Mode = false;
+    flashSwitchLastBits = true;
+  } else if (strcmp(cfiQRYx16, "515259") == 0) {
+    println_Msg(FS(SharedFlashText::textNormalCFIX16Mode));
+    flashX16Mode = true;
+    flashSwitchLastBits = false;
+  } else if (strcmp(cfiQRYx16, "52515A") == 0) {
+    println_Msg(FS(SharedFlashText::textSwitchedCFIX16Mode));
+    flashX16Mode = true;
+    flashSwitchLastBits = true;
+  } else {
+    return false;
+  }
+  return true;
+}
+#endif
+
 #ifdef ENABLE_FLASH8
 
 /******************************************
    Variables
  *****************************************/
 // Flashrom
-unsigned long flashSize;
 byte flashromType;
 byte secondID = 1;
 unsigned long time;
@@ -25,7 +97,6 @@ boolean byteCtrl = 0;
 static const char flashMenuItemBlankcheck[] PROGMEM = "Blankcheck";
 static const char flashMenuItemID[] PROGMEM = "ID";
 static const char flashMenuItemRead[] PROGMEM = "Read";
-static const char flashMenuItemWrite[] PROGMEM = "Write";
 static const char flashMenuItemErase[] PROGMEM = "Erase";
 static const char flashMenuItemPrint[] PROGMEM = "Print";
 
@@ -1437,46 +1508,6 @@ word readWord_Flash(unsigned long myAddress) {
 /******************************************
   write helper functions
 *****************************************/
-bool openFileOnSD() {
-  // Open file on sd card
-  if (openSelectedFileForRead()) {
-    // Get rom size from file
-    fileSize = myFile.fileSize();
-    if (fileSize > flashSize) {
-      display_Clear();
-      println_Msg(filePath);
-      printBlankLine();
-      print_Msg(F("File:"));
-      print_Msg(FS(FSTRING_SPACE));
-      print_Msg(FS(FSTRING_SPACE));
-      print_Msg(FS(FSTRING_SPACE));
-      print_Msg(FS(FSTRING_SPACE));
-      print_Msg(fileSize);
-      printBytesLine();
-      print_Msg(F("Flash:"));
-      print_Msg(FS(FSTRING_SPACE));
-      print_Msg(flashSize);
-      printBytesLine();
-      print_FatalError(file_too_big_STR);
-    }
-    return true;
-  }
-  print_STR(open_file_STR, 1);
-  display_Update();
-  return false;
-}
-
-bool openFlashFile() {
-  // Create filepath
-  sprintf(filePath, "%s/%s", filePath, fileName);
-  print_STR(flashing_file_STR, 0);
-  print_Msg(filePath);
-  println_Msg(FS(SharedFlashText::ellipsis));
-  display_Update();
-
-  return openFileOnSD();
-}
-
 bool openVerifyFlashFile() {
   print_STR(verifying_STR, 1);
   display_Update();
@@ -2900,31 +2931,6 @@ void startCFIMode_Flash(boolean x16Mode) {
     delay(100);
     writeByte_Flash(0xAA, 0x98);  //x8 CFI Query command
   }
-}
-
-// Shared CFI query-mode classification for GB and standalone Flash.
-static bool applyCFIQueryMode(const char* cfiQRYx8, const char* cfiQRYx16) __attribute__((noinline));
-static bool applyCFIQueryMode(const char* cfiQRYx8, const char* cfiQRYx16) {
-  if (strcmp(cfiQRYx8, "515259") == 0) {
-    println_Msg(FS(SharedFlashText::textNormalCFIX8Mode));
-    flashX16Mode = false;
-    flashSwitchLastBits = false;
-  } else if (strcmp(cfiQRYx8, "52515A") == 0) {
-    println_Msg(FS(SharedFlashText::textSwitchedCFIX8Mode));
-    flashX16Mode = false;
-    flashSwitchLastBits = true;
-  } else if (strcmp(cfiQRYx16, "515259") == 0) {
-    println_Msg(FS(SharedFlashText::textNormalCFIX16Mode));
-    flashX16Mode = true;
-    flashSwitchLastBits = false;
-  } else if (strcmp(cfiQRYx16, "52515A") == 0) {
-    println_Msg(FS(SharedFlashText::textSwitchedCFIX16Mode));
-    flashX16Mode = true;
-    flashSwitchLastBits = true;
-  } else {
-    return false;
-  }
-  return true;
 }
 
 void identifyCFI_Flash() {

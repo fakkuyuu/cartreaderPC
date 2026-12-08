@@ -181,7 +181,12 @@ void gbSmartGameOptions() {
       {
         display_Clear();
         changeToStorageRoot();
+#if OPTION_SD_OTHER_FASTCRC
+        SdRomFastStream stream;
+        readROM_GB(stream);
+#else
         readROM_GB();
+#endif
         compare_checksum_GBS();
         break;
       }
