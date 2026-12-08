@@ -154,11 +154,7 @@ void sfmGameOptions() {
       } else {
         writeSRAM(1);
         unsigned long wrErrors = verifySRAM();
-        if (wrErrors == 0) {
-          showVerifiedAndUpdate();
-        } else {
-          showVerificationErrorCount(wrErrors);
-        }
+        reportSaveVerification(wrErrors);
       }
       break;
 

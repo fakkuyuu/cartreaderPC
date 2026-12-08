@@ -392,11 +392,7 @@ void gbxMenu() {
                   writeSRAM_GB();
                   unsigned long wrErrors;
                   wrErrors = verifySRAM_GB();
-                  if (wrErrors == 0) {
-                    showVerifiedAndUpdate();
-                  } else {
-                    showVerificationErrorCount(wrErrors);
-                  }
+                  reportSaveVerification(wrErrors);
                   break;
                 }
               }
@@ -549,10 +545,7 @@ void gbMenu() {
           else {
             writeSRAM_GB();
             unsigned long wrErrors = verifySRAM_GB();
-            if (wrErrors == 0)
-              showVerifiedAndUpdate();
-            else
-              showVerificationErrorCount(wrErrors);
+            reportSaveVerification(wrErrors);
           }
         }
       } else {

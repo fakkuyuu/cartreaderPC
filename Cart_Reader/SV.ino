@@ -69,11 +69,7 @@ void svMenu() {
       writeSRAM_SV();
       unsigned long wrErrors;
       wrErrors = verifySRAM_SV();
-      if (wrErrors == 0) {
-        showVerifiedAndUpdate();
-      } else {
-        showVerificationErrorCount(wrErrors);
-      }
+      reportSaveVerification(wrErrors);
       wait();
       break;
 
