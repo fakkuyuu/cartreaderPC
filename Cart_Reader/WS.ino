@@ -2,6 +2,9 @@
 // BANDAI WONDERSWAN & BENESSE POCKET CHALLENGE V2 MODULE
 //*********************************************************
 #ifdef ENABLE_WS
+#if OPTION_WS_ROM_FAST
+#include "PceWsRomFast.h"
+#endif
 // Cartridge pinout
 // 48P 1.25mm pitch connector
 // C1, C48     : GND
@@ -40,6 +43,8 @@ static uint8_t wsGameHasRTC = 0;
 static uint16_t wsGameChecksum = 0;
 static uint8_t wsEepromShiftReg[2];
 static boolean wsWitch = false;
+static uint16_t readROM_WS(char* outPathBuf, size_t bufferSize, uint32_t& rawCrc, bool& supplied);
+static boolean compareChecksum_WS(uint16_t checksum, uint32_t rawCrc, bool supplied);
 
 bool setup_WS() {
   // Request 3.3V
@@ -135,7 +140,16 @@ void wsMenu() {
     case 0:
       {
         // Read Rom
-        compareChecksum_WS(readROM_WS(filePath, FILEPATH_LENGTH));
+#if OPTION_WS_ROM_FAST
+        sdHostBegin(1);
+#endif
+        uint32_t rawCrc = 0;
+        bool supplied = false;
+        const uint16_t checksum = readROM_WS(filePath, FILEPATH_LENGTH, rawCrc, supplied);
+        compareChecksum_WS(checksum, rawCrc, supplied);
+#if OPTION_WS_ROM_FAST
+        sdHostFinish();
+#endif
         changeToStorageRoot();
         break;
       }
@@ -413,7 +427,51 @@ static void getDeveloperName_WS(uint8_t id) {
   formatFixedHex(vendorID, id, 2);
 }
 
-static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
+#if OPTION_WS_ROM_FAST
+// The ROM window is always segment 2, with a 64 KiB mapper bank.
+// Keep the original CART/OE strobe and all three access NOPs.
+static inline void readRomWordFast_WS(uint8_t low, uint8_t* out) {
+  PORTF = low;
+  PORTH &= ~((1 << 3) | (1 << 6));
+  NOP;
+  NOP;
+  NOP;
+  const uint8_t hi = PINA;
+  const uint8_t lo = PINC;
+  PORTH |= (1 << 3) | (1 << 6);
+  out[0] = lo;
+  out[1] = hi;
+}
+
+static void readFastRomBlock_WS(uint16_t address, uint8_t* out) {
+  PORTL = 2;
+  uint8_t high = uint8_t(address >> 8);
+  for (uint8_t page = 0; page < 2; ++page) {
+    PORTK = high++;
+    uint8_t low = 0;
+    do {
+      readRomWordFast_WS(low, out);
+      out += 2;
+      low += 2;
+    } while (low);
+  }
+}
+
+#if SD_OTHER_PREFETCH_ENABLED
+static void readRomPair_WS(uint32_t address, uint8_t* out) {
+  PORTL = 2;
+  PORTK = uint8_t(address >> 8);
+  readRomWordFast_WS(uint8_t(address), out);
+}
+#endif
+#endif
+
+static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc, bool& supplied) {
+  rawCrc = 0;
+  supplied = false;
+#if OPTION_WS_ROM_FAST
+  createFolder("WS", "ROM", romName, (romType & 1) ? "wsc" : "ws");
+#else
   // generate fullname of rom file
   snprintf_P(fileName, FILENAME_LENGTH, PSTR("%s.ws%c"), romName, ((romType & 1) ? 'c' : '\0'));
 
@@ -422,16 +480,38 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
   snprintf_P(folder, sizeof(folder), PSTR("WS/ROM/%s/%d"), romName, foldern);
   sd.mkdir(folder, true);
   sd.chdir(folder);
+#endif
 
   // filling output file path to buffer
   if (outPathBuf != NULL && bufferSize > 0)
     snprintf(outPathBuf, bufferSize, "%s/%s", folder, fileName);
 
+#if OPTION_WS_ROM_FAST
+  showRomOutputFolder(true);
+  if (!openNamedRomOutputFile())
+    fatalCreateFileError();
+#if OPTION_SD_ROM_WRITE_FAST || OPTION_SD_OTHER_FASTCRC
+  SdRomWriteScope scope;
+#endif
+#if OPTION_SD_OTHER_FASTCRC
+  SdRomFastStream stream;
+  uint16_t excludedSum = 0;
+#endif
+#if OPTION_SD_OTHER_FASTCRC
+  beginSdFastStream(stream, cartSize);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+  beginSdRomWrite(scope, cartSize);
+#endif
+#if SD_OTHER_PREFETCH_ENABLED
+  SdRomPairPipeline pipeline;
+  beginSdOtherPrefetch(pipeline, stream, scope);
+#endif
+#else
   printAndIncrementFolder(true);
-
-  // open file on sdcard
   if (!openNamedOutputFile())
     fatalCreateFileError();
+#endif
 
   // get correct starting rom bank
   uint16_t bank = (256 - (cartSize >> 16));
@@ -451,11 +531,48 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
       writeByte_WSPort(0xcd, (bank & 0x03));
 
     dataIn_WS();
+#if OPTION_WS_ROM_FAST && SD_OTHER_PREFETCH_ENABLED
+    pipeline.resetBank(sdBuffer);
+#endif
     for (uint32_t addr = 0; addr < 0x10000; addr += 512) {
       // blink LED
       if ((addr & ((1 << 14) - 1)) == 0)
         blinkLED();
 
+#if OPTION_WS_ROM_FAST
+      uint8_t* block = sdBuffer;
+#if SD_OTHER_PREFETCH_ENABLED
+      if (pipeline.extra) {
+        block = pipeline.data;
+        if (!pipeline.ready) readFastRomBlock_WS(uint16_t(addr), block);
+      } else
+#endif
+        readFastRomBlock_WS(uint16_t(addr), block);
+
+      const uint16_t count = wsRomChecksumCount(wsWitch, bank, progress, cartSize);
+#if OPTION_SD_OTHER_FASTCRC
+      if (stream.total) {
+        // The combined sum kernel includes all 512 bytes. Correct the
+        // final sector for the stored checksum, but CRC all ROM bytes.
+        if (count == 510)
+          excludedSum = uint16_t(block[510]) + block[511];
+      } else
+#endif
+        for (uint16_t i = 0; i < count; ++i) checksum += block[i];
+
+#if SD_OTHER_PREFETCH_ENABLED
+      if (pipeline.extra) {
+        writeSdOtherPrefetch(pipeline, stream, scope, 0x20000UL + addr + 512UL,
+                            addr + 1024UL <= 0x10000UL, readRomPair_WS,
+                            count ? SD_PAIR_BYTES : SD_PAIR_NONE);
+      } else
+#endif
+#if OPTION_SD_OTHER_FASTCRC
+        writeSdFastStream(stream, scope, block, 512, count != 0);
+#else
+        writeSdBufferBlock();
+#endif
+#else
       for (uint16_t w = 0; w < 512; w += 2)
         *((uint16_t *)(sdBuffer + w)) = readWord_WS(0x20000 + addr + w);
 
@@ -467,13 +584,28 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
       }
 
       writeSdBufferBlock();
+#endif
       progress += 512;
     }
 
     draw_progressbar(progress, cartSize);
   }
 
+#if OPTION_WS_ROM_FAST && SD_OTHER_PREFETCH_ENABLED
+  finishSdOtherPrefetch(pipeline, stream);
+#endif
+#if OPTION_WS_ROM_FAST && OPTION_SD_OTHER_FASTCRC
+  finishSdFastStream(stream, scope);
+  if (stream.total) {
+    rawCrc = stream.raw;
+    supplied = true;
+    checksum = uint16_t(stream.sum - excludedSum);
+  }
+#elif OPTION_WS_ROM_FAST && OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
 
   // turn off LEDs (only for BANC33)
   if (wsGameChecksum == 0xeafd) {
@@ -872,7 +1004,7 @@ static void eraseWitchFlashSector_WS(uint32_t sector_addr) {
     ;
 }
 
-static boolean compareChecksum_WS(uint16_t checksum) {
+static boolean compareChecksum_WS(uint16_t checksum, uint32_t rawCrc, bool supplied) {
   char result[11];
   formatFixedHex(result, wsGameChecksum, 4);
   result[4] = '(';
@@ -887,7 +1019,14 @@ static boolean compareChecksum_WS(uint16_t checksum) {
 
     // Compare CRC32 to database and rename ROM if found
     // Arguments: database name, precalculated crc string or 0 to calculate, rename rom or not, starting offset
-    compareCRC("ws.txt", 0, 1, 0);
+#if OPTION_WS_ROM_FAST && OPTION_SD_OTHER_FASTCRC
+    if (supplied) compareCRCWithSource("ws.txt", rawCrc, 1, 0, true);
+    else
+#else
+    (void)rawCrc;
+    (void)supplied;
+#endif
+      compareCRC("ws.txt", 0, 1, 0);
 
     return 1;
   } else {

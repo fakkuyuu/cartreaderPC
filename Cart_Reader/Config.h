@@ -703,7 +703,18 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #else
 #define SD_N64_STREAM_ENABLED 0
 #endif
-#if OPTION_SD_OTHER_FASTCRC && (defined(ENABLE_GBX) || defined(ENABLE_MD) || defined(ENABLE_SMS))
+// Phase 42: optimize ROM-only PCE and WonderSwan paths in both storage modes.
+// Disable either switch for the corresponding original cartridge reader.
+#ifndef OPTION_PCE_ROM_FAST
+#define OPTION_PCE_ROM_FAST 1
+#endif
+#ifndef OPTION_WS_ROM_FAST
+#define OPTION_WS_ROM_FAST 1
+#endif
+#if (OPTION_PCE_ROM_FAST != 0 && OPTION_PCE_ROM_FAST != 1) || (OPTION_WS_ROM_FAST != 0 && OPTION_WS_ROM_FAST != 1)
+#error PCE/WS ROM fast options must be 0 or 1.
+#endif
+#if OPTION_SD_OTHER_FASTCRC && (defined(ENABLE_GBX) || defined(ENABLE_MD) || defined(ENABLE_SMS) || (defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST))
 #define SD_OTHER_FASTCRC_ENABLED 1
 #else
 #define SD_OTHER_FASTCRC_ENABLED 0

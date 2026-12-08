@@ -13,6 +13,9 @@
 //
 //******************************************
 #ifdef ENABLE_PCE
+#if OPTION_PCE_ROM_FAST
+#include "PceWsRomFast.h"
+#endif
 
 /******************************************
   Defines
@@ -39,7 +42,9 @@ void reset_cart_PCE(void);
 uint8_t read_byte_PCE(uint32_t address);
 void write_byte_PCE(uint32_t address, uint8_t data);
 uint32_t detect_rom_size_PCE(void);
-void read_bank_PCE_ROM(uint32_t address_start, uint32_t address_end, uint32_t *processed_size, uint32_t total_size);
+#if !OPTION_PCE_ROM_FAST
+void read_bank_PCE_ROM(uint32_t address_start, uint32_t address_end, uint32_t *processed_size, uint32_t total_size, uint32_t *crcp);
+#endif
 void read_bank_PCE_RAM(uint32_t address_start);
 void read_rom_PCE(void);
 
@@ -402,6 +407,130 @@ uint32_t detect_rom_size_PCE(void) {
   return uint32_t(units16KiB) << 4;  // KiB
 }
 
+#if OPTION_PCE_ROM_FAST
+// Preserve the complete original 16-cycle access delay and CS/RD state.
+// Only the sequential address work and the bit-order conversion change.
+static inline uint8_t readRomBusByte_PCE(uint8_t low) {
+  PORTF = low;
+  __asm__ __volatile__(
+      "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t"
+      "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t"
+      "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t"
+      "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t" ::: "memory");
+  return PINC;
+}
+
+// Every ROM span and sector is 512-byte aligned; upper address lines
+// are stable for a whole page. Select swap once per page, not per byte.
+static void readFastRomBlock_PCE(uint32_t address, uint8_t* out, bool swap) {
+  PORTL = (PORTL & 0xf0) | uint8_t((address >> 16) & 0x0f);
+  uint8_t high = uint8_t(address >> 8);
+  for (uint8_t page = 0; page < 2; ++page) {
+    PORTK = high++;
+    uint8_t low = 0;
+    if (swap) {
+      do { *out++ = pceRomReverseBits(readRomBusByte_PCE(low)); } while (++low);
+    } else {
+      do { *out++ = readRomBusByte_PCE(low); } while (++low);
+    }
+  }
+}
+
+#if SD_OTHER_PREFETCH_ENABLED
+// SPI callback is confined to the current mapped span. A pair never
+// crosses an address page, and the mapper is never touched in callbacks.
+static void readRomPairRaw_PCE(uint32_t address, uint8_t* out) {
+  PORTL = (PORTL & 0xf0) | uint8_t((address >> 16) & 0x0f);
+  PORTK = uint8_t(address >> 8);
+  const uint8_t low = uint8_t(address);
+  out[0] = readRomBusByte_PCE(low);
+  out[1] = readRomBusByte_PCE(uint8_t(low + 1));
+}
+static void readRomPairSwap_PCE(uint32_t address, uint8_t* out) {
+  readRomPairRaw_PCE(address, out);
+  out[0] = pceRomReverseBits(out[0]);
+  out[1] = pceRomReverseBits(out[1]);
+}
+#endif
+
+// Use the already audited physical writer/CRC/prefetch helpers. PC
+// storage keeps its transport and host-side CRC, with no duplicate CRC.
+struct PceFastRom {
+#if OPTION_SD_ROM_WRITE_FAST || OPTION_SD_OTHER_FASTCRC
+  SdRomWriteScope scope;
+#endif
+#if OPTION_SD_OTHER_FASTCRC
+  SdRomFastStream stream;
+#endif
+#if SD_OTHER_PREFETCH_ENABLED
+  SdRomPairPipeline pipeline;
+#endif
+  bool swap;
+  explicit PceFastRom(bool reversed) : swap(reversed) {}
+
+  void begin(uint32_t bytes) {
+#if OPTION_SD_OTHER_FASTCRC
+    beginSdFastStream(stream, bytes);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+    beginSdRomWrite(scope, bytes);
+#endif
+#if SD_OTHER_PREFETCH_ENABLED
+    beginSdOtherPrefetch(pipeline, stream, scope);
+#endif
+    (void)bytes;
+  }
+
+  void bank(uint32_t start, uint32_t end, uint32_t& processed, uint32_t total) {
+#if SD_OTHER_PREFETCH_ENABLED
+    pipeline.resetBank(sdBuffer);
+    const SdRomReadPair pair = swap ? readRomPairSwap_PCE : readRomPairRaw_PCE;
+#endif
+    for (uint32_t address = start; address < end; address += 512UL) {
+#if SD_OTHER_PREFETCH_ENABLED
+      if (pipeline.extra) {
+        if (!pipeline.ready) readFastRomBlock_PCE(address, pipeline.data, swap);
+        writeSdOtherPrefetch(pipeline, stream, scope, address + 512UL,
+                            end - address > 512UL, pair, SD_PAIR_NONE);
+      } else
+#endif
+      {
+        readFastRomBlock_PCE(address, sdBuffer, swap);
+#if OPTION_SD_OTHER_FASTCRC
+        writeSdFastStream(stream, scope, sdBuffer, 512, false);
+#else
+        writeSdBufferBlock();
+#endif
+      }
+      processed += 512UL;
+      drawSdRomProgress(processed, total);
+    }
+  }
+
+  void finish() {
+#if SD_OTHER_PREFETCH_ENABLED
+    finishSdOtherPrefetch(pipeline, stream);
+#endif
+#if OPTION_SD_OTHER_FASTCRC
+    finishSdFastStream(stream, scope);
+#elif OPTION_SD_ROM_WRITE_FAST
+    finishSdRomWrite(scope);
+#else
+    closeCurrentFile();
+#endif
+  }
+
+  void verify() {
+#if OPTION_SD_OTHER_FASTCRC
+    if (stream.total) {
+      compareCRCWithSource("pce.txt", stream.raw, 1, 0, true);
+      return;
+    }
+#endif
+    compareCRC("pce.txt", 0, 1, 0);
+  }
+};
+#else
 /* Must be address_start and address_end should be 512 byte aligned */
 void read_bank_PCE_ROM(uint32_t address_start, uint32_t address_end, uint32_t *processed_size, uint32_t total_size, uint32_t *crcp) {
   uint32_t currByte;
@@ -419,6 +548,7 @@ void read_bank_PCE_ROM(uint32_t address_start, uint32_t address_end, uint32_t *p
     draw_progressbar(*processed_size, total_size);
   }
 }
+#endif // OPTION_PCE_ROM_FAST
 
 void read_bank_PCE_RAM(uint32_t address_start, int block_index) {
   uint32_t start = address_start + block_index * 512;
@@ -687,6 +817,9 @@ void write_tennokoe_bank_PCE(int bank_index) {
 }
 
 void read_rom_PCE(void) {
+#if OPTION_PCE_ROM_FAST
+  sdHostBegin(1);
+#endif
   uint32_t rom_size;
   uint32_t processed_size = 0;
 
@@ -706,10 +839,13 @@ void read_rom_PCE(void) {
   // Get name, add extension and convert to char array for sd lib
   changeToStorageRoot();
   createFolder("PCE", "ROM", "PCEROM", "pce");
+#if OPTION_PCE_ROM_FAST
+  showRomOutputFolder(false);
+  if (!openNamedRomOutputFile()) {
+#else
   printAndIncrementFolder();
-
-  //open file on sd card
   if (!openNamedOutputFile()) {
+#endif
     fatalCreateFileError();
   }
 
@@ -719,30 +855,45 @@ void read_rom_PCE(void) {
   const uint32_t totalBytes = rom_size * 1024UL;
   draw_progressbar(0, totalBytes);
 
+#if OPTION_PCE_ROM_FAST
+  PceFastRom reader(pce_internal_mode == HUCARD || pce_internal_mode == PCE_FLASH);
+  reader.begin(totalBytes);
+  auto dumpBank = [&](uint32_t start, uint32_t end) {
+    reader.bank(start, end, processed_size, totalBytes);
+  };
+#else
   uint32_t crc = 0xFFFFFFFFUL;  //Initialize CRC
+  auto dumpBank = [&](uint32_t start, uint32_t end) {
+    read_bank_PCE_ROM(start, end, &processed_size, totalBytes, &crc);
+  };
+#endif
   const uint32_t firstEnd = rom_size == 384 ? 0x40000UL :
                             rom_size == 2560 ? 0x80000UL : totalBytes;
-  read_bank_PCE_ROM(0, firstEnd, &processed_size, totalBytes, &crc);
+  dumpBank(0, firstEnd);
   if (rom_size == 384) {
     //Read the second section for 384KB
-    read_bank_PCE_ROM(0x80000, 0xA0000, &processed_size, totalBytes, &crc);
+    dumpBank(0x80000, 0xA0000);
   } else if (rom_size == 2560) {
     //Dump the switched banks of Street fighter II' Champion Edition
     for (uint16_t bank = 0x1FF0; bank <= 0x1FF3; bank++) {
       data_output_PCE();
       write_byte_PCE(bank, 0xFF);
       data_input_PCE();
-      read_bank_PCE_ROM(0x80000, 0x100000, &processed_size, totalBytes, &crc);
+      dumpBank(0x80000, 0x100000);
     }
   }
 
   pin_init_PCE();
 
-  //Close the file:
+  // Close and verify the exact output stream.
+#if OPTION_PCE_ROM_FAST
+  reader.finish();
+  reader.verify();
+  sdHostFinish();
+#else
   closeCurrentFile();
-
-  //CRC search and rename ROM
   compareCRC("pce.txt", 0, 1, 0);
+#endif
 
   blankLineAndWaitForButton();
 }

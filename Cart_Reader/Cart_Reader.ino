@@ -639,7 +639,7 @@ static inline uint32_t sdFastCrcUpdate512(const uint8_t* data, uint32_t raw,
   return updatePhysicalCRC(data, 512, raw, nullptr, table);
 #endif
 }
-#if (defined(ENABLE_SNES) && OPTION_SNES_SD_FASTCRC) || (defined(ENABLE_GBX) && OPTION_SD_OTHER_FASTCRC)
+#if (defined(ENABLE_SNES) && OPTION_SNES_SD_FASTCRC) || ((defined(ENABLE_GBX) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST)) && OPTION_SD_OTHER_FASTCRC)
 static inline uint32_t sdFastCrcSumUpdate512(const uint8_t* data, uint32_t raw,
                                             uint16_t& sum) {
   const uint32_t* table = PcLink::crc32FlashTable();
@@ -1389,11 +1389,11 @@ static void beginSdFastStream(SdRomFastStream& stream, uint32_t bytes) {
 // observer and no effect on file writes outside these explicit ROM paths.
 static void __attribute__((noinline)) writeSdFastStream(SdRomFastStream& stream,
     SdRomWriteScope& scope, const uint8_t* data, uint16_t count, bool sumBytes) {
-#if !defined(ENABLE_GBX)
+#if !defined(ENABLE_GBX) && !(defined(ENABLE_WS) && OPTION_WS_ROM_FAST)
   (void)sumBytes;
 #endif
   if (!stream.write(myFile, data, count, [sumBytes](const uint8_t* p, uint32_t raw, uint16_t& sum) {
-#if defined(ENABLE_GBX)
+#if defined(ENABLE_GBX) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST)
         if (sumBytes) return sdFastCrcSumUpdate512(p, raw, sum);
 #else
         (void)sumBytes;
@@ -1480,7 +1480,7 @@ static void __attribute__((noinline)) writeSdOtherPrefetch(SdRomPairPipeline& pi
     },
     [](const uint8_t* data, uint32_t raw, uint16_t& sum, SdRomPairSum mode) {
       sum = 0;
-#if defined(ENABLE_GBX) && OPTION_SD_OTHER_FASTCRC
+#if (defined(ENABLE_GBX) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST)) && OPTION_SD_OTHER_FASTCRC
       if (mode == SD_PAIR_BYTES) return sdFastCrcSumUpdate512(data, raw, sum);
 #endif
 #if defined(ENABLE_MD)
