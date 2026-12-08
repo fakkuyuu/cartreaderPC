@@ -158,17 +158,27 @@ jobs:
           foreach ($candidate in $check.eligible) { $features += @($candidate.feature_profiles) }
           $features = @($features | Where-Object { $_ } | Sort-Object -Unique)
           $extra = @{}
-          $baselineReport = @{base=$request.base; workflow_commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; hw3=$hw3; hw5=$hw5; calibration=$calibration; feature_baselines=$extra}
+          $featureErrors = @{}
+          $baselineReport = @{base=$request.base; workflow_commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; hw3=$hw3; hw5=$hw5; calibration=$calibration; feature_baselines=$extra; feature_errors=$featureErrors}
           foreach ($feature in $features) {
             foreach ($board in @('HW3','HW5')) {
               $key = "$feature-$board"
-              $extra[$key] = Measure-Phase49Firmware $request.base $board "base-$key" $false '' $false $feature
-              python .github/scripts/phase49-check.py inspect (Join-Path $out "base-$key")
-              "Feature baseline $key : $($extra[$key].flash) Flash / $($extra[$key].ram) RAM" >> $env:GITHUB_STEP_SUMMARY
+              try {
+                $row = Measure-Phase49Firmware $request.base $board "base-$key" $false '' $false $feature
+                python .github/scripts/phase49-check.py inspect (Join-Path $out "base-$key")
+                if ($LASTEXITCODE -ne 0) { throw "Protected baseline inspection failed: $key" }
+                $extra[$key] = $row
+                "Feature baseline $key : $($row.flash) Flash / $($row.ram) RAM" >> $env:GITHUB_STEP_SUMMARY
+              } catch {
+                $featureErrors[$key] = $_.Exception.Message
+                "Feature baseline $key : FAILED - $($_.Exception.Message)" >> $env:GITHUB_STEP_SUMMARY
+                Write-Warning "Feature baseline $key failed: $($_.Exception.Message)"
+              }
               $baselineReport | ConvertTo-Json -Depth 16 | Set-Content (Join-Path $out 'baseline.json') -Encoding utf8
             }
           }
           $baselineReport | ConvertTo-Json -Depth 16 | Set-Content (Join-Path $out 'baseline.json') -Encoding utf8
+          if ($featureErrors.Count -ne 0) { throw "Optional baseline failures: $($featureErrors.Keys -join ', ')" }
           "HW3: $($hw3.flash) Flash / $($hw3.ram) RAM; HW5: $($hw5.flash) Flash / $($hw5.ram) RAM" >> $env:GITHUB_STEP_SUMMARY
           python .github/scripts/phase49-check.py inspect (Join-Path $out 'baseline-hw3')
           python .github/scripts/phase49-check.py inspect (Join-Path $out 'baseline-hw5')

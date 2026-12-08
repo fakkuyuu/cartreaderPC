@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "phase51-feature-repair",
+  "id": "phase51-feature-repair2",
   "mode": "full",
-  "base": "7b922ad61e7843c7d8960f110ce539a1b0824740",
+  "base": "4e5772c363b665a9c4088ff5d4412feb44464094",
   "auto_integrate": true,
   "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
   "build_profile": "fast15-v1-gba1-none",
@@ -10,8 +10,8 @@
   "expected_base_ram": 5144,
   "candidates": [
     {
-      "id": "p51fix-gbm-erase-preflight",
-      "head": "e9d9ac83c681deb69bb33fe7f4ca1e83872547fa",
+      "id": "p51fix2-gbm-erase-preflight",
+      "head": "a0137a88036e68ddbe026c9cf97216559b4a5d06",
       "target": "GBM.ino / prepareGbmEraseP51, eraseFlash_GBM, eraseMapping_GBM",
       "functions": [
         "prepareGbmEraseP51",
@@ -25,11 +25,11 @@
         "extra-FLASH-GBX"
       ],
       "retest": true,
-      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     },
     {
-      "id": "p51fix-gbm-hidden-mapping-entry",
-      "head": "4653f37d7276f1bfdd463fd74cf7e45256f63cb7",
+      "id": "p51fix2-gbm-hidden-mapping-entry",
+      "head": "d264fc8f236ec4add822ca41db7fbff698e8aee1",
       "target": "GBM.ino / enterGbmHiddenMappingP51, readMapping_GBM, blankcheckMapping_GBM",
       "functions": [
         "enterGbmHiddenMappingP51",
@@ -43,11 +43,11 @@
         "extra-FLASH-GBX"
       ],
       "retest": true,
-      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     },
     {
-      "id": "p51fix-gbm-flash-id-prefix",
-      "head": "76ac1620e3a0b7986526057ee5bdeb244af007f2",
+      "id": "p51fix2-gbm-flash-id-prefix",
+      "head": "d54ae4c1e39924d691768b0e9220c396568d1625",
       "target": "GBM.ino / readFlashID_GBM",
       "functions": [
         "readFlashID_GBM"
@@ -59,11 +59,11 @@
         "extra-FLASH-GBX"
       ],
       "retest": true,
-      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     },
     {
-      "id": "p51fix-pce-flash-command-entry",
-      "head": "d29e6afe4f82b3b42f5b6cbe329f116e2106d380",
+      "id": "p51fix2-pce-flash-command-entry",
+      "head": "2ac47dc3d6cd662300330871dd9b4b34c9bfbf0f",
       "target": "PCE.ino / beginPceFlashCommandP51, flash_PCE",
       "functions": [
         "beginPceFlashCommandP51",
@@ -76,11 +76,11 @@
         "extra-FLASH-GBX-PCE"
       ],
       "retest": true,
-      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     },
     {
-      "id": "p51fix-nes-flash-unsupported-prefix",
-      "head": "f35770bd98c5195ab74a2f266dd0f4ca3ed771b4",
+      "id": "p51fix2-nes-flash-unsupported-prefix",
+      "head": "c4a31c4848c0ed230c51cd5166a6f307432119db",
       "target": "NES.ino / showNesUnsupportedFlashP51, nesFlashMenu",
       "functions": [
         "showNesUnsupportedFlashP51",
@@ -93,11 +93,11 @@
         "extra-FLASH-GBX-NES"
       ],
       "retest": true,
-      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     },
     {
-      "id": "p51fix-md-cfi-chip-record",
-      "head": "37c3b3cda4b4fb5202f6c1d00c6f38a29b6c15dc",
+      "id": "p51fix2-md-cfi-chip-record",
+      "head": "499eb7e1f523ffdb9f164c68effaad77bdc2fcd6",
       "target": "MD.ino / recordCfiChipP51_MD, identifyFlashCFIChip_MD, identifyCFI_29F800_MD",
       "functions": [
         "recordCfiChipP51_MD",
@@ -111,11 +111,11 @@
         "extra-FLASH-GBX-MD"
       ],
       "retest": true,
-      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     },
     {
-      "id": "p51fix-md-program-image-open",
-      "head": "b2fc3099a90c90dd90520b5bf2d1ac2a67545507",
+      "id": "p51fix2-md-program-image-open",
+      "head": "4424e2c677bfaafa0e7d18b4be74692f091f6602",
       "target": "MD.ino / openMdProgramImageP51, write29F1610_MD, write29GL_MD",
       "functions": [
         "openMdProgramImageP51",
@@ -129,11 +129,11 @@
         "extra-FLASH-GBX-MD"
       ],
       "retest": true,
-      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     },
     {
-      "id": "p51fix-sfm-hirom-switch-status",
-      "head": "880bcbff2a4f94d9dd28f8b1d33bc1d53010d143",
+      "id": "p51fix2-sfm-hirom-switch-status",
+      "head": "0af13bf80039851d75ec66243253a4de5a70afa9",
       "target": "SFM.ino / switchSfmHiromP51, sfmFlashMenu",
       "functions": [
         "switchSfmHiromP51",
@@ -146,11 +146,11 @@
         "extra-FLASH-GBX-SFM-SNES"
       ],
       "retest": true,
-      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     },
     {
-      "id": "p51fix-gbm-direct-write-unlock",
-      "head": "29757b6f1ede2d28d38ebf5d20424c801fa1e041",
+      "id": "p51fix2-gbm-direct-write-unlock",
+      "head": "bab3ed6f67b39e78ecd0f0d074020f54cbc51138",
       "target": "GBM.ino / unlockGbmDirectWriteP51, writeFlash_GBM, writeMapping_GBM",
       "functions": [
         "unlockGbmDirectWriteP51",
@@ -164,11 +164,11 @@
         "extra-FLASH-GBX"
       ],
       "retest": true,
-      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     },
     {
-      "id": "p51fix-np-erase-warning",
-      "head": "542ae406a66feb27b8958b98329465aaf71a6d2a",
+      "id": "p51fix2-np-erase-warning",
+      "head": "7ca7625671b1821f4f3938c58a1e2714a59cdd40",
       "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpEraseWarningP51, gbmMenu, sfmFlashMenu",
       "functions": [
         "showNpEraseWarningP51",
@@ -182,11 +182,11 @@
         "extra-FLASH-GBX-SFM-SNES"
       ],
       "retest": true,
-      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     },
     {
-      "id": "p51fix-repro-id-size-report",
-      "head": "5c680bf653bfacec124bab38008867126f4a7cb9",
+      "id": "p51fix2-repro-id-size-report",
+      "head": "1cdbb89b02eac6bc0a3d69e8c40c9cf3a0af19b4",
       "target": "Cart_Reader.ino, GBA.ino, N64.ino / showReproIdSizeP51, flashRepro_GBA, flashRepro_N64",
       "functions": [
         "showReproIdSizeP51",
@@ -200,11 +200,11 @@
         "extra-FLASH-GBX-N64"
       ],
       "retest": true,
-      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     },
     {
-      "id": "p51fix-cfi-reset-prompt",
-      "head": "d190af3f017ae6191b5d8ddbd47d6c8677f752e6",
+      "id": "p51fix2-cfi-reset-prompt",
+      "head": "d06580e272579e79545c221945dc358565ff8aaf",
       "target": "Cart_Reader.ino, SNES.ino, MD.ino / promptCfiResetP51, reproCFIMenu, identifyFlashCFI_MD",
       "functions": [
         "promptCfiResetP51",
@@ -218,7 +218,7 @@
         "extra-FLASH-FLASH8-GBX-MD-SNES"
       ],
       "retest": true,
-      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
+      "retest_reason": "The previous repaired base built normal HW3/HW5 identically, but MD/N64 shared flashSize ownership must be preserved. Remeasure on the corrected common base."
     }
   ],
   "expected_hw5_flash": 219920,
