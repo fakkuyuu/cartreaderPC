@@ -20,6 +20,18 @@ extern "C" uint32_t n64SdFastCrcRamSend512(const uint8_t*, uint8_t*, uint16_t,
                                           uint32_t, const uint32_t*, uint16_t*);
 extern "C" uint32_t n64SdFastCrcSend512(const uint8_t*, uint8_t*, uint16_t,
                                         uint32_t, const uint32_t*, uint16_t*);
+extern "C" uint32_t pceRawSdFastCrcSend512(const uint8_t*, uint8_t*, uint16_t,
+                                         uint32_t, const uint32_t*, const uint8_t*);
+extern "C" uint32_t pceSwapSdFastCrcSend512(const uint8_t*, uint8_t*, uint16_t,
+                                          uint32_t, const uint32_t*, const uint8_t*);
+extern "C" uint32_t pceRawSdFastCrcRamSend512(const uint8_t*, uint8_t*, uint16_t,
+                                            uint32_t, const uint32_t*, const uint8_t*);
+extern "C" uint32_t pceSwapSdFastCrcRamSend512(const uint8_t*, uint8_t*, uint16_t,
+                                             uint32_t, const uint32_t*, const uint8_t*);
+extern "C" uint32_t wsSdFastCrcSend512(const uint8_t*, uint8_t*, uint16_t,
+                                      uint32_t, const uint32_t*, uint16_t*);
+extern "C" uint32_t wsSdFastCrcRamSend512(const uint8_t*, uint8_t*, uint16_t,
+                                         uint32_t, const uint32_t*, uint16_t*);
 #endif
 
 // No global CRC observer: explicitly opt in to a new sequential physical

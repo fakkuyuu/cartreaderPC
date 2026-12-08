@@ -458,11 +458,34 @@ static void readFastRomBlock_WS(uint16_t address, uint8_t* out) {
 }
 
 #if SD_OTHER_PREFETCH_ENABLED
+#if OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT
+static void sendRomSector_WS(const uint8_t* src, uint8_t* dst, uint32_t address,
+                             SdFastCrcCandidate& candidate) {
+  PORTL = 2;
+#if OPTION_SD_FASTCRC_RAM_ALL
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable()) {
+    candidate.raw = wsSdFastCrcRamSend512(src, dst, uint16_t(address),
+        candidate.raw, table, &candidate.sum);
+    return;
+  }
+#endif
+  candidate.raw = wsSdFastCrcSend512(src, dst, uint16_t(address),
+      candidate.raw, PcLink::crc32FlashTable(), &candidate.sum);
+}
+// WonderWitch's earlier banks are included in CRC32 but not the internal
+// checksum. The final stored checksum is still subtracted by the caller.
+static void sendRomSectorNoSum_WS(const uint8_t* src, uint8_t* dst, uint32_t address,
+                                  SdFastCrcCandidate& candidate) {
+  sendRomSector_WS(src, dst, address, candidate);
+  candidate.sum = 0;
+}
+#else
 static void readRomPair_WS(uint32_t address, uint8_t* out) {
   PORTL = 2;
   PORTK = uint8_t(address >> 8);
   readRomWordFast_WS(uint8_t(address), out);
 }
+#endif
 #endif
 #endif
 
@@ -505,7 +528,18 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
 #endif
 #if SD_OTHER_PREFETCH_ENABLED
   SdRomPairPipeline pipeline;
-  beginSdOtherPrefetch(pipeline, stream, scope);
+  beginSdOtherPrefetch(pipeline, stream, scope,
+      OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL,
+      OPTION_SD_FASTCRC_BORROW_PC_BUFFER);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+  reportPceWsSdMode(scope,
+#if SD_OTHER_PREFETCH_ENABLED
+                    pipeline.extra != nullptr
+#else
+                    false
+#endif
+                    );
 #endif
 #else
   printAndIncrementFolder(true);
@@ -563,8 +597,13 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
 #if SD_OTHER_PREFETCH_ENABLED
       if (pipeline.extra) {
         writeSdOtherPrefetch(pipeline, stream, scope, 0x20000UL + addr + 512UL,
-                            addr + 1024UL <= 0x10000UL, readRomPair_WS,
-                            count ? SD_PAIR_BYTES : SD_PAIR_NONE);
+                            addr + 1024UL <= 0x10000UL,
+#if OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT
+                            nullptr, count ? SD_PAIR_BYTES : SD_PAIR_NONE,
+                            count ? sendRomSector_WS : sendRomSectorNoSum_WS);
+#else
+                            readRomPair_WS, count ? SD_PAIR_BYTES : SD_PAIR_NONE);
+#endif
       } else
 #endif
 #if OPTION_SD_OTHER_FASTCRC

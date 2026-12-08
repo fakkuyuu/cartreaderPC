@@ -1378,6 +1378,18 @@ static void __attribute__((noinline)) finishSdRomWrite(SdRomWriteScope& scope) {
   if (!scope.finish(myFile, sd))
     print_FatalError(SD_SHARED_FLASH(romCloseFailed));
 }
+#if (defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST)
+// Always distinguish an eligible hardware pipeline from a plain FASTCRC
+// writer, even in compact builds. Fused/missed block counts remain verbose.
+static void __attribute__((noinline)) reportPceWsSdMode(const SdRomWriteScope& scope, bool prefetch) {
+  if (PcLink::usingPcStorage() || !PcLink::connected()) return;
+  PcConsole.print(F("[SD PCE/WS] reserved=")); PcConsole.print(scope.expected != 0);
+  PcConsole.print(F(" dedicated=")); PcConsole.print(sd.physicalDedicatedSpi());
+  PcConsole.print(F(" prefetch=")); PcConsole.print(prefetch);
+  PcConsole.print(F(" avr_selected="));
+  PcConsole.println(prefetch && OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT);
+}
+#endif
 #endif
 
 #if SD_OTHER_FASTCRC_ENABLED

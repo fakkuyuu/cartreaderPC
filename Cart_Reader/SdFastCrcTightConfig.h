@@ -66,3 +66,12 @@
 #if OPTION_SD_FASTCRC_PHASE37 != 0 && OPTION_SD_FASTCRC_PHASE37 != 1
 #error OPTION_SD_FASTCRC_PHASE37 must be 0 or 1.
 #endif
+
+// Phase 43: dedicated PCE and WonderSwan fused AVR sector kernels.
+// 0 restores phase 42's common C++ pipeline without changing ROM geometry.
+#ifndef OPTION_PCE_WS_SD_AVR
+#define OPTION_PCE_WS_SD_AVR 1
+#endif
+#if OPTION_PCE_WS_SD_AVR != 0 && OPTION_PCE_WS_SD_AVR != 1
+#error OPTION_PCE_WS_SD_AVR must be 0 or 1.
+#endif

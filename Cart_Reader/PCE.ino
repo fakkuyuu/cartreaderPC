@@ -437,6 +437,40 @@ static void readFastRomBlock_PCE(uint32_t address, uint8_t* out, bool swap) {
 }
 
 #if SD_OTHER_PREFETCH_ENABLED
+#if OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT
+// The driver checks live SPI mode and the linked CRC table alignment.
+// A sector never crosses a 64 KiB boundary. The enclosing span owns
+// CS/RD, and the next mapper write cannot occur in a callback.
+static void sendRomSector_PCE(const uint8_t* src, uint8_t* dst, uint32_t address,
+                              SdFastCrcCandidate& candidate, bool swap) {
+  PORTL = (PORTL & 0xf0) | uint8_t((address >> 16) & 0x0f);
+  candidate.sum = 0;
+#if OPTION_SD_FASTCRC_RAM_ALL
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable()) {
+    candidate.raw = swap
+        ? pceSwapSdFastCrcRamSend512(src, dst, uint16_t(address), candidate.raw,
+                                    table, pceRomReverseTable)
+        : pceRawSdFastCrcRamSend512(src, dst, uint16_t(address), candidate.raw,
+                                   table, nullptr);
+    return;
+  }
+#endif
+  const uint32_t* table = PcLink::crc32FlashTable();
+  candidate.raw = swap
+      ? pceSwapSdFastCrcSend512(src, dst, uint16_t(address), candidate.raw,
+                               table, pceRomReverseTable)
+      : pceRawSdFastCrcSend512(src, dst, uint16_t(address), candidate.raw,
+                              table, nullptr);
+}
+static void sendRomSectorRaw_PCE(const uint8_t* src, uint8_t* dst, uint32_t address,
+                                 SdFastCrcCandidate& candidate) {
+  sendRomSector_PCE(src, dst, address, candidate, false);
+}
+static void sendRomSectorSwap_PCE(const uint8_t* src, uint8_t* dst, uint32_t address,
+                                  SdFastCrcCandidate& candidate) {
+  sendRomSector_PCE(src, dst, address, candidate, true);
+}
+#else
 // SPI callback is confined to the current mapped span. A pair never
 // crosses an address page, and the mapper is never touched in callbacks.
 static void readRomPairRaw_PCE(uint32_t address, uint8_t* out) {
@@ -451,6 +485,7 @@ static void readRomPairSwap_PCE(uint32_t address, uint8_t* out) {
   out[0] = pceRomReverseBits(out[0]);
   out[1] = pceRomReverseBits(out[1]);
 }
+#endif
 #endif
 
 // Use the already audited physical writer/CRC/prefetch helpers. PC
@@ -476,7 +511,18 @@ struct PceFastRom {
     beginSdRomWrite(scope, bytes);
 #endif
 #if SD_OTHER_PREFETCH_ENABLED
-    beginSdOtherPrefetch(pipeline, stream, scope);
+    beginSdOtherPrefetch(pipeline, stream, scope,
+        OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL,
+        OPTION_SD_FASTCRC_BORROW_PC_BUFFER);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+    reportPceWsSdMode(scope,
+#if SD_OTHER_PREFETCH_ENABLED
+                      pipeline.extra != nullptr
+#else
+                      false
+#endif
+                      );
 #endif
     (void)bytes;
   }
@@ -484,14 +530,23 @@ struct PceFastRom {
   void bank(uint32_t start, uint32_t end, uint32_t& processed, uint32_t total) {
 #if SD_OTHER_PREFETCH_ENABLED
     pipeline.resetBank(sdBuffer);
+#if OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT
+    const SdRomSectorKernel kernel = swap ? sendRomSectorSwap_PCE : sendRomSectorRaw_PCE;
+#else
     const SdRomReadPair pair = swap ? readRomPairSwap_PCE : readRomPairRaw_PCE;
+#endif
 #endif
     for (uint32_t address = start; address < end; address += 512UL) {
 #if SD_OTHER_PREFETCH_ENABLED
       if (pipeline.extra) {
         if (!pipeline.ready) readFastRomBlock_PCE(address, pipeline.data, swap);
         writeSdOtherPrefetch(pipeline, stream, scope, address + 512UL,
-                            end - address > 512UL, pair, SD_PAIR_NONE);
+                            end - address > 512UL,
+#if OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT
+                            nullptr, SD_PAIR_NONE, kernel);
+#else
+                            pair, SD_PAIR_NONE);
+#endif
       } else
 #endif
       {
