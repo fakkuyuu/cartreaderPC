@@ -967,6 +967,65 @@ static void readHeaderWords_MD(uint32_t startWord, void* destination, uint8_t by
   }
 }
 
+static void showCartInfoP49_MD(word bramCheck) __attribute__((noinline,noclone));
+static void showCartInfoP49_MD(word bramCheck) {
+  display_Clear();
+  println_Msg(FS(SharedFlashText::textCartInfo));
+  println_Msg(FS(FSTRING_SPACE));
+  showRomNameLine();
+  if (bramCheck != 0x00FF) {
+    print_Msg(F("bramCheck: "));
+    print_Msg_PaddedHex16(bramCheck);
+    printBlankLine();
+  }
+  if (bramSize > 0) {
+    print_Msg(F("bramSize(KB): "));
+    println_Msg(bramSize >> 10);
+  }
+  print_Msg(FS(FSTRING_SIZE));
+  static const char plus[] PROGMEM = "+";
+  print_Msg(cartSize * 8 / 1024 / 1024);
+  if (SnKmode >= 2 && SnKmode <= 5) {
+    print_Msg(FS(plus));
+    print_Msg(cartSizeLockon * 8 / 1024 / 1024);
+    if (SnKmode == 3) {
+      print_Msg(FS(plus));
+      print_Msg(cartSizeSonic2 * 8 / 1024 / 1024);
+    }
+  }
+  println_Msg(FS(SharedFlashText::textMBit));
+  print_Msg(F("ChkS: "));
+  print_Msg_PaddedHex16(chksum);
+  if (SnKmode >= 2 && SnKmode <= 5) {
+    print_Msg(FS(plus));
+    print_Msg_PaddedHex16(chksumLockon);
+    if (SnKmode == 3) {
+      print_Msg(FS(plus));
+      print_Msg_PaddedHex16(chksumSonic2);
+    }
+  }
+  printBlankLine();
+  if (saveType == 4) {
+    print_Msg(F("PcConsole EEPROM: "));
+    print_Msg(eepSize * 8 / 1024);
+    println_Msg(FS(SharedFlashText::textKBit));
+  } else {
+    print_Msg(FS(SharedFlashText::textSram));
+    if (sramSize > 0) {
+      print_Msg(sramSize * 8 / 1024);
+      println_Msg(FS(SharedFlashText::textKBit));
+    } else
+      println_Msg(FS(SharedFlashText::textNone));
+  }
+  println_Msg(FS(FSTRING_SPACE));
+
+  // Wait for user input
+#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
+  // Prints string out of the common strings array either with or without newline
+  promptAndWaitForButton();
+#endif
+}
+
 void getCartInfo_MD() {
   // Set control
   dataIn_MD();
@@ -1219,61 +1278,7 @@ void getCartInfo_MD() {
     cartSize = cartSize * 2;
   }
 
-  display_Clear();
-  println_Msg(FS(SharedFlashText::textCartInfo));
-  println_Msg(FS(FSTRING_SPACE));
-  showRomNameLine();
-  if (bramCheck != 0x00FF) {
-    print_Msg(F("bramCheck: "));
-    print_Msg_PaddedHex16(bramCheck);
-    printBlankLine();
-  }
-  if (bramSize > 0) {
-    print_Msg(F("bramSize(KB): "));
-    println_Msg(bramSize >> 10);
-  }
-  print_Msg(FS(FSTRING_SIZE));
-  static const char plus[] PROGMEM = "+";
-  print_Msg(cartSize * 8 / 1024 / 1024);
-  if (SnKmode >= 2 && SnKmode <= 5) {
-    print_Msg(FS(plus));
-    print_Msg(cartSizeLockon * 8 / 1024 / 1024);
-    if (SnKmode == 3) {
-      print_Msg(FS(plus));
-      print_Msg(cartSizeSonic2 * 8 / 1024 / 1024);
-    }
-  }
-  println_Msg(FS(SharedFlashText::textMBit));
-  print_Msg(F("ChkS: "));
-  print_Msg_PaddedHex16(chksum);
-  if (SnKmode >= 2 && SnKmode <= 5) {
-    print_Msg(FS(plus));
-    print_Msg_PaddedHex16(chksumLockon);
-    if (SnKmode == 3) {
-      print_Msg(FS(plus));
-      print_Msg_PaddedHex16(chksumSonic2);
-    }
-  }
-  printBlankLine();
-  if (saveType == 4) {
-    print_Msg(F("PcConsole EEPROM: "));
-    print_Msg(eepSize * 8 / 1024);
-    println_Msg(FS(SharedFlashText::textKBit));
-  } else {
-    print_Msg(FS(SharedFlashText::textSram));
-    if (sramSize > 0) {
-      print_Msg(sramSize * 8 / 1024);
-      println_Msg(FS(SharedFlashText::textKBit));
-    } else
-      println_Msg(FS(SharedFlashText::textNone));
-  }
-  println_Msg(FS(FSTRING_SPACE));
-
-  // Wait for user input
-#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
-  // Prints string out of the common strings array either with or without newline
-  promptAndWaitForButton();
-#endif
+  showCartInfoP49_MD(bramCheck);
 }
 
 void writeSSF2Map(unsigned long myAddress, word myData) {
