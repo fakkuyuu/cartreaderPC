@@ -36,6 +36,18 @@ try {
   } finally { $PSNativeCommandUseErrorActionPreference = $previous }
   $report.source_guard = Get-Content (Join-Path $out 'source-guard.json') -Raw | ConvertFrom-Json
   $report.speed_guard = Get-Content (Join-Path $out 'protected-comparison.json') -Raw | ConvertFrom-Json
+  if ($null -ne $request.expected_hw5_flash) {
+    $hw5 = Measure-Phase49Firmware $candidate.head 'HW5' 'head-hw5'
+    $report.hw5_flash_delta = $hw5.flash - $baseline.hw5.flash
+    $report.hw5_ram_delta = $hw5.ram - $baseline.hw5.ram
+    $report.hw5_measurement = $hw5
+    $oldNative = $PSNativeCommandUseErrorActionPreference
+    $PSNativeCommandUseErrorActionPreference = $false
+    try {
+      python (Join-Path $PSScriptRoot 'phase49-check.py') compare (Join-Path $repo 'phase49-baseline/baseline-hw5') (Join-Path $out 'head-hw5') (Join-Path $out 'head-hw5') | Out-Host
+    } finally { $PSNativeCommandUseErrorActionPreference = $oldNative }
+    $report.hw5_guard = Get-Content (Join-Path $out 'head-hw5/protected-comparison.json') -Raw | ConvertFrom-Json
+  }
   if ($candidate.controller_test_validation -eq $true) {
     $report.controller_tests = @()
     $report.controller_test_passed = $true

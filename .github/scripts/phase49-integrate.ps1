@@ -86,7 +86,7 @@ try {
   git -C $wt config user.email '41898282+github-actions[bot]@users.noreply.github.com'
   $eligible = @()
   foreach ($candidate in $check.eligible) {
-    $item = [ordered]@{id=$candidate.id; head=$candidate.head; controller_test_validation=($candidate.controller_test_validation -eq $true); decision='rejected'; reason=''; failed_profile=$null; profiles=@(); independent_delta=$null; independent_ram_delta=$null; incremental_delta=$null; incremental_ram_delta=$null; accepted_commit=$null; conflict_paths=@()}
+    $item = [ordered]@{id=$candidate.id; head=$candidate.head; controller_test_validation=($candidate.controller_test_validation -eq $true); decision='rejected'; reason=''; failed_profile=$null; profiles=@(); independent_delta=$null; independent_ram_delta=$null; independent_hw5_delta=$null; independent_hw5_ram_delta=$null; incremental_delta=$null; incremental_ram_delta=$null; accepted_commit=$null; conflict_paths=@()}
     $report.candidates += $item
     try {
       if ($candidate.reviewed -ne $true) { throw 'Candidate has not been reviewed' }
@@ -97,6 +97,10 @@ try {
       if ($result.results[0].commit -ne $request.base -or $result.results[1].commit -ne $candidate.head -or $result.results[0].hex_sha256 -ne $initial.hex_sha256) { throw 'Independent firmware identity mismatch' }
       $item.independent_delta = $result.results[1].flash - $initial.flash
       $item.independent_ram_delta = $result.results[1].ram - $initial.ram
+      if ($null -ne $result.hw5_measurement) {
+        $item.independent_hw5_delta = $result.hw5_measurement.flash - $initial5.flash
+        $item.independent_hw5_ram_delta = $result.hw5_measurement.ram - $initial5.ram
+      }
       if (!(Test-SizeImprovement $item.independent_delta $item.independent_ram_delta $false $false)) { throw 'Independent Flash/RAM policy rejected' }
       if ($request.mode -eq 'resume') {
         # Reevaluate the immutable measured ELF with the current reviewed guard.
@@ -107,6 +111,11 @@ try {
         python (Join-Path $PSScriptRoot 'phase49-check.py') source $repo $request.base $candidate.head (Join-Path $review 'source-guard.json') | Out-Host
         python (Join-Path $PSScriptRoot 'phase49-check.py') compare (Join-Path $saved 'base') (Join-Path $saved 'head') $review | Out-Host
       } elseif ($result.source_guard.status -ne 'ok' -or $result.speed_guard.status -ne 'ok') { throw 'Independent speed guard requires review' }
+      if ($null -ne $request.expected_hw5_flash) {
+        if ($result.hw5_measurement.commit -ne $candidate.head -or $result.hw5_measurement.board -ne 'HW5' -or $result.hw5_measurement.profile -ne $initial5.profile -or $result.hw5_measurement.config_sha256 -ne $initial5.config_sha256) { throw 'Independent HW5 firmware identity mismatch' }
+        if ($result.hw5_measurement.flash -gt $initial5.flash -or $result.hw5_measurement.ram -gt $initial5.ram) { throw 'Independent HW5 Flash/RAM increase' }
+        if ($result.hw5_guard.status -ne 'ok') { throw 'Independent HW5 protected instructions changed' }
+      }
       if ($item.controller_test_validation -and $result.controller_test_passed -ne $true) { throw 'Controller-enabled HW3/HW5 validation missing' }
       $item.decision = 'eligible'
       $eligible += $item
@@ -123,7 +132,7 @@ try {
       continue
     }
     try {
-      git -C $wt commit -m ("[skip ci] Phase 49: retain " + $item.id) | Out-Host
+      git -C $wt commit -m ("[skip ci] $($request.id): retain " + $item.id) | Out-Host
       $trial = (git -C $wt rev-parse HEAD).Trim()
       $item.failed_profile='source'
       python (Join-Path $PSScriptRoot 'phase49-check.py') source $repo $request.base $trial (Join-Path $out "trial-$index-source-guard.json") | Out-Host
@@ -177,12 +186,13 @@ try {
   $report.pending_count=@($report.candidates | Where-Object decision -eq 'pending_conflict').Count
   $report.status='measured'
   Save-Phase49Integration
-  $docs = Join-Path $wt 'tests/phase49-results'
+  $reportPath = "tests/$($request.id)-results"
+  $docs = Join-Path $wt $reportPath
   New-Item -ItemType Directory -Force -Path $docs | Out-Null
   Copy-Item (Join-Path $out 'integration.json') (Join-Path $docs 'integration.json')
   Copy-Item (Join-Path $repo 'tests/phase49/request.json') (Join-Path $docs 'request.json')
-  $lines = @('# Protected FAST integration', '', "Request: $($request.id)", "Profile: $($request.build_profile)", '', "Firmware commit: $accepted", "Run: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID", '', "HW3 baseline: $($initial.flash) B Flash / $($initial.ram) B static RAM.", "HW3 final: $($final3.flash) / $($final3.ram) B; delta $($report.delta) / $($report.ram_delta) B.", "HW5 baseline: $($initial5.flash) / $($initial5.ram) B.", "HW5 final: $($final5.flash) / $($final5.ram) B; delta $($report.hw5_delta) / $($report.hw5_ram_delta) B.", '', 'Every trial must pass HW3 and HW5 before the accepted commit or profile sizes advance. HW3 requires at least one reduction and no increase; HW5 cannot increase from the current accepted profile. If the controller-state candidate is present, enabled-controller HW3/HW5 must also remain no larger than their enabled baselines and pass the same instruction guard. A failed profile rejects only that trial and restores the previously accepted commit.', '', '| Candidate | Independent Flash | Independent RAM | Trial HW3 Flash | Trial HW3 RAM | Decision | Reason |', '| --- | ---: | ---: | ---: | ---: | --- | --- |')
-  foreach ($item in $report.candidates) { $lines += "| $($item.id) | $($item.independent_delta) | $($item.independent_ram_delta) | $($item.incremental_delta) | $($item.incremental_ram_delta) | $($item.decision) | $($item.reason) |" }
+  $lines = @('# Protected FAST integration', '', "Request: $($request.id)", "Profile: $($request.build_profile)", '', "Firmware commit: $accepted", "Run: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID", '', "HW3 baseline: $($initial.flash) B Flash / $($initial.ram) B static RAM.", "HW3 final: $($final3.flash) / $($final3.ram) B; delta $($report.delta) / $($report.ram_delta) B.", "HW5 baseline: $($initial5.flash) / $($initial5.ram) B.", "HW5 final: $($final5.flash) / $($final5.ram) B; delta $($report.hw5_delta) / $($report.hw5_ram_delta) B.", '', 'Every trial must pass HW3 and HW5 before the accepted commit or profile sizes advance. HW3 requires at least one reduction and no increase; HW5 cannot increase from the current accepted profile. If the controller-state candidate is present, enabled-controller HW3/HW5 must also remain no larger than their enabled baselines and pass the same instruction guard. A failed profile rejects only that trial and restores the previously accepted commit.', '', '| Candidate | HW3 independent Flash | HW3 independent RAM | HW5 independent Flash | HW5 independent RAM | Trial HW3 Flash | Trial HW3 RAM | Decision | Reason |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |')
+  foreach ($item in $report.candidates) { $lines += "| $($item.id) | $($item.independent_delta) | $($item.independent_ram_delta) | $($item.independent_hw5_delta) | $($item.independent_hw5_ram_delta) | $($item.incremental_delta) | $($item.incremental_ram_delta) | $($item.decision) | $($item.reason) |" }
   $lines += @('', '## Per-profile trial evidence', '', '| Candidate | Profile | Reference Flash/RAM | Measured Flash/RAM | Delta Flash/RAM | Guard | Status | Reason |', '| --- | --- | ---: | ---: | ---: | --- | --- | --- |')
   foreach ($item in $report.candidates) {
     foreach ($profile in $item.profiles) {
@@ -194,8 +204,8 @@ try {
   $lines += @('', 'Every final profile is rebuilt and must reproduce its accepted Flash/RAM, HEX and Config hash before publication.')
   $lines += @('', 'All adopted candidates passed the conservative protected-source and linked-instruction checks. The selected branch is published only after PC regression parity and the existing SD host tests pass. Physical cartridge/SD timing and actual throughput remain untested.', '', 'Companion PC tool: retain the phase45 EXE; no PC tool changes. ELF, HEX, map, size reports and disassembly are attached to the Actions run.')
   $lines | Set-Content (Join-Path $docs 'README.md') -Encoding utf8
-  git -C $wt add -- tests/phase49-results
-  git -C $wt commit -m '[skip ci] Phase 49: record measured protected FAST integration' | Out-Host
+  git -C $wt add -- $reportPath
+  git -C $wt commit -m "[skip ci] $($request.id): record measured protected FAST integration" | Out-Host
   $published = (git -C $wt rev-parse HEAD).Trim()
   git -C $wt bundle create (Join-Path $out 'integration.bundle') refs/heads/phase49-cumulative-local "^$($request.base)" | Out-Host
   @{base=$request.base; commit=$published; firmware_commit=$accepted; workflow_commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; source_run_id=$sourceRun; source_run_attempt=$sourceAttempt; source_workflow_commit=$sourceWorkflow} | ConvertTo-Json | Set-Content (Join-Path $out 'manifest.json') -Encoding utf8

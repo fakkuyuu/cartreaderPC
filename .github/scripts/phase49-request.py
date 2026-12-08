@@ -37,7 +37,7 @@ def resume(repo, out, ledger):
     jobs = read(out / "source-jobs.json")
     assert request["mode"] == "resume" and request["auto_integrate"] is True
     assert original["mode"] == "full"
-    for key in ("id", "base", "acceptance_policy", "candidates", "calibration", "expected_base_flash", "expected_base_ram", "build_profile"):
+    for key in ("id", "base", "acceptance_policy", "candidates", "calibration", "expected_base_flash", "expected_base_ram", "expected_hw5_flash", "expected_hw5_ram", "build_profile"):
         assert request.get(key) == original.get(key), "Resume changed the measured request field: " + key
     assert re.fullmatch(r"[1-9][0-9]*", str(request["source_run_id"]))
     assert re.fullmatch(r"[1-9][0-9]*", str(request["source_run_attempt"]))
@@ -139,9 +139,9 @@ def aggregate(repo, out):
             report["status"] = "partial_or_failed"
         report["candidates"].append(row)
     save(out / "results.json", report)
-    lines = ["# Phase 49 independent FAST measurements", "", "Base: `" + request["base"] + "`.", "", "| Candidate | Flash delta B | RAM delta B | Speed guard | Status |", "| --- | ---: | ---: | --- | --- |"]
+    lines = [f"# {request['id']} independent FAST measurements", "", "Base: `" + request["base"] + "`.", "", "| Candidate | HW3 Flash B | HW3 RAM B | HW5 Flash B | HW5 RAM B | HW3 guard | HW5 guard | Status |", "| --- | ---: | ---: | ---: | ---: | --- | --- | --- |"]
     for row in report["candidates"]:
-        lines.append("| {id} | {flash} | {ram} | {guard} | {status} |".format(id=row["candidate"]["id"], flash=row.get("flash_delta", ""), ram=row.get("ram_delta", ""), guard=(row.get("speed_guard") or {}).get("status", ""), status=row["status"]))
+        lines.append("| {id} | {flash} | {ram} | {flash5} | {ram5} | {guard} | {guard5} | {status} |".format(id=row["candidate"]["id"], flash=row.get("flash_delta", ""), ram=row.get("ram_delta", ""), flash5=row.get("hw5_flash_delta", ""), ram5=row.get("hw5_ram_delta", ""), guard5=(row.get("hw5_guard") or {}).get("status", ""), guard=(row.get("speed_guard") or {}).get("status", ""), status=row["status"]))
     (out / "results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
