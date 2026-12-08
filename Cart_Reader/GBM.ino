@@ -312,18 +312,22 @@ void printSdBuffer(word startByte, word numBytes) {
   display_Update();
 }
 
+static void prepareGbmOutputP51(const char* extension) __attribute__((noinline));
+static void prepareGbmOutputP51(const char* extension) {
+  EEPROM_readAnything(0, foldern);
+  sprintf(fileName, "GBM%d", foldern);
+  strcat(fileName, extension);
+  sd.mkdir("NP", true);
+  sd.chdir("NP");
+  advanceDumpFolderNumber();
+}
+
 void readROM_GBM(word numBanks) {
   println_Msg(F("Reading Rom..."));
   display_Update();
 
   // Get name, add extension and convert to char array for sd lib
-  EEPROM_readAnything(0, foldern);
-  sprintf(fileName, "GBM%d", foldern);
-  strcat(fileName, ".bin");
-  sd.mkdir("NP", true);
-  sd.chdir("NP");
-  // write new folder number back to eeprom
-  advanceDumpFolderNumber();
+  prepareGbmOutputP51(".bin");
 
   // Open file on sd card
   if (!openNamedOutputFile()) {
@@ -707,13 +711,7 @@ void readMapping_GBM() {
   display_Update();
 
   // Get name, add extension and convert to char array for sd lib
-  EEPROM_readAnything(0, foldern);
-  sprintf(fileName, "GBM%d", foldern);
-  strcat(fileName, ".map");
-  sd.mkdir("NP", true);
-  sd.chdir("NP");
-  // write new folder number back to eeprom
-  advanceDumpFolderNumber();
+  prepareGbmOutputP51(".map");
 
   // Open file on sd card
   if (!openNamedOutputFile()) {
