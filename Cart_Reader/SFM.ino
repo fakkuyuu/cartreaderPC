@@ -179,6 +179,17 @@ void sfmGameOptions() {
 }
 
 #ifdef ENABLE_FLASH
+static bool switchSfmHiromP51() __attribute__((noinline));
+static bool switchSfmHiromP51() {
+  romType = 1;
+  print_Msg(FS(SharedFlashText::textSwitchToHiRom));
+  display_Update();
+  if (send_SFM(0x04) != 0x2A) return false;
+  printOkLine();
+  display_Update();
+  return true;
+}
+
 void sfmFlashMenu() {
   // create menu with title and 6 options to choose from
   unsigned char flashSubMenu;
@@ -193,12 +204,7 @@ void sfmFlashMenu() {
       clearAndRootDirectory();
 
       // Reset to HIROM ALL
-      romType = 1;
-      print_Msg(FS(SharedFlashText::textSwitchToHiRom));
-      display_Update();
-      if (send_SFM(0x04) == 0x2A) {
-        printOkLine();
-        display_Update();
+      if (switchSfmHiromP51()) {
 
         // Reset flash
         resetFlash_SFM(0xC0);
@@ -260,12 +266,7 @@ void sfmFlashMenu() {
       clearAndRootDirectory();
 
       // Reset to HIROM ALL
-      romType = 1;
-      print_Msg(FS(SharedFlashText::textSwitchToHiRom));
-      display_Update();
-      if (send_SFM(0x04) == 0x2A) {
-        printOkLine();
-        display_Update();
+      if (switchSfmHiromP51()) {
         idFlash_SFM(0xC0);
         if (flashid == 0xc2f3) {
           idFlash_SFM(0xE0);
@@ -296,12 +297,7 @@ void sfmFlashMenu() {
       clearAndRootDirectory();
 
       // Reset to HIROM ALL
-      romType = 1;
-      print_Msg(FS(SharedFlashText::textSwitchToHiRom));
-      display_Update();
-      if (send_SFM(0x04) == 0x2A) {
-        printOkLine();
-        display_Update();
+      if (switchSfmHiromP51()) {
         idFlash_SFM(0xC0);
         if (flashid == 0xc2f3) {
           idFlash_SFM(0xE0);
