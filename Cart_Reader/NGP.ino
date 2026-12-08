@@ -121,7 +121,7 @@ bool getCartInfo_NGP() {
 
   // confirm NGP cart recognition
   dataIn();
-  for (uint32_t addr = 0; addr < 28; addr++)
+  for (byte addr = 0; addr < 28; addr++)
     sdBuffer[addr] = readByte_NGP(addr);
   const char* licensePrefix = sdBuffer[0] == 'C' ? PSTR("COPYRIGHT") : PSTR(" LICENSED");
   if (memcmp_P(sdBuffer, licensePrefix, 9) != 0 ||
@@ -143,12 +143,10 @@ bool getCartInfo_NGP() {
   ngpSystemType = readByte_NGP(0x23);
 
   // get app name
-  for (uint32_t i = 0; i < 17; i++) {
-    romName[i] = readByte_NGP(0x24 + i);
-
+  for (byte i = 0; i < 17; i++) {
+    const byte value = readByte_NGP(0x24 + i);
     // replace '/' chars in game name to avoid path errors
-    if (romName[i] == '/')
-      romName[i] = '_';
+    romName[i] = value == '/' ? '_' : value;
   }
 
   return true;
