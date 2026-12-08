@@ -3039,11 +3039,7 @@ void flashRepro_N64() {
       println_Msg(F("Intel 512M29EW"));
 
     // Print info
-    print_Msg(FS(SharedFlashText::textID));
-    print_Msg(flashid_str);
-    print_Msg(FS(SharedFlashText::textSize));
-    print_Msg(cartSize);
-    println_Msg(FS(SharedFlashText::unitMB));
+    showReproIdSizeP51(cartSize);
     println_Msg("");
     showEraseReproWarning();
     println_Msg(FS(SharedFlashText::textAttentionUse33V));
