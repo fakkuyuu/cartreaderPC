@@ -1638,9 +1638,7 @@ boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v
       // callback before accepting it. Direct PC selection must do the same;
       // NES uses it to populate mapper/PRG/CHR/RAM from the iNES header.
       if (printDataLine) printDataLine(data);
-      if (setRomName) setRomName(gamename);
-      database.close();
-      return true;
+      goto selected;
     }
 
     println_Msg(F("Select your cartridge"));
@@ -1717,11 +1715,7 @@ boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v
 
       // Selection
       else if (b == 3) {
-        if (setRomName) {
-          setRomName(gamename);
-        }
-        database.close();
-        return true;
+        goto selected;
       }
 
       else if (b == 4) {
@@ -1740,6 +1734,10 @@ boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v
     }
   }
   return false;
+selected:
+  if (setRomName) setRomName(gamename);
+  database.close();
+  return true;
 }
 
 static bool pcCustomControlActive = false;
