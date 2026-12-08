@@ -185,8 +185,9 @@ static void pcMSXMapperReady() {
   finishPcOptionsP32_MSX();
 }
 
-static void pcMSXSizeReady(char code, const __FlashStringHelper* title,
-                           byte low, byte high, bool endpointsOnly, bool ramValues) {
+static void pcMSXSizeReady(byte low, byte high, bool endpointsOnly, bool ramValues) {
+  const char code = ramValues ? 'Z' : 'Y';
+  const __FlashStringHelper* title = ramValues ? F("MSX RAMサイズ") : F("MSX ROMサイズ");
   PcConsole.print(F("[Control] msx-options\t"));
   PcConsole.print(code);
   PcConsole.print('\t');
@@ -938,8 +939,7 @@ static byte selectDisplaySizeR85_MSX(bool ram) {
 #ifdef PC_MENU
   const char command = ram ? 'Z' : 'Y';
   pcCustomControlActive = true;
-  if (ram) pcMSXSizeReady(command, F("MSX RAMサイズ"), lo, hi, endpoints, true);
-  else pcMSXSizeReady(command, F("MSX ROMサイズ"), lo, hi, endpoints, false);
+  pcMSXSizeReady(lo, hi, endpoints, ram);
 #endif
   printInstructions();
   byte selection;
