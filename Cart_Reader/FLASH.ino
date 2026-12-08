@@ -6,7 +6,12 @@
 // repro writers. ENABLE_FLASH must not depend on ENABLE_FLASH8.
 #if defined(ENABLE_FLASH) || defined(ENABLE_FLASH8)
 // Flash size and write caption are also used by cartridge repro modules.
+// Reuse the existing MD/N64 definition when one of those modules owns it.
+#if defined(ENABLE_FLASH8) || (!defined(ENABLE_MD) && !defined(ENABLE_N64))
 unsigned long flashSize;
+#else
+extern unsigned long flashSize;
+#endif
 static const char flashMenuItemWrite[] PROGMEM = "Write";
 
 bool openFileOnSD() {
