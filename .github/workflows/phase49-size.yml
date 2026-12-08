@@ -1,0 +1,349 @@
+name: FAST firmware 16-candidate size measurement
+
+on:
+  push:
+    branches: [experiment/size-reduction-fast-actions]
+    paths:
+      - 'tests/phase49/request.json'
+      - '.github/workflows/phase49-size.yml'
+      - '.github/scripts/phase49-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: phase2-size-measurement
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.prepare.outputs.mode }}
+      count: ${{ steps.prepare.outputs.count }}
+      matrix: ${{ steps.prepare.outputs.matrix }}
+      auto_integrate: ${{ steps.prepare.outputs.auto_integrate }}
+      source_run_id: ${{ steps.prepare.outputs.source_run_id }}
+      source_run_attempt: ${{ steps.prepare.outputs.source_run_attempt }}
+      source_workflow_commit: ${{ steps.prepare.outputs.source_workflow_commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: source
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, re
+          request=json.load(open('tests/phase49/request.json'))
+          assert request['mode'] in ('baseline','full','resume')
+          run=str(request.get('source_run_id',os.environ['GITHUB_RUN_ID']))
+          attempt=str(request.get('source_run_attempt',os.environ['GITHUB_RUN_ATTEMPT']))
+          assert re.fullmatch(r'[1-9][0-9]*',run)
+          assert re.fullmatch(r'[1-9][0-9]*',attempt)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('mode='+request['mode'],file=output)
+              print('run='+run,file=output)
+              print('attempt='+attempt,file=output)
+          PY
+      - uses: actions/download-artifact@v4
+        if: steps.source.outputs.mode == 'resume'
+        with:
+          name: phase49-precheck
+          path: phase49-precheck
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - id: prepare
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python .github/scripts/test-phase49-guard.py
+          python .github/scripts/test-phase49-resume.py
+          git fetch origin refs/heads/experiment/size-measurement-results:refs/remotes/origin/experiment/size-measurement-results
+          git show refs/remotes/origin/experiment/size-measurement-results:size-measurements/candidate-ledger.json > "$RUNNER_TEMP/phase49-ledger.json"
+          if [[ "${{ steps.source.outputs.mode }}" == resume ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ steps.source.outputs.run }}/attempts/${{ steps.source.outputs.attempt }}" > phase49-precheck/source-run.json
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ steps.source.outputs.run }}/attempts/${{ steps.source.outputs.attempt }}/jobs?per_page=100" > phase49-precheck/source-jobs.json
+            python .github/scripts/phase49-request.py resume --out phase49-precheck --ledger "$RUNNER_TEMP/phase49-ledger.json"
+          else
+            python .github/scripts/phase49-request.py prepare --out phase49-precheck --ledger "$RUNNER_TEMP/phase49-ledger.json"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase49-precheck
+          path: phase49-precheck/
+          if-no-files-found: error
+  baseline:
+    needs: prepare
+    if: needs.prepare.outputs.mode != 'resume'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build and calibrate the current FAST profile
+        shell: pwsh
+        run: |
+          . ./.github/scripts/phase49-build.ps1
+          $out = Join-Path $env:GITHUB_WORKSPACE 'phase49-baseline'
+          $request = Get-Content tests/phase49/request.json -Raw | ConvertFrom-Json
+          Initialize-Phase49Toolchain $env:GITHUB_WORKSPACE $out
+          $calibration = $null
+          if ($request.mode -eq 'baseline') {
+            # Calibration only. Both physical historical measurements must
+            # match; never assume a different profile is the user's build.
+            $trials = @()
+            $matched = @()
+            $references = @($request.calibration_references)
+            foreach ($profile in $request.calibration_profiles) {
+              Set-Phase49Profile $profile
+              $trial = [ordered]@{profile=$profile; status='mismatch'; rows=@(); error=$null}
+              try {
+                for ($n=0; $n -lt $references.Count; ++$n) {
+                  $reference = $references[$n]
+                  $row = Measure-Phase49Firmware $reference.head 'HW3' "calibration-$profile-$n"
+                  $trial.rows += $row
+                  if ($row.flash -ne $reference.flash -or $row.ram -ne $reference.ram) { break }
+                }
+                if ($trial.rows.Count -eq $references.Count -and $trial.rows[-1].flash -eq $references[-1].flash -and $trial.rows[-1].ram -eq $references[-1].ram) {
+                  $trial.status = 'matched'
+                  $matched += $profile
+                }
+              } catch {
+                $trial.status = 'build_failed'
+                $trial.error = $_.Exception.Message
+              }
+              $trials += $trial
+              @{references=$references; trials=$trials; matched=$matched} | ConvertTo-Json -Depth 20 | Set-Content (Join-Path $out 'calibration.json') -Encoding utf8
+              $numbers = ($trial.rows | ForEach-Object {"$($_.flash)/$($_.ram)"}) -join ', '
+              "Calibration $profile : $($trial.status); $numbers" >> $env:GITHUB_STEP_SUMMARY
+            }
+            if ($matched.Count -ne 1) { throw 'No unique match to both historical firmware sizes. No adoption or local size claim.' }
+            Set-Phase49Profile $matched[0]
+            $calibration = @{profile=$matched[0]; references=$references; trials=$trials}
+          }
+          $hw3 = Measure-Phase49Firmware $request.base 'HW3' 'baseline-hw3'
+          $hw5 = Measure-Phase49Firmware $request.base 'HW5' 'baseline-hw5'
+          if ($null -ne $request.expected_base_flash -and ($hw3.flash -ne $request.expected_base_flash -or $hw3.ram -ne $request.expected_base_ram)) { throw 'HW3 baseline calibration mismatch' }
+          python .github/scripts/phase49-check.py inspect (Join-Path $out 'baseline-hw3')
+          python .github/scripts/phase49-check.py inspect (Join-Path $out 'baseline-hw5')
+          @{base=$request.base; workflow_commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; hw3=$hw3; hw5=$hw5; calibration=$calibration} | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $out 'baseline.json') -Encoding utf8
+          "HW3: $($hw3.flash) Flash / $($hw3.ram) RAM; HW5: $($hw5.flash) Flash / $($hw5.ram) RAM" >> $env:GITHUB_STEP_SUMMARY
+          if ($request.mode -eq 'baseline') {
+            "Calibration matched: $($calibration.profile). Phase48 is measured, not automatically adopted." >> $env:GITHUB_STEP_SUMMARY
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase49-baseline
+          path: phase49-baseline/
+          if-no-files-found: error
+  measure:
+    needs: [prepare, baseline]
+    if: needs.prepare.outputs.count != '0' && needs.prepare.outputs.mode == 'full'
+    runs-on: windows-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        candidate: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase49-baseline
+          path: phase49-baseline
+      - name: Build the independent base and candidate
+        shell: pwsh
+        env:
+          PHASE49_CANDIDATE: ${{ toJSON(matrix.candidate) }}
+        run: ./.github/scripts/phase49-measure.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase49-candidate-${{ matrix.candidate.id }}
+          path: phase49-candidate-output/
+          if-no-files-found: error
+  aggregate:
+    needs: [prepare, baseline, measure]
+    if: ${{ always() && !cancelled() && needs.prepare.result == 'success' && needs.baseline.result == 'success' && needs.prepare.outputs.mode == 'full' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase49-precheck
+          path: phase49-precheck
+      - uses: actions/download-artifact@v4
+        if: needs.prepare.outputs.count != '0'
+        with:
+          pattern: phase49-candidate-*
+          path: phase49-candidates
+      - name: Collect measurements and record the authoritative ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+          python .github/scripts/phase49-request.py aggregate --out phase49-independent
+          git fetch origin refs/heads/experiment/size-measurement-results:refs/remotes/origin/experiment/size-measurement-results
+          wt="$RUNNER_TEMP/phase49-results"
+          git worktree add --detach "$wt" refs/remotes/origin/experiment/size-measurement-results
+          ledger="$wt/size-measurements/candidate-ledger.json"
+          python .github/scripts/size-candidate-ledger.py record-independent --ledger "$ledger" --precheck phase49-precheck/precheck.json --report phase49-independent/results.json --out "$RUNNER_TEMP/phase49-ledger-updated.json" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          cp "$RUNNER_TEMP/phase49-ledger-updated.json" "$ledger"
+          id=$(jq -er '.id' tests/phase49/request.json)
+          cp phase49-independent/results.json "$wt/size-measurements/$id-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json"
+          cp phase49-independent/results.md "$wt/size-measurements/$id-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.md"
+          git -C "$wt" config user.name 'github-actions[bot]'
+          git -C "$wt" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$wt" add -- size-measurements
+          git -C "$wt" commit -m "[skip ci] Record phase 41 independent measurements $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
+          git -C "$wt" push origin HEAD:refs/heads/experiment/size-measurement-results
+          cat phase49-independent/results.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase49-independent
+          path: phase49-independent/
+          if-no-files-found: error
+  integrate:
+    needs: [prepare, baseline, aggregate]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.prepare.outputs.mode == 'resume' || (needs.baseline.result == 'success' && needs.aggregate.result == 'success')) && needs.prepare.outputs.auto_integrate == 'true' && needs.prepare.outputs.count != '0' }}
+    runs-on: windows-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check profile policies and rollback state
+        shell: pwsh
+        run: ./.github/scripts/test-phase49-profile-policy.ps1
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase49-precheck
+          path: phase49-precheck
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase49-baseline
+          path: phase49-baseline
+          run-id: ${{ needs.prepare.outputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: phase49-candidate-*
+          path: phase49-candidates
+          run-id: ${{ needs.prepare.outputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Measure cumulative candidates and verify HW5
+        shell: pwsh
+        run: ./.github/scripts/phase49-integrate.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase49-integration
+          path: phase49-integration/
+          if-no-files-found: error
+  regression:
+    needs: integrate
+    if: ${{ !cancelled() && needs.integrate.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the existing PC test dependency
+        run: python -m pip install -r pc/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase49-integration
+          path: phase49-integration
+      - name: Import measured commits and check regression parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          git bundle verify phase49-integration/integration.bundle
+          git fetch phase49-integration/integration.bundle refs/heads/phase49-cumulative-local
+          [[ "$(git rev-parse FETCH_HEAD)" == "$(jq -er '.commit' phase49-integration/manifest.json)" ]]
+          python .github/scripts/phase49-regression.py compare --repo "$GITHUB_WORKSPACE" --manifest phase49-integration/manifest.json --output "$GITHUB_WORKSPACE/phase49-regression"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase49-regression
+          path: |
+            phase49-regression/*.json
+            phase49-regression/*.log
+          if-no-files-found: error
+  publish:
+    needs: [integrate, regression]
+    if: ${{ !cancelled() && needs.integrate.result == 'success' && needs.regression.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase49-integration
+          path: phase49-integration
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase49-regression
+          path: phase49-regression
+      - name: Publish only the checked experiment result
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == 'refs/heads/experiment/size-reduction-fast-actions' ]]
+          [[ "$(jq -er '.workflow_commit' phase49-integration/manifest.json)" == "$GITHUB_SHA" ]]
+          [[ "$(jq -er '.status' phase49-integration/integration.json)" == measured ]]
+          [[ "$(jq -er '.status' phase49-regression/regression.json)" == ok ]]
+          sha=$(jq -er '.commit' phase49-integration/manifest.json)
+          base=$(jq -er '.base' phase49-integration/manifest.json)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ && "$base" =~ ^[0-9a-f]{40}$ ]]
+          git bundle verify phase49-integration/integration.bundle
+          git fetch phase49-integration/integration.bundle refs/heads/phase49-cumulative-local
+          [[ "$(git rev-parse FETCH_HEAD)" == "$sha" ]]
+          git merge-base --is-ancestor "$base" "$sha"
+          [[ "$(git rev-parse "$base:Cart_Reader/Config.h")" == "$(git rev-parse "$sha:Cart_Reader/Config.h")" ]]
+          git diff --name-only "$base" "$sha" | while IFS= read -r path; do
+            [[ "$path" == Cart_Reader/* || "$path" == tests/phase49-results/* ]] || exit 1
+          done
+          # Publish each result to an independent ref; never overwrite older rounds.
+          id=$(jq -er '.id' tests/phase49/request.json)
+          [[ "$id" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$ ]]
+          target="refs/heads/experiment/size-reduction-fast-selected-$id-$GITHUB_RUN_ID"
+          existing=$(git ls-remote origin "$target" | cut -f1)
+          [[ -z "$existing" || "$existing" == "$sha" ]]
+          git push origin "$sha:$target"
+          git fetch origin refs/heads/experiment/size-measurement-results:refs/remotes/origin/experiment/size-measurement-results
+          wt="$RUNNER_TEMP/phase49-final-ledger"
+          git worktree add --detach "$wt" refs/remotes/origin/experiment/size-measurement-results
+          ledger="$wt/size-measurements/candidate-ledger.json"
+          python .github/scripts/size-candidate-ledger.py record-integration --ledger "$ledger" --integration phase49-integration/integration.json --out "$RUNNER_TEMP/phase49-final-ledger.json"
+          cp "$RUNNER_TEMP/phase49-final-ledger.json" "$ledger"
+          name="phase49-integration-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cp phase49-integration/integration.json "$wt/size-measurements/$name.json"
+          cp phase49-regression/regression.json "$wt/size-measurements/$name-regression.json"
+          git -C "$wt" config user.name 'github-actions[bot]'
+          git -C "$wt" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$wt" add -- size-measurements
+          git -C "$wt" commit -m "[skip ci] Record phase 41 cumulative decisions $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
+          git -C "$wt" push origin HEAD:refs/heads/experiment/size-measurement-results
+          echo "Published [$sha](https://github.com/$GITHUB_REPOSITORY/commit/$sha). Actual hardware throughput remains untested." >> "$GITHUB_STEP_SUMMARY"

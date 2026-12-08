@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "phase49-calibration",
+  "mode": "baseline",
+  "base": "10f4a86ddde1a55d555ce26808d8d57fc270e26e",
+  "auto_integrate": false,
+  "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+  "build_profile": "fast15-v1-gba2-none",
+  "calibration_profiles": [
+    "fast15-v1-gba2-none",
+    "fast15-v1-gba1-none",
+    "fast15-v1-gba2-default",
+    "fast15-v1-gba1-default"
+  ],
+  "calibration_references": [
+    {
+      "head": "f3001c0bbd7151220347912a0b4b1d2f5b19a427",
+      "flash": 236110,
+      "ram": 5138
+    },
+    {
+      "head": "f2a3398d1a11766eb25f34b96b6b5b358641d7e1",
+      "flash": 236960,
+      "ram": 5138
+    }
+  ],
+  "candidates": []
+}
