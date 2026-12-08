@@ -426,8 +426,10 @@ void manual_selectRomSize() {
   const byte count = sg ? 4 : 6;
   const byte choice = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort),
                                            sg ? SG1RomSizeMenu : SMSRomSizeMenu, count);
-  if (choice < count)
-    cartSize = sg ? (uint32_t)(choice + 1) * 8192UL : 32768UL << choice;
+  if (choice < count) {
+    const byte units8K = sg ? choice + 1 : byte(4U << choice);
+    cartSize = uint32_t(units8K) << 13;
+  }
 
   setUnknownPrefixR49(romName);
   romName[7] = 0; // Use default UNKNOWN rom name upon manual selection
