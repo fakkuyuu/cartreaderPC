@@ -143,6 +143,9 @@ static bool pcMSXReadOption(char code, byte low, byte high, byte skip, byte* sel
   if (!PcConsole.available() || PcConsole.peek() != code) return false;
   PcConsole.read();
   char encoded[3];
+#if defined(ENABLE_OLED) || defined(ENABLE_LCD)
+  readDirectMenuDigitsR128(encoded, 2);
+#else
   for (byte digit = 0; digit < 2; digit++) {
     unsigned long deadline = millis() + 3000UL;
     while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);
@@ -150,6 +153,7 @@ static bool pcMSXReadOption(char code, byte low, byte high, byte skip, byte* sel
     encoded[digit] = value < 0 ? '0' : (char)value;
   }
   encoded[2] = 0;
+#endif
   byte value = (byte)strtoul(encoded, NULL, 16);
   if (value >= low && value <= high && value != skip) {
     *selected = value;
