@@ -310,18 +310,10 @@ void scanChip_NGP() {
 }
 
 void changeSize_NGP() {
-  unsigned char ngpRomMenu;
-
-  // Copy menuOptions out of progmem
-  convertPgm(ngpRomOptions, 4);
-  ngpRomMenu = chooseMenuOption(FS(SharedFlashText::textSelectRomSizeShort), 4);
-
-  // wait for user choice to come back from the question box menu
-  switch (ngpRomMenu) {
-    case 0: cartSize = 524288; break;
-    case 1: cartSize = 1048576; break;
-    case 2: cartSize = 2097152; break;
-    case 3: cartSize = 4194304; break;
+  const byte choice = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), ngpRomOptions, 4);
+  if (choice < 4) {
+    const byte units64K = byte(8U << choice);
+    cartSize = uint32_t(units64K) << 16;
   }
 }
 
