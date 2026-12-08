@@ -210,23 +210,20 @@ void n64ControllerMenu() {
 #endif
 
     case 1:
-      prepareControllerPakP20_N64();
-      readMPK();
-      verifyCRC();
-      validateMPK();
-      blankLineAndWaitForButton();
-      break;
-
     case 2:
       prepareControllerPakP20_N64();
-      // Change to root
-      resetFileBrowserToRoot();
-      // Launch file browser
-      fileBrowser(F("Select mpk file"));
-      clearAndUpdateDisplay();
-      writeMPK();
-      delay(500);
-      verifyMPK();
+      if (mainMenu == 1) {
+        readMPK();
+        verifyCRC();
+        validateMPK();
+      } else {
+        resetFileBrowserToRoot();
+        fileBrowser(F("Select mpk file"));
+        clearAndUpdateDisplay();
+        writeMPK();
+        delay(500);
+        verifyMPK();
+      }
       blankLineAndWaitForButton();
       break;
 
