@@ -136,7 +136,13 @@ try {
       if ($item.controller_test_validation -and $result.controller_test_passed -ne $true) { throw 'Controller-enabled HW3/HW5 validation missing' }
       foreach ($row in $item.independent_features) {
         $key = "$($row.feature_profile)-$($row.board)"
-        $dir = Join-Path (Split-Path -Parent $file) "base-$key"
+        $savedFeature = $recorded.feature_baselines.PSObject.Properties[$key]
+        if ($savedFeature) {
+          if (!(Test-Phase49RebuildIdentity $savedFeature.Value $row.base)) { throw "Independent optional baseline does not match preflight: $key" }
+          $dir = Join-Path $repo "phase49-baseline/base-$key"
+        } else {
+          $dir = Join-Path (Split-Path -Parent $file) "base-$key"
+        }
         if ($featureSources.ContainsKey($key)) {
           if (!(Test-Phase49RebuildIdentity $featureSources[$key].measurement $row.base)) { throw "Inconsistent independent feature baseline: $key" }
         } else {
@@ -160,8 +166,14 @@ try {
         $dir = $featureSources[$key].directory
       } else {
         $tag = "base-$key"
-        $reference = Measure-Phase49Firmware $request.base $board $tag $false '' $false $feature
-        $dir = Join-Path $out $tag
+        $savedFeature = $recorded.feature_baselines.PSObject.Properties[$key]
+        if ($savedFeature) {
+          $reference = $savedFeature.Value
+          $dir = Join-Path $repo "phase49-baseline/$tag"
+        } else {
+          $reference = Measure-Phase49Firmware $request.base $board $tag $false '' $false $feature
+          $dir = Join-Path $out $tag
+        }
       }
       python (Join-Path $PSScriptRoot 'phase49-check.py') inspect $dir | Out-Host
       $profileBaselines[$key] = $reference

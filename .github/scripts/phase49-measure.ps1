@@ -52,12 +52,15 @@ try {
   foreach ($feature in @($candidate.feature_profiles | Where-Object { $_ })) {
     foreach ($board in @('HW3','HW5')) {
       $suffix = "$feature-$board"
-      $before = Measure-Phase49Firmware $request.base $board "base-$suffix" $false '' $false $feature
+      $entry = $baseline.feature_baselines.PSObject.Properties[$suffix]
+      if (!$entry -or $entry.Value.commit -ne $request.base -or $entry.Value.feature_profile -ne $feature -or $entry.Value.board -ne $board) { throw "Missing or mismatched validated optional baseline: $suffix" }
+      $before = $entry.Value
+      $beforeDir = Join-Path $repo "phase49-baseline/base-$suffix"
       $after = Measure-Phase49Firmware $candidate.head $board "head-$suffix" $false '' $false $feature
       $priorNative = $PSNativeCommandUseErrorActionPreference
       $PSNativeCommandUseErrorActionPreference = $false
       try {
-        python (Join-Path $PSScriptRoot 'phase49-check.py') compare (Join-Path $out "base-$suffix") (Join-Path $out "head-$suffix") (Join-Path $out "head-$suffix") | Out-Host
+        python (Join-Path $PSScriptRoot 'phase49-check.py') compare $beforeDir (Join-Path $out "head-$suffix") (Join-Path $out "head-$suffix") | Out-Host
         $guardExit = $LASTEXITCODE
       } finally { $PSNativeCommandUseErrorActionPreference = $priorNative }
       $comparison = Get-Content (Join-Path $out "head-$suffix/protected-comparison.json") -Raw | ConvertFrom-Json

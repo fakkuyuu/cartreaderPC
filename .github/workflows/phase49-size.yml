@@ -87,6 +87,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase49-precheck
+          path: phase49-precheck
       - name: Build and calibrate the current FAST profile
         shell: pwsh
         run: |
@@ -147,7 +151,24 @@ jobs:
           $hw5 = Measure-Phase49Firmware $request.base 'HW5' 'baseline-hw5'
           if ($null -ne $request.expected_base_flash -and ($hw3.flash -ne $request.expected_base_flash -or $hw3.ram -ne $request.expected_base_ram)) { throw 'HW3 baseline calibration mismatch' }
           if ($null -ne $request.expected_hw5_flash -and ($hw5.flash -ne $request.expected_hw5_flash -or $hw5.ram -ne $request.expected_hw5_ram)) { throw 'HW5 baseline calibration mismatch' }
-          @{base=$request.base; workflow_commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; hw3=$hw3; hw5=$hw5; calibration=$calibration} | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $out 'baseline.json') -Encoding utf8
+          if ($request.expected_base_hex -and $hw3.hex_sha256 -ne $request.expected_base_hex) { throw 'Normal HW3 firmware changed during optional-only repair' }
+          if ($request.expected_hw5_hex -and $hw5.hex_sha256 -ne $request.expected_hw5_hex) { throw 'Normal HW5 firmware changed during optional-only repair' }
+          $check = Get-Content phase49-precheck/precheck.json -Raw | ConvertFrom-Json
+          $features = @($check.carried_feature_profiles)
+          foreach ($candidate in $check.eligible) { $features += @($candidate.feature_profiles) }
+          $features = @($features | Where-Object { $_ } | Sort-Object -Unique)
+          $extra = @{}
+          $baselineReport = @{base=$request.base; workflow_commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; hw3=$hw3; hw5=$hw5; calibration=$calibration; feature_baselines=$extra}
+          foreach ($feature in $features) {
+            foreach ($board in @('HW3','HW5')) {
+              $key = "$feature-$board"
+              $extra[$key] = Measure-Phase49Firmware $request.base $board "base-$key" $false '' $false $feature
+              python .github/scripts/phase49-check.py inspect (Join-Path $out "base-$key")
+              "Feature baseline $key : $($extra[$key].flash) Flash / $($extra[$key].ram) RAM" >> $env:GITHUB_STEP_SUMMARY
+              $baselineReport | ConvertTo-Json -Depth 16 | Set-Content (Join-Path $out 'baseline.json') -Encoding utf8
+            }
+          }
+          $baselineReport | ConvertTo-Json -Depth 16 | Set-Content (Join-Path $out 'baseline.json') -Encoding utf8
           "HW3: $($hw3.flash) Flash / $($hw3.ram) RAM; HW5: $($hw5.flash) Flash / $($hw5.ram) RAM" >> $env:GITHUB_STEP_SUMMARY
           python .github/scripts/phase49-check.py inspect (Join-Path $out 'baseline-hw3')
           python .github/scripts/phase49-check.py inspect (Join-Path $out 'baseline-hw5')

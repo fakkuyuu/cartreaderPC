@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "phase51-feature-retest",
+  "id": "phase51-feature-repair",
   "mode": "full",
-  "base": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
+  "base": "7b922ad61e7843c7d8960f110ce539a1b0824740",
   "auto_integrate": true,
   "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
   "build_profile": "fast15-v1-gba1-none",
@@ -10,8 +10,8 @@
   "expected_base_ram": 5144,
   "candidates": [
     {
-      "id": "p51x-gbm-erase-preflight",
-      "head": "1439c52159f6947da219d861a3b86721672d0206",
+      "id": "p51fix-gbm-erase-preflight",
+      "head": "e9d9ac83c681deb69bb33fe7f4ca1e83872547fa",
       "target": "GBM.ino / prepareGbmEraseP51, eraseFlash_GBM, eraseMapping_GBM",
       "functions": [
         "prepareGbmEraseP51",
@@ -25,11 +25,11 @@
         "extra-FLASH-GBX"
       ],
       "retest": true,
-      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
     },
     {
-      "id": "p51x-gbm-hidden-mapping-entry",
-      "head": "34a7d404f8c04a2b75cdd2aa2e47603a1ab8d3d2",
+      "id": "p51fix-gbm-hidden-mapping-entry",
+      "head": "4653f37d7276f1bfdd463fd74cf7e45256f63cb7",
       "target": "GBM.ino / enterGbmHiddenMappingP51, readMapping_GBM, blankcheckMapping_GBM",
       "functions": [
         "enterGbmHiddenMappingP51",
@@ -43,11 +43,11 @@
         "extra-FLASH-GBX"
       ],
       "retest": true,
-      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
     },
     {
-      "id": "p51x-gbm-flash-id-prefix",
-      "head": "3f07141b01abf1fa353504f846706049015c4d7e",
+      "id": "p51fix-gbm-flash-id-prefix",
+      "head": "76ac1620e3a0b7986526057ee5bdeb244af007f2",
       "target": "GBM.ino / readFlashID_GBM",
       "functions": [
         "readFlashID_GBM"
@@ -59,11 +59,11 @@
         "extra-FLASH-GBX"
       ],
       "retest": true,
-      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
     },
     {
-      "id": "p51x-pce-flash-command-entry",
-      "head": "d9fe94fab0f3acc5b5f73050d503b7c57b7a7601",
+      "id": "p51fix-pce-flash-command-entry",
+      "head": "d29e6afe4f82b3b42f5b6cbe329f116e2106d380",
       "target": "PCE.ino / beginPceFlashCommandP51, flash_PCE",
       "functions": [
         "beginPceFlashCommandP51",
@@ -76,11 +76,11 @@
         "extra-FLASH-GBX-PCE"
       ],
       "retest": true,
-      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
     },
     {
-      "id": "p51x-nes-flash-unsupported-prefix",
-      "head": "fdb57b76af171f42c2909d57b7f3e56e12f996c2",
+      "id": "p51fix-nes-flash-unsupported-prefix",
+      "head": "f35770bd98c5195ab74a2f266dd0f4ca3ed771b4",
       "target": "NES.ino / showNesUnsupportedFlashP51, nesFlashMenu",
       "functions": [
         "showNesUnsupportedFlashP51",
@@ -93,11 +93,11 @@
         "extra-FLASH-GBX-NES"
       ],
       "retest": true,
-      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
     },
     {
-      "id": "p51x-md-cfi-chip-record",
-      "head": "475e719d5043cad614e0cdc1ae21702df78e2b90",
+      "id": "p51fix-md-cfi-chip-record",
+      "head": "37c3b3cda4b4fb5202f6c1d00c6f38a29b6c15dc",
       "target": "MD.ino / recordCfiChipP51_MD, identifyFlashCFIChip_MD, identifyCFI_29F800_MD",
       "functions": [
         "recordCfiChipP51_MD",
@@ -111,11 +111,11 @@
         "extra-FLASH-GBX-MD"
       ],
       "retest": true,
-      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
     },
     {
-      "id": "p51x-md-program-image-open",
-      "head": "b54a405b006ea175138a9c2eca107eaf332a07c5",
+      "id": "p51fix-md-program-image-open",
+      "head": "b2fc3099a90c90dd90520b5bf2d1ac2a67545507",
       "target": "MD.ino / openMdProgramImageP51, write29F1610_MD, write29GL_MD",
       "functions": [
         "openMdProgramImageP51",
@@ -129,11 +129,11 @@
         "extra-FLASH-GBX-MD"
       ],
       "retest": true,
-      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
     },
     {
-      "id": "p51x-sfm-hirom-switch-status",
-      "head": "d4cf4439ebdee83f961f9cfe169595938e47d56b",
+      "id": "p51fix-sfm-hirom-switch-status",
+      "head": "880bcbff2a4f94d9dd28f8b1d33bc1d53010d143",
       "target": "SFM.ino / switchSfmHiromP51, sfmFlashMenu",
       "functions": [
         "switchSfmHiromP51",
@@ -146,11 +146,11 @@
         "extra-FLASH-GBX-SFM-SNES"
       ],
       "retest": true,
-      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
     },
     {
-      "id": "p51x-gbm-direct-write-unlock",
-      "head": "075bb7ea69cd4e1bf652b31af882869ba36bf676",
+      "id": "p51fix-gbm-direct-write-unlock",
+      "head": "29757b6f1ede2d28d38ebf5d20424c801fa1e041",
       "target": "GBM.ino / unlockGbmDirectWriteP51, writeFlash_GBM, writeMapping_GBM",
       "functions": [
         "unlockGbmDirectWriteP51",
@@ -164,11 +164,11 @@
         "extra-FLASH-GBX"
       ],
       "retest": true,
-      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
     },
     {
-      "id": "p51x-np-erase-warning",
-      "head": "70f7fb84f9099b435aa21b785124583d2836ef2f",
+      "id": "p51fix-np-erase-warning",
+      "head": "542ae406a66feb27b8958b98329465aaf71a6d2a",
       "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpEraseWarningP51, gbmMenu, sfmFlashMenu",
       "functions": [
         "showNpEraseWarningP51",
@@ -182,11 +182,11 @@
         "extra-FLASH-GBX-SFM-SNES"
       ],
       "retest": true,
-      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
     },
     {
-      "id": "p51x-repro-id-size-report",
-      "head": "e2103ac932cefd1aa347380208e467759f76ef9d",
+      "id": "p51fix-repro-id-size-report",
+      "head": "5c680bf653bfacec124bab38008867126f4a7cb9",
       "target": "Cart_Reader.ino, GBA.ino, N64.ino / showReproIdSizeP51, flashRepro_GBA, flashRepro_N64",
       "functions": [
         "showReproIdSizeP51",
@@ -200,11 +200,11 @@
         "extra-FLASH-GBX-N64"
       ],
       "retest": true,
-      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
     },
     {
-      "id": "p51x-cfi-reset-prompt",
-      "head": "811830d316e2399ecb4390ed54c8735ff67c4c93",
+      "id": "p51fix-cfi-reset-prompt",
+      "head": "d190af3f017ae6191b5d8ddbd47d6c8677f752e6",
       "target": "Cart_Reader.ino, SNES.ino, MD.ino / promptCfiResetP51, reproCFIMenu, identifyFlashCFI_MD",
       "functions": [
         "promptCfiResetP51",
@@ -218,9 +218,11 @@
         "extra-FLASH-FLASH8-GBX-MD-SNES"
       ],
       "retest": true,
-      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+      "retest_reason": "Restore optional Flash/GB Smart build compatibility on the new common base, then measure the previously inactive candidate with the same requested feature profile."
     }
   ],
   "expected_hw5_flash": 219920,
-  "expected_hw5_ram": 5156
+  "expected_hw5_ram": 5156,
+  "expected_base_hex": "D6F0DD21480E862220AC6871FB0EF04A730D578A8C28A39383D3567E8E78D6F2",
+  "expected_hw5_hex": "CDA2372A3D621D1F460E1D1D7534535FE4DAB3B54E1E4280EE982281C6244BFD"
 }
