@@ -140,6 +140,7 @@ void blankLineAndUpdate() __attribute__((noinline));
 void showWritingFlashAndUpdate() __attribute__((noinline));
 void showFileNameAndUpdate() __attribute__((noinline));
 void closeAndClearDisplay() __attribute__((noinline));
+void showNpEraseWarningP51() __attribute__((noinline));
 void showEraseReproWarning() __attribute__((noinline));
 void showPathEllipsisAndUpdate() __attribute__((noinline));
 void showReproCartSizeMb() __attribute__((noinline));
@@ -3995,6 +3996,13 @@ static void closeAndShowSaveFolder() {
 void __attribute__((noinline)) closeAndClearDisplay() {
   closeCurrentFile();
   display_Clear();
+}
+
+void showNpEraseWarningP51() {
+  println_Msg(FS(SharedFlashText::textAttention));
+  println_Msg(FS(SharedFlashText::textThisWillEraseYour));
+  println_Msg(FS(SharedFlashText::textNPCartridge));
+  println_Msg("");
 }
 
 void __attribute__((noinline)) showEraseReproWarning() {

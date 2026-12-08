@@ -64,10 +64,7 @@ void gbmMenu() {
       // Clear screen
       display_Clear();
       // Print warning
-      println_Msg(FS(SharedFlashText::textAttention));
-      println_Msg(FS(SharedFlashText::textThisWillEraseYour));
-      println_Msg(FS(SharedFlashText::textNPCartridge));
-      println_Msg("");
+      showNpEraseWarningP51();
       println_Msg("");
       // Prints string out of the common strings array either with or without newline
       promptAndWaitForButton();
