@@ -2214,26 +2214,28 @@ bool HybridSdFs::beginPhysical(uint8_t chipSelect) {
   // back after a real failure; running a healthy HW3 card at 1 MHz made the
   // 285 KB SNES database scan take far longer than upstream firmware.
 #if SPI_DRIVER_SELECT == 3
-  if(local.begin(SdSpiConfig(chipSelect, SHARED_SPI, SD_SCK_MHZ(50), &sdCrcSpiDriver))) {
-#else
-  if(local.begin(chipSelect)) {
-#endif
-    physicalReady=true; physicalVolume=&local; local.chvol(); return true;
+  for(uint8_t attempt=0; attempt<3; ++attempt) {
+    if(attempt) {
+      local.end();
+      digitalWrite(chipSelect, HIGH);
+      delay(50);
+    }
+    const uint32_t speed = attempt == 0 ? SD_SCK_MHZ(50) :
+                           attempt == 1 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1);
+    if(local.begin(SdSpiConfig(chipSelect, SHARED_SPI, speed, &sdCrcSpiDriver))) goto initialized;
   }
+#else
+  if(local.begin(chipSelect)) goto initialized;
   for(uint8_t i=0; i<2; i++) {
     local.end();
     digitalWrite(chipSelect, HIGH);
     delay(50);
-#if SPI_DRIVER_SELECT == 3
-    if(local.begin(SdSpiConfig(chipSelect, SHARED_SPI,
-                              i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1), &sdCrcSpiDriver))) {
-#else
-    if(local.begin(chipSelect, i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1))) {
-#endif
-      physicalReady=true; physicalVolume=&local; local.chvol(); return true;
-    }
+    if(local.begin(chipSelect, i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1))) goto initialized;
   }
+#endif
   return false;
+initialized:
+  physicalReady=true; physicalVolume=&local; local.chvol(); return true;
 }
 bool HybridSdFs::begin(uint8_t chipSelect) {
   if(PcLink::connected()) { PcLink::setPcStorage(true); return true; }
