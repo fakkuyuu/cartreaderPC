@@ -353,8 +353,7 @@ void readROM_GBM(word numBanks) {
     closeCurrentFile();
 
     // Signal end of process
-    print_Msg(FS(SharedFlashText::textSavedToNP));
-    showFileNameAndUpdate();
+    showNpSavedNameP51();
   }
 }
 
@@ -731,8 +730,7 @@ void readMapping_GBM() {
     printSdBuffer(0, 20);
     printSdBuffer(102, 20);
     println_Msg("");
-    print_Msg(FS(SharedFlashText::textSavedToNP));
-    showFileNameAndUpdate();
+    showNpSavedNameP51();
   }
 
   // Reset flash to leave hidden mapping area
