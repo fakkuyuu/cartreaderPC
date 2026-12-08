@@ -1,6 +1,7 @@
 import binascii
 import re
 import struct
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -164,6 +165,39 @@ class N64RetryTests(unittest.TestCase):
         self.assertEqual([p[5:] for _, p in store.calls], blocks)
         self.assertIn("retransmitted 1 blocks", "".join(messages))
         self.assertGreaterEqual(elapsed, 0)
+
+    def test_2m_timing_uses_raw_interval_with_real_storage(self):
+        from storage import Storage
+        blocks = [bytes([i]) * 512 for i in range(4)]
+        round_zero = b"".join(retry_frame(i, 0, False, block)
+                              for i, block in enumerate(blocks))
+        round_zero += retry_frame(0, 0, True)
+        wire = ScriptedWire(retry_frame(0xffffffff, 0xff, True),
+                            round_zero, b"")
+        messages = []
+        tick = [0.0]
+
+        def monotonic():
+            tick[0] += 0.05
+            return tick[0]
+
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "dump.raw"
+            store = Storage(root, messages.append)
+            store.hello = True
+            handle = store.allocate(path, 2 | 4 | 8)[0]
+            with patch("gba_retry.time.monotonic", monotonic), patch("gba_retry.time.sleep", lambda _s: None):
+                elapsed, retransmitted = receive_dump(
+                    wire, store, handle, 2048, messages.append, FakeEvent(), None,
+                    block_size=512, window=4, label="N64",
+                )
+            self.assertEqual(retransmitted, 0)
+            self.assertEqual(store.handles[handle]["transfer_2m_elapsed"], max(elapsed, 0.001))
+            self.assertEqual(store.handles[handle]["transfer_bytes"], 2048)
+            store.close_handle(handle)
+            self.assertEqual(path.read_bytes(), b"".join(blocks))
+            self.assertIn(f"[Transfer complete]\t2048\t{max(elapsed, 0.001):.3f}\t{2 / max(elapsed, 0.001):.1f}\n",
+                          "".join(messages))
 
     def test_n64_final_handoff_is_acknowledged_before_validated(self):
         blocks = [bytes([i]) * 512 for i in range(4)]

@@ -12,6 +12,7 @@ import zlib
 from ram_status import decode_ram
 from sd_dump_timer import SdDumpTimer, format_sd_transfer
 from browser_request import TOKEN, response as browser_response
+from transfer_timing import begin_2m, finish_2m, elapsed_transfer
 
 ROM_DATABASES = {
     ".a52": ("5200.txt",),
@@ -477,7 +478,7 @@ class Storage:
             if path.relative_to(self.root).as_posix() == "__diagnostics__/tx-test.crpctest":
                 self.validate_transmit_test(path)
             if entry["transfer_start"] is not None:
-                elapsed = max(time.monotonic() - entry["transfer_start"], 0.001)
+                elapsed = elapsed_transfer(entry, time.monotonic())
                 average = entry["transfer_bytes"] / elapsed / 1024
                 self.log(f"[Transfer complete]\t{entry['transfer_bytes']}\t{elapsed:.3f}\t{average:.1f}\n")
             if path.relative_to(self.root).as_posix() == "__diagnostics__/tx-test.crpctest":
@@ -527,6 +528,12 @@ class Storage:
                 if source.read(512) != pattern:
                     raise ValueError(f"TX test data mismatch near offset {offset}")
         self.log("[TX test] PASS: size=1048576; all bytes verified\n")
+
+    def begin_2m_transfer(self, handle, started):
+        begin_2m(self.handles[handle], started)
+
+    def finish_2m_transfer(self, handle, length, elapsed):
+        finish_2m(self.handles[handle], length, elapsed)
 
     def track_write(self, entry, count):
         now = time.monotonic()

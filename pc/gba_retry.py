@@ -379,6 +379,9 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         raise ValueError("benchmark pattern must match the frame size")
     previous_baud, previous_timeout = wire.baudrate, wire.timeout
     started = time.perf_counter()
+    begin_timing = getattr(store, "begin_2m_transfer", None)
+    finish_timing = getattr(store, "finish_2m_transfer", None)
+    storage_started = time.monotonic() if begin_timing is not None else None
     startup_us = finalize_us = 0
     host_stream_start_ns = host_stream_end_ns = host_rx_round_us = 0
     host_restore_us = 0
@@ -443,6 +446,10 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
         ready = retry_reply(0xff, 0, mask_bytes)
         if wire.write(ready) != len(ready):
             raise ProtocolError(f"{label} 2M ready acknowledgement was not sent")
+        # Start only after the ready exchange succeeds, but retain the
+        # pre-baud-switch clock. No-ready N64 fallback keeps legacy timing.
+        if begin_timing is not None:
+            begin_timing(handle, storage_started)
         if fast_handoff or common_repair:
             host_stream_start_ns = time.perf_counter_ns()
             startup_us = int((time.perf_counter() - started) * 1_000_000)
@@ -667,6 +674,10 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
             host_restore_us = (time.perf_counter_ns() - restore_started) // 1000
     finished = time.perf_counter()
     elapsed = finished - started
+    # Match the successful Validated interval, including the initial
+    # receive-only window and excluding later close/verification delays.
+    if finish_timing is not None:
+        finish_timing(handle, length, elapsed)
     if fast_handoff:
         finalize_us = int((finished - finalize_started) * 1_000_000)
     if expected_block is None:

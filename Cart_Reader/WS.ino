@@ -711,7 +711,11 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
       progress += 512;
     }
 
-    draw_progressbar(progress, cartSize);
+#if OPTION_WS_ROM_FAST && OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD)
+    if (!PcLink::usingPcStorage()) drawSdRomProgress(progress, cartSize);
+    else
+#endif
+      draw_progressbar(progress, cartSize);
   }
 
 #if OPTION_WS_ROM_FAST && SD_OTHER_PREFETCH_ENABLED

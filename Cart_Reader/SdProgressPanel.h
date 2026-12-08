@@ -16,3 +16,12 @@ static inline bool sdProgressPanelDue(uint8_t previous, uint8_t current,
                                       uint8_t steps, bool sparse) {
   return !sparse || current >= steps || (previous >> 2) != (current >> 2);
 }
+
+// Short physical PCE/WS dumps: still emit every console/log mark, but
+// refresh the panel only at the midpoint and completion. The initial
+// draw is handled separately by draw_progressbar(0, total).
+static inline bool sdProgressShortPanelDue(uint8_t previous, uint8_t current,
+                                           uint8_t steps, bool sparse) {
+  return !sparse || current >= steps ||
+         (previous < steps / 2 && current >= steps / 2);
+}

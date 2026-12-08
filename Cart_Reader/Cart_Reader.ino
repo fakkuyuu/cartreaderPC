@@ -2671,6 +2671,22 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc) {
 static uint8_t progressPrevious;
 static uint32_t progressCachedTotal, progressUnit, progressNextThreshold;
 
+#if OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD) && ((defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST))
+// Physical PCE/WS ROM progress only. Other cores, PC storage and HW5
+// retain the original cadence. The display buffer and log still receive
+// every progress character, including skipped panel refreshes.
+static bool pceWsPhysicalSdProgress() {
+  if (PcLink::usingPcStorage()) return false;
+#if defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST
+  if (mode == CORE_PCE) return true;
+#endif
+#if defined(ENABLE_WS) && OPTION_WS_ROM_FAST
+  if (mode == CORE_WS) return true;
+#endif
+  return false;
+}
+#endif
+
 void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool sparsePanel) {
   uint8_t current, i;
   uint8_t& previous = progressPrevious;
@@ -2715,7 +2731,13 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool 
       }
     }
     // Keep every PC/log progress update; defer only the panel transfer.
-    const bool refreshPanel = sdProgressPanelDue(previous, current, steps, sparsePanel);
+    const bool refreshPanel =
+#if OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD) && ((defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST))
+        sparsePanel && total <= 524288UL && pceWsPhysicalSdProgress()
+            ? sdProgressShortPanelDue(previous, current, steps, true)
+            :
+#endif
+        sdProgressPanelDue(previous, current, steps, sparsePanel);
     //update previous "*" status
     previous = current;
     //Update display
@@ -2725,14 +2747,20 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool 
 }
 
 // Keep all console/log progress marks; only defer OLED/LCD refresh.
-// Offline and PC transport retain the old progress pacing.
+// Phase 45 permits the same sparse panel updates for offline HW3 PCE/WS;
+// PC transport and other offline cores keep their established pacing.
 static void __attribute__((noinline)) drawSdRomProgress(uint32_t processed, uint32_t total) {
   // Most sectors do not emit a new star. Avoid checking PC/display mode
   // and calling the full progress renderer on those sectors.
   if (!sdProgressUpdateDue(processed, total, progressCachedTotal,
                            progressPrevious, progressNextThreshold)) return;
 #if OPTION_SD_ROM_SPARSE_PROGRESS
-  draw_progressbar(processed, total, true, sdVerifyFastDisplay());
+  const bool sparse = sdVerifyFastDisplay()
+#if OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD) && ((defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST))
+      || pceWsPhysicalSdProgress()
+#endif
+      ;
+  draw_progressbar(processed, total, true, sparse);
 #else
   draw_progressbar(processed, total);
 #endif

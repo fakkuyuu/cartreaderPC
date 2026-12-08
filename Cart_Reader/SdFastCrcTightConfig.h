@@ -75,3 +75,13 @@
 #if OPTION_PCE_WS_SD_AVR != 0 && OPTION_PCE_WS_SD_AVR != 1
 #error OPTION_PCE_WS_SD_AVR must be 0 or 1.
 #endif
+
+// Phase 45: keep the already initialized ordinary PCE SD read bus and
+// reduce physical panel updates for PCE/WS SD ROMs on HW3. 0 is phase 44.
+// PC raw transfer and the fused sector kernels are unchanged.
+#ifndef OPTION_PCE_WS_SD_PHASE45
+#define OPTION_PCE_WS_SD_PHASE45 1
+#endif
+#if OPTION_PCE_WS_SD_PHASE45 != 0 && OPTION_PCE_WS_SD_PHASE45 != 1
+#error OPTION_PCE_WS_SD_PHASE45 must be 0 or 1.
+#endif

@@ -15,6 +15,9 @@
 #ifdef ENABLE_PCE
 #if OPTION_PCE_ROM_FAST
 #include "PceWsRomFast.h"
+#if OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3
+#include "PceSdReadState.h"
+#endif
 #if OPTION_PCE_WS_PC_2M
 #include "PcePcRom.h"
 #endif
@@ -942,7 +945,23 @@ void read_rom_PCE(void) {
     fatalCreateFileError();
   }
 
+#if OPTION_PCE_ROM_FAST && OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3
+  // detect_rom_size_PCE() already configured and reset the cartridge.
+  // It reads only; folder creation uses SD/display/EEPROM, not the PCE
+  // bus. Recheck every owned control/direction bit before skipping the
+  // second 200 + 200 ms reset. Retain it for PC, forced and special cards.
+  const uint32_t sdInitStarted = OPTION_VERBOSE_PROFILE ? micros() : 0;
+  const bool reusedReadState = !PcLink::usingPcStorage() &&
+      pceCanReuseSdReadState(pce_internal_mode == HUCARD ||
+                            pce_internal_mode == HUCARD_NOSWAP ||
+                            pce_internal_mode == TURBOCHIP,
+                            pce_force_rom_size != 0, rom_size,
+                            DDRF, DDRK, DDRL, DDRH, DDRC, PORTL, PORTH, PORTC);
+  if (!reusedReadState) pin_read_write_PCE();
+  const uint32_t sdInitUs = OPTION_VERBOSE_PROFILE ? micros() - sdInitStarted : 0;
+#else
   pin_read_write_PCE();
+#endif
 
   //Initialize progress bar by setting processed size as 0
   const uint32_t totalBytes = rom_size * 1024UL;
@@ -1000,6 +1019,14 @@ void read_rom_PCE(void) {
   // Close and verify the exact output stream.
 #if OPTION_PCE_ROM_FAST
   reader.finish();
+#if OPTION_VERBOSE_PROFILE && OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3
+  // Report only after the tracked file is closed and the loaned sector
+  // buffer released. The diagnostic itself is outside the SD write interval.
+  if (PcLink::connected() && !PcLink::usingPcStorage()) {
+    PcConsole.print(F("[PCE SD init] reused=")); PcConsole.print(reusedReadState);
+    PcConsole.print(F(" setup_us=")); PcConsole.println(sdInitUs);
+  }
+#endif
   reader.verify();
   sdHostFinish();
 #else
