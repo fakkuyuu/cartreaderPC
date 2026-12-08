@@ -1951,15 +1951,18 @@ void resetFlash_MD() {
   dataIn_MD();
 }
 
-void write29F1610_MD() {
-  // Create filepath
+static bool openMdProgramImageP51() __attribute__((noinline));
+static bool openMdProgramImageP51() {
   appendSelectedFilePath();
   showFlashingFileAndUpdate();
+  if (!openSelectedFileForRead()) return false;
+  fileSize = myFile.fileSize();
+  return true;
+}
 
-  // Open file on sd card
-  if (openSelectedFileForRead()) {
-    // Get rom size from file
-    fileSize = myFile.fileSize();
+void write29F1610_MD() {
+  // Create filepath
+  if (openMdProgramImageP51()) {
     if (fileSize > flashSize) {
       print_FatalError(file_too_big_STR);
     }
@@ -2015,13 +2018,7 @@ void write29F1610_MD() {
 
 void write29GL_MD() {
   // Create filepath
-  appendSelectedFilePath();
-  showFlashingFileAndUpdate();
-
-  // Open file on sd card
-  if (openSelectedFileForRead()) {
-    // Get rom size from file
-    fileSize = myFile.fileSize();
+  if (openMdProgramImageP51()) {
     if (fileSize > flashSize) {
       print_FatalError(file_too_big_STR);
     }
