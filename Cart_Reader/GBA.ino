@@ -1959,6 +1959,13 @@ void writeSRAM_GBA(boolean browseFile, uint32_t sramSize, uint32_t pos) {
   }
 }
 
+static unsigned long reportGbaVerifyP50(unsigned long errors) __attribute__((noinline,noclone));
+static unsigned long reportGbaVerifyP50(unsigned long errors) {
+  if (!errors) showVerifiedAndUpdate();
+  else showVerificationErrorCount(errors);
+  return errors;
+}
+
 unsigned long verifySRAM_GBA(unsigned long sramSize, uint32_t pos) {
   //open file on sd card
   if (openSelectedFileForRead()) {
@@ -1983,13 +1990,7 @@ unsigned long verifySRAM_GBA(unsigned long sramSize, uint32_t pos) {
     // Close the file:
     closeCurrentFile();
 
-    if (writeErrors == 0) {
-      showVerifiedAndUpdate();
-    } else {
-      showVerificationErrorCount(writeErrors);
-    }
-
-    return writeErrors;
+    return reportGbaVerifyP50(writeErrors);
   } else {
     print_Error(open_file_STR);
     return 1;
@@ -2831,13 +2832,7 @@ unsigned long verifyEEP_GBA(word eepSize) {
   }
   closeCurrentFile();
 
-  if (wrError == 0) {
-    showVerifiedAndUpdate();
-  } else {
-    showVerificationErrorCount(wrError);
-  }
-
-  return wrError;
+  return reportGbaVerifyP50(wrError);
 }
 
 #if defined(ENABLE_FLASH)
