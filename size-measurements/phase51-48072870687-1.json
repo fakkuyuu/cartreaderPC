@@ -1,0 +1,2569 @@
+{
+  "schema": 1,
+  "run_id": "48072870687",
+  "run_attempt": "1",
+  "workflow_commit": "d05735cbde0509e728dfe60dffab5df0f0ea1c0f",
+  "status": "ok",
+  "request": {
+    "schema": 1,
+    "id": "phase51",
+    "mode": "full",
+    "base": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+    "auto_integrate": true,
+    "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+    "build_profile": "fast15-v1-gba1-none",
+    "expected_base_flash": 234314,
+    "expected_base_ram": 5144,
+    "candidates": [
+      {
+        "id": "p51-gbm-erase-preflight",
+        "head": "0d7921b829862d17412b07d051841b2ed323e2ff",
+        "target": "GBM.ino / prepareGbmEraseP51, eraseFlash_GBM, eraseMapping_GBM",
+        "functions": [
+          "prepareGbmEraseP51",
+          "eraseFlash_GBM",
+          "eraseMapping_GBM"
+        ],
+        "description": "Share identical enable-write, sector-unprotect and busy-poll sequence; preserve all commands and polling.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-gbm-hidden-mapping-entry",
+        "head": "60b216fa52ebfdd9738b00ddf7f1fe72e9bdfca0",
+        "target": "GBM.ino / enterGbmHiddenMappingP51, readMapping_GBM, blankcheckMapping_GBM",
+        "functions": [
+          "enterGbmHiddenMappingP51",
+          "readMapping_GBM",
+          "blankcheckMapping_GBM"
+        ],
+        "description": "Share exact seven-write hidden mapping entry; retain bank selection and order.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-gbm-flash-id-prefix",
+        "head": "50fe958c3fba593dfc17e406f2add2fefa7de32e",
+        "target": "GBM.ino / readFlashID_GBM",
+        "functions": [
+          "readFlashID_GBM"
+        ],
+        "description": "Hoist identical ID display before success/failure branch while preserving display order and reset/error paths.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-np-saved-message",
+        "head": "f36ae781b6ff0c2043caca75aaf388a79e69ce38",
+        "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpSavedNameP51, readROM_GBM, readMapping_GBM, readMapping",
+        "functions": [
+          "showNpSavedNameP51",
+          "readROM_GBM",
+          "readMapping_GBM",
+          "readMapping"
+        ],
+        "description": "Share exact saved-to-NP label and existing filename presenter at three sites; no storage changes.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-core-display-tail-reuse",
+        "head": "be6a9a9dcde72fa58d2e7b1fd0ca3cd3d484fb35",
+        "target": "Cart_Reader.ino / closeAndShowDone, showWritingFilePath, showWritingProgressFilePath",
+        "functions": [
+          "closeAndShowDone",
+          "showWritingFilePath",
+          "showWritingProgressFilePath"
+        ],
+        "description": "Reuse existing exact done and file-path display tails inside three common helpers; retain captions and close order.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-alphabet-wait-panel",
+        "head": "de46c7d62f7e9b9973aa69d3d0f608f84c28b88c",
+        "target": "Cart_Reader.ino / showAlphabetWaitP51, starting_letter",
+        "functions": [
+          "showAlphabetWaitP51",
+          "starting_letter"
+        ],
+        "description": "Factor two identical clear/please-wait/update blocks; keep both selection paths.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-pce-flash-command-entry",
+        "head": "27d05d315b2084229c2a615c626c8c0ac197e335",
+        "target": "PCE.ino / beginPceFlashCommandP51, flash_PCE",
+        "functions": [
+          "beginPceFlashCommandP51",
+          "flash_PCE"
+        ],
+        "description": "Share three non-payload flash-mode and command preambles with the original 90/F0/80 command values and delays.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-nes-flash-unsupported-prefix",
+        "head": "b55b1b069c1242a737377576d438b28db711bb11",
+        "target": "NES.ino / showNesUnsupportedFlashP51, nesFlashMenu",
+        "functions": [
+          "showNesUnsupportedFlashP51",
+          "nesFlashMenu"
+        ],
+        "description": "Share identical unsupported cartridge screen prefix; keep mapper-specific suffix and confirmation paths.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-md-cfi-chip-record",
+        "head": "5f74f15b4cf112a9e8d0b73c6efc73c40773bbb1",
+        "target": "MD.ino / recordCfiChipP51_MD, identifyFlashCFIChip_MD, identifyCFI_29F800_MD",
+        "functions": [
+          "recordCfiChipP51_MD",
+          "identifyFlashCFIChip_MD",
+          "identifyCFI_29F800_MD"
+        ],
+        "description": "Share CFI chip count, capacity assignment and report prefix; preserve capacity values and suffixes.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-md-program-image-open",
+        "head": "dc8ec780c2851a48e14d1fd8ea483bd83d21d0fc",
+        "target": "MD.ino / openMdProgramImageP51, write29F1610_MD, write29GL_MD",
+        "functions": [
+          "openMdProgramImageP51",
+          "write29F1610_MD",
+          "write29GL_MD"
+        ],
+        "description": "Share path, flashing caption, successful open and file size setup; retain error branches and flash loops.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-np-erase-warning",
+        "head": "048df1c75e1d7871d2c71bc46a5fe6d60c1cd259",
+        "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpEraseWarningP51, gbmMenu, sfmFlashMenu",
+        "functions": [
+          "showNpEraseWarningP51",
+          "gbmMenu",
+          "sfmFlashMenu"
+        ],
+        "description": "Share three identical NP erase warning text blocks, preserving extra newlines and confirmation.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-gbm-output-directory-setup",
+        "head": "dbd5490a021e642705fca9ddf9fcfa03d78afc2f",
+        "target": "GBM.ino / prepareGbmOutputP51, readROM_GBM, readMapping_GBM",
+        "functions": [
+          "prepareGbmOutputP51",
+          "readROM_GBM",
+          "readMapping_GBM"
+        ],
+        "description": "Share whole output-directory and EEPROM setup with extension parameter, not the previously rejected single filename conversion; preserve filesystem order.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-sfm-hirom-switch-status",
+        "head": "f84b1be9091aa9234cac768981bed929f773956a",
+        "target": "SFM.ino / switchSfmHiromP51, sfmFlashMenu",
+        "functions": [
+          "switchSfmHiromP51",
+          "sfmFlashMenu"
+        ],
+        "description": "Share full HiROM switch and success status, not the old OK-only change; preserve return-dependent control flow.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-repro-id-size-report",
+        "head": "a5ffe31aea6466170b2dc92f50a7a596022f1282",
+        "target": "Cart_Reader.ino, GBA.ino, N64.ino / showReproIdSizeP51, flashRepro_GBA, flashRepro_N64",
+        "functions": [
+          "showReproIdSizeP51",
+          "flashRepro_GBA",
+          "flashRepro_N64"
+        ],
+        "description": "Share exact flash ID and MiB report; keep each caller's size conversion and output order.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-cfi-reset-prompt",
+        "head": "4a479f9aa4715e314609d081ccafa46357a70a48",
+        "target": "Cart_Reader.ino, SNES.ino, MD.ino / promptCfiResetP51, reproCFIMenu, identifyFlashCFI_MD",
+        "functions": [
+          "promptCfiResetP51",
+          "reproCFIMenu",
+          "identifyFlashCFI_MD"
+        ],
+        "description": "Share exact CFI confirmation, display wait and reset tail, without inserting a new blank line.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      },
+      {
+        "id": "p51-gbm-direct-write-unlock",
+        "head": "3d7a0b22fdad15213e69d26472718bc831162429",
+        "target": "GBM.ino / unlockGbmDirectWriteP51, writeFlash_GBM, writeMapping_GBM",
+        "functions": [
+          "unlockGbmDirectWriteP51",
+          "writeFlash_GBM",
+          "writeMapping_GBM"
+        ],
+        "description": "Share direct six-write prelude with final 40/E0 command parameter; keep busy polling and payload loops unchanged.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none"
+      }
+    ],
+    "expected_hw5_flash": 219944,
+    "expected_hw5_ram": 5156
+  },
+  "candidates": [
+    {
+      "candidate": {
+        "id": "p51-gbm-erase-preflight",
+        "head": "0d7921b829862d17412b07d051841b2ed323e2ff",
+        "target": "GBM.ino / prepareGbmEraseP51, eraseFlash_GBM, eraseMapping_GBM",
+        "functions": [
+          "prepareGbmEraseP51",
+          "eraseFlash_GBM",
+          "eraseMapping_GBM"
+        ],
+        "description": "Share identical enable-write, sector-unprotect and busy-poll sequence; preserve all commands and polling.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "0e8c4aee9f95cd3408c06768cf8ade4c9c1a18bc",
+          "diff_sha256": "a6996d6956a0aa71d9a3dcd32bf388d687b1212d712727671c43f28b454388c1",
+          "files": [
+            "Cart_Reader/GBM.ino"
+          ],
+          "functions": [
+            "prepareGbmEraseP51",
+            "eraseFlash_GBM",
+            "eraseMapping_GBM"
+          ],
+          "function_contexts": [
+            "boolean readFlashID_GBM() {",
+            "void eraseFlash_GBM() {",
+            "void eraseMapping_GBM() {"
+          ],
+          "target": "GBM.ino / prepareGbmEraseP51, eraseFlash_GBM, eraseMapping_GBM",
+          "description": "Share identical enable-write, sector-unprotect and busy-poll sequence; preserve all commands and polling.",
+          "subject": "[skip ci] Phase 51: Share GBM erase setup and unprotect polling"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "0d7921b829862d17412b07d051841b2ed323e2ff",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/GBM.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "0d7921b829862d17412b07d051841b2ed323e2ff",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 0,
+      "ram_delta": 0,
+      "hw5_flash_delta": 0,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "0d7921b829862d17412b07d051841b2ed323e2ff",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219944,
+        "ram": 5156,
+        "text": 218992,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "86FCFC8BED7985F2E4384678E6460FC2D1E57723F318B8AAA9468DB8EF2E5B15",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "0d7921b829862d17412b07d051841b2ed323e2ff",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-gbm-hidden-mapping-entry",
+        "head": "60b216fa52ebfdd9738b00ddf7f1fe72e9bdfca0",
+        "target": "GBM.ino / enterGbmHiddenMappingP51, readMapping_GBM, blankcheckMapping_GBM",
+        "functions": [
+          "enterGbmHiddenMappingP51",
+          "readMapping_GBM",
+          "blankcheckMapping_GBM"
+        ],
+        "description": "Share exact seven-write hidden mapping entry; retain bank selection and order.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "117fc00601e4afcd0aaac598a81b46bb55381ba2",
+          "diff_sha256": "9744ff0ac01ff985896ee7616d0837d34d1eba0cf65a252f3fc58deb1681c59b",
+          "files": [
+            "Cart_Reader/GBM.ino"
+          ],
+          "functions": [
+            "enterGbmHiddenMappingP51",
+            "readMapping_GBM",
+            "blankcheckMapping_GBM"
+          ],
+          "function_contexts": [
+            "void writeFlash_GBM() {",
+            "void readMapping_GBM() {",
+            "boolean blankcheckMapping_GBM() {"
+          ],
+          "target": "GBM.ino / enterGbmHiddenMappingP51, readMapping_GBM, blankcheckMapping_GBM",
+          "description": "Share exact seven-write hidden mapping entry; retain bank selection and order.",
+          "subject": "[skip ci] Phase 51: Share complete GBM hidden mapping entry"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "60b216fa52ebfdd9738b00ddf7f1fe72e9bdfca0",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/GBM.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "60b216fa52ebfdd9738b00ddf7f1fe72e9bdfca0",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 0,
+      "ram_delta": 0,
+      "hw5_flash_delta": 0,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "60b216fa52ebfdd9738b00ddf7f1fe72e9bdfca0",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219944,
+        "ram": 5156,
+        "text": 218992,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "86FCFC8BED7985F2E4384678E6460FC2D1E57723F318B8AAA9468DB8EF2E5B15",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "60b216fa52ebfdd9738b00ddf7f1fe72e9bdfca0",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-gbm-flash-id-prefix",
+        "head": "50fe958c3fba593dfc17e406f2add2fefa7de32e",
+        "target": "GBM.ino / readFlashID_GBM",
+        "functions": [
+          "readFlashID_GBM"
+        ],
+        "description": "Hoist identical ID display before success/failure branch while preserving display order and reset/error paths.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "b98b279a3e770e3abc69f509d304a3cdccfc8cd5",
+          "diff_sha256": "dfa61c7966da3c692e88e181ce0206485042e416d67424c3513e28c97522be5f",
+          "files": [
+            "Cart_Reader/GBM.ino"
+          ],
+          "functions": [
+            "readFlashID_GBM"
+          ],
+          "function_contexts": [
+            "boolean readFlashID_GBM() {"
+          ],
+          "target": "GBM.ino / readFlashID_GBM",
+          "description": "Hoist identical ID display before success/failure branch while preserving display order and reset/error paths.",
+          "subject": "[skip ci] Phase 51: Hoist identical GBM flash ID text before result branch"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "50fe958c3fba593dfc17e406f2add2fefa7de32e",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/GBM.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "50fe958c3fba593dfc17e406f2add2fefa7de32e",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 0,
+      "ram_delta": 0,
+      "hw5_flash_delta": 0,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "50fe958c3fba593dfc17e406f2add2fefa7de32e",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219944,
+        "ram": 5156,
+        "text": 218992,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "86FCFC8BED7985F2E4384678E6460FC2D1E57723F318B8AAA9468DB8EF2E5B15",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "50fe958c3fba593dfc17e406f2add2fefa7de32e",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-np-saved-message",
+        "head": "f36ae781b6ff0c2043caca75aaf388a79e69ce38",
+        "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpSavedNameP51, readROM_GBM, readMapping_GBM, readMapping",
+        "functions": [
+          "showNpSavedNameP51",
+          "readROM_GBM",
+          "readMapping_GBM",
+          "readMapping"
+        ],
+        "description": "Share exact saved-to-NP label and existing filename presenter at three sites; no storage changes.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "40b23b918640aa9306960dedf9d712238e76103f",
+          "diff_sha256": "cbabaeeaf99f880753c95c2ae61449ddc447bf93e0126081d80582e7b13efa38",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino",
+            "Cart_Reader/GBM.ino",
+            "Cart_Reader/SFM.ino"
+          ],
+          "functions": [
+            "showNpSavedNameP51",
+            "readROM_GBM",
+            "readMapping_GBM",
+            "readMapping"
+          ],
+          "function_contexts": [
+            "void browseRootFileWithPathAndClear(const __FlashStringHelper* label) __attribut",
+            "static void showCartIdentityAndSizeLabel() {",
+            "void readROM_GBM(word numBanks) {",
+            "void readMapping_GBM() {",
+            "void readMapping() {"
+          ],
+          "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpSavedNameP51, readROM_GBM, readMapping_GBM, readMapping",
+          "description": "Share exact saved-to-NP label and existing filename presenter at three sites; no storage changes.",
+          "subject": "[skip ci] Phase 51: Share Nintendo Power saved filename report"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "f36ae781b6ff0c2043caca75aaf388a79e69ce38",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234318,
+          "ram": 5144,
+          "text": 233340,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "8A12A82159B0F6545BEC9AAB0DB4EA37AEA9677787AFC1A6B93422D7012309EC",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino",
+          "Cart_Reader/GBM.ino",
+          "Cart_Reader/SFM.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "f36ae781b6ff0c2043caca75aaf388a79e69ce38",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 4,
+      "ram_delta": 0,
+      "hw5_flash_delta": 4,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "f36ae781b6ff0c2043caca75aaf388a79e69ce38",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219948,
+        "ram": 5156,
+        "text": 218996,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "EADD6CD153685D968527B77CBB8C4B0700339DEA75B8B10C93B413434A776581",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "f36ae781b6ff0c2043caca75aaf388a79e69ce38",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-core-display-tail-reuse",
+        "head": "be6a9a9dcde72fa58d2e7b1fd0ca3cd3d484fb35",
+        "target": "Cart_Reader.ino / closeAndShowDone, showWritingFilePath, showWritingProgressFilePath",
+        "functions": [
+          "closeAndShowDone",
+          "showWritingFilePath",
+          "showWritingProgressFilePath"
+        ],
+        "description": "Reuse existing exact done and file-path display tails inside three common helpers; retain captions and close order.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "7103ef50a8aa069a81e41dcd5c3a5c5ce90514ec",
+          "diff_sha256": "33e12e209f642f5d7957c4d7a7fd3306b39e1290d0c06680807971a627e31254",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino"
+          ],
+          "functions": [
+            "closeAndShowDone",
+            "showWritingFilePath",
+            "showWritingProgressFilePath"
+          ],
+          "function_contexts": [
+            "void __attribute__((noinline)) browseRootFileAndClear() {",
+            "static void showSelectedWriteFile() {"
+          ],
+          "target": "Cart_Reader.ino / closeAndShowDone, showWritingFilePath, showWritingProgressFilePath",
+          "description": "Reuse existing exact done and file-path display tails inside three common helpers; retain captions and close order.",
+          "subject": "[skip ci] Phase 51: Reuse existing file path and done display tails in common helpers"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "be6a9a9dcde72fa58d2e7b1fd0ca3cd3d484fb35",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234290,
+          "ram": 5144,
+          "text": 233312,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "D6F0DD21480E862220AC6871FB0EF04A730D578A8C28A39383D3567E8E78D6F2",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "be6a9a9dcde72fa58d2e7b1fd0ca3cd3d484fb35",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": -24,
+      "ram_delta": 0,
+      "hw5_flash_delta": -24,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "be6a9a9dcde72fa58d2e7b1fd0ca3cd3d484fb35",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219920,
+        "ram": 5156,
+        "text": 218968,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "CDA2372A3D621D1F460E1D1D7534535FE4DAB3B54E1E4280EE982281C6244BFD",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "be6a9a9dcde72fa58d2e7b1fd0ca3cd3d484fb35",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-alphabet-wait-panel",
+        "head": "de46c7d62f7e9b9973aa69d3d0f608f84c28b88c",
+        "target": "Cart_Reader.ino / showAlphabetWaitP51, starting_letter",
+        "functions": [
+          "showAlphabetWaitP51",
+          "starting_letter"
+        ],
+        "description": "Factor two identical clear/please-wait/update blocks; keep both selection paths.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "4f2064b7e728bdb89dfb1da95add7b6787f5c8f4",
+          "diff_sha256": "a2b9b7004fef3b6c9f21dbf09604a2f3aa99155319902a79385f3b36e4b49227",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino"
+          ],
+          "functions": [
+            "showAlphabetWaitP51",
+            "starting_letter"
+          ],
+          "function_contexts": [
+            "void starting_letter__subDraw(byte selection, byte line, const char* databaseNam",
+            "byte starting_letter(const char* databaseName) {"
+          ],
+          "target": "Cart_Reader.ino / showAlphabetWaitP51, starting_letter",
+          "description": "Factor two identical clear/please-wait/update blocks; keep both selection paths.",
+          "subject": "[skip ci] Phase 51: Share duplicate alphabet selection wait panel"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "de46c7d62f7e9b9973aa69d3d0f608f84c28b88c",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234318,
+          "ram": 5144,
+          "text": 233340,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "B0E5C0170B28B21C4CFEF3857A4C0FB82064A9653475CAFB8C71B9A5B376B9A7",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "de46c7d62f7e9b9973aa69d3d0f608f84c28b88c",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 4,
+      "ram_delta": 0,
+      "hw5_flash_delta": 4,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "de46c7d62f7e9b9973aa69d3d0f608f84c28b88c",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219948,
+        "ram": 5156,
+        "text": 218996,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "1BF7423C4244D6EA990B9D2A8436936EA4E153AB8D80AB46D9EEFC7F804D01F1",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "de46c7d62f7e9b9973aa69d3d0f608f84c28b88c",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-pce-flash-command-entry",
+        "head": "27d05d315b2084229c2a615c626c8c0ac197e335",
+        "target": "PCE.ino / beginPceFlashCommandP51, flash_PCE",
+        "functions": [
+          "beginPceFlashCommandP51",
+          "flash_PCE"
+        ],
+        "description": "Share three non-payload flash-mode and command preambles with the original 90/F0/80 command values and delays.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "ed7a0e6ba02043a0757db5e92ac0c7550a417344",
+          "diff_sha256": "2092b15bcd53a9a8c793bf1a7f9f665ba69f5803bb2df38130608036d96569ca",
+          "files": [
+            "Cart_Reader/PCE.ino"
+          ],
+          "functions": [
+            "beginPceFlashCommandP51",
+            "flash_PCE"
+          ],
+          "function_contexts": [
+            "void flash_wait_status_PCE(uint8_t expected) {",
+            "void flash_PCE() {"
+          ],
+          "target": "PCE.ino / beginPceFlashCommandP51, flash_PCE",
+          "description": "Share three non-payload flash-mode and command preambles with the original 90/F0/80 command values and delays.",
+          "subject": "[skip ci] Phase 51: Factor HuCard identification and erase command preambles"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "27d05d315b2084229c2a615c626c8c0ac197e335",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "changed_protected_source",
+        "violations": [
+          "Cart_Reader/PCE.ino: recently validated PCE/WS speed path"
+        ],
+        "changed_paths": [
+          "Cart_Reader/PCE.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "27d05d315b2084229c2a615c626c8c0ac197e335",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 0,
+      "ram_delta": 0,
+      "hw5_flash_delta": 0,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "27d05d315b2084229c2a615c626c8c0ac197e335",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219944,
+        "ram": 5156,
+        "text": 218992,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "86FCFC8BED7985F2E4384678E6460FC2D1E57723F318B8AAA9468DB8EF2E5B15",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "27d05d315b2084229c2a615c626c8c0ac197e335",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-nes-flash-unsupported-prefix",
+        "head": "b55b1b069c1242a737377576d438b28db711bb11",
+        "target": "NES.ino / showNesUnsupportedFlashP51, nesFlashMenu",
+        "functions": [
+          "showNesUnsupportedFlashP51",
+          "nesFlashMenu"
+        ],
+        "description": "Share identical unsupported cartridge screen prefix; keep mapper-specific suffix and confirmation paths.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "8a3421a1b8b7ee97bdaa214628c6ae23d22a8e02",
+          "diff_sha256": "49530701ddfa0420e28cac2244d560bc0f3eefe7269853d4bf595998df74e95f",
+          "files": [
+            "Cart_Reader/NES.ino"
+          ],
+          "functions": [
+            "showNesUnsupportedFlashP51",
+            "nesFlashMenu"
+          ],
+          "function_contexts": [
+            "void nesChipMenu() {",
+            "void nesFlashMenu() {"
+          ],
+          "target": "NES.ino / showNesUnsupportedFlashP51, nesFlashMenu",
+          "description": "Share identical unsupported cartridge screen prefix; keep mapper-specific suffix and confirmation paths.",
+          "subject": "[skip ci] Phase 51: Share unsupported NES flash menu message prefix"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "b55b1b069c1242a737377576d438b28db711bb11",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "changed_protected_source",
+        "violations": [
+          "Cart_Reader/NES.ino"
+        ],
+        "changed_paths": [
+          "Cart_Reader/NES.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "b55b1b069c1242a737377576d438b28db711bb11",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 0,
+      "ram_delta": 0,
+      "hw5_flash_delta": 0,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "b55b1b069c1242a737377576d438b28db711bb11",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219944,
+        "ram": 5156,
+        "text": 218992,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "86FCFC8BED7985F2E4384678E6460FC2D1E57723F318B8AAA9468DB8EF2E5B15",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "b55b1b069c1242a737377576d438b28db711bb11",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-md-cfi-chip-record",
+        "head": "5f74f15b4cf112a9e8d0b73c6efc73c40773bbb1",
+        "target": "MD.ino / recordCfiChipP51_MD, identifyFlashCFIChip_MD, identifyCFI_29F800_MD",
+        "functions": [
+          "recordCfiChipP51_MD",
+          "identifyFlashCFIChip_MD",
+          "identifyCFI_29F800_MD"
+        ],
+        "description": "Share CFI chip count, capacity assignment and report prefix; preserve capacity values and suffixes.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "18465d7e864600a87428941aade227c9195a1907",
+          "diff_sha256": "54dc9e26a1087dd50f2bc2bb7a633b47f7f27b33a22ec08c67a848cc1eb867af",
+          "files": [
+            "Cart_Reader/MD.ino"
+          ],
+          "functions": [
+            "recordCfiChipP51_MD",
+            "identifyFlashCFIChip_MD",
+            "identifyCFI_29F800_MD"
+          ],
+          "function_contexts": [
+            "bool identifySramCFI_MD(byte currChip) {",
+            "bool identifyFlashCFIChip_MD(byte currChip) {",
+            "bool identifyCFI_29F800_MD(byte currChip) {"
+          ],
+          "target": "MD.ino / recordCfiChipP51_MD, identifyFlashCFIChip_MD, identifyCFI_29F800_MD",
+          "description": "Share CFI chip count, capacity assignment and report prefix; preserve capacity values and suffixes.",
+          "subject": "[skip ci] Phase 51: Share CFI chip accounting and common report prefix"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "5f74f15b4cf112a9e8d0b73c6efc73c40773bbb1",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/MD.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "5f74f15b4cf112a9e8d0b73c6efc73c40773bbb1",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 0,
+      "ram_delta": 0,
+      "hw5_flash_delta": 0,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "5f74f15b4cf112a9e8d0b73c6efc73c40773bbb1",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219944,
+        "ram": 5156,
+        "text": 218992,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "86FCFC8BED7985F2E4384678E6460FC2D1E57723F318B8AAA9468DB8EF2E5B15",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "5f74f15b4cf112a9e8d0b73c6efc73c40773bbb1",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-md-program-image-open",
+        "head": "dc8ec780c2851a48e14d1fd8ea483bd83d21d0fc",
+        "target": "MD.ino / openMdProgramImageP51, write29F1610_MD, write29GL_MD",
+        "functions": [
+          "openMdProgramImageP51",
+          "write29F1610_MD",
+          "write29GL_MD"
+        ],
+        "description": "Share path, flashing caption, successful open and file size setup; retain error branches and flash loops.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "1fd9c3d820945b1d6fc65a880a50db865364d5f1",
+          "diff_sha256": "f3c7170ba88ab860cdaa1f66261e9dfe9a96a67b0991efad398e0fddddd53428",
+          "files": [
+            "Cart_Reader/MD.ino"
+          ],
+          "functions": [
+            "openMdProgramImageP51",
+            "write29F1610_MD",
+            "write29GL_MD"
+          ],
+          "function_contexts": [
+            "void resetFlash_MD() {",
+            "void write29F1610_MD() {"
+          ],
+          "target": "MD.ino / openMdProgramImageP51, write29F1610_MD, write29GL_MD",
+          "description": "Share path, flashing caption, successful open and file size setup; retain error branches and flash loops.",
+          "subject": "[skip ci] Phase 51: Share ROM programming image open and size setup"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "dc8ec780c2851a48e14d1fd8ea483bd83d21d0fc",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/MD.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "dc8ec780c2851a48e14d1fd8ea483bd83d21d0fc",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 0,
+      "ram_delta": 0,
+      "hw5_flash_delta": 0,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "dc8ec780c2851a48e14d1fd8ea483bd83d21d0fc",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219944,
+        "ram": 5156,
+        "text": 218992,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "86FCFC8BED7985F2E4384678E6460FC2D1E57723F318B8AAA9468DB8EF2E5B15",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "dc8ec780c2851a48e14d1fd8ea483bd83d21d0fc",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-np-erase-warning",
+        "head": "048df1c75e1d7871d2c71bc46a5fe6d60c1cd259",
+        "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpEraseWarningP51, gbmMenu, sfmFlashMenu",
+        "functions": [
+          "showNpEraseWarningP51",
+          "gbmMenu",
+          "sfmFlashMenu"
+        ],
+        "description": "Share three identical NP erase warning text blocks, preserving extra newlines and confirmation.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "c07087ddf123d715e790bb112990ca5e4525caab",
+          "diff_sha256": "80a792b77ffdf87df9490ece839235a71773d5b97677bf52cda85927e7f3bf5e",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino",
+            "Cart_Reader/GBM.ino",
+            "Cart_Reader/SFM.ino"
+          ],
+          "functions": [
+            "showNpEraseWarningP51",
+            "gbmMenu",
+            "sfmFlashMenu"
+          ],
+          "function_contexts": [
+            "void blankLineAndUpdate() __attribute__((noinline));",
+            "void __attribute__((noinline)) closeAndClearDisplay() {",
+            "void gbmMenu() {",
+            "void sfmFlashMenu() {"
+          ],
+          "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpEraseWarningP51, gbmMenu, sfmFlashMenu",
+          "description": "Share three identical NP erase warning text blocks, preserving extra newlines and confirmation.",
+          "subject": "[skip ci] Phase 51: Share full NP cartridge warning prefix across GBM and SFM menus"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "048df1c75e1d7871d2c71bc46a5fe6d60c1cd259",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "F8481B77758BBD40C069680732B03F40212693EB498CA065FEEFDD78FAD0B715",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino",
+          "Cart_Reader/GBM.ino",
+          "Cart_Reader/SFM.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "048df1c75e1d7871d2c71bc46a5fe6d60c1cd259",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 0,
+      "ram_delta": 0,
+      "hw5_flash_delta": 0,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "048df1c75e1d7871d2c71bc46a5fe6d60c1cd259",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219944,
+        "ram": 5156,
+        "text": 218992,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "9987C45493D9700FE903F9B7C227771110CA44F9A1E8878F715D2BC994B2B0F2",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "048df1c75e1d7871d2c71bc46a5fe6d60c1cd259",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-gbm-output-directory-setup",
+        "head": "dbd5490a021e642705fca9ddf9fcfa03d78afc2f",
+        "target": "GBM.ino / prepareGbmOutputP51, readROM_GBM, readMapping_GBM",
+        "functions": [
+          "prepareGbmOutputP51",
+          "readROM_GBM",
+          "readMapping_GBM"
+        ],
+        "description": "Share whole output-directory and EEPROM setup with extension parameter, not the previously rejected single filename conversion; preserve filesystem order.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "7de3da4de0963076c4c1b0b0eba12bfa2bbab4a8",
+          "diff_sha256": "df548907963a9b07dd64f1c5aadc20163f2483d80151e32bf31d1e67da9804d8",
+          "files": [
+            "Cart_Reader/GBM.ino"
+          ],
+          "functions": [
+            "prepareGbmOutputP51",
+            "readROM_GBM",
+            "readMapping_GBM"
+          ],
+          "function_contexts": [
+            "void printSdBuffer(word startByte, word numBytes) {",
+            "void readMapping_GBM() {"
+          ],
+          "target": "GBM.ino / prepareGbmOutputP51, readROM_GBM, readMapping_GBM",
+          "description": "Share whole output-directory and EEPROM setup with extension parameter, not the previously rejected single filename conversion; preserve filesystem order.",
+          "subject": "[skip ci] Phase 51: Share GBM ROM and mapping output directory and counter setup"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "dbd5490a021e642705fca9ddf9fcfa03d78afc2f",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234320,
+          "ram": 5144,
+          "text": 233342,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "EE07F801F699DFA4A967462A1B92AEA3E02CA2E295AF030B6C8F7515CB24ABAE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/GBM.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "dbd5490a021e642705fca9ddf9fcfa03d78afc2f",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 6,
+      "ram_delta": 0,
+      "hw5_flash_delta": 2,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "dbd5490a021e642705fca9ddf9fcfa03d78afc2f",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219946,
+        "ram": 5156,
+        "text": 218994,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "91336DCAB2F31C327E5B678037525FD92866794C6380476885A93318A2F4B438",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "dbd5490a021e642705fca9ddf9fcfa03d78afc2f",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-sfm-hirom-switch-status",
+        "head": "f84b1be9091aa9234cac768981bed929f773956a",
+        "target": "SFM.ino / switchSfmHiromP51, sfmFlashMenu",
+        "functions": [
+          "switchSfmHiromP51",
+          "sfmFlashMenu"
+        ],
+        "description": "Share full HiROM switch and success status, not the old OK-only change; preserve return-dependent control flow.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "4013578aa2f4d3dce48ecb7f1356777fb82a9a51",
+          "diff_sha256": "f08346ccfb745712a8e9c2a796e7ebe454461078b94fe56f5448a35cdf9d4067",
+          "files": [
+            "Cart_Reader/SFM.ino"
+          ],
+          "functions": [
+            "switchSfmHiromP51",
+            "sfmFlashMenu"
+          ],
+          "function_contexts": [
+            "void sfmGameOptions() {",
+            "void sfmFlashMenu() {"
+          ],
+          "target": "SFM.ino / switchSfmHiromP51, sfmFlashMenu",
+          "description": "Share full HiROM switch and success status, not the old OK-only change; preserve return-dependent control flow.",
+          "subject": "[skip ci] Phase 51: Share three SFM HiROM mode switch and success display sequences"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "f84b1be9091aa9234cac768981bed929f773956a",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/SFM.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "f84b1be9091aa9234cac768981bed929f773956a",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 0,
+      "ram_delta": 0,
+      "hw5_flash_delta": 0,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "f84b1be9091aa9234cac768981bed929f773956a",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219944,
+        "ram": 5156,
+        "text": 218992,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "86FCFC8BED7985F2E4384678E6460FC2D1E57723F318B8AAA9468DB8EF2E5B15",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "f84b1be9091aa9234cac768981bed929f773956a",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-repro-id-size-report",
+        "head": "a5ffe31aea6466170b2dc92f50a7a596022f1282",
+        "target": "Cart_Reader.ino, GBA.ino, N64.ino / showReproIdSizeP51, flashRepro_GBA, flashRepro_N64",
+        "functions": [
+          "showReproIdSizeP51",
+          "flashRepro_GBA",
+          "flashRepro_N64"
+        ],
+        "description": "Share exact flash ID and MiB report; keep each caller's size conversion and output order.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "7523516ff1c5b69f745f2469a228075f740c892d",
+          "diff_sha256": "4f41e1707fce2df5eddc65f76a93509629cb574aac0a1dee2160c264d0e9749b",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino",
+            "Cart_Reader/GBA.ino",
+            "Cart_Reader/N64.ino"
+          ],
+          "functions": [
+            "showReproIdSizeP51",
+            "flashRepro_GBA",
+            "flashRepro_N64"
+          ],
+          "function_contexts": [
+            "void showRomNameAndSerial() __attribute__((noinline));",
+            "void __attribute__((noinline)) showFlashingFileAndUpdate() {",
+            "void flashRepro_GBA(boolean option) {",
+            "void flashRepro_N64() {"
+          ],
+          "target": "Cart_Reader.ino, GBA.ino, N64.ino / showReproIdSizeP51, flashRepro_GBA, flashRepro_N64",
+          "description": "Share exact flash ID and MiB report; keep each caller's size conversion and output order.",
+          "subject": "[skip ci] Phase 51: Share GBA and N64 reproduction flash ID and MiB report"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "a5ffe31aea6466170b2dc92f50a7a596022f1282",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "2670E40074B4E4D962C1CA039465D7243C41DA517736DD7CF78C5AE6B5B2563D",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino",
+          "Cart_Reader/GBA.ino",
+          "Cart_Reader/N64.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "a5ffe31aea6466170b2dc92f50a7a596022f1282",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 0,
+      "ram_delta": 0,
+      "hw5_flash_delta": 0,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "a5ffe31aea6466170b2dc92f50a7a596022f1282",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219944,
+        "ram": 5156,
+        "text": 218992,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "A3AAE76036A3DC67D641C415AD649F7CCAC861FF6971DC6502715DCE975DDE87",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "a5ffe31aea6466170b2dc92f50a7a596022f1282",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-cfi-reset-prompt",
+        "head": "4a479f9aa4715e314609d081ccafa46357a70a48",
+        "target": "Cart_Reader.ino, SNES.ino, MD.ino / promptCfiResetP51, reproCFIMenu, identifyFlashCFI_MD",
+        "functions": [
+          "promptCfiResetP51",
+          "reproCFIMenu",
+          "identifyFlashCFI_MD"
+        ],
+        "description": "Share exact CFI confirmation, display wait and reset tail, without inserting a new blank line.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "819fc747e293b8005d2cd1b2f75e5ddcc567cd8f",
+          "diff_sha256": "5a5ffb3bb9f0c618f55191c5aa7dac1b77d95ea93f953f093809a733fa81e9a9",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino",
+            "Cart_Reader/MD.ino",
+            "Cart_Reader/SNES.ino"
+          ],
+          "functions": [
+            "promptCfiResetP51",
+            "reproCFIMenu",
+            "identifyFlashCFI_MD"
+          ],
+          "function_contexts": [
+            "void showErasingAndUpdate() __attribute__((noinline));",
+            "void __attribute__((noinline)) showBlankCheckAndUpdate() {",
+            "void identifyFlashCFI_MD() {",
+            "void reproCFIMenu() {"
+          ],
+          "target": "Cart_Reader.ino, SNES.ino, MD.ino / promptCfiResetP51, reproCFIMenu, identifyFlashCFI_MD",
+          "description": "Share exact CFI confirmation, display wait and reset tail, without inserting a new blank line.",
+          "subject": "[skip ci] Phase 51: Share exact SNES and MD CFI reset confirmation tail"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "4a479f9aa4715e314609d081ccafa46357a70a48",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "2670E40074B4E4D962C1CA039465D7243C41DA517736DD7CF78C5AE6B5B2563D",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino",
+          "Cart_Reader/MD.ino",
+          "Cart_Reader/SNES.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "4a479f9aa4715e314609d081ccafa46357a70a48",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 0,
+      "ram_delta": 0,
+      "hw5_flash_delta": 0,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "4a479f9aa4715e314609d081ccafa46357a70a48",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219944,
+        "ram": 5156,
+        "text": 218992,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "A3AAE76036A3DC67D641C415AD649F7CCAC861FF6971DC6502715DCE975DDE87",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "4a479f9aa4715e314609d081ccafa46357a70a48",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    },
+    {
+      "candidate": {
+        "id": "p51-gbm-direct-write-unlock",
+        "head": "3d7a0b22fdad15213e69d26472718bc831162429",
+        "target": "GBM.ino / unlockGbmDirectWriteP51, writeFlash_GBM, writeMapping_GBM",
+        "functions": [
+          "unlockGbmDirectWriteP51",
+          "writeFlash_GBM",
+          "writeMapping_GBM"
+        ],
+        "description": "Share direct six-write prelude with final 40/E0 command parameter; keep busy polling and payload loops unchanged.",
+        "reviewed": true,
+        "profile": "fast15-v1-gba1-none",
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "e44e9ad5f612caac3048cf67618e96e7ebaa8979",
+          "diff_sha256": "aa73da7d7b9db5d15ad9bd9978acc2c06f5ccf4cd1b8f569e3accf981340b4d6",
+          "files": [
+            "Cart_Reader/GBM.ino"
+          ],
+          "functions": [
+            "unlockGbmDirectWriteP51",
+            "writeFlash_GBM",
+            "writeMapping_GBM"
+          ],
+          "function_contexts": [
+            "boolean blankcheckFlash_GBM() {",
+            "void writeFlash_GBM() {",
+            "void writeMapping_GBM() {"
+          ],
+          "target": "GBM.ino / unlockGbmDirectWriteP51, writeFlash_GBM, writeMapping_GBM",
+          "description": "Share direct six-write prelude with final 40/E0 command parameter; keep busy polling and payload loops unchanged.",
+          "subject": "[skip ci] Phase 51: Share GBM direct flash and mapping write unlock prelude"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "base"
+        },
+        {
+          "commit": "3d7a0b22fdad15213e69d26472718bc831162429",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 234314,
+          "ram": 5144,
+          "text": 233336,
+          "data": 978,
+          "bss": 4158,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "B169DF5B9568A1AEB3CF76E74E741F425DABAD6EDB6B0027993CBF875D33EA9B",
+          "hex_sha256": "E4172F9A34BFF29399EBE2A94D5FC053D90EABDBB7371E86CC7AE32AB2CCD1EE",
+          "profile": "fast15-v1-gba1-none",
+          "artifact": "head"
+        }
+      ],
+      "config": "fast15-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/GBM.ino"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "3d7a0b22fdad15213e69d26472718bc831162429",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 0,
+      "ram_delta": 0,
+      "hw5_flash_delta": 0,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "3d7a0b22fdad15213e69d26472718bc831162429",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219944,
+        "ram": 5156,
+        "text": 218992,
+        "data": 952,
+        "bss": 4196,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "6D06264BF285CADDEE3E1B7736965A7B188B0B24D6946576182695B6D6C88246",
+        "hex_sha256": "86FCFC8BED7985F2E4384678E6460FC2D1E57723F318B8AAA9468DB8EF2E5B15",
+        "profile": "fast15-v1-gba1-none",
+        "artifact": "head-hw5"
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+        "head": "3d7a0b22fdad15213e69d26472718bc831162429",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      }
+    }
+  ]
+}

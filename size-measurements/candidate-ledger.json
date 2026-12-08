@@ -47101,6 +47101,581 @@
       "accepted_commit": "c692d5d536cb07438462d82a61273d9073648680",
       "conflict_paths": [],
       "integration_base_sha": "89d2abe06e6a388d2bc88eebfcd5bc57e4ce3aa7"
+    },
+    {
+      "patch_id": "0e8c4aee9f95cd3408c06768cf8ade4c9c1a18bc",
+      "diff_sha256": "a6996d6956a0aa71d9a3dcd32bf388d687b1212d712727671c43f28b454388c1",
+      "files": [
+        "Cart_Reader/GBM.ino"
+      ],
+      "functions": [
+        "prepareGbmEraseP51",
+        "eraseFlash_GBM",
+        "eraseMapping_GBM"
+      ],
+      "function_contexts": [
+        "boolean readFlashID_GBM() {",
+        "void eraseFlash_GBM() {",
+        "void eraseMapping_GBM() {"
+      ],
+      "target": "GBM.ino / prepareGbmEraseP51, eraseFlash_GBM, eraseMapping_GBM",
+      "description": "Share identical enable-write, sector-unprotect and busy-poll sequence; preserve all commands and polling.",
+      "subject": "[skip ci] Phase 51: Share GBM erase setup and unprotect polling",
+      "candidate_id": "p51-gbm-erase-preflight",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "0d7921b829862d17412b07d051841b2ed323e2ff",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "117fc00601e4afcd0aaac598a81b46bb55381ba2",
+      "diff_sha256": "9744ff0ac01ff985896ee7616d0837d34d1eba0cf65a252f3fc58deb1681c59b",
+      "files": [
+        "Cart_Reader/GBM.ino"
+      ],
+      "functions": [
+        "enterGbmHiddenMappingP51",
+        "readMapping_GBM",
+        "blankcheckMapping_GBM"
+      ],
+      "function_contexts": [
+        "void writeFlash_GBM() {",
+        "void readMapping_GBM() {",
+        "boolean blankcheckMapping_GBM() {"
+      ],
+      "target": "GBM.ino / enterGbmHiddenMappingP51, readMapping_GBM, blankcheckMapping_GBM",
+      "description": "Share exact seven-write hidden mapping entry; retain bank selection and order.",
+      "subject": "[skip ci] Phase 51: Share complete GBM hidden mapping entry",
+      "candidate_id": "p51-gbm-hidden-mapping-entry",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "60b216fa52ebfdd9738b00ddf7f1fe72e9bdfca0",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b98b279a3e770e3abc69f509d304a3cdccfc8cd5",
+      "diff_sha256": "dfa61c7966da3c692e88e181ce0206485042e416d67424c3513e28c97522be5f",
+      "files": [
+        "Cart_Reader/GBM.ino"
+      ],
+      "functions": [
+        "readFlashID_GBM"
+      ],
+      "function_contexts": [
+        "boolean readFlashID_GBM() {"
+      ],
+      "target": "GBM.ino / readFlashID_GBM",
+      "description": "Hoist identical ID display before success/failure branch while preserving display order and reset/error paths.",
+      "subject": "[skip ci] Phase 51: Hoist identical GBM flash ID text before result branch",
+      "candidate_id": "p51-gbm-flash-id-prefix",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "50fe958c3fba593dfc17e406f2add2fefa7de32e",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "40b23b918640aa9306960dedf9d712238e76103f",
+      "diff_sha256": "cbabaeeaf99f880753c95c2ae61449ddc447bf93e0126081d80582e7b13efa38",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/GBM.ino",
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "showNpSavedNameP51",
+        "readROM_GBM",
+        "readMapping_GBM",
+        "readMapping"
+      ],
+      "function_contexts": [
+        "void browseRootFileWithPathAndClear(const __FlashStringHelper* label) __attribut",
+        "static void showCartIdentityAndSizeLabel() {",
+        "void readROM_GBM(word numBanks) {",
+        "void readMapping_GBM() {",
+        "void readMapping() {"
+      ],
+      "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpSavedNameP51, readROM_GBM, readMapping_GBM, readMapping",
+      "description": "Share exact saved-to-NP label and existing filename presenter at three sites; no storage changes.",
+      "subject": "[skip ci] Phase 51: Share Nintendo Power saved filename report",
+      "candidate_id": "p51-np-saved-message",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "f36ae781b6ff0c2043caca75aaf388a79e69ce38",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "7103ef50a8aa069a81e41dcd5c3a5c5ce90514ec",
+      "diff_sha256": "33e12e209f642f5d7957c4d7a7fd3306b39e1290d0c06680807971a627e31254",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "closeAndShowDone",
+        "showWritingFilePath",
+        "showWritingProgressFilePath"
+      ],
+      "function_contexts": [
+        "void __attribute__((noinline)) browseRootFileAndClear() {",
+        "static void showSelectedWriteFile() {"
+      ],
+      "target": "Cart_Reader.ino / closeAndShowDone, showWritingFilePath, showWritingProgressFilePath",
+      "description": "Reuse existing exact done and file-path display tails inside three common helpers; retain captions and close order.",
+      "subject": "[skip ci] Phase 51: Reuse existing file path and done display tails in common helpers",
+      "candidate_id": "p51-core-display-tail-reuse",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "be6a9a9dcde72fa58d2e7b1fd0ca3cd3d484fb35",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": -24,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "4f2064b7e728bdb89dfb1da95add7b6787f5c8f4",
+      "diff_sha256": "a2b9b7004fef3b6c9f21dbf09604a2f3aa99155319902a79385f3b36e4b49227",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "showAlphabetWaitP51",
+        "starting_letter"
+      ],
+      "function_contexts": [
+        "void starting_letter__subDraw(byte selection, byte line, const char* databaseNam",
+        "byte starting_letter(const char* databaseName) {"
+      ],
+      "target": "Cart_Reader.ino / showAlphabetWaitP51, starting_letter",
+      "description": "Factor two identical clear/please-wait/update blocks; keep both selection paths.",
+      "subject": "[skip ci] Phase 51: Share duplicate alphabet selection wait panel",
+      "candidate_id": "p51-alphabet-wait-panel",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "de46c7d62f7e9b9973aa69d3d0f608f84c28b88c",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "ed7a0e6ba02043a0757db5e92ac0c7550a417344",
+      "diff_sha256": "2092b15bcd53a9a8c793bf1a7f9f665ba69f5803bb2df38130608036d96569ca",
+      "files": [
+        "Cart_Reader/PCE.ino"
+      ],
+      "functions": [
+        "beginPceFlashCommandP51",
+        "flash_PCE"
+      ],
+      "function_contexts": [
+        "void flash_wait_status_PCE(uint8_t expected) {",
+        "void flash_PCE() {"
+      ],
+      "target": "PCE.ino / beginPceFlashCommandP51, flash_PCE",
+      "description": "Share three non-payload flash-mode and command preambles with the original 90/F0/80 command values and delays.",
+      "subject": "[skip ci] Phase 51: Factor HuCard identification and erase command preambles",
+      "candidate_id": "p51-pce-flash-command-entry",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "27d05d315b2084229c2a615c626c8c0ac197e335",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "8a3421a1b8b7ee97bdaa214628c6ae23d22a8e02",
+      "diff_sha256": "49530701ddfa0420e28cac2244d560bc0f3eefe7269853d4bf595998df74e95f",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "showNesUnsupportedFlashP51",
+        "nesFlashMenu"
+      ],
+      "function_contexts": [
+        "void nesChipMenu() {",
+        "void nesFlashMenu() {"
+      ],
+      "target": "NES.ino / showNesUnsupportedFlashP51, nesFlashMenu",
+      "description": "Share identical unsupported cartridge screen prefix; keep mapper-specific suffix and confirmation paths.",
+      "subject": "[skip ci] Phase 51: Share unsupported NES flash menu message prefix",
+      "candidate_id": "p51-nes-flash-unsupported-prefix",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "b55b1b069c1242a737377576d438b28db711bb11",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "18465d7e864600a87428941aade227c9195a1907",
+      "diff_sha256": "54dc9e26a1087dd50f2bc2bb7a633b47f7f27b33a22ec08c67a848cc1eb867af",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "recordCfiChipP51_MD",
+        "identifyFlashCFIChip_MD",
+        "identifyCFI_29F800_MD"
+      ],
+      "function_contexts": [
+        "bool identifySramCFI_MD(byte currChip) {",
+        "bool identifyFlashCFIChip_MD(byte currChip) {",
+        "bool identifyCFI_29F800_MD(byte currChip) {"
+      ],
+      "target": "MD.ino / recordCfiChipP51_MD, identifyFlashCFIChip_MD, identifyCFI_29F800_MD",
+      "description": "Share CFI chip count, capacity assignment and report prefix; preserve capacity values and suffixes.",
+      "subject": "[skip ci] Phase 51: Share CFI chip accounting and common report prefix",
+      "candidate_id": "p51-md-cfi-chip-record",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "5f74f15b4cf112a9e8d0b73c6efc73c40773bbb1",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "1fd9c3d820945b1d6fc65a880a50db865364d5f1",
+      "diff_sha256": "f3c7170ba88ab860cdaa1f66261e9dfe9a96a67b0991efad398e0fddddd53428",
+      "files": [
+        "Cart_Reader/MD.ino"
+      ],
+      "functions": [
+        "openMdProgramImageP51",
+        "write29F1610_MD",
+        "write29GL_MD"
+      ],
+      "function_contexts": [
+        "void resetFlash_MD() {",
+        "void write29F1610_MD() {"
+      ],
+      "target": "MD.ino / openMdProgramImageP51, write29F1610_MD, write29GL_MD",
+      "description": "Share path, flashing caption, successful open and file size setup; retain error branches and flash loops.",
+      "subject": "[skip ci] Phase 51: Share ROM programming image open and size setup",
+      "candidate_id": "p51-md-program-image-open",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "dc8ec780c2851a48e14d1fd8ea483bd83d21d0fc",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c07087ddf123d715e790bb112990ca5e4525caab",
+      "diff_sha256": "80a792b77ffdf87df9490ece839235a71773d5b97677bf52cda85927e7f3bf5e",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/GBM.ino",
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "showNpEraseWarningP51",
+        "gbmMenu",
+        "sfmFlashMenu"
+      ],
+      "function_contexts": [
+        "void blankLineAndUpdate() __attribute__((noinline));",
+        "void __attribute__((noinline)) closeAndClearDisplay() {",
+        "void gbmMenu() {",
+        "void sfmFlashMenu() {"
+      ],
+      "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpEraseWarningP51, gbmMenu, sfmFlashMenu",
+      "description": "Share three identical NP erase warning text blocks, preserving extra newlines and confirmation.",
+      "subject": "[skip ci] Phase 51: Share full NP cartridge warning prefix across GBM and SFM menus",
+      "candidate_id": "p51-np-erase-warning",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "048df1c75e1d7871d2c71bc46a5fe6d60c1cd259",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "7de3da4de0963076c4c1b0b0eba12bfa2bbab4a8",
+      "diff_sha256": "df548907963a9b07dd64f1c5aadc20163f2483d80151e32bf31d1e67da9804d8",
+      "files": [
+        "Cart_Reader/GBM.ino"
+      ],
+      "functions": [
+        "prepareGbmOutputP51",
+        "readROM_GBM",
+        "readMapping_GBM"
+      ],
+      "function_contexts": [
+        "void printSdBuffer(word startByte, word numBytes) {",
+        "void readMapping_GBM() {"
+      ],
+      "target": "GBM.ino / prepareGbmOutputP51, readROM_GBM, readMapping_GBM",
+      "description": "Share whole output-directory and EEPROM setup with extension parameter, not the previously rejected single filename conversion; preserve filesystem order.",
+      "subject": "[skip ci] Phase 51: Share GBM ROM and mapping output directory and counter setup",
+      "candidate_id": "p51-gbm-output-directory-setup",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "dbd5490a021e642705fca9ddf9fcfa03d78afc2f",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "4013578aa2f4d3dce48ecb7f1356777fb82a9a51",
+      "diff_sha256": "f08346ccfb745712a8e9c2a796e7ebe454461078b94fe56f5448a35cdf9d4067",
+      "files": [
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "switchSfmHiromP51",
+        "sfmFlashMenu"
+      ],
+      "function_contexts": [
+        "void sfmGameOptions() {",
+        "void sfmFlashMenu() {"
+      ],
+      "target": "SFM.ino / switchSfmHiromP51, sfmFlashMenu",
+      "description": "Share full HiROM switch and success status, not the old OK-only change; preserve return-dependent control flow.",
+      "subject": "[skip ci] Phase 51: Share three SFM HiROM mode switch and success display sequences",
+      "candidate_id": "p51-sfm-hirom-switch-status",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "f84b1be9091aa9234cac768981bed929f773956a",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "7523516ff1c5b69f745f2469a228075f740c892d",
+      "diff_sha256": "4f41e1707fce2df5eddc65f76a93509629cb574aac0a1dee2160c264d0e9749b",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/GBA.ino",
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "showReproIdSizeP51",
+        "flashRepro_GBA",
+        "flashRepro_N64"
+      ],
+      "function_contexts": [
+        "void showRomNameAndSerial() __attribute__((noinline));",
+        "void __attribute__((noinline)) showFlashingFileAndUpdate() {",
+        "void flashRepro_GBA(boolean option) {",
+        "void flashRepro_N64() {"
+      ],
+      "target": "Cart_Reader.ino, GBA.ino, N64.ino / showReproIdSizeP51, flashRepro_GBA, flashRepro_N64",
+      "description": "Share exact flash ID and MiB report; keep each caller's size conversion and output order.",
+      "subject": "[skip ci] Phase 51: Share GBA and N64 reproduction flash ID and MiB report",
+      "candidate_id": "p51-repro-id-size-report",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "a5ffe31aea6466170b2dc92f50a7a596022f1282",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "819fc747e293b8005d2cd1b2f75e5ddcc567cd8f",
+      "diff_sha256": "5a5ffb3bb9f0c618f55191c5aa7dac1b77d95ea93f953f093809a733fa81e9a9",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/MD.ino",
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "promptCfiResetP51",
+        "reproCFIMenu",
+        "identifyFlashCFI_MD"
+      ],
+      "function_contexts": [
+        "void showErasingAndUpdate() __attribute__((noinline));",
+        "void __attribute__((noinline)) showBlankCheckAndUpdate() {",
+        "void identifyFlashCFI_MD() {",
+        "void reproCFIMenu() {"
+      ],
+      "target": "Cart_Reader.ino, SNES.ino, MD.ino / promptCfiResetP51, reproCFIMenu, identifyFlashCFI_MD",
+      "description": "Share exact CFI confirmation, display wait and reset tail, without inserting a new blank line.",
+      "subject": "[skip ci] Phase 51: Share exact SNES and MD CFI reset confirmation tail",
+      "candidate_id": "p51-cfi-reset-prompt",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "4a479f9aa4715e314609d081ccafa46357a70a48",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e44e9ad5f612caac3048cf67618e96e7ebaa8979",
+      "diff_sha256": "aa73da7d7b9db5d15ad9bd9978acc2c06f5ccf4cd1b8f569e3accf981340b4d6",
+      "files": [
+        "Cart_Reader/GBM.ino"
+      ],
+      "functions": [
+        "unlockGbmDirectWriteP51",
+        "writeFlash_GBM",
+        "writeMapping_GBM"
+      ],
+      "function_contexts": [
+        "boolean blankcheckFlash_GBM() {",
+        "void writeFlash_GBM() {",
+        "void writeMapping_GBM() {"
+      ],
+      "target": "GBM.ino / unlockGbmDirectWriteP51, writeFlash_GBM, writeMapping_GBM",
+      "description": "Share direct six-write prelude with final 40/E0 command parameter; keep busy polling and payload loops unchanged.",
+      "subject": "[skip ci] Phase 51: Share GBM direct flash and mapping write unlock prelude",
+      "candidate_id": "p51-gbm-direct-write-unlock",
+      "base_sha": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+      "head_sha": "3d7a0b22fdad15213e69d26472718bc831162429",
+      "run_id": "48072870687",
+      "run_attempt": "1",
+      "round_id": "phase51",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48072870687",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
