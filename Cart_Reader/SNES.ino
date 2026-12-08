@@ -236,9 +236,7 @@ void reproCFIMenu() {
   }
 
   // Prints string out of the common strings array either with or without newline
-  print_STR(press_button_STR, 0);
-  updateDisplayAndWait();
-  resetArduino();
+  promptCfiResetP51();
 }
 
 // SNES repro menu
