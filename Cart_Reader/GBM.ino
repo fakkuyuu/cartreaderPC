@@ -510,11 +510,8 @@ boolean readFlashID_GBM() {
   }
 }
 
-void eraseFlash_GBM() {
-  println_Msg(FS(SharedFlashText::textErasing));
-  display_Update();
-
-  //enable access to ports 0120h
+static void prepareGbmEraseP51() __attribute__((noinline));
+static void prepareGbmEraseP51() {
   send_GBM(0x09);
   // Enable write
   send_GBM(0x0A);
@@ -530,6 +527,14 @@ void eraseFlash_GBM() {
 
   // Wait for unprotect to complete
   while ((readByte_GBM(0) & 0x80) != 0x80) {}
+}
+
+void eraseFlash_GBM() {
+  println_Msg(FS(SharedFlashText::textErasing));
+  display_Update();
+
+  //enable access to ports 0120h
+  prepareGbmEraseP51();
 
   // Send erase command
   send_GBM(0x0F, 0x5555, 0xaa);
@@ -749,21 +754,7 @@ void eraseMapping_GBM() {
   display_Update();
 
   //enable access to ports 0120h
-  send_GBM(0x09);
-  // Enable write
-  send_GBM(0x0A);
-  send_GBM(0x2);
-
-  // Unprotect sector 0
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x60);
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x40);
-
-  // Wait for unprotect to complete
-  while ((readByte_GBM(0) & 0x80) != 0x80) {}
+  prepareGbmEraseP51();
 
   // Send erase command
   send_GBM(0x0F, 0x5555, 0xAA);
