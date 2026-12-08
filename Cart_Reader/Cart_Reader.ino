@@ -4105,8 +4105,7 @@ void __attribute__((noinline)) browseRootFileAndClear() {
 
 void __attribute__((noinline)) closeAndShowDone() {
   closeCurrentFile();
-  printDoneLine();
-  display_Update();
+  showDoneAndUpdate();
 }
 
 static void showSelectedWriteFile() __attribute__((noinline));
@@ -4119,14 +4118,12 @@ static void showSelectedWriteFile() {
 
 void __attribute__((noinline)) showWritingFilePath() {
   print_Msg(FS(SharedFlashText::textWriting));
-  println_Msg(filePath);
-  display_Update();
+  showFilePathAndUpdate();
 }
 
 void __attribute__((noinline)) showWritingProgressFilePath() {
   println_Msg(FS(SharedFlashText::writingProgress));
-  println_Msg(filePath);
-  display_Update();
+  showFilePathAndUpdate();
 }
 
 void __attribute__((noinline)) clearAndUpdateDisplay() {
