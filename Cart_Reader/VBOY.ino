@@ -101,45 +101,32 @@ void vboyMenu() {
       break;
 
     case 1:
-      // Read SRAM
-      if (sramSize) {
-        changeToStorageRoot();
-        display_Clear();
-        println_Msg(FS(SharedFlashText::textReadingSRAM));
-        display_Update();
-        readSRAM_VB();
-        changeToStorageRoot();
-      } else {
-        print_Error(FS(SharedFlashText::textCartHasNoSRAM));
-      }
-#if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
-      // Wait for user input
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
-#endif
-      break;
-
     case 2:
-      // Write SRAM
+      // Read and write share the save-presence check and confirmation.
       if (sramSize) {
-        // Change working dir to root
         changeToStorageRoot();
-        fileBrowser(FS(SharedFlashText::textSelectSRMFile));
-        display_Clear();
-        writeSRAM_VB();
-        writeErrors = verifySRAM_VB();
-        if (writeErrors == 0) {
-          println_Msg(FS(SharedFlashText::textSRAMVerifiedOK));
+        if (mainMenu == 1) {
+          display_Clear();
+          println_Msg(FS(SharedFlashText::textReadingSRAM));
           display_Update();
+          readSRAM_VB();
+          changeToStorageRoot();
         } else {
-          showVerificationErrorCount(writeErrors);
+          fileBrowser(FS(SharedFlashText::textSelectSRMFile));
+          display_Clear();
+          writeSRAM_VB();
+          writeErrors = verifySRAM_VB();
+          if (writeErrors == 0) {
+            println_Msg(FS(SharedFlashText::textSRAMVerifiedOK));
+            display_Update();
+          } else {
+            showVerificationErrorCount(writeErrors);
+          }
         }
       } else {
         print_Error(FS(SharedFlashText::textCartHasNoSRAM));
       }
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
-      // Wait for user input
-      // Prints string out of the common strings array either with or without newline
       promptAndWaitForButton();
 #endif
       break;
