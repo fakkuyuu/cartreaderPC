@@ -254,24 +254,19 @@ ConnectedReaderDisplay<U8G2_SSD1306_128X64_NONAME_F_HW_I2C, false> display(U8G2_
 extern bool errorLvl;
 void rgbLed(byte Color);
 void pcVerificationResult(uint8_t code) {
-  if (code == 1) {
-    errorLvl = 0;
-    rgbLed(green_color);
-  } else if (code == 2) {
-    errorLvl = 2;
-    rgbLed(yellow_color);
-  } else {
-    errorLvl = 1;
-    rgbLed(red_color);
-  }
+  const byte result = code == 1 ? 0 : code == 2 ? 1 : 2;
+  static const byte levels[] PROGMEM = {0, 2, 1};
+  static const byte colors[] PROGMEM = {green_color, yellow_color, red_color};
+  errorLvl = pgm_read_byte(&levels[result]);
+  rgbLed(pgm_read_byte(&colors[result]));
 #if defined(ENABLE_LCD) || defined(ENABLE_OLED)
+  static const char ok[] PROGMEM = "PC verify: OK";
+  static const char noDb[] PROGMEM = "PC verify: no DB";
+  static const char failed[] PROGMEM = "PC verify: ERROR";
+  static const char* const labels[] PROGMEM = {ok, noDb, failed};
   display.setCursor(0, display.ty + 8);
-  if (code == 1) display.print(F("PC verify: OK"));
-  else if (code == 2) display.print(F("PC verify: no DB"));
-  else display.print(F("PC verify: ERROR"));
+  display.print(FS((const char*)pgm_read_ptr(&labels[result])));
   display.updateDisplay();
-#else
-  (void)code;
 #endif
 }
 
