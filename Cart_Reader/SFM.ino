@@ -466,10 +466,8 @@ void getGames(char gameCode[8][20], boolean* hasMenu, byte* numGames) {
     gameCode[0][2] = 'M';
     gameCode[0][3] = 'E';
     gameCode[0][4] = '-';
-    gameCode[0][5] = readBank_SFM(0xC0, base + 0xB2);
-    gameCode[0][6] = readBank_SFM(0xC0, base + 0xB3);
-    gameCode[0][7] = readBank_SFM(0xC0, base + 0xB4);
-    gameCode[0][8] = readBank_SFM(0xC0, base + 0xB5);
+    for (byte i = 0; i < 4; ++i)
+      gameCode[0][5 + i] = readBank_SFM(0xC0, base + 0xB2 + i);
     gameCode[0][9] = '\0';
     // gameSize[0] = 1 << (readBank_SFM(0xC0, base + 0xD7) - 7);
   }
