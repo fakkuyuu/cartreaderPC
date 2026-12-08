@@ -571,6 +571,13 @@ void nesChipMenu() {
 }
 
 #if defined(ENABLE_FLASH)
+static void showNesUnsupportedFlashP51() __attribute__((noinline));
+static void showNesUnsupportedFlashP51() {
+  display_Clear();
+  println_Msg(FS(string_error5));
+  println_Msg(FS(SharedFlashText::textCanTWriteToThisCartridge));
+}
+
 void nesFlashMenu() {
   // create menu with title "Select NES Flash Repro" and 3 options to choose from
   unsigned char answer = chooseFlashMenuOption(F("Select Flash Writer"), menuOptionsNESFlash, 3);
@@ -581,9 +588,7 @@ void nesFlashMenu() {
         writeFLASH();
         resetROM();
       } else {
-        display_Clear();
-        println_Msg(FS(string_error5));
-        println_Msg(FS(SharedFlashText::textCanTWriteToThisCartridge));
+        showNesUnsupportedFlashP51();
         printBlankLine();
         // Prints string out of the common strings array either with or without newline
         showPressButtonAndUpdate();
@@ -596,9 +601,7 @@ void nesFlashMenu() {
         A29040B_writeFLASH();
         updateDisplayAndWait();
       } else {
-        display_Clear();
-        println_Msg(FS(string_error5));
-        println_Msg(FS(SharedFlashText::textCanTWriteToThisCartridge));
+        showNesUnsupportedFlashP51();
         println_Msg(mapper);
         // Prints string out of the common strings array either with or without newline
         promptAndWaitForButton();
