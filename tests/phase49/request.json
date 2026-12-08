@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "id": "phase51",
+  "id": "phase51-feature-retest",
   "mode": "full",
-  "base": "ee6d30c895811ee1cc686f21e3bbd6809ed30e22",
+  "base": "cfa4144ce59abc14b52e469786bd65cd132a18e3",
   "auto_integrate": true,
   "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
   "build_profile": "fast15-v1-gba1-none",
-  "expected_base_flash": 234314,
+  "expected_base_flash": 234290,
   "expected_base_ram": 5144,
   "candidates": [
     {
-      "id": "p51-gbm-erase-preflight",
-      "head": "0d7921b829862d17412b07d051841b2ed323e2ff",
+      "id": "p51x-gbm-erase-preflight",
+      "head": "1439c52159f6947da219d861a3b86721672d0206",
       "target": "GBM.ino / prepareGbmEraseP51, eraseFlash_GBM, eraseMapping_GBM",
       "functions": [
         "prepareGbmEraseP51",
@@ -20,11 +20,16 @@
       ],
       "description": "Share identical enable-write, sector-unprotect and busy-poll sequence; preserve all commands and polling.",
       "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX"
+      ],
+      "retest": true,
+      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
     },
     {
-      "id": "p51-gbm-hidden-mapping-entry",
-      "head": "60b216fa52ebfdd9738b00ddf7f1fe72e9bdfca0",
+      "id": "p51x-gbm-hidden-mapping-entry",
+      "head": "34a7d404f8c04a2b75cdd2aa2e47603a1ab8d3d2",
       "target": "GBM.ino / enterGbmHiddenMappingP51, readMapping_GBM, blankcheckMapping_GBM",
       "functions": [
         "enterGbmHiddenMappingP51",
@@ -33,61 +38,32 @@
       ],
       "description": "Share exact seven-write hidden mapping entry; retain bank selection and order.",
       "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX"
+      ],
+      "retest": true,
+      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
     },
     {
-      "id": "p51-gbm-flash-id-prefix",
-      "head": "50fe958c3fba593dfc17e406f2add2fefa7de32e",
+      "id": "p51x-gbm-flash-id-prefix",
+      "head": "3f07141b01abf1fa353504f846706049015c4d7e",
       "target": "GBM.ino / readFlashID_GBM",
       "functions": [
         "readFlashID_GBM"
       ],
       "description": "Hoist identical ID display before success/failure branch while preserving display order and reset/error paths.",
       "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
-    },
-    {
-      "id": "p51-np-saved-message",
-      "head": "f36ae781b6ff0c2043caca75aaf388a79e69ce38",
-      "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpSavedNameP51, readROM_GBM, readMapping_GBM, readMapping",
-      "functions": [
-        "showNpSavedNameP51",
-        "readROM_GBM",
-        "readMapping_GBM",
-        "readMapping"
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX"
       ],
-      "description": "Share exact saved-to-NP label and existing filename presenter at three sites; no storage changes.",
-      "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
+      "retest": true,
+      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
     },
     {
-      "id": "p51-core-display-tail-reuse",
-      "head": "be6a9a9dcde72fa58d2e7b1fd0ca3cd3d484fb35",
-      "target": "Cart_Reader.ino / closeAndShowDone, showWritingFilePath, showWritingProgressFilePath",
-      "functions": [
-        "closeAndShowDone",
-        "showWritingFilePath",
-        "showWritingProgressFilePath"
-      ],
-      "description": "Reuse existing exact done and file-path display tails inside three common helpers; retain captions and close order.",
-      "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
-    },
-    {
-      "id": "p51-alphabet-wait-panel",
-      "head": "de46c7d62f7e9b9973aa69d3d0f608f84c28b88c",
-      "target": "Cart_Reader.ino / showAlphabetWaitP51, starting_letter",
-      "functions": [
-        "showAlphabetWaitP51",
-        "starting_letter"
-      ],
-      "description": "Factor two identical clear/please-wait/update blocks; keep both selection paths.",
-      "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
-    },
-    {
-      "id": "p51-pce-flash-command-entry",
-      "head": "27d05d315b2084229c2a615c626c8c0ac197e335",
+      "id": "p51x-pce-flash-command-entry",
+      "head": "d9fe94fab0f3acc5b5f73050d503b7c57b7a7601",
       "target": "PCE.ino / beginPceFlashCommandP51, flash_PCE",
       "functions": [
         "beginPceFlashCommandP51",
@@ -95,11 +71,16 @@
       ],
       "description": "Share three non-payload flash-mode and command preambles with the original 90/F0/80 command values and delays.",
       "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-PCE"
+      ],
+      "retest": true,
+      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
     },
     {
-      "id": "p51-nes-flash-unsupported-prefix",
-      "head": "b55b1b069c1242a737377576d438b28db711bb11",
+      "id": "p51x-nes-flash-unsupported-prefix",
+      "head": "fdb57b76af171f42c2909d57b7f3e56e12f996c2",
       "target": "NES.ino / showNesUnsupportedFlashP51, nesFlashMenu",
       "functions": [
         "showNesUnsupportedFlashP51",
@@ -107,11 +88,16 @@
       ],
       "description": "Share identical unsupported cartridge screen prefix; keep mapper-specific suffix and confirmation paths.",
       "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-NES"
+      ],
+      "retest": true,
+      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
     },
     {
-      "id": "p51-md-cfi-chip-record",
-      "head": "5f74f15b4cf112a9e8d0b73c6efc73c40773bbb1",
+      "id": "p51x-md-cfi-chip-record",
+      "head": "475e719d5043cad614e0cdc1ae21702df78e2b90",
       "target": "MD.ino / recordCfiChipP51_MD, identifyFlashCFIChip_MD, identifyCFI_29F800_MD",
       "functions": [
         "recordCfiChipP51_MD",
@@ -120,11 +106,16 @@
       ],
       "description": "Share CFI chip count, capacity assignment and report prefix; preserve capacity values and suffixes.",
       "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-MD"
+      ],
+      "retest": true,
+      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
     },
     {
-      "id": "p51-md-program-image-open",
-      "head": "dc8ec780c2851a48e14d1fd8ea483bd83d21d0fc",
+      "id": "p51x-md-program-image-open",
+      "head": "b54a405b006ea175138a9c2eca107eaf332a07c5",
       "target": "MD.ino / openMdProgramImageP51, write29F1610_MD, write29GL_MD",
       "functions": [
         "openMdProgramImageP51",
@@ -133,37 +124,16 @@
       ],
       "description": "Share path, flashing caption, successful open and file size setup; retain error branches and flash loops.",
       "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
-    },
-    {
-      "id": "p51-np-erase-warning",
-      "head": "048df1c75e1d7871d2c71bc46a5fe6d60c1cd259",
-      "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpEraseWarningP51, gbmMenu, sfmFlashMenu",
-      "functions": [
-        "showNpEraseWarningP51",
-        "gbmMenu",
-        "sfmFlashMenu"
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-MD"
       ],
-      "description": "Share three identical NP erase warning text blocks, preserving extra newlines and confirmation.",
-      "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
+      "retest": true,
+      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
     },
     {
-      "id": "p51-gbm-output-directory-setup",
-      "head": "dbd5490a021e642705fca9ddf9fcfa03d78afc2f",
-      "target": "GBM.ino / prepareGbmOutputP51, readROM_GBM, readMapping_GBM",
-      "functions": [
-        "prepareGbmOutputP51",
-        "readROM_GBM",
-        "readMapping_GBM"
-      ],
-      "description": "Share whole output-directory and EEPROM setup with extension parameter, not the previously rejected single filename conversion; preserve filesystem order.",
-      "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
-    },
-    {
-      "id": "p51-sfm-hirom-switch-status",
-      "head": "f84b1be9091aa9234cac768981bed929f773956a",
+      "id": "p51x-sfm-hirom-switch-status",
+      "head": "d4cf4439ebdee83f961f9cfe169595938e47d56b",
       "target": "SFM.ino / switchSfmHiromP51, sfmFlashMenu",
       "functions": [
         "switchSfmHiromP51",
@@ -171,37 +141,16 @@
       ],
       "description": "Share full HiROM switch and success status, not the old OK-only change; preserve return-dependent control flow.",
       "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
-    },
-    {
-      "id": "p51-repro-id-size-report",
-      "head": "a5ffe31aea6466170b2dc92f50a7a596022f1282",
-      "target": "Cart_Reader.ino, GBA.ino, N64.ino / showReproIdSizeP51, flashRepro_GBA, flashRepro_N64",
-      "functions": [
-        "showReproIdSizeP51",
-        "flashRepro_GBA",
-        "flashRepro_N64"
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-SFM-SNES"
       ],
-      "description": "Share exact flash ID and MiB report; keep each caller's size conversion and output order.",
-      "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
+      "retest": true,
+      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
     },
     {
-      "id": "p51-cfi-reset-prompt",
-      "head": "4a479f9aa4715e314609d081ccafa46357a70a48",
-      "target": "Cart_Reader.ino, SNES.ino, MD.ino / promptCfiResetP51, reproCFIMenu, identifyFlashCFI_MD",
-      "functions": [
-        "promptCfiResetP51",
-        "reproCFIMenu",
-        "identifyFlashCFI_MD"
-      ],
-      "description": "Share exact CFI confirmation, display wait and reset tail, without inserting a new blank line.",
-      "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
-    },
-    {
-      "id": "p51-gbm-direct-write-unlock",
-      "head": "3d7a0b22fdad15213e69d26472718bc831162429",
+      "id": "p51x-gbm-direct-write-unlock",
+      "head": "075bb7ea69cd4e1bf652b31af882869ba36bf676",
       "target": "GBM.ino / unlockGbmDirectWriteP51, writeFlash_GBM, writeMapping_GBM",
       "functions": [
         "unlockGbmDirectWriteP51",
@@ -210,9 +159,68 @@
       ],
       "description": "Share direct six-write prelude with final 40/E0 command parameter; keep busy polling and payload loops unchanged.",
       "reviewed": true,
-      "profile": "fast15-v1-gba1-none"
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX"
+      ],
+      "retest": true,
+      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+    },
+    {
+      "id": "p51x-np-erase-warning",
+      "head": "70f7fb84f9099b435aa21b785124583d2836ef2f",
+      "target": "Cart_Reader.ino, GBM.ino, SFM.ino / showNpEraseWarningP51, gbmMenu, sfmFlashMenu",
+      "functions": [
+        "showNpEraseWarningP51",
+        "gbmMenu",
+        "sfmFlashMenu"
+      ],
+      "description": "Share three identical NP erase warning text blocks, preserving extra newlines and confirmation.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-SFM-SNES"
+      ],
+      "retest": true,
+      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+    },
+    {
+      "id": "p51x-repro-id-size-report",
+      "head": "e2103ac932cefd1aa347380208e467759f76ef9d",
+      "target": "Cart_Reader.ino, GBA.ino, N64.ino / showReproIdSizeP51, flashRepro_GBA, flashRepro_N64",
+      "functions": [
+        "showReproIdSizeP51",
+        "flashRepro_GBA",
+        "flashRepro_N64"
+      ],
+      "description": "Share exact flash ID and MiB report; keep each caller's size conversion and output order.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-N64"
+      ],
+      "retest": true,
+      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
+    },
+    {
+      "id": "p51x-cfi-reset-prompt",
+      "head": "811830d316e2399ecb4390ed54c8735ff67c4c93",
+      "target": "Cart_Reader.ino, SNES.ino, MD.ino / promptCfiResetP51, reproCFIMenu, identifyFlashCFI_MD",
+      "functions": [
+        "promptCfiResetP51",
+        "reproCFIMenu",
+        "identifyFlashCFI_MD"
+      ],
+      "description": "Share exact CFI confirmation, display wait and reset tail, without inserting a new blank line.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-FLASH8-GBX-MD-SNES"
+      ],
+      "retest": true,
+      "retest_reason": "Phase 51 normal profile measured zero because ENABLE_FLASH/FLASH8 was disabled. Remeasure same reviewed patch on the accepted phase 51 firmware with the required optional feature enabled; preserve the previous -24 B adoption."
     }
   ],
-  "expected_hw5_flash": 219944,
+  "expected_hw5_flash": 219920,
   "expected_hw5_ram": 5156
 }
