@@ -864,6 +864,12 @@ void getMapping() {
     println_Msg(FS(SharedFlashText::ellipsis));
     display_Update();
     if (database.isPc()) database.findRecord(1, crcStr, differentCrc ? crcStrAlt : nullptr);
+    else {
+      // Keep the legacy exclusion of the all-FF PRG block CRC.
+      const char* first = oldcrc32 != 0xBD7BC39F ? crcStr : crcStrAlt;
+      const char* second = differentCrc && oldcrc32 != 0xBD7BC39F && oldcrc32MMC3 != 0xBD7BC39F ? crcStrAlt : nullptr;
+      seekInitialDbP52(database, sdBuffer, sizeof(sdBuffer), P52_NES, first, second);
+    }
     while (database.available()) {
       struct database_entry entry;
 
