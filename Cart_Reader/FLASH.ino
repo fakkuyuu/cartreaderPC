@@ -1596,6 +1596,16 @@ void idFlash29F032() {
   flashid |= readByte_Flash(1);
   sprintf(flashid_str, "%04X", flashid);
 }
+static void waitFlashEraseD7P52() __attribute__((noinline));
+static void waitFlashEraseD7P52() {
+  byte statusReg = readByte_Flash(0);
+  while ((statusReg & 0x80) != 0x80) {
+    blinkLED();
+    delay(100);
+    statusReg = readByte_Flash(0);
+  }
+}
+
 
 void eraseFlash29F032() {
   // Set data pins to output
@@ -1608,17 +1618,7 @@ void eraseFlash29F032() {
   // Set data pins to input again
   dataIn8();
 
-  // Read the status register
-  byte statusReg = readByte_Flash(0);
-
-  // After a completed erase D7 will output 1
-  while ((statusReg & 0x80) != 0x80) {
-    // Blink led
-    blinkLED();
-    delay(100);
-    // Update Status
-    statusReg = readByte_Flash(0);
-  }
+  waitFlashEraseD7P52();
 }
 
 void writeFlash29F032() {
@@ -3101,17 +3101,7 @@ void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {
     sendCFICommand_Flash(0x10);
     dataIn8();
 
-    // Read the status register
-    byte statusReg = readByte_Flash(0);
-
-    // After a completed erase D7 will output 1
-    while ((statusReg & 0x80) != 0x80) {
-      // Blink led
-      blinkLED();
-      delay(100);
-      // Update Status
-      statusReg = readByte_Flash(0);
-    }
+    waitFlashEraseD7P52();
 
     // Adjust filesize to fit flashchip
     adjustFileSizeOffset(currChip, totalChips, reversed);
