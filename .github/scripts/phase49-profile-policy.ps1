@@ -13,19 +13,27 @@ function Get-Phase49ProfilePlan([bool]$ControllerAccepted, [bool]$ControllerTria
   }
 }
 
-function Get-Phase49ProfileDecision($Spec, $Reference, $Measured, [string]$GuardStatus, [bool]$RequireImprovement) {
+# One-time, user-approved Phase 52 exception. Never applies to the normal
+# FAST15 or controller configurations, RAM, or other measurement rounds.
+function Get-Phase52FlashAllowance([string]$RequestId, [string]$SourceRun, [string]$CandidateId, [string]$Feature) {
+  if ($RequestId -eq 'phase52-optional-size' -and $SourceRun -eq '48203678718' -and $Feature -eq 'extra-FLASH8-GBX' -and $CandidateId -in @('p52-flash-menu-file','p52-flash-menu-blank','p52-flash-menu-elapsed')) { return 4 }
+  return 0
+}
+
+function Get-Phase49ProfileDecision($Spec, $Reference, $Measured, [string]$GuardStatus, [bool]$RequireImprovement, [int]$AllowedFlashGrowth=0) {
   $flashDelta = $Measured.flash - $Reference.flash
   $ramDelta = $Measured.ram - $Reference.ram
   $identityOk = $Measured.board -eq $Spec.board -and $Reference.board -eq $Spec.board -and $Measured.controller_test -eq $Spec.controller_test -and $Reference.controller_test -eq $Spec.controller_test
   if ($Spec.feature_profile) { $identityOk = $identityOk -and $Measured.feature_profile -eq $Spec.feature_profile -and $Reference.feature_profile -eq $Spec.feature_profile -and $Measured.config_sha256 -eq $Reference.config_sha256 }
-  $resourceOk = $flashDelta -le 0 -and $ramDelta -le 0 -and (!$RequireImprovement -or $flashDelta -lt 0 -or $ramDelta -lt 0)
+  if ($AllowedFlashGrowth -lt 0 -or $AllowedFlashGrowth -gt 4 -or ($AllowedFlashGrowth -gt 0 -and ($Spec.feature_profile -ne 'extra-FLASH8-GBX' -or $Spec.controller_test))) { throw 'Invalid optional-only Flash allowance' }
+  $resourceOk = $flashDelta -le $AllowedFlashGrowth -and $ramDelta -le 0 -and (!$RequireImprovement -or $flashDelta -lt 0 -or $ramDelta -lt 0)
   $reasons = @()
   if (!$identityOk) { $reasons += 'Hardware/controller profile mismatch' }
   if (!$resourceOk) { $reasons += "Flash/RAM policy rejected ($flashDelta / $ramDelta B relative to $($Spec.reference))" }
   if ($GuardStatus -ne 'ok') { $reasons += "Protected instruction guard: $GuardStatus" }
   return [ordered]@{
     profile=$Spec.name; reference_kind=$Spec.reference; reference=$Reference; measured=$Measured;
-    flash_delta=$flashDelta; ram_delta=$ramDelta; resource_ok=$resourceOk; guard_status=$GuardStatus;
+    flash_delta=$flashDelta; ram_delta=$ramDelta; allowed_flash_growth=$AllowedFlashGrowth; resource_ok=$resourceOk; guard_status=$GuardStatus;
     status=$(if ($reasons.Count) {'rejected'} else {'ok'}); reason=($reasons -join '; ')
   }
 }
