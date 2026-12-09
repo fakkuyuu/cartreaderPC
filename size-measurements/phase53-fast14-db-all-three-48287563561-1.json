@@ -1,0 +1,554 @@
+{
+  "schema": 1,
+  "run_id": "48287563561",
+  "run_attempt": "1",
+  "workflow_commit": "895f7b9f664dce2291d6b986ed9836f61262f820",
+  "status": "ok",
+  "request": {
+    "schema": 1,
+    "id": "phase53-fast14-db-all-three",
+    "mode": "full",
+    "base": "264575791b65eae359ee15e39115f38e8a4166ea",
+    "auto_integrate": false,
+    "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+    "build_profile": "fast14-v1-gba1-none",
+    "expected_base_flash": 232722,
+    "expected_base_ram": 5116,
+    "expected_hw5_flash": 218324,
+    "expected_hw5_ram": 5128,
+    "expected_base_hex": "C3081D4D82BE4FA2789E5649DC56C8A3CFFAD8ADEB9D5541A005E4E89637E850",
+    "expected_hw5_hex": "4FA89FD42771EC324DEDE3DA1A1B5A36F20220F5E937A4FFAC456227295EC008",
+    "candidates": [
+      {
+        "id": "initial-db-all-three",
+        "head": "496f2fd3321ef17368a3598073ecce6c69da09ce",
+        "target": "SNES/GBA/NES initial database recognition all three",
+        "functions": [
+          "seekInitialDbP52",
+          "checkAltConf",
+          "getCartInfo_GBA",
+          "getMapping"
+        ],
+        "description": "Speed-only combined experiment on accepted FAST14; exact reviewed source insertion and ELF-proven five NES string relocations only, all other protected comparisons remain strict. Measure HW3/HW5 and run PC/SD/DB host regressions; no size-only auto-adoption before hardware confirmation.",
+        "reviewed": true,
+        "profile": "fast14-v1-gba1-none",
+        "feature_profiles": [],
+        "diagnostic_only": true
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "candidate": {
+        "id": "initial-db-all-three",
+        "head": "496f2fd3321ef17368a3598073ecce6c69da09ce",
+        "target": "SNES/GBA/NES initial database recognition all three",
+        "functions": [
+          "seekInitialDbP52",
+          "checkAltConf",
+          "getCartInfo_GBA",
+          "getMapping"
+        ],
+        "description": "Speed-only combined experiment on accepted FAST14; exact reviewed source insertion and ELF-proven five NES string relocations only, all other protected comparisons remain strict. Measure HW3/HW5 and run PC/SD/DB host regressions; no size-only auto-adoption before hardware confirmation.",
+        "reviewed": true,
+        "profile": "fast14-v1-gba1-none",
+        "feature_profiles": [],
+        "diagnostic_only": true,
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "b440528ee9436ca8db70fd1215668cd00b4b45a4",
+          "diff_sha256": "b8521b3376a4e0f2fc492b84b358f3e17944277ddc99497afbfb6af64e218150",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino",
+            "Cart_Reader/GBA.ino",
+            "Cart_Reader/InitialDbScanP52.h",
+            "Cart_Reader/NES.ino",
+            "Cart_Reader/SNES.ino"
+          ],
+          "functions": [
+            "seekInitialDbP52",
+            "checkAltConf",
+            "getCartInfo_GBA",
+            "getMapping"
+          ],
+          "function_contexts": [
+            "static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt",
+            "if (myFile.open(\"gba.txt\", O_READ)) {",
+            "void getMapping() {",
+            "void checkAltConf(char crcStr[9]) {"
+          ],
+          "target": "SNES/GBA/NES initial database recognition all three",
+          "description": "Speed-only combined experiment on accepted FAST14; exact reviewed source insertion and ELF-proven five NES string relocations only, all other protected comparisons remain strict. Measure HW3/HW5 and run PC/SD/DB host regressions; no size-only auto-adoption before hardware confirmation.",
+          "subject": "[skip ci] FAST14 combined initial database recognition: SNES GBA NES on accepted 232722 B firmware"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "264575791b65eae359ee15e39115f38e8a4166ea",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 232722,
+          "ram": 5116,
+          "text": 231770,
+          "data": 952,
+          "bss": 4156,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "87DDB262805E54247AB35DCFF6E1A59481D0BA43DF4CE9BB28FEA3A5AD9C07AF",
+          "hex_sha256": "C3081D4D82BE4FA2789E5649DC56C8A3CFFAD8ADEB9D5541A005E4E89637E850",
+          "profile": "fast14-v1-gba1-none",
+          "artifact": "base",
+          "feature_profile": "",
+          "enabled_cores": [
+            "GBX",
+            "MD",
+            "N64",
+            "NES",
+            "SMS",
+            "SNES",
+            "NGP",
+            "MSX",
+            "PCE",
+            "SFM",
+            "SV",
+            "ST",
+            "VBOY",
+            "WS"
+          ]
+        },
+        {
+          "commit": "496f2fd3321ef17368a3598073ecce6c69da09ce",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 233798,
+          "ram": 5116,
+          "text": 232846,
+          "data": 952,
+          "bss": 4156,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "87DDB262805E54247AB35DCFF6E1A59481D0BA43DF4CE9BB28FEA3A5AD9C07AF",
+          "hex_sha256": "7C6249A336D18CE144B6BF7A2E19204E1D49C0D48A74FE6D8630DCD1D4ACEABD",
+          "profile": "fast14-v1-gba1-none",
+          "artifact": "head",
+          "feature_profile": "",
+          "enabled_cores": [
+            "GBX",
+            "MD",
+            "N64",
+            "NES",
+            "SMS",
+            "SNES",
+            "NGP",
+            "MSX",
+            "PCE",
+            "SFM",
+            "SV",
+            "ST",
+            "VBOY",
+            "WS"
+          ]
+        }
+      ],
+      "config": "fast14-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino",
+          "Cart_Reader/GBA.ino",
+          "Cart_Reader/InitialDbScanP52.h",
+          "Cart_Reader/NES.ino",
+          "Cart_Reader/SNES.ino"
+        ],
+        "reviewed_exceptions": [
+          "FAST14 initial DB experiment: exact reviewed getMapping seek insertion only; all NES ROM read paths unchanged in source"
+        ]
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "264575791b65eae359ee15e39115f38e8a4166ea",
+        "head": "496f2fd3321ef17368a3598073ecce6c69da09ce",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "nes_retest": true,
+        "nes_changes": [],
+        "reviewed_nes_literal_relocations": {
+          "base": [
+            {
+              "function": "readCHR(bool)",
+              "instruction_index": 62,
+              "register_pair": [
+                22,
+                23
+              ],
+              "address": 1118,
+              "literal": "CHR",
+              "callee": "createNewFile(char const*, char const*) [clone .constprop.N]"
+            },
+            {
+              "function": "readPRG(bool)",
+              "instruction_index": 20,
+              "register_pair": [
+                22,
+                23
+              ],
+              "address": 1122,
+              "literal": "PRG",
+              "callee": "createNewFile(char const*, char const*) [clone .constprop.N]"
+            },
+            {
+              "function": "read_NES(char const*, unsigned char const*, unsigned char, bool)",
+              "instruction_index": 20,
+              "register_pair": [
+                22,
+                23
+              ],
+              "address": 1166,
+              "literal": "ROM",
+              "callee": "createFolderAndOpenFile(char const*, char const*, char const*, char const*)"
+            },
+            {
+              "function": "read_NES(char const*, unsigned char const*, unsigned char, bool)",
+              "instruction_index": 22,
+              "register_pair": [
+                24,
+                25
+              ],
+              "address": 1084,
+              "literal": "NES",
+              "callee": "createFolderAndOpenFile(char const*, char const*, char const*, char const*)"
+            },
+            {
+              "function": "read_NES(char const*, unsigned char const*, unsigned char, bool)",
+              "instruction_index": 111,
+              "register_pair": [
+                24,
+                25
+              ],
+              "address": 1062,
+              "literal": "nes.txt",
+              "callee": "compareCRC(char const*, unsigned long, bool, int) [clone .isra.N]"
+            }
+          ],
+          "head": [
+            {
+              "function": "readCHR(bool)",
+              "instruction_index": 62,
+              "register_pair": [
+                22,
+                23
+              ],
+              "address": 1092,
+              "literal": "CHR",
+              "callee": "createNewFile(char const*, char const*) [clone .constprop.N]"
+            },
+            {
+              "function": "readPRG(bool)",
+              "instruction_index": 20,
+              "register_pair": [
+                22,
+                23
+              ],
+              "address": 1096,
+              "literal": "PRG",
+              "callee": "createNewFile(char const*, char const*) [clone .constprop.N]"
+            },
+            {
+              "function": "read_NES(char const*, unsigned char const*, unsigned char, bool)",
+              "instruction_index": 20,
+              "register_pair": [
+                22,
+                23
+              ],
+              "address": 1140,
+              "literal": "ROM",
+              "callee": "createFolderAndOpenFile(char const*, char const*, char const*, char const*)"
+            },
+            {
+              "function": "read_NES(char const*, unsigned char const*, unsigned char, bool)",
+              "instruction_index": 22,
+              "register_pair": [
+                24,
+                25
+              ],
+              "address": 1066,
+              "literal": "NES",
+              "callee": "createFolderAndOpenFile(char const*, char const*, char const*, char const*)"
+            },
+            {
+              "function": "read_NES(char const*, unsigned char const*, unsigned char, bool)",
+              "instruction_index": 111,
+              "register_pair": [
+                24,
+                25
+              ],
+              "address": 1425,
+              "literal": "nes.txt",
+              "callee": "compareCRC(char const*, unsigned long, bool, int) [clone .isra.N]"
+            }
+          ]
+        },
+        "compared_nes_function_count": 27,
+        "nes_switch_tables_base": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 230386,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 230932,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "nes_switch_tables_head": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 231462,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 232008,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "missing_nes_base": [],
+        "missing_nes_head": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 1076,
+      "ram_delta": 0,
+      "hw5_flash_delta": 1078,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "496f2fd3321ef17368a3598073ecce6c69da09ce",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219402,
+        "ram": 5128,
+        "text": 218476,
+        "data": 926,
+        "bss": 4194,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "801B7A0A8ABDC9C3CD1FDBBB33026AA1484A68C1C543AC448E8C335F2FD9D104",
+        "hex_sha256": "7C2348B3C91138F58001964A9619EC8732B63D1D28F555F6DD98FD20D694248D",
+        "profile": "fast14-v1-gba1-none",
+        "artifact": "head-hw5",
+        "feature_profile": "",
+        "enabled_cores": [
+          "GBX",
+          "MD",
+          "N64",
+          "NES",
+          "SMS",
+          "SNES",
+          "NGP",
+          "MSX",
+          "PCE",
+          "SFM",
+          "SV",
+          "ST",
+          "VBOY",
+          "WS"
+        ]
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "264575791b65eae359ee15e39115f38e8a4166ea",
+        "head": "496f2fd3321ef17368a3598073ecce6c69da09ce",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "nes_retest": true,
+        "nes_changes": [],
+        "reviewed_nes_literal_relocations": {
+          "base": [
+            {
+              "function": "readCHR(bool)",
+              "instruction_index": 62,
+              "register_pair": [
+                22,
+                23
+              ],
+              "address": 1092,
+              "literal": "CHR",
+              "callee": "createNewFile(char const*, char const*) [clone .constprop.N]"
+            },
+            {
+              "function": "readPRG(bool)",
+              "instruction_index": 20,
+              "register_pair": [
+                22,
+                23
+              ],
+              "address": 1096,
+              "literal": "PRG",
+              "callee": "createNewFile(char const*, char const*) [clone .constprop.N]"
+            },
+            {
+              "function": "read_NES(char const*, unsigned char const*, unsigned char, bool)",
+              "instruction_index": 20,
+              "register_pair": [
+                22,
+                23
+              ],
+              "address": 1163,
+              "literal": "ROM",
+              "callee": "createFolderAndOpenFile(char const*, char const*, char const*, char const*)"
+            },
+            {
+              "function": "read_NES(char const*, unsigned char const*, unsigned char, bool)",
+              "instruction_index": 22,
+              "register_pair": [
+                24,
+                25
+              ],
+              "address": 1058,
+              "literal": "NES",
+              "callee": "createFolderAndOpenFile(char const*, char const*, char const*, char const*)"
+            },
+            {
+              "function": "read_NES(char const*, unsigned char const*, unsigned char, bool)",
+              "instruction_index": 111,
+              "register_pair": [
+                24,
+                25
+              ],
+              "address": 1036,
+              "literal": "nes.txt",
+              "callee": "compareCRC(char const*, unsigned long, bool, int) [clone .isra.N]"
+            }
+          ],
+          "head": [
+            {
+              "function": "readCHR(bool)",
+              "instruction_index": 62,
+              "register_pair": [
+                22,
+                23
+              ],
+              "address": 1066,
+              "literal": "CHR",
+              "callee": "createNewFile(char const*, char const*) [clone .constprop.N]"
+            },
+            {
+              "function": "readPRG(bool)",
+              "instruction_index": 20,
+              "register_pair": [
+                22,
+                23
+              ],
+              "address": 1070,
+              "literal": "PRG",
+              "callee": "createNewFile(char const*, char const*) [clone .constprop.N]"
+            },
+            {
+              "function": "read_NES(char const*, unsigned char const*, unsigned char, bool)",
+              "instruction_index": 20,
+              "register_pair": [
+                22,
+                23
+              ],
+              "address": 1137,
+              "literal": "ROM",
+              "callee": "createFolderAndOpenFile(char const*, char const*, char const*, char const*)"
+            },
+            {
+              "function": "read_NES(char const*, unsigned char const*, unsigned char, bool)",
+              "instruction_index": 22,
+              "register_pair": [
+                24,
+                25
+              ],
+              "address": 1040,
+              "literal": "NES",
+              "callee": "createFolderAndOpenFile(char const*, char const*, char const*, char const*)"
+            },
+            {
+              "function": "read_NES(char const*, unsigned char const*, unsigned char, bool)",
+              "instruction_index": 111,
+              "register_pair": [
+                24,
+                25
+              ],
+              "address": 1403,
+              "literal": "nes.txt",
+              "callee": "compareCRC(char const*, unsigned long, bool, int) [clone .isra.N]"
+            }
+          ]
+        },
+        "compared_nes_function_count": 27,
+        "nes_switch_tables_base": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 216014,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 216560,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "nes_switch_tables_head": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 217092,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 217638,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "missing_nes_base": [],
+        "missing_nes_head": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "feature_measurements": []
+    }
+  ]
+}

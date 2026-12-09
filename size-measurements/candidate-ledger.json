@@ -52034,6 +52034,49 @@
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b440528ee9436ca8db70fd1215668cd00b4b45a4",
+      "diff_sha256": "b8521b3376a4e0f2fc492b84b358f3e17944277ddc99497afbfb6af64e218150",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/GBA.ino",
+        "Cart_Reader/InitialDbScanP52.h",
+        "Cart_Reader/NES.ino",
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "seekInitialDbP52",
+        "checkAltConf",
+        "getCartInfo_GBA",
+        "getMapping"
+      ],
+      "function_contexts": [
+        "static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt",
+        "if (myFile.open(\"gba.txt\", O_READ)) {",
+        "void getMapping() {",
+        "void checkAltConf(char crcStr[9]) {"
+      ],
+      "target": "SNES/GBA/NES initial database recognition all three",
+      "description": "Speed-only combined experiment on accepted FAST14; exact reviewed source insertion and ELF-proven five NES string relocations only, all other protected comparisons remain strict. Measure HW3/HW5 and run PC/SD/DB host regressions; no size-only auto-adoption before hardware confirmation.",
+      "subject": "[skip ci] FAST14 combined initial database recognition: SNES GBA NES on accepted 232722 B firmware",
+      "candidate_id": "initial-db-all-three",
+      "base_sha": "264575791b65eae359ee15e39115f38e8a4166ea",
+      "head_sha": "496f2fd3321ef17368a3598073ecce6c69da09ce",
+      "run_id": "48287563561",
+      "run_attempt": "1",
+      "round_id": "phase53-fast14-db-all-three",
+      "source": "live-independent-measurement",
+      "build_profile": "fast14-v1-gba1-none",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48287563561",
+      "independent_flash_delta": 1076,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
