@@ -928,8 +928,8 @@ void readDataLine_NES(FsFile& database, void* e) {
   // Convert "4E4553" to (0x4E, 0x45, 0x53)
   decodeNesHeader(entry->iNES_str, iNES_HEADER);
 
-  entry->crc = strtoul(entry->crc_str, NULL, 16);
-  entry->crc512 = strtoul(entry->crc512_str, NULL, 16);
+  entry->crc = parseBoundedHexP53(entry->crc_str);
+  entry->crc512 = parseBoundedHexP53(entry->crc512_str);
 }
 
 bool selectMapping(FsFile& database) {
