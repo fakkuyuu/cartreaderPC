@@ -72,4 +72,25 @@ $extraGrowth.feature_profile=$feature
 $extraBad5 = Get-Phase49ProfileDecision $featurePlan[3] $extra5 $extraGrowth 'ok' $false
 $badResult = Get-Phase49TrialOutcome $state 'feature-regression' $false @($sameNormal3,$sameNormal5,$extraGood3,$extraBad5) @($feature)
 Assert-Profile (!$badResult.adopted) 'feature HW5 growth rejects entire trial'
+# Phase 52 exception is exactly three named candidates in the recorded run.
+$allow = Get-Phase52FlashAllowance 'phase52-optional-size' '48203678718' 'p52-flash-menu-elapsed' 'extra-FLASH8-GBX'
+Assert-Profile ($allow -eq 4) 'user-approved optional allowance'
+Assert-Profile ((Get-Phase52FlashAllowance 'phase53' '48203678718' 'p52-flash-menu-elapsed' 'extra-FLASH8-GBX') -eq 0) 'later rounds remain strict'
+Assert-Profile ((Get-Phase52FlashAllowance 'phase52-optional-size' '48203678718' 'p52-flash-id-common' 'extra-FLASH8-GBX') -eq 0) 'unapproved ID candidate remains strict'
+Assert-Profile ((Get-Phase52FlashAllowance 'phase52-optional-size' '48203678718' 'p52-flash-menu-elapsed' 'extra-FLASH16-FLASH8-GBX') -eq 0) 'other profiles remain strict'
+$limitedFeature = 'extra-FLASH8-GBX'
+$limitedPlan = @(Get-Phase49ProfilePlan $false $false @($limitedFeature))
+$limitBase = Measurement 'HW3' $false 1500 100
+$limitBase.feature_profile=$limitedFeature
+$plus4 = Measurement 'HW3' $false 1504 100
+$plus4.feature_profile=$limitedFeature
+$plus5 = Measurement 'HW3' $false 1505 100
+$plus5.feature_profile=$limitedFeature
+$plusRam = Measurement 'HW3' $false 1504 101
+$plusRam.feature_profile=$limitedFeature
+Assert-Profile ((Get-Phase49ProfileDecision $limitedPlan[2] $limitBase $plus4 'ok' $false $allow).status -eq 'ok') 'approved plus four accepted'
+Assert-Profile ((Get-Phase49ProfileDecision $limitedPlan[2] $limitBase $plus4 'ok' $false).status -eq 'rejected') 'default policy unchanged'
+Assert-Profile ((Get-Phase49ProfileDecision $limitedPlan[2] $limitBase $plus5 'ok' $false $allow).status -eq 'rejected') 'plus five rejected'
+Assert-Profile ((Get-Phase49ProfileDecision $limitedPlan[2] $limitBase $plusRam 'ok' $false $allow).status -eq 'rejected') 'RAM increase rejected'
+Assert-Profile ((Get-Phase49ProfileDecision $limitedPlan[2] $limitBase $plus4 'review_required' $false $allow).status -eq 'rejected') 'guard failure rejected even with allowance'
 Write-Host 'Phase 49 profile/rollback and optional-feature fixtures passed.'
