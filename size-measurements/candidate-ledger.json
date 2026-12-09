@@ -49319,7 +49319,15 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Feature policy rejected: extra-FLASH8-GBX-HW3",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "1b429891cf76d026bab898c520493df3bdd9a3c5",
@@ -49387,7 +49395,23 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "extra-FLASH-FLASH8-GBX-SNES-HW3: Flash/RAM policy rejected (6 / 0 B relative to current)",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-FLASH8-GBX-SNES-HW3",
+          "flash_delta": 6,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "rejected"
+        }
+      ]
     },
     {
       "patch_id": "618186a1a42633a617efb421dcad993a6a43fc4e",
@@ -49455,7 +49479,23 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "extra-FLASH-FLASH8-GBX-SNES-HW3: Flash/RAM policy rejected (4 / 0 B relative to current)",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-FLASH8-GBX-SNES-HW3",
+          "flash_delta": 4,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "rejected"
+        }
+      ]
     },
     {
       "patch_id": "b4f509cb702c2bfb500f4299700ac650d383daad",
@@ -49523,7 +49563,23 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "extra-FLASH-FLASH8-GBX-SNES-HW3: Flash/RAM policy rejected (4 / 0 B relative to current)",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-FLASH8-GBX-SNES-HW3",
+          "flash_delta": 4,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "rejected"
+        }
+      ]
     },
     {
       "patch_id": "3f1b0d1f3086f79b60329ce4f2935c88c1e7a153",
@@ -49575,7 +49631,17 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "pending_conflict",
+      "integration_reason": "Semantic merge and remeasurement required",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "e5a0940bc32b723719d733bea71e8da8a8d89dcc",
@@ -49641,7 +49707,86 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "All required profile size and protected instruction guards passed",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": "5a7f3d8a9ea7af3025d38a91e22a872d3edab6c1",
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-FLASH8-GBX-SNES-HW3",
+          "flash_delta": -26,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-FLASH8-GBX-SNES-HW5",
+          "flash_delta": -26,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH16-FLASH8-GBX-HW3",
+          "flash_delta": -26,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH16-FLASH8-GBX-HW5",
+          "flash_delta": -26,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH8-GBX-HW3",
+          "flash_delta": -26,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH8-GBX-HW5",
+          "flash_delta": -26,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        }
+      ]
     },
     {
       "patch_id": "c8a32689ff3107ea4f8053cf2c91b8295c7459a8",
@@ -49693,7 +49838,86 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "All required profile size and protected instruction guards passed",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": "80203405c23b0163471dd13a1e849bd588409bd1",
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-FLASH8-GBX-SNES-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-FLASH8-GBX-SNES-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH16-FLASH8-GBX-HW3",
+          "flash_delta": -24,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH16-FLASH8-GBX-HW5",
+          "flash_delta": -24,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH8-GBX-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH8-GBX-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        }
+      ]
     },
     {
       "patch_id": "9a8eda48a12a5454e0ca93a7c047c5593dabc6de",
@@ -49745,7 +49969,17 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "pending_conflict",
+      "integration_reason": "Semantic merge and remeasurement required",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "975d06ded9460a13bd3263a2f5e8160af1723ae8",
@@ -49797,7 +50031,15 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Feature policy rejected: extra-FLASH16-FLASH8-GBX-HW3",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "d7a2ce8d24fec679593550c62dacf5511c077472",
@@ -49845,7 +50087,86 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "All required profile size and protected instruction guards passed",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": "e5178d282ee8c257d12570d99ba160fffa43be6e",
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-FLASH8-GBX-SNES-HW3",
+          "flash_delta": -18,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-FLASH8-GBX-SNES-HW5",
+          "flash_delta": -18,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW3",
+          "flash_delta": -18,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW5",
+          "flash_delta": -18,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW3",
+          "flash_delta": -18,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW5",
+          "flash_delta": -18,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH16-FLASH8-GBX-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH16-FLASH8-GBX-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH8-GBX-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH8-GBX-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        }
+      ]
     },
     {
       "patch_id": "b76613bab5381053d31d3fa7158524f00f7a2fa1",
@@ -49893,7 +50214,15 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Feature policy rejected: extra-FLASH-GBX-HW3",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "a576796ab2c1a7c7aa750064a62756d8a6a5ceab",
@@ -49941,7 +50270,15 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Feature policy rejected: extra-FLASH-GBX-HW3",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "6f73a77c9e59f03854cfdc09662ba6506e532491",
@@ -49993,7 +50330,86 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "adopted",
+      "integration_reason": "All required profile size and protected instruction guards passed",
+      "integration_flash_delta": 0,
+      "integration_ram_delta": 0,
+      "accepted_commit": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-FLASH8-GBX-SNES-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-FLASH8-GBX-SNES-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW3",
+          "flash_delta": -52,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH-GBX-SFM-SNES-HW5",
+          "flash_delta": -48,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH16-FLASH8-GBX-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH16-FLASH8-GBX-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH8-GBX-HW3",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        },
+        {
+          "profile": "extra-FLASH8-GBX-HW5",
+          "flash_delta": 0,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "ok"
+        }
+      ]
     },
     {
       "patch_id": "85e45090064a98635c9c318f1689ca46562ff87e",
@@ -50044,7 +50460,15 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Program \"python.exe\" ended with non-zero exit code: 1 (0x00000001).",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "7766519a955366ef0604c3536df2410446df99a8",
@@ -50096,7 +50520,15 @@
           "guard": "ok"
         }
       ],
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent normal Flash/RAM increase",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "integration_feature_deltas": []
     }
   ],
   "duplicate_attempts": [
@@ -50510,6 +50942,13 @@
     "c4157bf0154dc5c7127f8c545b0ce560dc309e4f": [
       "extra-FLASH-GBX",
       "extra-FLASH-GBX-SFM-SNES"
+    ],
+    "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2": [
+      "extra-FLASH-FLASH8-GBX-SNES",
+      "extra-FLASH-GBX",
+      "extra-FLASH-GBX-SFM-SNES",
+      "extra-FLASH16-FLASH8-GBX",
+      "extra-FLASH8-GBX"
     ]
   }
 }
