@@ -4262,15 +4262,15 @@ static void verifyAccessoryRange_N64(unsigned long start, unsigned long totalPro
   }
 }
 
-unsigned long verifyGameshark_N64() {
-  uint32_t totalProgressBar = (uint32_t)(fileSize);
+static unsigned long verifyAccessoryFileP52(unsigned long offset, uint32_t totalProgressBar, bool rewind) {
   printBlankLine();
   startProgressBar(totalProgressBar);
   // Open file on sd card
   if (openSelectedFileForRead()) {
+    if (rewind) myFile.seek(0);
     writeErrors = 0;
 
-    verifyAccessoryRange_N64(romBase + 0xEC00000, totalProgressBar);
+    verifyAccessoryRange_N64(romBase + offset, totalProgressBar);
     // Close the file:
     closeCurrentFile();
     return writeErrors;
@@ -4278,6 +4278,10 @@ unsigned long verifyGameshark_N64() {
     showOpenFileErrorAndUpdate();
     return 9999;
   }
+}
+
+unsigned long verifyGameshark_N64() {
+  return verifyAccessoryFileP52(0xEC00000, (uint32_t)fileSize, false);
 }
 
 /******************************************
@@ -4492,22 +4496,7 @@ void writeXplorer_N64() {
 }
 
 unsigned long verifyXplorer_N64() {
-  uint32_t totalProgressBar = (uint32_t)(262144);
-  printBlankLine();
-  startProgressBar(totalProgressBar);
-  // Open file on sd card
-  if (openSelectedFileForRead()) {
-    myFile.seek(0);
-    writeErrors = 0;
-
-    verifyAccessoryRange_N64(romBase + 0x400000, totalProgressBar);
-    // Close the file:
-    closeCurrentFile();
-    return writeErrors;
-  } else {
-    showOpenFileErrorAndUpdate();
-    return 9999;
-  }
+  return verifyAccessoryFileP52(0x400000, 262144, true);
 }
 
 #endif
