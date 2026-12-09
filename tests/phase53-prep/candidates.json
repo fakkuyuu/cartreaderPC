@@ -15,7 +15,7 @@
     "ram": 5156,
     "linked_functions": 1033
   },
-  "status": "source-anchored experimental patches, not built, not integrated",
+  "status": "All 16 isolated experimental commits published on analysis base; source anchors and changed file lists verified; AVR compile, protected guards, ledger patch-identity precheck and hardware testing pending.",
   "candidate_count": 16,
   "candidates": [
     {
@@ -58,7 +58,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "a74794b255106f825476590820d06ee8edebff16",
+      "branch": "experiment/p53-bounded-hex",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-short-decimal",
@@ -88,7 +91,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "ff7ce0dda3955b4f2915498d1e6324cdcef465c4",
+      "branch": "experiment/p53-short-decimal",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-msx-existing-digits",
@@ -106,7 +112,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "194664ab91583169f13cc48bead5dea7682ac1ff",
+      "branch": "experiment/p53-msx-existing-digits",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-nes-mapper-byte-digits",
@@ -124,7 +133,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "0d35e6f166cbe727226769fa792bb808be851361",
+      "branch": "experiment/p53-nes-mapper-byte-digits",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-n64-sram-span-shift",
@@ -142,7 +154,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "ac478147136d7e51d8e38e6feedcdbb285b828bc",
+      "branch": "experiment/p53-n64-sram-span-shift",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-snes-sa1-count-shift",
@@ -166,7 +181,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "4854619b857d0b30247658ab6d800871e6d85ef3",
+      "branch": "experiment/p53-snes-sa1-count-shift",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-sd-bench-rate",
@@ -196,7 +214,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "b3cf5af71ae74146fbd87d166cd66b014c0af485",
+      "branch": "experiment/p53-sd-bench-rate",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-browser-hash-outline",
@@ -214,7 +235,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "913a1acdf56f55b01b3b1ff4e14be78b32287f08",
+      "branch": "experiment/p53-browser-hash-outline",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-snes-plan-power-two",
@@ -232,7 +256,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "ac4dfcbeee1465f843082e992b9605eb10a38f22",
+      "branch": "experiment/p53-snes-plan-power-two",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-snes-checksum-string-gate",
@@ -250,7 +277,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "a52cba9f122af2580d3c9a0ba18bb328b0056d18",
+      "branch": "experiment/p53-snes-checksum-string-gate",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-pce-menu-format",
@@ -292,7 +322,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "f9c838724dfaacba36f5a1b913978763c3da701f",
+      "branch": "experiment/p53-pce-menu-format",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-auto-submenu-table",
@@ -310,7 +343,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "b82b5a1fe2c377918cf4a3f977f2cf3ab9d7c080",
+      "branch": "experiment/p53-auto-submenu-table",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-selected-filesize-store",
@@ -346,7 +382,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "3c9610260588b7e6ae78c595ec351f88ec6cb961",
+      "branch": "experiment/p53-selected-filesize-store",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-sv-progress-complete",
@@ -370,7 +409,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "60254e46c66d8580482dd0364da50e43c3020ff4",
+      "branch": "experiment/p53-sv-progress-complete",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-sd-browser-outline",
@@ -388,7 +430,10 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "190ce316d96a52b885156c8caf6ef56b1365d57c",
+      "branch": "experiment/p53-sd-browser-outline",
+      "single_commit_diff_verified": true
     },
     {
       "id": "p53-snes-master-clock-call",
@@ -424,7 +469,18 @@
       ],
       "source_anchor_verified": true,
       "reviewed": false,
-      "build_status": "not_measured"
+      "build_status": "not_measured",
+      "head": "92ed9bc6a4d3d3ee8837ce0ce27cbae22b9fa225",
+      "branch": "experiment/p53-snes-master-clock-call",
+      "single_commit_diff_verified": true
     }
-  ]
+  ],
+  "host_comparison": {
+    "bounded_hex_cases": 365536,
+    "short_decimal_cases": 16777216,
+    "arithmetic_and_gate_cases": 66064,
+    "status": "passed",
+    "limitations": "Native C++ comparisons, not AVR libc execution, firmware builds, or hardware tests."
+  },
+  "integration_blocker": "Phase 52 run 48215744349 integration still in progress. Do not replace the active workflow request. After publishing its selected firmware, re-anchor the 16 source edits on the final commit, recheck ledger identities, and measure actual normal HW3/HW5. Accept only normal Flash/RAM reductions, no normal growth, all existing guards and regression checks."
 }
