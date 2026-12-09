@@ -2042,7 +2042,8 @@ static void enableSa1BlockZeroP16_SNES() {
 }
 
 static void writeSa1SramBlocks_SNES(bool fromFile, byte value) {
-  long lastByte = (long(sramSize) * 128);
+  // SRAM size is in Kbits; the 0x2000-byte block count is size/64.
+  const byte lastBlock = byte(sramSize >> 6);
   if (i2c_found) {
     // Enable CPU Clock
     clockgen.output_enable(SI5351_CLK1, 1);
@@ -2051,8 +2052,6 @@ static void writeSa1SramBlocks_SNES(bool fromFile, byte value) {
 
   // Direct writes to BW-RAM (SRAM) in banks 0x40-0x43 don't work
   // Break BW-RAM (SRAM) into 0x2000 blocks
-  byte lastBlock = 0;
-  lastBlock = lastByte / 0x2000;
 
   // Writing SRAM on SA1 needs CS(PH3) to be high
   // PORTH |=  (1 << 3);
