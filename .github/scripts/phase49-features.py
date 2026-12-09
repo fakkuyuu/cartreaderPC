@@ -79,7 +79,10 @@ def detect_profiles(repo, base, head):
     return [profile_name(macros)] if macros - NORMAL else []
 
 def configure(repo, request, precheck, ledger):
-    carried = ledger.get("feature_profiles_by_firmware", {}).get(request["base"], [])
+    user14 = request["build_profile"] == "fast14-v1-gba1-none"
+    # User explicitly chose only the 14 everyday cores for this size round.
+    # Old feature history remains in the ledger; it is not a size veto here.
+    carried = [] if user14 else ledger.get("feature_profiles_by_firmware", {}).get(request["base"], [])
     precheck["carried_feature_profiles"] = sorted({validate_profile(x) for x in carried})
     for row in precheck["candidates"]:
         candidate = row["candidate"]
@@ -90,5 +93,7 @@ def configure(repo, request, precheck, ledger):
             raise ValueError("feature_profiles must be a list")
         detected = detect_profiles(repo, request["base"], candidate["head"])
         candidate["feature_profiles"] = sorted({validate_profile(x) for x in requested + detected})
+        if user14 and candidate["feature_profiles"]:
+            raise ValueError("FAST14 requests must target enabled everyday cores, not optional-only profiles")
     precheck["eligible"] = [row["candidate"] for row in precheck["candidates"] if not row["skip"]]
     return precheck

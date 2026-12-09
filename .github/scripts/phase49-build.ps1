@@ -5,7 +5,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 # Calibrate only the historical GBA mode and linker partition setting.
 # All profiles preserve the 15-core measurement configuration and SPI=3.
 function Set-Phase49Profile([string]$Name) {
-  if ($Name -notin @('fast15-v1-gba1-default','fast15-v1-gba2-default','fast15-v1-gba1-none','fast15-v1-gba2-none')) { throw "Unknown profile: $Name" }
+  if ($Name -notin @('fast15-v1-gba1-default','fast15-v1-gba2-default','fast15-v1-gba1-none','fast15-v1-gba2-none','fast14-v1-gba1-none')) { throw "Unknown profile: $Name" }
   $gba = if ($Name -match 'gba1-') { 1 } else { 2 }
   $script:Phase49Flags = "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=$gba -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1"
   $script:Phase49Profile = $Name
@@ -65,12 +65,15 @@ function Measure-Phase49Firmware([string]$Ref, [string]$Board, [string]$Tag, [bo
   $sourceCores = @([regex]::Matches($active, '(?m)^\s*#define\s+(ENABLE_(?:2600|5200|7800|JAGUAR|LYNX|ATARI8|BALLY|LJ|LJPRO|PCW|PV1000|COLV|C64|VIC20|ARC|FAIRCHILD|FLASH|FLASH8|FLASH16|GBX|INTV|LEAP|NGP|N64|NES|ODY2|MSX|PCE|POKE|RCA|SMS|MD|SFM|SV|ST|GPC|SNES|TI99|PYUUTA|TRS80|VECTREX|VBOY|VSMILE|WSV|WS|SUPRACAN|LOOPY|CPS3))\b') | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
   $expectedCores = @('ENABLE_GBX','ENABLE_MD','ENABLE_N64','ENABLE_NES','ENABLE_SMS','ENABLE_SNES')
   if (($sourceCores -join ',') -ne ($expectedCores -join ',')) { throw "Console profile changed: $($sourceCores -join ',')" }
-  foreach ($core in @('ENABLE_NGP','ENABLE_MSX','ENABLE_PCE','ENABLE_POKE','ENABLE_SFM','ENABLE_SV','ENABLE_ST','ENABLE_VBOY','ENABLE_WS')) {
+  $extraCores = @('ENABLE_NGP','ENABLE_MSX','ENABLE_PCE','ENABLE_POKE','ENABLE_SFM','ENABLE_SV','ENABLE_ST','ENABLE_VBOY','ENABLE_WS')
+  if ($script:Phase49Profile -eq 'fast14-v1-gba1-none') { $extraCores = @($extraCores | Where-Object { $_ -ne 'ENABLE_POKE' }) }
+  foreach ($core in $extraCores) {
     $pattern = '(?m)^([ \t]*)//[ \t]*(#define[ \t]+' + $core + '\b)'
     if ([regex]::Matches($cfg,$pattern).Count -ne 1) { throw "Unexpected core setting: $core" }
     $cfg = $cfg -replace $pattern, '$1$2'
   }
   $enabledCores = @('GBX','MD','N64','NES','SMS','SNES','NGP','MSX','PCE','POKE','SFM','SV','ST','VBOY','WS')
+  if ($script:Phase49Profile -eq 'fast14-v1-gba1-none') { $enabledCores = @($enabledCores | Where-Object { $_ -ne 'POKE' }) }
   if ($FeatureProfile) {
     if ($FeatureProfile -notmatch '^extra-(?:[A-Z0-9]+-)*[A-Z0-9]+$') { throw 'Invalid feature profile name' }
     $enabledCores = @($FeatureProfile.Substring(6).Split('-'))

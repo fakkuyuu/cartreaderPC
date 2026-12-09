@@ -36,7 +36,7 @@ try {
   } finally { $PSNativeCommandUseErrorActionPreference = $previous }
   $report.source_guard = Get-Content (Join-Path $out 'source-guard.json') -Raw | ConvertFrom-Json
   $report.speed_guard = Get-Content (Join-Path $out 'protected-comparison.json') -Raw | ConvertFrom-Json
-  if ($null -ne $request.expected_hw5_flash) {
+  if ($null -ne $request.expected_hw5_flash -or $request.build_profile -eq 'fast14-v1-gba1-none') {
     $hw5 = Measure-Phase49Firmware $candidate.head 'HW5' 'head-hw5'
     $report.hw5_flash_delta = $hw5.flash - $baseline.hw5.flash
     $report.hw5_ram_delta = $hw5.ram - $baseline.hw5.ram

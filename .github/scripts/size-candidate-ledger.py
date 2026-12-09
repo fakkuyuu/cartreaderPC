@@ -381,7 +381,17 @@ def precheck(repo: Path, request_path: Path, ledger_path: Path, out_path: Path) 
                 same_base = [e for e in matches if e.get("base_sha") == base]
                 explicit_retest = cand.get("retest") is True and bool(str(cand.get("retest_reason") or "").strip())
                 failed_origin = failed_retry_origin(repo, base, head, cand, matches)
-                if failed_origin:
+                profile_retest = (request.get("id") == "phase53-fast14-recheck"
+                                  and request.get("build_profile") == "fast14-v1-gba1-none"
+                                  and base == "87397811d24c94e6af8813916482a6b501a47a5c"
+                                  and head == "e5fc3a1fb0c2fee835efb21e9ccfb600398d871a"
+                                  and explicit_retest
+                                  and same_base and not any(e.get("build_profile") == request["build_profile"] or e.get("round_id") == request["id"] for e in same_base))
+                if profile_retest:
+                    row["status"] = "retest_approved"
+                    row["reason"] = "Same patch explicitly retested under the newly specified 14-core profile; prior results used 15 cores."
+                    row["retest_of"] = [e["head_sha"] for e in same_base[:10]]
+                elif failed_origin:
                     row["status"] = "retest_approved"
                     row["reason"] = failed_origin["reason"]
                     row["retest_of"] = [failed_origin["head"]]
@@ -504,6 +514,7 @@ def record_independent(ledger_path: Path, precheck_path: Path, report_path: Path
             "run_attempt": str(report.get("run_attempt") or ""),
             "round_id": str((report.get("request") or {}).get("id") or check.get("request_id") or ""),
             "source": "live-independent-measurement",
+            "build_profile": (report.get("request") or {}).get("build_profile"),
             "identity_status": "complete" if item.get("identity") else "unavailable",
             "precheck_status": status,
             "retest_of": item.get("retest_of", []),
@@ -569,7 +580,13 @@ def record_integration(ledger_path: Path, integration_path: Path, out_path: Path
             for profile in item.get("profiles", []) if str(profile.get("profile", "")).startswith("extra-")
         ]
     if integration.get("status") == "measured" and integration.get("firmware_commit"):
-        ledger.setdefault("feature_profiles_by_firmware", {})[integration["firmware_commit"]] = integration.get("feature_profiles", [])
+        profiles_by_fw = ledger.setdefault("feature_profiles_by_firmware", {})
+        if integration.get("build_profile") == "fast14-v1-gba1-none":
+            # Carry historical optional coverage requirements forward for a
+            # future optional run without claiming they were verified here.
+            profiles_by_fw[integration["firmware_commit"]] = sorted(set(profiles_by_fw.get(base, [])) | set(integration.get("feature_profiles", [])))
+        else:
+            profiles_by_fw[integration["firmware_commit"]] = integration.get("feature_profiles", [])
     save_json(out_path, ledger)
 
 

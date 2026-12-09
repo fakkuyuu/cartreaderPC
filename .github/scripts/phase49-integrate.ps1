@@ -23,6 +23,7 @@ $report = [ordered]@{
   source_workflow_commit=$sourceWorkflow; integration_run_id=$env:GITHUB_RUN_ID; integration_run_attempt=$env:GITHUB_RUN_ATTEMPT;
   base=$request.base; start=$request.base; acceptance_policy='flash_and_ram_nonincreasing_at_least_one_decreases';
   status='running'; candidates=@(); profile_baselines=@{}; final_profiles=@(); hardware_validation='pending'; dry_run=$false;
+  build_profile=$request.build_profile; size_scope=$(if ($request.build_profile -eq 'fast14-v1-gba1-none') {'user 14 cores only; optional configurations not measured'} else {'normal and selected extra profiles'});
   optional_flash_exception='Phase52 run 48203678718 only: menu-file, menu-blank, menu-elapsed; extra-FLASH8-GBX only; <=4 B per trial, no RAM increase; all guards required'
 }
 $profileBaselines = $report.profile_baselines
@@ -93,6 +94,7 @@ try {
     $report.candidates += $item
     try {
       if ($candidate.reviewed -ne $true) { throw 'Candidate has not been reviewed' }
+      if ($candidate.diagnostic_only -eq $true) { $item.decision='measurement_only'; throw 'Combined recognition experiment is measured separately; no automatic adoption before reviewed guards and hardware checks' }
       $file = Join-Path $repo "phase49-candidates/phase49-candidate-$($candidate.id)/results.json"
       $result = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
       if ($result.run_id -ne $sourceRun -or $result.run_attempt -ne $sourceAttempt -or $result.workflow_commit -ne $sourceWorkflow -or $result.request.base -ne $request.base -or $result.request.head -ne $candidate.head -or $result.request.id -ne $candidate.id) { throw 'Stale or mismatched independent result' }
@@ -106,7 +108,7 @@ try {
       }
       if ($item.independent_delta -gt 0 -or $item.independent_ram_delta -gt 0) { throw 'Independent normal Flash/RAM increase' }
       $improved = $item.independent_delta -lt 0 -or $item.independent_ram_delta -lt 0
-      if ($request.id -in @('phase53-elf','phase53-elf-recheck') -and !$improved) { throw 'Phase 53: normal HW3 must actually shrink; optional-only reductions are not eligible' }
+      if ($request.id -in @('phase53-elf','phase53-elf-recheck','phase53-fast14-recheck') -and !$improved) { throw 'Phase 53: normal HW3 must actually shrink; optional-only reductions are not eligible' }
       $candidateFeatures = @($candidate.feature_profiles | Where-Object { $_ })
       $item.independent_features = @($result.feature_measurements | Where-Object { $_ })
       if ($item.independent_features.Count -ne 2 * $candidateFeatures.Count) { throw 'Missing or unexpected feature measurements' }
@@ -131,7 +133,7 @@ try {
         python (Join-Path $PSScriptRoot 'phase49-check.py') source $repo $request.base $candidate.head (Join-Path $review 'source-guard.json') | Out-Host
         python (Join-Path $PSScriptRoot 'phase49-check.py') compare (Join-Path $saved 'base') (Join-Path $saved 'head') $review | Out-Host
       } elseif ($result.source_guard.status -ne 'ok' -or $result.speed_guard.status -ne 'ok') { throw 'Independent speed guard requires review' }
-      if ($null -ne $request.expected_hw5_flash) {
+      if ($null -ne $request.expected_hw5_flash -or $request.build_profile -eq 'fast14-v1-gba1-none') {
         if ($result.hw5_measurement.commit -ne $candidate.head -or $result.hw5_measurement.board -ne 'HW5' -or $result.hw5_measurement.profile -ne $initial5.profile -or $result.hw5_measurement.config_sha256 -ne $initial5.config_sha256) { throw 'Independent HW5 firmware identity mismatch' }
         if ($result.hw5_measurement.flash -gt $initial5.flash -or $result.hw5_measurement.ram -gt $initial5.ram) { throw 'Independent HW5 Flash/RAM increase' }
         if ($result.hw5_guard.status -ne 'ok') { throw 'Independent HW5 protected instructions changed' }
@@ -211,7 +213,7 @@ try {
         $item.profiles += $validation
         $reference = if ($spec.reference -eq 'baseline') { $profileBaselines[$spec.name] } else { $state.profiles[$spec.name] }
         $allowance = Get-Phase52FlashAllowance $request.id $sourceRun $item.id ([string]$spec.feature_profile)
-        $requireNormalImprovement = $request.id -in @('phase53-elf','phase53-elf-recheck') -and $spec.name -eq 'HW3'
+        $requireNormalImprovement = $request.id -in @('phase53-elf','phase53-elf-recheck','phase53-fast14-recheck') -and $spec.name -eq 'HW3'
         Measure-Phase49CheckedProfile $trial $spec "trial-$index-$($spec.name.ToLowerInvariant())" $reference $validation ($spec.require_improvement -or $requireNormalImprovement) $allowance
         if ($spec.name -eq 'HW3' -and $null -ne $validation.measured) {
           $item.incremental_delta = $validation.measured.flash - $state.profiles.HW3.flash

@@ -81,7 +81,7 @@ def prepare(repo, out, ledger):
     assert re.fullmatch(r"[0-9a-f]{40}", request["base"])
     assert request["acceptance_policy"] == "flash_and_ram_nonincreasing_at_least_one_decreases"
     assert type(request["auto_integrate"]) is bool
-    profiles = ["fast15-v1-gba1-default","fast15-v1-gba2-default","fast15-v1-gba1-none","fast15-v1-gba2-none"]
+    profiles = ["fast15-v1-gba1-default","fast15-v1-gba2-default","fast15-v1-gba1-none","fast15-v1-gba2-none","fast14-v1-gba1-none"]
     assert request["build_profile"] in profiles
     if request["mode"] == "baseline":
         assert request.get("reference_mode", "exact-local") in ("exact-local", "actions-pinned")
@@ -94,6 +94,14 @@ def prepare(repo, out, ledger):
         for reference in request["calibration_references"]:
             assert re.fullmatch(r"[0-9a-f]{40}", reference["head"])
             assert type(reference["flash"]) is int and type(reference["ram"]) is int
+    elif request.get("baseline_mode") == "new-profile":
+        # First measurement of the user's precise 14-core profile: no guessed
+        # historical size. The pinned base is rebuilt on each worker and
+        # checked against the baseline artifact (including Config/HEX hashes).
+        assert request["id"] == "phase53-fast14-recheck"
+        assert request["build_profile"] == "fast14-v1-gba1-none"
+        assert request["base"] == "87397811d24c94e6af8813916482a6b501a47a5c"
+        assert all(request.get(k) is None for k in ("expected_base_flash", "expected_base_ram", "expected_hw5_flash", "expected_hw5_ram", "expected_base_hex", "expected_hw5_hex"))
     else:
         assert type(request["expected_base_flash"]) is int and type(request["expected_base_ram"]) is int
     candidates = request["candidates"]

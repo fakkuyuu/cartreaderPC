@@ -1,20 +1,15 @@
 {
   "schema": 1,
-  "id": "phase53-elf-recheck",
+  "id": "phase53-fast14-recheck",
   "mode": "full",
   "base": "87397811d24c94e6af8813916482a6b501a47a5c",
   "auto_integrate": true,
   "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
-  "build_profile": "fast15-v1-gba1-none",
-  "expected_base_flash": 233662,
-  "expected_base_ram": 5144,
-  "expected_hw5_flash": 219308,
-  "expected_hw5_ram": 5156,
-  "expected_base_hex": "85700A666B82C978822A3B6D94DCB5296C131608671173B932E82B6957BBAA91",
-  "expected_hw5_hex": "50C876D82BF03B982FFAB2DEB2DEFCE67EDD433C264D9FCD065FBC0F78769B41",
+  "build_profile": "fast14-v1-gba1-none",
+  "baseline_mode": "new-profile",
   "candidates": [
     {
-      "id": "p53-bounded-hex-recheck",
+      "id": "p53-bounded-hex-fast14",
       "head": "e5fc3a1fb0c2fee835efb21e9ccfb600398d871a",
       "target": "NES DB/core/MSX bounded hex parser",
       "functions": [
@@ -23,26 +18,29 @@
         "readDataLine_NES",
         "pcMSXReadOption"
       ],
-      "description": "User-requested remeasurement of previously measured -522/-2 B. Only two NES DB CRC calls changed, all other NES source unchanged. Actual prior ELF PRG/CHR jump tables verified all 397/273 targets; additional strict linked NES checks required on both boards. Existing PC and SD instruction checks remain intact. Normal profile must shrink.",
+      "description": "Re-evaluate prior 522 B saving on user's explicitly specified 14 cores excluding POKE; prior normal and extended NES guards passed; require identical protected code and actual size reduction on this profile.",
       "reviewed": true,
-      "profile": "fast15-v1-gba1-none",
+      "profile": "fast14-v1-gba1-none",
       "feature_profiles": [],
       "retest": true,
-      "retest_reason": "User explicitly requested reevaluation after phase53 final baseline changed; original rejection was broad NES source guard despite both linked FAST guards passing. Exact cold source delta and extra NES linked checks."
+      "retest_reason": "User's actual profile differs from all previous FAST15 measurements. FLASH-only configurations are out of scope."
     },
     {
-      "id": "p53-snes-checksum-gate-recheck",
-      "head": "daa88d9ee0a5e395d2b8941453744e511150f9b1",
-      "target": "SNES/SFM header checksum gate",
+      "id": "fast14-initial-db-combined",
+      "head": "93f880419d847664f06f7682dcaa4f2cd15f2ebb",
+      "target": "SNES/GBA/NES initial recognition plus bounded hex parser",
       "functions": [
-        "headerChecksumAllowsDatabase"
+        "seekInitialDbP52",
+        "checkAltConf",
+        "getCartInfo_GBA",
+        "getMapping",
+        "parseBoundedHexP53"
       ],
-      "description": "Repair previous compile failure by retaining zeroHeaderChecksum shared by SFM. Only change string predicate, reject exactly 0000 and FFFF, keep NUL semantics; require normal reduction and all protected checks.",
+      "description": "Diagnostic-only merged build of phase53 hex candidate and user-tested 919d1911 initial recognition changes, to obtain AVR sizes and exact protected instruction evidence. No automatic adoption; separate correctness and hardware validation required.",
       "reviewed": true,
-      "profile": "fast15-v1-gba1-none",
+      "profile": "fast14-v1-gba1-none",
       "feature_profiles": [],
-      "retest": true,
-      "retest_reason": "User requested repair and remeasurement after phase53 failed to build due to missing SFM constant; distinct corrected patch on final phase53 baseline."
+      "diagnostic_only": true
     }
   ]
 }
