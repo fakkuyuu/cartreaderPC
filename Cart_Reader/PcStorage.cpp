@@ -2500,7 +2500,7 @@ static void printBrowserCopyStatus(const __FlashStringHelper* status) {
   PcConsole.println(browserToken);
 }
 
-bool HybridSdFs::browserRequest(uint8_t chipSelect) {
+bool __attribute__((noinline,noclone)) HybridSdFs::browserRequest(uint8_t chipSelect) {
   static const char browserOpenFailed[] PROGMEM = "directory open failed";
   static const char invalidBrowserComponent[] PROGMEM = "invalid component";
   struct Restore {
