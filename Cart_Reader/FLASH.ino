@@ -262,6 +262,15 @@ void readOnlyMode() {
   printBlankLine();
   display_Update();
 }
+static void prepareFlashWriteMenuP52() __attribute__((noinline));
+static void prepareFlashWriteMenuP52() {
+  filePath[0] = '\0';
+  changeToStorageRoot();
+  fileBrowser(FS(FSTRING_SELECT_FILE));
+  display_Clear();
+  time = millis();
+}
+
 
 void flashromMenu8() {
   // create menu with title and 7 options to choose from
@@ -314,11 +323,7 @@ void flashromMenu8() {
 
     case 3:
       if (flashromType != 0) {
-        filePath[0] = '\0';
-        changeToStorageRoot();
-        fileBrowser(FS(FSTRING_SELECT_FILE));
-        display_Clear();
-        time = millis();
+        prepareFlashWriteMenuP52();
 
         switch (flashromType) {
           case 1:
@@ -438,11 +443,7 @@ void flashromMenu16() {
       break;
 
     case 3:
-      filePath[0] = '\0';
-      changeToStorageRoot();
-      fileBrowser(FS(FSTRING_SELECT_FILE));
-      display_Clear();
-      time = millis();
+      prepareFlashWriteMenuP52();
       if (flashid == 0xC2F3) {
         writeFlash16_29F1601();
       } else if ((flashid == 0xC2C4) || (flashid == 0xC249) || (flashid == 0xC2A7) || (flashid == 0xC2A8) || (flashid == 0xC2C9) || (flashid == 0xC2CB) || (flashid == 0x0149) || (flashid == 0x01C4) || (flashid == 0x01F9) || (flashid == 0x01F6) || (flashid == 0x01D7) || (flashid == 0xC2FC)) {
@@ -517,11 +518,7 @@ void epromMenu() {
       break;
 
     case 2:
-      filePath[0] = '\0';
-      changeToStorageRoot();
-      fileBrowser(FS(FSTRING_SELECT_FILE));
-      display_Clear();
-      time = millis();
+      prepareFlashWriteMenuP52();
       write_Eprom();
       delay(1000);
       verify_Eprom();
