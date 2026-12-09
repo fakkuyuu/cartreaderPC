@@ -51719,6 +51719,78 @@
           "status": "rejected"
         }
       ]
+    },
+    {
+      "patch_id": "2525875eba1af93e6ea1b363fc15e3d9c4c874dd",
+      "diff_sha256": "8392cba46702976d7d40f326da10a54089cb28003b87ccc7731969de535459c6",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/MSX.ino",
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "parseBoundedHexP53",
+        "readDirectMenuHex",
+        "readDataLine_NES",
+        "pcMSXReadOption"
+      ],
+      "function_contexts": [
+        "void printInstructions() {",
+        "static void __attribute__((noinline)) readDirectMenuDigitsR128(char* encoded, ui",
+        "static bool pcMSXReadOption(char code, byte low, byte high, byte skip, byte* sel",
+        "void readDataLine_NES(FsFile& database, void* e) {"
+      ],
+      "target": "NES DB/core/MSX bounded hex parser",
+      "description": "User-requested remeasurement of previously measured -522/-2 B. Only two NES DB CRC calls changed, all other NES source unchanged. Actual prior ELF PRG/CHR jump tables verified all 397/273 targets; additional strict linked NES checks required on both boards. Existing PC and SD instruction checks remain intact. Normal profile must shrink.",
+      "subject": "[skip ci] Phase 53 reviewed recheck: p53-bounded-hex-recheck",
+      "candidate_id": "p53-bounded-hex-recheck",
+      "base_sha": "87397811d24c94e6af8813916482a6b501a47a5c",
+      "head_sha": "e5fc3a1fb0c2fee835efb21e9ccfb600398d871a",
+      "run_id": "48234076951",
+      "run_attempt": "1",
+      "round_id": "phase53-elf-recheck",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48234076951",
+      "independent_flash_delta": -522,
+      "independent_ram_delta": -2,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "a725a1491abc06ca4943d0a199e32e551542bf36",
+      "diff_sha256": "870f64f99d057a319a57585fb4867d09ab8176cfe2cbe9e7056694ac22a1e292",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "headerChecksumAllowsDatabase"
+      ],
+      "function_contexts": [
+        "int __attribute__((noinline)) int_pow(int base, int exp) {  // Power for int"
+      ],
+      "target": "SNES/SFM header checksum gate",
+      "description": "Repair previous compile failure by retaining zeroHeaderChecksum shared by SFM. Only change string predicate, reject exactly 0000 and FFFF, keep NUL semantics; require normal reduction and all protected checks.",
+      "subject": "[skip ci] Phase 53 reviewed recheck: p53-snes-checksum-gate-recheck",
+      "candidate_id": "p53-snes-checksum-gate-recheck",
+      "base_sha": "87397811d24c94e6af8813916482a6b501a47a5c",
+      "head_sha": "daa88d9ee0a5e395d2b8941453744e511150f9b1",
+      "run_id": "48234076951",
+      "run_attempt": "1",
+      "round_id": "phase53-elf-recheck",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48234076951",
+      "independent_flash_delta": 14,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
