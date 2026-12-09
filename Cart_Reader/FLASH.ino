@@ -1563,6 +1563,14 @@ void resetFlash29F032() {
 
   delay(500);
 }
+static void readFlashIdPairP52() __attribute__((noinline));
+static void readFlashIdPairP52() {
+  dataIn8();
+  flashid = readByte_Flash(0) << 8;
+  flashid |= readByte_Flash(1);
+  sprintf(flashid_str, "%04X", flashid);
+}
+
 
 void idFlash39SF040() {
   // Set data pins to output
@@ -1572,13 +1580,7 @@ void idFlash39SF040() {
   writeByte_Flash(0x2aaa, 0x55);
   writeByte_Flash(0x5555, 0x90);
 
-  // Set data pins to input again
-  dataIn8();
-
-  // Read the two id bytes into a string
-  flashid = readByte_Flash(0) << 8;
-  flashid |= readByte_Flash(1);
-  sprintf(flashid_str, "%04X", flashid);
+  readFlashIdPairP52();
 }
 
 void idFlash29F032() {
@@ -1588,13 +1590,7 @@ void idFlash29F032() {
   // ID command sequence
   writeByteCommand_Flash(0x90);
 
-  // Set data pins to input again
-  dataIn8();
-
-  // Read the two id bytes into a string
-  flashid = readByte_Flash(0) << 8;
-  flashid |= readByte_Flash(1);
-  sprintf(flashid_str, "%04X", flashid);
+  readFlashIdPairP52();
 }
 
 void eraseFlash29F032() {
