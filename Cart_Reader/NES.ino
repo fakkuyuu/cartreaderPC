@@ -4886,11 +4886,16 @@ void EepromWRITE(uint8_t address) {
 /******************************************
    NESmaker Flash Cart [SST 39SF40]
  *****************************************/
-void NESmaker_Cmd(byte cmd) {
+static void nesMakerUnlockP52() __attribute__((noinline));
+static void nesMakerUnlockP52() {
   writeNESRegisterC000( 0x01);
   write_prg_byte(0x9555, 0xAA);
   writeNESRegisterC000( 0x00);
   write_prg_byte(0xAAAA, 0x55);
+}
+
+void NESmaker_Cmd(byte cmd) {
+  nesMakerUnlockP52();
   writeNESRegisterC000( 0x01);
   write_prg_byte(0x9555, cmd);
 }
@@ -4909,10 +4914,7 @@ void NESmaker_ID() {   // Read Flash ID
 
 void NESmaker_SectorErase(uint8_t bank, word address) {
   NESmaker_Cmd(0x80);
-  writeNESRegisterC000( 0x01);
-  write_prg_byte(0x9555, 0xAA);
-  writeNESRegisterC000( 0x00);
-  write_prg_byte(0xAAAA, 0x55);
+  nesMakerUnlockP52();
   writeNESRegisterC000( bank);   // $00-$1F
   write_prg_byte(address, 0x30);  // Sector Erase ($8000/$9000/$A000/$B000)
 }
