@@ -609,23 +609,11 @@ byte selectFlashtype(boolean option) {
   delay(200);
   return selectionByte;
 }
-
-void id_Flash8() {
-  // Test if 28FXXX series flash (type 3 flashrom)
-  idFlash28FXXX();
-
-  // Print start screen
-idtheflash:
-  display_Clear();
-  display_Update();
-  println_Msg(FS(SharedFlashText::textFlashromWriter8bit));
-  println_Msg("");
-  println_Msg("");
-  print_Msg(FS(SharedFlashText::textFlashID));
-  println_Msg(flashid_str);
-
+static bool classifyCommonFlashIdP52(bool extraLine) __attribute__((noinline));
+static bool classifyCommonFlashIdP52(bool extraLine) {
   if (flashid == 0xC2F1) {
     println_Msg(FS(SharedFlashText::textMX29F1610Detected));
+    if (extraLine) println_Msg("");
     flashSize = 2097152;
     flashromType = 2;
   } else if (flashid == 0xC2F3) {
@@ -667,7 +655,28 @@ idtheflash:
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 8388608;
     flashromType = 2;
-  } else if (flashid == 0x0141) {
+  } else {
+    return false;
+  }
+  return true;
+}
+
+
+void id_Flash8() {
+  // Test if 28FXXX series flash (type 3 flashrom)
+  idFlash28FXXX();
+
+  // Print start screen
+idtheflash:
+  display_Clear();
+  display_Update();
+  println_Msg(FS(SharedFlashText::textFlashromWriter8bit));
+  println_Msg("");
+  println_Msg("");
+  print_Msg(FS(SharedFlashText::textFlashID));
+  println_Msg(flashid_str);
+
+  if (classifyCommonFlashIdP52(false)) {} else if (flashid == 0x0141) {
     println_Msg(F("AM29F032B detected"));
     flashSize = 4194304;
     flashromType = 1;
@@ -846,51 +855,7 @@ void id_Flash16() {
   println_Msg("");
   print_Msg(FS(SharedFlashText::textFlashID));
   println_Msg(flashid_str);
-  if (flashid == 0xC2F1) {
-    println_Msg(FS(SharedFlashText::textMX29F1610Detected));
-    println_Msg("");
-    flashSize = 2097152;
-    flashromType = 2;
-  } else if (flashid == 0xC2F3) {
-    println_Msg(FS(SharedFlashText::textMX29F1601Detected));
-    flashSize = 2097152;
-    flashromType = 2;
-  } else if (flashid == 0xC2F9) {
-    println_Msg(FS(SharedFlashText::textMX29L3211Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 4194304;
-    flashromType = 2;
-  } else if ((flashid == 0xC2C4) || (flashid == 0xC249)) {
-    println_Msg(FS(SharedFlashText::textMX29LV160Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 2097152;
-    flashromType = 2;
-  } else if ((flashid == 0xC2A7) || (flashid == 0xC2A8)) {
-    println_Msg(FS(SharedFlashText::textMX29LV320Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 4194304;
-    flashromType = 2;
-  } else if ((flashid == 0xC2C9) || (flashid == 0xC2CB)) {
-    println_Msg(FS(SharedFlashText::textMX29LV640Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 8388608;
-    flashromType = 2;
-  } else if ((flashid == 0x0149) || (flashid == 0x01C4)) {
-    println_Msg(FS(SharedFlashText::textAM29LV160Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 2097152;
-    flashromType = 2;
-  } else if ((flashid == 0x01F9) || (flashid == 0x01F6)) {
-    println_Msg(FS(SharedFlashText::textAM29LV320Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 4194304;
-    flashromType = 2;
-  } else if (flashid == 0x01D7) {
-    println_Msg(FS(SharedFlashText::textAM29LV640Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 8388608;
-    flashromType = 2;
-  } else if (flashid == 0xC2FC) {
+  if (classifyCommonFlashIdP52(true)) {} else if (flashid == 0xC2FC) {
     println_Msg(F("MX26L6420 detected"));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 8388608;
