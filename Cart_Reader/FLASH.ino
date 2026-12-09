@@ -2479,35 +2479,52 @@ void blankcheck16() {
   }
 }
 
-void verifyFlash16() {
+static void verifyWordP52(bool eprom) {
   if (openVerifyFlashFile()) {
     blank = 0;
     word d = 0;
     for (unsigned long currByte = 0; currByte < fileSize / 2; currByte += 256) {
       //fill sdBuffer
       readSdBufferBlock();
-      for (int c = 0; c < 256; c++) {
-        word currWord = ((sdBuffer[d + 1] << 8) | sdBuffer[d]);
-
-        if (readWord_Flash(currByte + c) != currWord) {
-          blank++;
+      if (eprom) {
+        for (int c = 0; c < 256; c++) {
+          word myWord = (((sdBuffer[d + 1] & 0xFF) << 8) | (sdBuffer[d] & 0xFF));
+  
+          if (readWord_Eprom(currByte + c) != myWord) {
+            blank++;
+          }
+          d += 2;
         }
-        d += 2;
+      } else {
+        for (int c = 0; c < 256; c++) {
+          word currWord = ((sdBuffer[d + 1] << 8) | sdBuffer[d]);
+  
+          if (readWord_Flash(currByte + c) != currWord) {
+            blank++;
+          }
+          d += 2;
+        }
       }
       d = 0;
     }
     if (blank == 0) {
-      println_Msg(FS(SharedFlashText::textFlashromVerifiedOK));
+      if (eprom) println_Msg(F("Eprom verified OK"));
+      else println_Msg(FS(SharedFlashText::textFlashromVerifiedOK));
       display_Update();
     } else {
       println_Msg(FS(SharedFlashText::textVerificationERROR));
       print_Msg(blank);
-      print_Error(F("B did not verify."));
+      if (eprom) print_Error(F(" words did not verify."));
+      else print_Error(F("B did not verify."));
       display_Update();
     }
     // Close the file:
     closeCurrentFile();
   }
+}
+
+void verifyFlash16() {
+  verifyWordP52(false);
 }
 
 void readFlash16() {
@@ -2838,36 +2855,8 @@ void write_Eprom() {
     closeCurrentFile();
   }
 }
-
 void verify_Eprom() {
-  if (openVerifyFlashFile()) {
-    blank = 0;
-    word d = 0;
-    for (unsigned long currWord = 0; currWord < (fileSize / 2); currWord += 256) {
-      //fill sdBuffer
-      readSdBufferBlock();
-      for (int c = 0; c < 256; c++) {
-        word myWord = (((sdBuffer[d + 1] & 0xFF) << 8) | (sdBuffer[d] & 0xFF));
-
-        if (readWord_Eprom(currWord + c) != myWord) {
-          blank++;
-        }
-        d += 2;
-      }
-      d = 0;
-    }
-    if (blank == 0) {
-      println_Msg(F("Eprom verified OK"));
-      display_Update();
-    } else {
-      println_Msg(FS(SharedFlashText::textVerificationERROR));
-      print_Msg(blank);
-      print_Error(F(" words did not verify."));
-      display_Update();
-    }
-    // Close the file:
-    closeCurrentFile();
-  }
+  verifyWordP52(true);
 }
 
 void print_Eprom(int numBytes) {
