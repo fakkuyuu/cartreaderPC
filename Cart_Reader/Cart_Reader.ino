@@ -284,6 +284,9 @@ static void setFixedClockPlls() {
   clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
   clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
 }
+static void __attribute__((noinline,noclone)) setSnesMasterClockP53() {
+  clockgen.set_freq(2147727200ULL, SI5351_CLK0);
+}
 bool i2c_found;
 
 // RTC Library
