@@ -262,6 +262,16 @@ void readOnlyMode() {
   printBlankLine();
   display_Update();
 }
+static void reportFlashElapsedP52() __attribute__((noinline));
+static void reportFlashElapsedP52() {
+  if (time != 0) {
+    print_Msg(FS(SharedFlashText::textOperationTook));
+    print_Msg((millis() - time) / 1000, DEC);
+    println_Msg(F("s"));
+    display_Update();
+  }
+}
+
 
 void flashromMenu8() {
   // create menu with title and 7 options to choose from
@@ -390,12 +400,7 @@ void flashromMenu8() {
       resetArduino();
       break;
   }
-  if (time != 0) {
-    print_Msg(FS(SharedFlashText::textOperationTook));
-    print_Msg((millis() - time) / 1000, DEC);
-    println_Msg(F("s"));
-    display_Update();
-  }
+  reportFlashElapsedP52();
   // Prints string out of the common strings array either with or without newline
   print_STR(press_button_STR, 0);
   updateDisplayAndWait();
@@ -485,12 +490,7 @@ void flashromMenu16() {
       resetArduino();
       break;
   }
-  if (time != 0) {
-    print_Msg(F("Operation took: "));
-    print_Msg((millis() - time) / 1000, DEC);
-    println_Msg(F("s"));
-    display_Update();
-  }
+  reportFlashElapsedP52();
   wait();
 }
 
@@ -550,12 +550,7 @@ void epromMenu() {
       resetArduino();
       break;
   }
-  if (time != 0) {
-    print_Msg(F("Operation took: "));
-    print_Msg((millis() - time) / 1000, DEC);
-    println_Msg(F("s"));
-    display_Update();
-  }
+  reportFlashElapsedP52();
   wait();
 }
 #endif
