@@ -251,13 +251,17 @@ uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, b
     if(!strcmp_P(answer,modeItem7)) return resolving && (standalonePreset==7 || standalonePreset==8) ? standalonePreset : 0;
     if(!strcmp_P(answer,modeItem8)) return 9;
   }
-  if(standaloneIs(title,FS(SharedFlashText::textSelectGameBoy))) {
-    if(!strcmp_P(answer,SharedFlashText::textGameBoyColor)) return 1;
-    if(!strcmp_P(answer,SharedFlashText::textGBAdvance3V)) return 2;
-  }
-  if(standaloneIs(title,FS(SharedFlashText::textSelectDevice))) {
-    if(!strcmp_P(answer,SharedFlashText::textHuCardSwapped)) return 7;
-    if(!strcmp_P(answer,SharedFlashText::textHuCardUnswapped)) return 8;
+  uint8_t first = 0;
+  if(standaloneIs(title,FS(SharedFlashText::textSelectGameBoy))) first = 1;
+  else if(standaloneIs(title,FS(SharedFlashText::textSelectDevice))) first = 7;
+  if(first) {
+    static const char* const pairs[] PROGMEM = {
+      SharedFlashText::textGameBoyColor, SharedFlashText::textGBAdvance3V,
+      SharedFlashText::textHuCardSwapped, SharedFlashText::textHuCardUnswapped
+    };
+    const uint8_t offset = first == 1 ? 0 : 2;
+    for(uint8_t i=0; i<2; ++i)
+      if(!strcmp_P(answer,(const char*)pgm_read_word(&pairs[offset+i]))) return first+i;
   }
   return 0;
 }
