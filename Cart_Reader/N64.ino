@@ -2017,7 +2017,7 @@ void getCartInfo_N64() {
         myFile.seekCur(1);
 
         readTerminatedN64DbFieldP49(tempStr, 2);
-        cartSize = atoi(tempStr);
+        cartSize = parseShortDecimalP53(tempStr);
 
         // Skip the , in the file
         myFile.seekCur(1);

@@ -1113,6 +1113,20 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 }
 #endif
 
+// The current decimal DB/menu inputs are NUL-terminated fields <=3 bytes.
+static int16_t __attribute__((noinline,noclone)) parseShortDecimalP53(const char* p) {
+  while (*p == ' ' || (uint8_t(*p) >= 9 && uint8_t(*p) <= 13)) ++p;
+  const bool negative = *p == '-';
+  if (negative || *p == '+') ++p;
+  uint16_t value = 0;
+  for (;;) {
+    const uint8_t digit = uint8_t(*p++) - '0';
+    if (digit > 9) break;
+    value = value * 10U + digit;
+  }
+  return negative ? int16_t(0U - value) : int16_t(value);
+}
+
 //******************************************
 // Math Functions
 //******************************************
