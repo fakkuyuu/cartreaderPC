@@ -262,6 +262,14 @@ void readOnlyMode() {
   printBlankLine();
   display_Update();
 }
+static void prepareFlashBlankMenuP52() __attribute__((noinline));
+static void prepareFlashBlankMenuP52() {
+  display_Clear();
+  println_Msg(FS(SharedFlashText::textBlankcheck));
+  display_Update();
+  time = millis();
+}
+
 
 void flashromMenu8() {
   // create menu with title and 7 options to choose from
@@ -272,10 +280,7 @@ void flashromMenu8() {
   // wait for user choice to come back from the question box menu
   switch (mainMenu) {
     case 0:
-      display_Clear();
-      println_Msg(FS(SharedFlashText::textBlankcheck));
-      display_Update();
-      time = millis();
+      prepareFlashBlankMenuP52();
       resetFlash8();
       blankcheck_Flash();
       break;
@@ -411,10 +416,7 @@ void flashromMenu16() {
   // wait for user choice to come back from the question box menu
   switch (mainMenu) {
     case 0:
-      display_Clear();
-      println_Msg(FS(SharedFlashText::textBlankcheck));
-      display_Update();
-      time = millis();
+      prepareFlashBlankMenuP52();
       resetFlash16();
       blankcheck16();
       break;
@@ -503,10 +505,7 @@ void epromMenu() {
   // wait for user choice to come back from the question box menu
   switch (mainMenu) {
     case 0:
-      display_Clear();
-      println_Msg(FS(SharedFlashText::textBlankcheck));
-      display_Update();
-      time = millis();
+      prepareFlashBlankMenuP52();
       blankcheck_Eprom();
       break;
 
