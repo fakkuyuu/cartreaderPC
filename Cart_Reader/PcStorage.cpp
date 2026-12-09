@@ -2350,6 +2350,11 @@ bool HybridSdFs::setPhysicalDedicatedSpi(bool dedicated) {
 #if OPTION_SD_WRITE_BENCH
 // Diagnostic only: bypass HybridFsFile/USB and exercise the real SD file API.
 // Do not change normal dump settings until the winning case is measured.
+static void __attribute__((noinline,noclone)) printSdBenchRateP53(const __FlashStringHelper* label, uint32_t us) {
+  PcConsole.print(label);
+  PcConsole.print(4096000000UL / us);
+}
+
 static bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,
                              bool dedicated, bool preallocate) {
   pcPrintSdMetric(F("[SD bench] chunk="), chunk);
@@ -2395,13 +2400,10 @@ static bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,
   pcPrintSdMetric(SD_SHARED_FLASH(readUs), result.readUs);
   if (result.status == SD_BENCH_OK && result.writeUs && result.elapsedUs) {
     // 4096 * 1,000,000 fits in uint32_t. Report only verified writes.
-    PcConsole.print(F(" write_KiB_s="));
-    PcConsole.print(4096000000UL / result.writeUs);
-    PcConsole.print(F(" elapsed_KiB_s="));
-    PcConsole.print(4096000000UL / result.elapsedUs);
+    printSdBenchRateP53(F(" write_KiB_s="), result.writeUs);
+    printSdBenchRateP53(F(" elapsed_KiB_s="), result.elapsedUs);
     if (result.readUs) {
-      PcConsole.print(F(" read_KiB_s="));
-      PcConsole.print(4096000000UL / result.readUs);
+      printSdBenchRateP53(F(" read_KiB_s="), result.readUs);
     }
   }
   PcConsole.println();
