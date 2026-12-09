@@ -1456,8 +1456,9 @@ chooseMapper:
   if (newmapper > 220)
     newmapper = 0;
   // Split into digits
-  const uint8_t remainder = newmapper % 100;
-  uint8_t digits[3] = { uint8_t(newmapper / 100), uint8_t(remainder / 10), uint8_t(remainder % 10) };
+  const uint8_t digitSource = uint8_t(newmapper);
+  const uint8_t remainder = digitSource % 100;
+  uint8_t digits[3] = { uint8_t(digitSource / 100), uint8_t(remainder / 10), uint8_t(remainder % 10) };
   bool pcMapperDirect = false;
 
 #ifdef PC_MENU
