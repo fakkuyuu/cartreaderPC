@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "id": "phase52-optional-size",
-  "mode": "full",
+  "mode": "resume",
   "base": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
-  "auto_integrate": false,
+  "auto_integrate": true,
   "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
   "build_profile": "fast15-v1-gba1-none",
   "expected_base_flash": 234290,
@@ -255,5 +255,8 @@
         "extra-FLASH-GBX-N64"
       ]
     }
-  ]
+  ],
+  "source_run_id": "48203678718",
+  "source_run_attempt": "1",
+  "source_workflow_commit": "11bd7eac0da24ef7c6808d46eb1111b6ef26b4b8"
 }
