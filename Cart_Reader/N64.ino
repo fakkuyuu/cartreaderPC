@@ -2363,7 +2363,8 @@ void readSram(unsigned long sramSize, byte flashramType) {
   }
   createFolderAndOpenFile("N64", "SAVE", romName, suffix);
 
-  const unsigned long endAddress = sramBase + (sramSize / flashramType);
+  // All read/verify/blankcheck callers pass type 1 or 2.
+  const unsigned long endAddress = sramBase + (sramSize >> (flashramType == 2));
   for (unsigned long currByte = sramBase; currByte < endAddress; currByte += offset) {
     // Set the address
     setAddress_N64(currByte);
@@ -2381,7 +2382,8 @@ static void compareSram_N64(unsigned long sramSize, byte flashramType, bool blan
 static void compareSram_N64(unsigned long sramSize, byte flashramType, bool blank) {
   const int offset = flashramType == 2 ? 64 : 512;
   const int bufferSize = flashramType == 2 ? 128 : 512;
-  const unsigned long endAddress = sramBase + (sramSize / flashramType);
+  // All read/verify/blankcheck callers pass type 1 or 2.
+  const unsigned long endAddress = sramBase + (sramSize >> (flashramType == 2));
   for (unsigned long currByte = sramBase; currByte < endAddress; currByte += offset) {
     setAddress_N64(currByte);
     readN64WordsToBuffer(bufferSize);
