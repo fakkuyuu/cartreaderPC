@@ -154,7 +154,7 @@ static bool pcMSXReadOption(char code, byte low, byte high, byte skip, byte* sel
   }
   encoded[2] = 0;
 #endif
-  byte value = (byte)strtoul(encoded, NULL, 16);
+  byte value = (byte)parseBoundedHexP53(encoded);
   if (value >= low && value <= high && value != skip) {
     *selected = value;
     return true;
