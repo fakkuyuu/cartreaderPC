@@ -701,6 +701,10 @@ if (myFile.open("gba.txt", O_READ)) {
   char gamename[100];
   bool entrySelected = false;
   if (myFile.isPc()) myFile.findRecord(1, cartID);
+  else {
+    // getCartInfo_GBA still needs the first 192 bytes of its ROM header.
+    seekInitialDbP52(myFile, sdBuffer + 192, sizeof(sdBuffer) - 192, P52_GBA, cartID, nullptr);
+  }
 
 #ifdef ENABLE_GLOBAL_LOG
   // Disable log to prevent unnecessary logging
