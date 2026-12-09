@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "phase52-optional-size",
-  "mode": "resume",
-  "base": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+  "id": "phase53-elf",
+  "mode": "full",
+  "base": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
   "auto_integrate": true,
   "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
   "build_profile": "fast15-v1-gba1-none",
@@ -10,253 +10,219 @@
   "expected_base_ram": 5144,
   "expected_hw5_flash": 219920,
   "expected_hw5_ram": 5156,
-  "expected_base_hex": "2F1D751EC9FC044BF7BDC5614FE85FEAB0015F78B0A89E4F98A77765D63E016D",
-  "expected_hw5_hex": "63E36E068C541F431DC0DB8FD31C80DB46BEDC3FDB6B8EB3DF65445C356A584A",
+  "expected_base_hex": "495F6AE84C03967F4DB275B3BD706C0DD44D7ADB482C19117CA3FBC99385ADBB",
+  "expected_hw5_hex": "5244FBFAD68505A8FFB859F9440D3CD26EC7D89B0B9933D25B547BAD77634ECF",
   "candidates": [
     {
-      "id": "p52-flash-id-common",
-      "head": "d35d61efec754da5d531b1f4b706a7fd72eeeb0b",
-      "target": "FLASH.ino / classifyCommonFlashIdP52, id_Flash8, id_Flash16",
+      "id": "p53-bounded-hex",
+      "head": "7efe22bd5d99cf72f170669c7df3f0fc94d006c9",
+      "target": "NES DB, core menu, MSX menu",
       "functions": [
-        "classifyCommonFlashIdP52",
-        "id_Flash8",
-        "id_Flash16"
+        "parseBoundedHexP53",
+        "readDirectMenuHex",
+        "readDataLine_NES",
+        "pcMSXReadOption"
       ],
-      "description": "Share nine common identification groups; preserve messages, capacity and type, including the 16-bit extra newline.",
+      "description": "Replace every five linked strtoul(base=16,endptr=null) call with one bounded parser. The function's 570 B is the removable linked routine size, NOT a measured net saving. Linked AVR evidence: HW3 strtoul 0x37af0 size 570 B; calls 0x1c262,0x1c27a,0x1de30,0x1e04c,0x2107e; HW5 0x3430c size 570 B; calls 0x1ab2a,0x1ab42,0x1e73a,0x1ebc0,0x1fdd4",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH8-GBX",
-        "extra-FLASH16-FLASH8-GBX"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-flash-menu-file",
-      "head": "22d55ed5412099aa9abac26bb7c483851bed5c36",
-      "target": "FLASH.ino / prepareFlashWriteMenuP52, flashromMenu8, flashromMenu16, epromMenu",
+      "id": "p53-short-decimal",
+      "head": "48332f733780be15fdb56c181a9fd40119e48841",
+      "target": "N64 DB and NES manual mapper",
       "functions": [
-        "prepareFlashWriteMenuP52",
-        "flashromMenu8",
-        "flashromMenu16",
-        "epromMenu"
+        "parseShortDecimalP53",
+        "setMapper",
+        "getCartInfo_N64"
       ],
-      "description": "Share exact write-file selection and timer setup; retain verify-only path.",
+      "description": "Use a bounded decimal parser across both linked callers. Preserve sign, whitespace, short or malformed input and signed AVR int result; no assumption of all-digit input. Linked AVR evidence: HW3 atoi 0x37d2a 58 B, calls 0x1fcd0,0x2225e; HW5 atoi 0x34546 58 B, call 0x20f1a",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH8-GBX",
-        "extra-FLASH16-FLASH8-GBX"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-flash-menu-blank",
-      "head": "917c14cc5705d2414792669ed4792afe77795ad7",
-      "target": "FLASH.ino / prepareFlashBlankMenuP52, flashromMenu8, flashromMenu16, epromMenu",
+      "id": "p53-msx-existing-digits",
+      "head": "2347cbe3d290c9c1cbe5e16467a095f51877e454",
+      "target": "MSX pcMSXReadOption",
       "functions": [
-        "prepareFlashBlankMenuP52",
-        "flashromMenu8",
-        "flashromMenu16",
-        "epromMenu"
+        "pcMSXReadOption",
+        "readDirectMenuDigitsR128"
       ],
-      "description": "Share blankcheck display and timer; retain chip-specific reset.",
+      "description": "Reuse already linked core two-digit input acquisition; same per-character deadline, missing byte, NUL and read order. Keep non-display source fallback. Linked AVR evidence: HW3 selectDisplaySizeR85_MSX 578 B; millis at 0x2102a/0x210dc, read 0x21054, delay 0x210fc; linked core readDirectMenuDigitsR128 108 B at 0x16d26. HW5 core 0x15bd6 and equivalent MSX sites.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH8-GBX",
-        "extra-FLASH16-FLASH8-GBX"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-flash-menu-elapsed",
-      "head": "d68a4b7a2fc528dcb5efd543117f70c462170288",
-      "target": "FLASH.ino / reportFlashElapsedP52, flashromMenu8, flashromMenu16, epromMenu",
+      "id": "p53-nes-mapper-byte-digits",
+      "head": "c316b5c0d6acee218f5d20258b8c3bd125c481a2",
+      "target": "NES setMapper",
       "functions": [
-        "reportFlashElapsedP52",
-        "flashromMenu8",
-        "flashromMenu16",
-        "epromMenu"
+        "setMapper"
       ],
-      "description": "Share elapsed-time guard/report and retain distinct wait tails.",
+      "description": "Narrow only decimal digit split after stored mapper is clamped to 0..220. Retain original uint16_t mapper for later PC control and selection. Linked AVR evidence: HW3 0x1fb8c __udivmodhi4 in configureMapperP16_NES (1118 B); OLED branch absent in normal HW5.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH8-GBX",
-        "extra-FLASH16-FLASH8-GBX"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-flash-id-read8",
-      "head": "a0822845970b94f461b0175ff34002f7e5ea6fb9",
-      "target": "FLASH.ino / readFlashIdPairP52, idFlash39SF040, idFlash29F032",
+      "id": "p53-n64-sram-span-shift",
+      "head": "05ce5202105d4df5b5b23483648b66978ce78a1a",
+      "target": "N64 readSram and compareSram_N64",
       "functions": [
-        "readFlashIdPairP52",
-        "idFlash39SF040",
-        "idFlash29F032"
+        "readSram",
+        "compareSram_N64"
       ],
-      "description": "Share data-direction transition, two ID reads and formatting after distinct commands.",
+      "description": "Both SRAM/FlashRAM paths use type 1 or 2 only: normal SRAM passes 1; getFramType writes only 1/2. Replace division by that domain with right shift, leaving actual bus accesses and offsets unchanged. Linked AVR evidence: HW3 __udivmodsi4 calls 0x2889a/0x2189e; HW5 0x271ea/0x2055a.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH8-GBX"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-flash-erase-poll",
-      "head": "029dbfc3b6bc0e8e097a751156e761e75919c31b",
-      "target": "FLASH.ino / waitFlashEraseD7P52, eraseFlash29F032, writeCFI_Flash",
+      "id": "p53-snes-sa1-count-shift",
+      "head": "c6f01b23533db3e39f2e86617e5a8a09cd603e93",
+      "target": "SNES writeSa1SramBlocks_SNES",
       "functions": [
-        "waitFlashEraseD7P52",
-        "eraseFlash29F032",
-        "writeCFI_Flash"
+        "writeSa1SramBlocks_SNES"
       ],
-      "description": "Share identical D7 polling, LED and delay; retain distinct erase commands.",
+      "description": "Compute the byte block count before clock calls directly from SRAM Kbit units. All setup values come from headerSramSize (zero/power of two) or manual 64/256. Preserve low byte and bus commands. Linked AVR evidence: HW3 0x1beaa __divmodsi4, 230 B function; HW5 0x1ae74.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH8-GBX",
-        "extra-FLASH-FLASH8-GBX-SNES"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-flash-word-blank",
-      "head": "fcd3a884c051f176736b7e36947b48bc6217ec81",
-      "target": "FLASH.ino / blankcheckWordP52, blankcheck16, blankcheck_Eprom",
+      "id": "p53-sd-bench-rate",
+      "head": "e958757be4103a7c681a160e66361fbfb73a830f",
+      "target": "PC SD write benchmark cold report",
       "functions": [
-        "blankcheckWordP52",
-        "blankcheck16",
-        "blankcheck_Eprom"
+        "printSdBenchRateP53",
+        "sdWriteBenchCase"
       ],
-      "description": "Share setup and status tail; choose device outside word loop, retain first nonblank stop.",
+      "description": "Outline only the repeated reporting division; original zero guards, printed labels, print order and verified benchmark remain unchanged. Linked AVR evidence: HW3 0x1c988/0x1c9b4/0x1c9ea; HW5 0x1b7f2/0x1b81e/0x1b854: three __udivmodsi4 calls with same 4096000000 numerator.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH16-FLASH8-GBX"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-flash-word-verify",
-      "head": "727def2054425b4bc606df2cdf3a646c91c712c0",
-      "target": "FLASH.ino / verifyWordP52, verifyFlash16, verify_Eprom",
+      "id": "p53-browser-hash-outline",
+      "head": "548d1b71eb2dad1519f638e630d73afeb02426ad",
+      "target": "Core browserNameId",
       "functions": [
-        "verifyWordP52",
-        "verifyFlash16",
-        "verify_Eprom"
+        "browserNameId",
+        "fileBrowser"
       ],
-      "description": "Share file traversal and reports; choose device per block, keep original inner loop.",
+      "description": "Keep one out-of-line exact FNV-1a name hash implementation for row identity creation and recheck. No hash or file selection changes. Linked AVR evidence: HW3 fileBrowser 1546 B, two __mulsi3 calls 0x27f04/0x28108 mapped to same FNV hash line 5094. HW5 0x26854/0x26a58.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH16-FLASH8-GBX"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-flash-word-read",
-      "head": "1f6bebdab5aed6e29833a94d5ebb7ad964a49f47",
-      "target": "FLASH.ino / readWordImageP52, readFlash16, read_Eprom",
+      "id": "p53-snes-plan-power-two",
+      "head": "2d4c05b688c01cdf319c63c3595f6abe8c5c62ae",
+      "target": "SNES linear ROM plan size",
       "functions": [
-        "readWordImageP52",
-        "readFlash16",
-        "read_Eprom"
+        "snesSdFastRomPlan"
       ],
-      "description": "Share output file setup/traversal/close; preserve little-endian byte order and device-specific word loop.",
+      "description": "The existing bounds are <=128 LoROM or <=64 HiROM banks. Double the bounded 16-bit bank count when HiROM, then constant shift by 15. Preserve accepted layouts, size, bank addresses. Linked AVR evidence: HW3 0x874e, HW5 0x80f6 __mulsi3 in 306 B planLinearSdROM_SNES.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH16-FLASH8-GBX"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-gbs-read-bank",
-      "head": "95c64a533b27b37752415faabf7dd3e63ac9e762",
-      "target": "GBS.ino / gbSmartReadFlash",
+      "id": "p53-snes-checksum-string-gate",
+      "head": "efae74c111a18ba23b890849b1f0e0ecf9160718",
+      "target": "Shared SNES/SFM headerChecksumAllowsDatabase",
       "functions": [
-        "gbSmartReadFlash"
+        "headerChecksumAllowsDatabase"
       ],
-      "description": "Unify fixed and switched bank loops; keep bank zero unconditional and exact address windows/SD blocks.",
+      "description": "Reject exactly the two strings 0000 and FFFF by checking first byte, equal remaining bytes and NUL. Remove the two redundant constant strings; retain string rather than numerical semantics. Linked AVR evidence: HW3 40 B at 0x8640 with strcmp_P calls 0x8648/0x8658. HW5 40 B at 0x7fe8, calls 0x7ff0/0x8000.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH-GBX"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-gbs-verify-bank",
-      "head": "dc5972598a404196776487177a525c6c6bc12747",
-      "target": "GBS.ino / gbSmartVerifyFlash",
+      "id": "p53-pce-menu-format",
+      "head": "1d12e22fff4bb3bb01e9486904866dcc48457c59",
+      "target": "PCE pceMenu dynamic rows",
       "functions": [
-        "gbSmartVerifyFlash"
+        "formatPceMenuRowP53",
+        "pceMenu"
       ],
-      "description": "Share bank traversal and preserve mismatch count, SD reads and initial bank restoration.",
+      "description": "Outline identical variadic formatting setup for the three dynamic menu rows. Preserve signed int format semantics, row order and exact captions. Linked AVR evidence: HW3 pceMenu 1058 B, sprintf_P at 0x2c01c/0x2c03c/0x2c082; HW5 0x2a636/0x2a656/0x2a69c.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH-GBX"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-gbs-blank-bank",
-      "head": "e7ba7257835940c9391cc7a62a1928415458d916",
-      "target": "GBS.ino / gbSmartBlankCheckingFlash",
+      "id": "p53-auto-submenu-table",
+      "head": "03cb1b672b18bd7a33fb494e15178b30e86a91c3",
+      "target": "Standalone GB/PCE submenu labels",
       "functions": [
-        "gbSmartBlankCheckingFlash"
+        "standaloneTarget"
       ],
-      "description": "Share bank traversal; preserve first mismatch early return and pin/bank state.",
+      "description": "Share the two submenu label matching loops using four exact PROGMEM pointers and original IDs. Root menu and hold timing unchanged. Linked AVR evidence: HW3 standaloneTarget 266 B, strcmp_P 0x8874/0x8886/0x88a8/0x88ba. HW5 0x821c/0x822e/0x8250/0x8262.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH-GBX"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-sfm-map-program",
-      "head": "9bec4c1287dc4a50b98799cca900bc5c3a2029b4",
-      "target": "SFM.ino / prepareSfmPageBufferP52, eraseMapping, writeMapping_SFM",
+      "id": "p53-selected-filesize-store",
+      "head": "6393a39811d5fdbe67f91d7d8ad9df012a85ed1d",
+      "target": "N64/PCE/SV file size storage",
       "functions": [
-        "prepareSfmPageBufferP52",
-        "eraseMapping",
-        "writeMapping_SFM"
+        "readSelectedFileSizeP53",
+        "readAndShowFlashFileSize_N64",
+        "write_tennokoe_bank_PCE",
+        "writeROM_SV"
       ],
-      "description": "Share exact six page-buffer unlock writes with separate final command.",
+      "description": "Outline the exact fileSize=myFile.fileSize() store at three linked non-hot sites; retain every open, validation, and display operation. Linked AVR evidence: HW3 24-byte identical instruction sequence at 0x141c8,0x2c276,0x2ac80; fileSize() calls 0x141cc,0x2c27a,0x2ac84; HW5 calls 0x13214,0x2a894,0x291ac.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH-GBX-SFM-SNES"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-nesmaker-unlock",
-      "head": "e5455d4815ce5f89f77590aa1bcf2c01673fbcf7",
-      "target": "NES.ino / nesMakerUnlockP52, NESmaker_Cmd, NESmaker_SectorErase",
+      "id": "p53-sv-progress-complete",
+      "head": "d5bd098eda4224a550024fd3015982aff4e36859",
+      "target": "SV memory pack progress completion",
       "functions": [
-        "nesMakerUnlockP52",
-        "NESmaker_Cmd",
-        "NESmaker_SectorErase"
+        "finishPackProgressP53_SV",
+        "readROM_SV",
+        "writeROM_SV"
       ],
-      "description": "Share four unlock writes; preserve bank and command ordering.",
+      "description": "Share the four identical 1MiB completion progress calls. Retain their positions around read/write/erase/verify and all hardware calls. Linked AVR evidence: HW3 svMenu 1520 B, four 16-byte repeated call setups 0x2abda,0x2ae36,0x2aee2,0x2af6e. HW5 corresponding progress calls 0x2910e,0x2936a,0x29416,0x294a2.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH-GBX-NES"
-      ]
+      "feature_profiles": []
     },
     {
-      "id": "p52-n64-accessory-verify-file",
-      "head": "d6641b6f5058d8ad08821865b57ec47d4f46cb77",
-      "target": "N64.ino / verifyAccessoryFileP52, verifyGameshark_N64, verifyXplorer_N64",
+      "id": "p53-sd-browser-outline",
+      "head": "3e52db551ae1f30005985ac38291b551933cfd4e",
+      "target": "PC SD directory browser request",
       "functions": [
-        "verifyAccessoryFileP52",
-        "verifyGameshark_N64",
-        "verifyXplorer_N64"
+        "browserRequest",
+        "handlePcMenuInputR82"
       ],
-      "description": "Share file open, progress and verification/close; preserve Xplorer seek and error code.",
+      "description": "Measure separating the cold SD directory traversal from the huge PC menu input handler. Only add noinline/noclone; leave all logic, RAII cleanup, file copying and protocol unchanged. Linked AVR evidence: HW3 handlePcMenuInputR82 5584 B, prologue frame 156 B; inlined PcStorage.cpp browserRequest and copyOnePhysicalFile. HW5 handler 5580 B.",
       "reviewed": true,
       "profile": "fast15-v1-gba1-none",
-      "feature_profiles": [
-        "extra-FLASH-GBX-N64"
-      ]
+      "feature_profiles": []
+    },
+    {
+      "id": "p53-snes-master-clock-call",
+      "head": "cf7b0214b53fd9a4e4fbe7a7b6d1b71cbebda383",
+      "target": "SNES/SFM/SV clock initialization",
+      "functions": [
+        "setSnesMasterClockP53",
+        "setup_SNES",
+        "setup_SFM",
+        "setup_SV"
+      ],
+      "description": "Reuse one exact 64-bit master clock setup at three normal linked sites. Preserve clock frequency, clock output selection, adjacent set_freq/output_enable calls and order. Linked AVR evidence: HW3 identical 16-byte setup 0x23742/0x2383a/0x238e8; set_freq calls 0x2374e/0x23846/0x238f4. HW5 0x2240a/0x22502/0x225b0.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": []
     }
-  ],
-  "source_run_id": "48203678718",
-  "source_run_attempt": "1",
-  "source_workflow_commit": "11bd7eac0da24ef7c6808d46eb1111b6ef26b4b8"
+  ]
 }
