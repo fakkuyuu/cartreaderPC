@@ -423,6 +423,21 @@ def source_guard(repo: Path, base: str, head: str):
     forbidden = []
     reviewed_exceptions = []
     for path in paths:
+        if path == "Cart_Reader/NES.ino" and base == "264575791b65eae359ee15e39115f38e8a4166ea" and head == "496f2fd3321ef17368a3598073ecce6c69da09ce":
+            # The immutable reviewed speed candidate adds only a seek in getMapping.
+            old_nes = git(repo, "show", base + ":" + path).decode().replace("\r\n", "\n")
+            new_nes = git(repo, "show", head + ":" + path).decode().replace("\r\n", "\n")
+            anchor = "    if (database.isPc()) database.findRecord(1, crcStr, differentCrc ? crcStrAlt : nullptr);\n"
+            insertion = """    else {
+      // Keep the legacy exclusion of the all-FF PRG block CRC.
+      const char* first = oldcrc32 != 0xBD7BC39F ? crcStr : crcStrAlt;
+      const char* second = differentCrc && oldcrc32 != 0xBD7BC39F && oldcrc32MMC3 != 0xBD7BC39F ? crcStrAlt : nullptr;
+      seekInitialDbP52(database, sdBuffer, sizeof(sdBuffer), P52_NES, first, second);
+    }
+"""
+            if old_nes.count(anchor) == 1 and new_nes == old_nes.replace(anchor, anchor + insertion):
+                reviewed_exceptions.append("FAST14 initial DB experiment: exact reviewed getMapping seek insertion only; all NES ROM read paths unchanged in source")
+                continue
         if path == "Cart_Reader/NES.ino" and base == PHASE53_RETEST_BASE:
             old_nes = git(repo, "show", base + ":" + path).decode()
             new_nes = git(repo, "show", head + ":" + path).decode()
@@ -512,6 +527,82 @@ def inspect(directory: Path, nes_retest=False):
     return report
 
 
+def normalize_reviewed_nes_literals(directory, functions):
+    # Only five reviewed constant string arguments in three named NES
+    # functions. Each immediate must decode to the exact NUL-terminated
+    # .data string and be consumed by the exact previously reviewed call
+    # sequence. Keep all register numbers, opcodes and call widths.
+    raw, sections, names = elf_sections(directory / "firmware.elf")
+    data_sections = [s for s in sections if names[s[0]:].split(b"\0", 1)[0] == b".data"]
+    if len(data_sections) != 1:
+        raise ValueError("Missing unique ELF .data section")
+    section = data_sections[0]
+    origin = section[3] - 0x800000
+    data = raw[section[4]:section[4]+section[5]]
+    evidence = []
+    normalized = dict(functions)
+
+    def call_is(line, callee):
+        return bool(re.fullmatch(r"(?:call|rcall) <" + re.escape(callee) + r">", line))
+
+    def pointer(code, index, register, literal):
+        if index < 0 or index + 1 >= len(code):
+            return None
+        low = re.fullmatch(r"ldi r" + str(register) + r", 0x([0-9A-Fa-f]{2})", code[index])
+        high = re.fullmatch(r"ldi r" + str(register+1) + r", 0x([0-9A-Fa-f]{2})", code[index+1])
+        if not low or not high:
+            return None
+        address = int(low[1], 16) | (int(high[1], 16) << 8)
+        offset = address-origin
+        expected = literal.encode("ascii") + b"\0"
+        if offset < 0 or offset + len(expected) > len(data) or data[offset:offset+len(expected)] != expected:
+            return None
+        return address
+
+    def replace(code, name, index, register, literal, callee):
+        address = pointer(code, index, register, literal)
+        if address is None:
+            raise ValueError("Reviewed NES literal not proven: " + name + " / " + literal)
+        evidence.append({"function": name, "instruction_index": index, "register_pair": [register, register+1],
+                         "address": address, "literal": literal, "callee": callee})
+        code[index] = "ldi r" + str(register) + ", lo8(data-literal:" + literal + ")"
+        code[index+1] = "ldi r" + str(register+1) + ", hi8(data-literal:" + literal + ")"
+
+    for function, literal in (("readCHR(bool)", "CHR"), ("readPRG(bool)", "PRG")):
+        candidates = [n for n in normalized if symbol_name(n) == function]
+        if len(candidates) != 1:
+            raise ValueError("Missing unique reviewed NES function: " + function)
+        name = candidates[0]
+        code = normalized[name] = list(normalized[name])
+        callee = "createNewFile(char const*, char const*) [clone .constprop.N]"
+        sites = [i for i in range(len(code)-4) if pointer(code, i, 22, literal) is not None
+                 and code[i+2:i+4] == ["movw r24, r28", "adiw r24, 0x01"]
+                 and call_is(code[i+4], callee)]
+        if len(sites) != 1:
+            raise ValueError("Unexpected NES file-create literal site: " + function)
+        replace(code, name, sites[0], 22, literal, callee)
+
+    function = "read_NES(char const*, unsigned char const*, unsigned char, bool)"
+    candidates = [n for n in normalized if symbol_name(n) == function]
+    if len(candidates) != 1:
+        raise ValueError("Missing unique reviewed NES function: " + function)
+    name = candidates[0]
+    code = normalized[name] = list(normalized[name])
+    callee = "createFolderAndOpenFile(char const*, char const*, char const*, char const*)"
+    sites = [i for i in range(len(code)-4) if pointer(code, i, 22, "ROM") is not None
+             and pointer(code, i+2, 24, "NES") is not None and call_is(code[i+4], callee)]
+    if len(sites) != 1:
+        raise ValueError("Unexpected NES folder literal site")
+    replace(code, name, sites[0], 22, "ROM", callee)
+    replace(code, name, sites[0]+2, 24, "NES", callee)
+    callee = "compareCRC(char const*, unsigned long, bool, int) [clone .isra.N]"
+    sites = [i for i in range(len(code)-2) if pointer(code, i, 24, "nes.txt") is not None and call_is(code[i+2], callee)]
+    if len(sites) != 1:
+        raise ValueError("Unexpected NES CRC database literal site")
+    replace(code, name, sites[0], 24, "nes.txt", callee)
+    return normalized, evidence
+
+
 def compare(before: Path, after: Path, output: Path):
     left_size, right_size = read_json(before / "size.json"), read_json(after / "size.json")
     if left_size.get("feature_profile") or right_size.get("feature_profile"):
@@ -522,6 +613,13 @@ def compare(before: Path, after: Path, output: Path):
     # never replaces, the old protected function comparisons.
     nes_retest = left_size["commit"] in {PHASE53_RETEST_BASE, "264575791b65eae359ee15e39115f38e8a4166ea"} and "NES" in left_size.get("enabled_cores", [])
     left, right = inspect(before, nes_retest), inspect(after, nes_retest)
+    literal_evidence = {}
+    if left_size["commit"] == "264575791b65eae359ee15e39115f38e8a4166ea" and right_size["commit"] == "496f2fd3321ef17368a3598073ecce6c69da09ce" and left_size["profile"] == right_size["profile"] == "fast14-v1-gba1-none" and nes_retest:
+        for field in ("board", "enabled_cores", "config_sha256", "compiler", "flags", "linker_flags"):
+            if left_size.get(field) != right_size.get(field):
+                raise ValueError("Reviewed literal relocation identity mismatch: " + field)
+        left["functions"], literal_evidence["base"] = normalize_reviewed_nes_literals(before, left["functions"])
+        right["functions"], literal_evidence["head"] = normalize_reviewed_nes_literals(after, right["functions"])
     changes, kernel_changes, pc_changes, support_changes, nes_changes = [], [], [], [], []
     def grouped(functions):
         groups = {}
@@ -542,6 +640,7 @@ def compare(before: Path, after: Path, output: Path):
               "pc_changes": pc_changes, "baseline_build_valid": left["status"] == "ok", "head_build_valid": right["status"] == "ok",
               "support_changes": support_changes,
               "nes_retest": nes_retest, "nes_changes": nes_changes,
+              "reviewed_nes_literal_relocations": literal_evidence,
               "compared_nes_function_count": sum(nes_retest_hot(name) for name in left["functions"]),
               "nes_switch_tables_base": left["nes_switch_tables"], "nes_switch_tables_head": right["nes_switch_tables"],
               "missing_nes_base": left["missing_nes_functions"], "missing_nes_head": right["missing_nes_functions"],

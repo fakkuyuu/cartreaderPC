@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "phase53-fast14-initial-db-split",
+  "id": "phase53-fast14-db-all-three",
   "mode": "full",
   "base": "264575791b65eae359ee15e39115f38e8a4166ea",
   "auto_integrate": false,
@@ -14,42 +14,16 @@
   "expected_hw5_hex": "4FA89FD42771EC324DEDE3DA1A1B5A36F20220F5E937A4FFAC456227295EC008",
   "candidates": [
     {
-      "id": "initial-db-snes-only",
-      "head": "05b045e249608463dd22f15ba615fcdce867838d",
-      "target": "SNES initial recognition only",
+      "id": "initial-db-all-three",
+      "head": "496f2fd3321ef17368a3598073ecce6c69da09ce",
+      "target": "SNES/GBA/NES initial database recognition all three",
       "functions": [
+        "seekInitialDbP52",
         "checkAltConf",
-        "seekInitialDbP52"
-      ],
-      "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only SNES initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
-      "reviewed": true,
-      "profile": "fast14-v1-gba1-none",
-      "feature_profiles": [],
-      "diagnostic_only": true
-    },
-    {
-      "id": "initial-db-gba-only",
-      "head": "d93de4cb565436e6e2b234db1c6bbe8f0bb547c4",
-      "target": "GBA initial recognition only",
-      "functions": [
         "getCartInfo_GBA",
-        "seekInitialDbP52"
+        "getMapping"
       ],
-      "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only GBA initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
-      "reviewed": true,
-      "profile": "fast14-v1-gba1-none",
-      "feature_profiles": [],
-      "diagnostic_only": true
-    },
-    {
-      "id": "initial-db-nes-only",
-      "head": "6041ded110c0603b374a2c7286f6cc01c2eac4e4",
-      "target": "NES initial recognition only",
-      "functions": [
-        "getMapping",
-        "seekInitialDbP52"
-      ],
-      "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only NES initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+      "description": "Speed-only combined experiment on accepted FAST14; exact reviewed source insertion and ELF-proven five NES string relocations only, all other protected comparisons remain strict. Measure HW3/HW5 and run PC/SD/DB host regressions; no size-only auto-adoption before hardware confirmation.",
       "reviewed": true,
       "profile": "fast14-v1-gba1-none",
       "feature_profiles": [],

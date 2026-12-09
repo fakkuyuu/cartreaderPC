@@ -25,6 +25,7 @@ jobs:
       count: ${{ steps.prepare.outputs.count }}
       matrix: ${{ steps.prepare.outputs.matrix }}
       auto_integrate: ${{ steps.prepare.outputs.auto_integrate }}
+      speed_validation: ${{ steps.prepare.outputs.speed_validation }}
       source_run_id: ${{ steps.prepare.outputs.source_run_id }}
       source_run_attempt: ${{ steps.prepare.outputs.source_run_attempt }}
       source_workflow_commit: ${{ steps.prepare.outputs.source_workflow_commit }}
@@ -402,3 +403,57 @@ jobs:
           git -C "$wt" commit -m "[skip ci] Record $id cumulative decisions $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
           git -C "$wt" push origin HEAD:refs/heads/experiment/size-measurement-results
           echo "Published [$sha](https://github.com/$GITHUB_REPOSITORY/commit/$sha). Actual hardware throughput remains untested." >> "$GITHUB_STEP_SUMMARY"
+
+  speed-regression:
+    needs: [prepare, aggregate]
+    if: ${{ !cancelled() && needs.prepare.outputs.speed_validation == 'true' && needs.aggregate.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase49-candidate-initial-db-all-three
+          path: speed-candidate
+      - name: Verify speed experiment evidence and run PC and host regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          request=json.load(open('tests/phase49/request.json'))
+          result=json.load(open('speed-candidate/results.json',encoding='utf-8-sig'))
+          assert request['id']=='phase53-fast14-db-all-three'
+          assert result['request']=={'id':'initial-db-all-three','base':'264575791b65eae359ee15e39115f38e8a4166ea','head':'496f2fd3321ef17368a3598073ecce6c69da09ce'}
+          assert result['status']=='ok' and result['baseline_matches_local']
+          assert result['source_guard']['status']=='ok'
+          for key in ('speed_guard','hw5_guard'):
+              guard=result[key]
+              assert guard['status']=='ok'
+              assert guard['compared_nes_function_count']>=27
+              assert sorted(x['entries'] for x in guard['nes_switch_tables_base'])==[273,397]
+              evidence=guard['reviewed_nes_literal_relocations']
+              for side in ('base','head'):
+                  assert sorted(x['literal'] for x in evidence[side])==['CHR','NES','PRG','ROM','nes.txt']
+          Path('speed-validation').mkdir(exist_ok=True)
+          Path('speed-validation/manifest.json').write_text(json.dumps({'base':request['base'],'commit':request['candidates'][0]['head']}))
+          PY
+          git fetch --no-tags origin 496f2fd3321ef17368a3598073ecce6c69da09ce
+          python -m pip install -r pc/requirements.txt
+          python .github/scripts/phase49-regression.py compare --repo "$GITHUB_WORKSPACE" --manifest speed-validation/manifest.json --output "$GITHUB_WORKSPACE/speed-validation/regression"
+          g++ -std=c++11 -O2 -Wall -Wextra -Werror -I speed-validation/regression/final-source/Cart_Reader .github/scripts/phase49-initial-db-scan-test.cpp -o "$RUNNER_TEMP/initial-db-scan"
+          "$RUNNER_TEMP/initial-db-scan" | tee speed-validation/initial-db-scan.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase49-speed-regression
+          path: |
+            speed-validation/manifest.json
+            speed-validation/*.log
+            speed-validation/regression/*.json
+            speed-validation/regression/*.log
