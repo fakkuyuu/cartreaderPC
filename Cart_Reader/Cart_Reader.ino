@@ -108,6 +108,7 @@ static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt
 #include "SdProgressPanel.h"
 #include "SdDumpDirectory.h"
 #include "BootDumpCursor.h"
+#include "InitialDbScanP52.h"
 
 void getCartInfo_MD() __attribute__((noinline));
 void showCartInfo_GB() __attribute__((noinline));
