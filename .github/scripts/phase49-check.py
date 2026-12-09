@@ -520,7 +520,7 @@ def compare(before: Path, after: Path, output: Path):
                 raise ValueError("Feature comparison identity mismatch: " + field)
     # Retest is anchored to the immutable phase53 result and only extends,
     # never replaces, the old protected function comparisons.
-    nes_retest = left_size["commit"] == PHASE53_RETEST_BASE and "NES" in left_size.get("enabled_cores", [])
+    nes_retest = left_size["commit"] in {PHASE53_RETEST_BASE, "264575791b65eae359ee15e39115f38e8a4166ea"} and "NES" in left_size.get("enabled_cores", [])
     left, right = inspect(before, nes_retest), inspect(after, nes_retest)
     changes, kernel_changes, pc_changes, support_changes, nes_changes = [], [], [], [], []
     def grouped(functions):
