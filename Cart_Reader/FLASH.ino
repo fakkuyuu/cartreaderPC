@@ -2459,16 +2459,25 @@ void eraseFlash16() {
   busyCheck16();
 }
 
-void blankcheck16() {
+static void blankcheckWordP52(bool eprom) {
 
   println_Msg(FS(SharedFlashText::textPleaseWait));
   display_Update();
 
   blank = 1;
-  for (unsigned long currByte = 0; currByte < flashSize / 2; currByte++) {
-    if (readWord_Flash(currByte) != 0xFFFF) {
-      currByte = flashSize / 2;
-      blank = 0;
+  if (eprom) {
+    for (unsigned long currWord = 0; currWord < flashSize / 2; currWord++) {
+      if (readWord_Eprom(currWord) != 0xFFFF) {
+        currWord = flashSize / 2;
+        blank = 0;
+      }
+    }
+  } else {
+    for (unsigned long currByte = 0; currByte < flashSize / 2; currByte++) {
+      if (readWord_Flash(currByte) != 0xFFFF) {
+        currByte = flashSize / 2;
+        blank = 0;
+      }
     }
   }
   if (blank) {
@@ -2477,6 +2486,10 @@ void blankcheck16() {
   } else {
     print_Error(FS(SharedFlashText::textErrorNotBlank));
   }
+}
+
+void blankcheck16() {
+  blankcheckWordP52(false);
 }
 
 void verifyFlash16() {
@@ -2745,24 +2758,8 @@ word readWord_Eprom(unsigned long myAddress) {
 
   return tempWord;
 }
-
 void blankcheck_Eprom() {
-  println_Msg(FS(SharedFlashText::textPleaseWait));
-  display_Update();
-
-  blank = 1;
-  for (unsigned long currWord = 0; currWord < flashSize / 2; currWord++) {
-    if (readWord_Eprom(currWord) != 0xFFFF) {
-      currWord = flashSize / 2;
-      blank = 0;
-    }
-  }
-  if (blank) {
-    println_Msg(FS(SharedFlashText::textFlashromIsEmpty));
-    display_Update();
-  } else {
-    print_Error(FS(SharedFlashText::textErrorNotBlank));
-  }
+  blankcheckWordP52(true);
 }
 
 void read_Eprom() {
