@@ -864,6 +864,12 @@ void getMapping() {
     println_Msg(FS(SharedFlashText::ellipsis));
     display_Update();
     if (database.isPc()) database.findRecord(1, crcStr, differentCrc ? crcStrAlt : nullptr);
+    else {
+      // Keep the legacy exclusion of the all-FF PRG block CRC.
+      const char* first = oldcrc32 != 0xBD7BC39F ? crcStr : crcStrAlt;
+      const char* second = differentCrc && oldcrc32 != 0xBD7BC39F && oldcrc32MMC3 != 0xBD7BC39F ? crcStrAlt : nullptr;
+      seekInitialDbP52(database, sdBuffer, sizeof(sdBuffer), P52_NES, first, second);
+    }
     while (database.available()) {
       struct database_entry entry;
 
@@ -928,8 +934,8 @@ void readDataLine_NES(FsFile& database, void* e) {
   // Convert "4E4553" to (0x4E, 0x45, 0x53)
   decodeNesHeader(entry->iNES_str, iNES_HEADER);
 
-  entry->crc = strtoul(entry->crc_str, NULL, 16);
-  entry->crc512 = strtoul(entry->crc512_str, NULL, 16);
+  entry->crc = parseBoundedHexP53(entry->crc_str);
+  entry->crc512 = parseBoundedHexP53(entry->crc512_str);
 }
 
 bool selectMapping(FsFile& database) {

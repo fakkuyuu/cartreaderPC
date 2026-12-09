@@ -108,6 +108,7 @@ static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt
 #include "SdProgressPanel.h"
 #include "SdDumpDirectory.h"
 #include "BootDumpCursor.h"
+#include "InitialDbScanP52.h"
 
 void getCartInfo_MD() __attribute__((noinline));
 void showCartInfo_GB() __attribute__((noinline));
@@ -1806,6 +1807,29 @@ void printInstructions() {
 #endif
 }
 
+// Every current caller supplies a NUL-terminated field of at most 8 bytes.
+// Preserve base-16 strtoul value semantics, including ASCII whitespace,
+// sign, optional 0x prefix, embedded NUL and the first non-hex character.
+// Overflow cannot occur in an eight-byte field. No caller uses endptr.
+static uint32_t __attribute__((noinline,noclone)) parseBoundedHexP53(const char* p) {
+  while (*p == ' ' || (uint8_t(*p) >= 9 && uint8_t(*p) <= 13)) ++p;
+  const bool negative = *p == '-';
+  if (negative || *p == '+') ++p;
+  if (*p == '0' && (uint8_t(p[1]) | 0x20) == 'x') p += 2;
+  uint32_t value = 0;
+  for (;;) {
+    uint8_t c = uint8_t(*p++);
+    uint8_t d = c - '0';
+    if (d > 9) {
+      d = (c | 0x20) - 'a';
+      if (d > 5) break;
+      d += 10;
+    }
+    value = (value << 4) | d;
+  }
+  return negative ? 0U - value : value;
+}
+
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
 #ifdef PC_MENU
 static void __attribute__((noinline)) readDirectMenuDigitsR128(char* encoded, uint8_t digits) {
@@ -1821,7 +1845,7 @@ static void __attribute__((noinline)) readDirectMenuDigitsR128(char* encoded, ui
 static unsigned long readDirectMenuHex(uint8_t digits) {
   char encoded[9]; // The two commands carry 2 and 8 hex characters.
   readDirectMenuDigitsR128(encoded, digits);
-  return strtoul(encoded, NULL, 16);
+  return parseBoundedHexP53(encoded);
 }
 #endif
 

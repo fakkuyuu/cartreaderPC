@@ -1042,6 +1042,8 @@ void checkAltConf(char crcStr[9]) {
       char pcQuery[14];
       snprintf_P(pcQuery, sizeof(pcQuery), PSTR("%s,%s"), checksumStr, crcStr);
       myFile.findRecord(255, pcQuery, nullptr, &unique);
+    } else {
+      seekInitialDbP52(myFile, sdBuffer, sizeof(sdBuffer), P52_SNES, checksumStr, crcStr);
     }
     while (myFile.available()) {
       const uint32_t titlePosition = myFile.curPosition();
