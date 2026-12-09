@@ -590,23 +590,20 @@ uint32_t gbSmartVerifyFlash() {
 byte gbSmartBlankCheckingFlash(uint8_t flash_start_bank) {
   gbSmartRemapStartBank(flash_start_bank, gbSmartFlashSizeGB, gbSmartSramSizeGB);
 
-  // check first bank
-  dataIn();
-  for (uint16_t addr = 0x0000; addr <= 0x3fff; addr++) {
-    if (readByte_GBS(addr) != 0xff)
-      return 0;
-  }
-
-  // check rest banks
-  for (uint16_t bank = 0x01; bank < gbSmartBanksPerFlashChip; bank++) {
-    dataOut();
-    writeByte_GB(0x2100, bank);
-
+  // Bank zero is always visited; later banks use the switched window.
+  for (uint16_t bank = 0;;) {
+    if (bank != 0) {
+      dataOut();
+      writeByte_GB(0x2100, bank);
+    }
     dataIn();
-    for (uint16_t addr = 0x4000; addr <= 0x7fff; addr++) {
+    const uint16_t window = bank ? 0x4000 : 0x0000;
+    const uint16_t last = window + 0x3fff;
+    for (uint16_t addr = window; addr <= last; addr++) {
       if (readByte_GBS(addr) != 0xff)
         return 0;
     }
+    if (++bank >= gbSmartBanksPerFlashChip) break;
   }
 
   return 1;
