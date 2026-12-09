@@ -50529,6 +50529,563 @@
       "conflict_paths": [],
       "integration_base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
       "integration_feature_deltas": []
+    },
+    {
+      "patch_id": "97f0f9870e4531257f4c17dbf04b774035957889",
+      "diff_sha256": "0f892670039f0fcd729ead5294f52a2bfd36a503d0d450412bbebaad5c5dd44a",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/MSX.ino",
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "parseBoundedHexP53",
+        "readDirectMenuHex",
+        "readDataLine_NES",
+        "pcMSXReadOption"
+      ],
+      "function_contexts": [
+        "void printInstructions() {",
+        "static void __attribute__((noinline)) readDirectMenuDigitsR128(char* encoded, ui",
+        "static bool pcMSXReadOption(char code, byte low, byte high, byte skip, byte* sel",
+        "void readDataLine_NES(FsFile& database, void* e) {"
+      ],
+      "target": "NES DB, core menu, MSX menu",
+      "description": "Replace every five linked strtoul(base=16,endptr=null) call with one bounded parser. The function's 570 B is the removable linked routine size, NOT a measured net saving. Linked AVR evidence: HW3 strtoul 0x37af0 size 570 B; calls 0x1c262,0x1c27a,0x1de30,0x1e04c,0x2107e; HW5 0x3430c size 570 B; calls 0x1ab2a,0x1ab42,0x1e73a,0x1ebc0,0x1fdd4",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-bounded-hex",
+      "candidate_id": "p53-bounded-hex",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "7efe22bd5d99cf72f170669c7df3f0fc94d006c9",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": -522,
+      "independent_ram_delta": -2,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "16c8f60f57dcc86197fd12a6f473b75d7e931a59",
+      "diff_sha256": "be9ef40878c831c352eccb73e75cf2db46fc760f51289a23e85cd99c4df62052",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/N64.ino",
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "parseShortDecimalP53",
+        "setMapper",
+        "getCartInfo_N64"
+      ],
+      "function_contexts": [
+        "boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i",
+        "void getCartInfo_N64() {",
+        "chooseMapper:"
+      ],
+      "target": "N64 DB and NES manual mapper",
+      "description": "Use a bounded decimal parser across both linked callers. Preserve sign, whitespace, short or malformed input and signed AVR int result; no assumption of all-digit input. Linked AVR evidence: HW3 atoi 0x37d2a 58 B, calls 0x1fcd0,0x2225e; HW5 atoi 0x34546 58 B, call 0x20f1a",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-short-decimal",
+      "candidate_id": "p53-short-decimal",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "48332f733780be15fdb56c181a9fd40119e48841",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "becf4e33e6730625f7162f568eadcadb59152182",
+      "diff_sha256": "a8db50f1be7ddad2849cfcb9d83215ce73ae398be8e1e9de9947343e09d7dc80",
+      "files": [
+        "Cart_Reader/MSX.ino"
+      ],
+      "functions": [
+        "pcMSXReadOption",
+        "readDirectMenuDigitsR128"
+      ],
+      "function_contexts": [
+        "static bool pcMSXReadOption(char code, byte low, byte high, byte skip, byte* sel"
+      ],
+      "target": "MSX pcMSXReadOption",
+      "description": "Reuse already linked core two-digit input acquisition; same per-character deadline, missing byte, NUL and read order. Keep non-display source fallback. Linked AVR evidence: HW3 selectDisplaySizeR85_MSX 578 B; millis at 0x2102a/0x210dc, read 0x21054, delay 0x210fc; linked core readDirectMenuDigitsR128 108 B at 0x16d26. HW5 core 0x15bd6 and equivalent MSX sites.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-msx-existing-digits",
+      "candidate_id": "p53-msx-existing-digits",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "2347cbe3d290c9c1cbe5e16467a095f51877e454",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": -130,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "18484dd66779bc450d2fae65ece6d75a950d3aae",
+      "diff_sha256": "f25c254a15ea9c7e72b066fe93961a17c423e83ab4fce55f8bbb7370dd15e2f7",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "setMapper"
+      ],
+      "function_contexts": [
+        "chooseMapper:"
+      ],
+      "target": "NES setMapper",
+      "description": "Narrow only decimal digit split after stored mapper is clamped to 0..220. Retain original uint16_t mapper for later PC control and selection. Linked AVR evidence: HW3 0x1fb8c __udivmodhi4 in configureMapperP16_NES (1118 B); OLED branch absent in normal HW5.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-nes-mapper-byte-digits",
+      "candidate_id": "p53-nes-mapper-byte-digits",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "c316b5c0d6acee218f5d20258b8c3bd125c481a2",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "eaf6d8fda574203511ec68d9526b425c66967c2a",
+      "diff_sha256": "ee6e0eb19b290ca2019c5f299ec765fc2be518afea3222586a87c29bbd0ee61c",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "readSram",
+        "compareSram_N64"
+      ],
+      "function_contexts": [
+        "void readSram(unsigned long sramSize, byte flashramType) {",
+        "static void compareSram_N64(unsigned long sramSize, byte flashramType, bool blan"
+      ],
+      "target": "N64 readSram and compareSram_N64",
+      "description": "Both SRAM/FlashRAM paths use type 1 or 2 only: normal SRAM passes 1; getFramType writes only 1/2. Replace division by that domain with right shift, leaving actual bus accesses and offsets unchanged. Linked AVR evidence: HW3 __udivmodsi4 calls 0x2889a/0x2189e; HW5 0x271ea/0x2055a.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-n64-sram-span-shift",
+      "candidate_id": "p53-n64-sram-span-shift",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "05ce5202105d4df5b5b23483648b66978ce78a1a",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": -24,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "94955c5a65c1e71a76e953d61a8c0d2bc48ba53e",
+      "diff_sha256": "af84606a2579ab8f5144f552654f7a2989ecde78aec99a00b3a19b9441c14be7",
+      "files": [
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "writeSa1SramBlocks_SNES"
+      ],
+      "function_contexts": [
+        "static void enableSa1BlockZeroP16_SNES() {",
+        "static void writeSa1SramBlocks_SNES(bool fromFile, byte value) {"
+      ],
+      "target": "SNES writeSa1SramBlocks_SNES",
+      "description": "Compute the byte block count before clock calls directly from SRAM Kbit units. All setup values come from headerSramSize (zero/power of two) or manual 64/256. Preserve low byte and bus commands. Linked AVR evidence: HW3 0x1beaa __divmodsi4, 230 B function; HW5 0x1ae74.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-snes-sa1-count-shift",
+      "candidate_id": "p53-snes-sa1-count-shift",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "c6f01b23533db3e39f2e86617e5a8a09cd603e93",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": -16,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "5249fbf3511174b469e7ea71692bf27364c997dc",
+      "diff_sha256": "3ef9f90bc0d18a3c6fa84c8581e9e26fb6430c63a23eedaead1ed3189c48e003",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "printSdBenchRateP53",
+        "sdWriteBenchCase"
+      ],
+      "function_contexts": [
+        "bool HybridSdFs::setPhysicalDedicatedSpi(bool dedicated) {",
+        "static bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,"
+      ],
+      "target": "PC SD write benchmark cold report",
+      "description": "Outline only the repeated reporting division; original zero guards, printed labels, print order and verified benchmark remain unchanged. Linked AVR evidence: HW3 0x1c988/0x1c9b4/0x1c9ea; HW5 0x1b7f2/0x1b81e/0x1b854: three __udivmodsi4 calls with same 4096000000 numerator.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-sd-bench-rate",
+      "candidate_id": "p53-sd-bench-rate",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "e958757be4103a7c681a160e66361fbfb73a830f",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": 38,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "60704c5b74d4a27a409445dfbba535143bfef733",
+      "diff_sha256": "d81fc0ca41375afd470fc95f5ceee0cc5dcfda10a55d5116fe4226e8ccb55d82",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "browserNameId",
+        "fileBrowser"
+      ],
+      "function_contexts": [
+        "void wait_encoder() {"
+      ],
+      "target": "Core browserNameId",
+      "description": "Keep one out-of-line exact FNV-1a name hash implementation for row identity creation and recheck. No hash or file selection changes. Linked AVR evidence: HW3 fileBrowser 1546 B, two __mulsi3 calls 0x27f04/0x28108 mapped to same FNV hash line 5094. HW5 0x26854/0x26a58.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-browser-hash-outline",
+      "candidate_id": "p53-browser-hash-outline",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "548d1b71eb2dad1519f638e630d73afeb02426ad",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": -120,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "5fac89ad4ae76606e6c6df0797c401143e36d590",
+      "diff_sha256": "8d63176557aac2805821819010d2a20b4f42a3e770e9744a238226c500c1a1ca",
+      "files": [
+        "Cart_Reader/SnesSdFastCrc.h"
+      ],
+      "functions": [
+        "snesSdFastRomPlan"
+      ],
+      "function_contexts": [
+        "static inline bool snesSdFastRomPlan(bool lo, bool hi, bool np, int chips,"
+      ],
+      "target": "SNES linear ROM plan size",
+      "description": "The existing bounds are <=128 LoROM or <=64 HiROM banks. Double the bounded 16-bit bank count when HiROM, then constant shift by 15. Preserve accepted layouts, size, bank addresses. Linked AVR evidence: HW3 0x874e, HW5 0x80f6 __mulsi3 in 306 B planLinearSdROM_SNES.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-snes-plan-power-two",
+      "candidate_id": "p53-snes-plan-power-two",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "2d4c05b688c01cdf319c63c3595f6abe8c5c62ae",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": 20,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "21cbb0fa5806ed148040c2fef8277a5cfd415e11",
+      "diff_sha256": "d1aff48494cd29d80346660353a2a1b70f59ef52cac26f738c06e520ddbddfde",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino"
+      ],
+      "functions": [
+        "headerChecksumAllowsDatabase"
+      ],
+      "function_contexts": [
+        "int __attribute__((noinline)) int_pow(int base, int exp) {  // Power for int"
+      ],
+      "target": "Shared SNES/SFM headerChecksumAllowsDatabase",
+      "description": "Reject exactly the two strings 0000 and FFFF by checking first byte, equal remaining bytes and NUL. Remove the two redundant constant strings; retain string rather than numerical semantics. Linked AVR evidence: HW3 40 B at 0x8640 with strcmp_P calls 0x8648/0x8658. HW5 40 B at 0x7fe8, calls 0x7ff0/0x8000.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-snes-checksum-string-gate",
+      "candidate_id": "p53-snes-checksum-string-gate",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "efae74c111a18ba23b890849b1f0e0ecf9160718",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_decision": "build_failed_or_missing",
+      "measurement_status": "build_or_validation_failed",
+      "failure_reason": "Build failed (1): head",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "6e47147759acb7cb0061d7763f28a5b9ac1e7b04",
+      "diff_sha256": "66bede44201a5cb572c70fbd220874212278c874b8f846a372cc7f06cdeadc59",
+      "files": [
+        "Cart_Reader/PCE.ino"
+      ],
+      "functions": [
+        "formatPceMenuRowP53",
+        "pceMenu"
+      ],
+      "function_contexts": [
+        "void flash_PCE() {",
+        "void pceMenu() {"
+      ],
+      "target": "PCE pceMenu dynamic rows",
+      "description": "Outline identical variadic formatting setup for the three dynamic menu rows. Preserve signed int format semantics, row order and exact captions. Linked AVR evidence: HW3 pceMenu 1058 B, sprintf_P at 0x2c01c/0x2c03c/0x2c082; HW5 0x2a636/0x2a656/0x2a69c.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-pce-menu-format",
+      "candidate_id": "p53-pce-menu-format",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "1d12e22fff4bb3bb01e9486904866dcc48457c59",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": -20,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "81f5e7ebb8d920b51e9a7c8ac91328beb3ee99a4",
+      "diff_sha256": "7bd53e0b142319e9ce4ac0e16a58026ce725b6d267f86c73d9b3484230724452",
+      "files": [
+        "Cart_Reader/ZZ_StandaloneAuto.ino"
+      ],
+      "functions": [
+        "standaloneTarget"
+      ],
+      "function_contexts": [
+        "uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, b"
+      ],
+      "target": "Standalone GB/PCE submenu labels",
+      "description": "Share the two submenu label matching loops using four exact PROGMEM pointers and original IDs. Root menu and hold timing unchanged. Linked AVR evidence: HW3 standaloneTarget 266 B, strcmp_P 0x8874/0x8886/0x88a8/0x88ba. HW5 0x821c/0x822e/0x8250/0x8262.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-auto-submenu-table",
+      "candidate_id": "p53-auto-submenu-table",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "03cb1b672b18bd7a33fb494e15178b30e86a91c3",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": -20,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "4b0dcf63255311d78b77661ef17056a12e675154",
+      "diff_sha256": "adaa2a317fc9d88459199065d7c62fdf1ef4c96490275428951a3ffe09e5c597",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/N64.ino",
+        "Cart_Reader/PCE.ino",
+        "Cart_Reader/SV.ino"
+      ],
+      "functions": [
+        "readSelectedFileSizeP53",
+        "readAndShowFlashFileSize_N64",
+        "write_tennokoe_bank_PCE",
+        "writeROM_SV"
+      ],
+      "function_contexts": [
+        "void closeCurrentFile() {",
+        "void sendFlashromGamesharkCommand_N64(uint16_t cmd) {",
+        "void write_tennokoe_bank_PCE(int bank_index) {",
+        "void writeROM_SV(void) {"
+      ],
+      "target": "N64/PCE/SV file size storage",
+      "description": "Outline the exact fileSize=myFile.fileSize() store at three linked non-hot sites; retain every open, validation, and display operation. Linked AVR evidence: HW3 24-byte identical instruction sequence at 0x141c8,0x2c276,0x2ac80; fileSize() calls 0x141cc,0x2c27a,0x2ac84; HW5 calls 0x13214,0x2a894,0x291ac.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-selected-filesize-store",
+      "candidate_id": "p53-selected-filesize-store",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "6393a39811d5fdbe67f91d7d8ad9df012a85ed1d",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": -4,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c12f011d027a0335c2dd400728aec6953e663ab9",
+      "diff_sha256": "5640f1037692ba7ba45e3e535047111092f1acead4b821a0d8a3eb7ade54da61",
+      "files": [
+        "Cart_Reader/SV.ino"
+      ],
+      "functions": [
+        "finishPackProgressP53_SV",
+        "readROM_SV",
+        "writeROM_SV"
+      ],
+      "function_contexts": [
+        "unsigned long verifySRAM_SV() {",
+        "void readROM_SV() {",
+        "void writeROM_SV(void) {"
+      ],
+      "target": "SV memory pack progress completion",
+      "description": "Share the four identical 1MiB completion progress calls. Retain their positions around read/write/erase/verify and all hardware calls. Linked AVR evidence: HW3 svMenu 1520 B, four 16-byte repeated call setups 0x2abda,0x2ae36,0x2aee2,0x2af6e. HW5 corresponding progress calls 0x2910e,0x2936a,0x29416,0x294a2.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-sv-progress-complete",
+      "candidate_id": "p53-sv-progress-complete",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "d5bd098eda4224a550024fd3015982aff4e36859",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": -32,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e469808090910167fa88d5e162636666270bbafb",
+      "diff_sha256": "0f13206b75e4e6cbc56497778b88259a58f701ee56ba53a4d668ec7734a31062",
+      "files": [
+        "Cart_Reader/PcStorage.cpp"
+      ],
+      "functions": [
+        "browserRequest",
+        "handlePcMenuInputR82"
+      ],
+      "function_contexts": [
+        "static void printBrowserCopyStatus(const __FlashStringHelper* status) {"
+      ],
+      "target": "PC SD directory browser request",
+      "description": "Measure separating the cold SD directory traversal from the huge PC menu input handler. Only add noinline/noclone; leave all logic, RAII cleanup, file copying and protocol unchanged. Linked AVR evidence: HW3 handlePcMenuInputR82 5584 B, prologue frame 156 B; inlined PcStorage.cpp browserRequest and copyOnePhysicalFile. HW5 handler 5580 B.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-sd-browser-outline",
+      "candidate_id": "p53-sd-browser-outline",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "3e52db551ae1f30005985ac38291b551933cfd4e",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": -286,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "3cfda43ff1af43b5f30249fd7f8f801a52c82e9a",
+      "diff_sha256": "a2eed97063e527c3699a0f1259705da8a2347320b80a5a9c65519fed808b00ef",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/SFM.ino",
+        "Cart_Reader/SNES.ino",
+        "Cart_Reader/SV.ino"
+      ],
+      "functions": [
+        "setSnesMasterClockP53",
+        "setup_SNES",
+        "setup_SFM",
+        "setup_SV"
+      ],
+      "function_contexts": [
+        "static void setFixedClockPlls() {",
+        "void setup_SFM() {",
+        "void setup_Snes() {",
+        "void setup_SV() {"
+      ],
+      "target": "SNES/SFM/SV clock initialization",
+      "description": "Reuse one exact 64-bit master clock setup at three normal linked sites. Preserve clock frequency, clock output selection, adjacent set_freq/output_enable calls and order. Linked AVR evidence: HW3 identical 16-byte setup 0x23742/0x2383a/0x238e8; set_freq calls 0x2374e/0x23846/0x238f4. HW5 0x2240a/0x22502/0x225b0.",
+      "subject": "[skip ci] Phase 53 ELF-derived: p53-snes-master-clock-call",
+      "candidate_id": "p53-snes-master-clock-call",
+      "base_sha": "8a4468c2fe89ac1f9001e716f97dc74de12ee8c2",
+      "head_sha": "cf7b0214b53fd9a4e4fbe7a7b6d1b71cbebda383",
+      "run_id": "48222075989",
+      "run_attempt": "1",
+      "round_id": "phase53-elf",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48222075989",
+      "independent_flash_delta": -10,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
