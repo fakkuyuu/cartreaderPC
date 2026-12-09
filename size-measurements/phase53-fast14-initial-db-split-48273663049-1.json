@@ -1,0 +1,874 @@
+{
+  "schema": 1,
+  "run_id": "48273663049",
+  "run_attempt": "1",
+  "workflow_commit": "63cce1b575ba21297377c8e2b32f937d05a67f01",
+  "status": "ok",
+  "request": {
+    "schema": 1,
+    "id": "phase53-fast14-initial-db-split",
+    "mode": "full",
+    "base": "264575791b65eae359ee15e39115f38e8a4166ea",
+    "auto_integrate": false,
+    "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+    "build_profile": "fast14-v1-gba1-none",
+    "expected_base_flash": 232722,
+    "expected_base_ram": 5116,
+    "expected_hw5_flash": 218324,
+    "expected_hw5_ram": 5128,
+    "expected_base_hex": "C3081D4D82BE4FA2789E5649DC56C8A3CFFAD8ADEB9D5541A005E4E89637E850",
+    "expected_hw5_hex": "4FA89FD42771EC324DEDE3DA1A1B5A36F20220F5E937A4FFAC456227295EC008",
+    "candidates": [
+      {
+        "id": "initial-db-snes-only",
+        "head": "05b045e249608463dd22f15ba615fcdce867838d",
+        "target": "SNES initial recognition only",
+        "functions": [
+          "checkAltConf",
+          "seekInitialDbP52"
+        ],
+        "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only SNES initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+        "reviewed": true,
+        "profile": "fast14-v1-gba1-none",
+        "feature_profiles": [],
+        "diagnostic_only": true
+      },
+      {
+        "id": "initial-db-gba-only",
+        "head": "d93de4cb565436e6e2b234db1c6bbe8f0bb547c4",
+        "target": "GBA initial recognition only",
+        "functions": [
+          "getCartInfo_GBA",
+          "seekInitialDbP52"
+        ],
+        "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only GBA initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+        "reviewed": true,
+        "profile": "fast14-v1-gba1-none",
+        "feature_profiles": [],
+        "diagnostic_only": true
+      },
+      {
+        "id": "initial-db-nes-only",
+        "head": "6041ded110c0603b374a2c7286f6cc01c2eac4e4",
+        "target": "NES initial recognition only",
+        "functions": [
+          "getMapping",
+          "seekInitialDbP52"
+        ],
+        "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only NES initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+        "reviewed": true,
+        "profile": "fast14-v1-gba1-none",
+        "feature_profiles": [],
+        "diagnostic_only": true
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "candidate": {
+        "id": "initial-db-snes-only",
+        "head": "05b045e249608463dd22f15ba615fcdce867838d",
+        "target": "SNES initial recognition only",
+        "functions": [
+          "checkAltConf",
+          "seekInitialDbP52"
+        ],
+        "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only SNES initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+        "reviewed": true,
+        "profile": "fast14-v1-gba1-none",
+        "feature_profiles": [],
+        "diagnostic_only": true,
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "50108f622d2a422e00bff620a70ba38b6cbc9fc8",
+          "diff_sha256": "ff3b2fd94e50b647122bba3556c391afe358d3b7c2fe7beabeee590430509efa",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino",
+            "Cart_Reader/InitialDbScanP52.h",
+            "Cart_Reader/SNES.ino"
+          ],
+          "functions": [
+            "checkAltConf",
+            "seekInitialDbP52"
+          ],
+          "function_contexts": [
+            "static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt",
+            "void checkAltConf(char crcStr[9]) {"
+          ],
+          "target": "SNES initial recognition only",
+          "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only SNES initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+          "subject": "[skip ci] FAST14 SNES only: measure initial DB recognition independently"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "264575791b65eae359ee15e39115f38e8a4166ea",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 232722,
+          "ram": 5116,
+          "text": 231770,
+          "data": 952,
+          "bss": 4156,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "87DDB262805E54247AB35DCFF6E1A59481D0BA43DF4CE9BB28FEA3A5AD9C07AF",
+          "hex_sha256": "C3081D4D82BE4FA2789E5649DC56C8A3CFFAD8ADEB9D5541A005E4E89637E850",
+          "profile": "fast14-v1-gba1-none",
+          "artifact": "base",
+          "feature_profile": "",
+          "enabled_cores": [
+            "GBX",
+            "MD",
+            "N64",
+            "NES",
+            "SMS",
+            "SNES",
+            "NGP",
+            "MSX",
+            "PCE",
+            "SFM",
+            "SV",
+            "ST",
+            "VBOY",
+            "WS"
+          ]
+        },
+        {
+          "commit": "05b045e249608463dd22f15ba615fcdce867838d",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 233120,
+          "ram": 5116,
+          "text": 232168,
+          "data": 952,
+          "bss": 4156,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "87DDB262805E54247AB35DCFF6E1A59481D0BA43DF4CE9BB28FEA3A5AD9C07AF",
+          "hex_sha256": "C3F18B39E74F97CAB0CB8FC3E6B33E07BC3797B8F6FA8FC72DE2C2F7353389A3",
+          "profile": "fast14-v1-gba1-none",
+          "artifact": "head",
+          "feature_profile": "",
+          "enabled_cores": [
+            "GBX",
+            "MD",
+            "N64",
+            "NES",
+            "SMS",
+            "SNES",
+            "NGP",
+            "MSX",
+            "PCE",
+            "SFM",
+            "SV",
+            "ST",
+            "VBOY",
+            "WS"
+          ]
+        }
+      ],
+      "config": "fast14-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino",
+          "Cart_Reader/InitialDbScanP52.h",
+          "Cart_Reader/SNES.ino"
+        ],
+        "reviewed_exceptions": []
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "264575791b65eae359ee15e39115f38e8a4166ea",
+        "head": "05b045e249608463dd22f15ba615fcdce867838d",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "nes_retest": true,
+        "nes_changes": [],
+        "compared_nes_function_count": 27,
+        "nes_switch_tables_base": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 230386,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 230932,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "nes_switch_tables_head": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 230784,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 231330,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "missing_nes_base": [],
+        "missing_nes_head": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 398,
+      "ram_delta": 0,
+      "hw5_flash_delta": 398,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "05b045e249608463dd22f15ba615fcdce867838d",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 218722,
+        "ram": 5128,
+        "text": 217796,
+        "data": 926,
+        "bss": 4194,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "801B7A0A8ABDC9C3CD1FDBBB33026AA1484A68C1C543AC448E8C335F2FD9D104",
+        "hex_sha256": "EEFAD33FAAB46142B54037B81B2BA374B1191C9E604205229CE3B4010F264299",
+        "profile": "fast14-v1-gba1-none",
+        "artifact": "head-hw5",
+        "feature_profile": "",
+        "enabled_cores": [
+          "GBX",
+          "MD",
+          "N64",
+          "NES",
+          "SMS",
+          "SNES",
+          "NGP",
+          "MSX",
+          "PCE",
+          "SFM",
+          "SV",
+          "ST",
+          "VBOY",
+          "WS"
+        ]
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "264575791b65eae359ee15e39115f38e8a4166ea",
+        "head": "05b045e249608463dd22f15ba615fcdce867838d",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "nes_retest": true,
+        "nes_changes": [],
+        "compared_nes_function_count": 27,
+        "nes_switch_tables_base": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 216014,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 216560,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "nes_switch_tables_head": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 216412,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 216958,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "missing_nes_base": [],
+        "missing_nes_head": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "feature_measurements": []
+    },
+    {
+      "candidate": {
+        "id": "initial-db-gba-only",
+        "head": "d93de4cb565436e6e2b234db1c6bbe8f0bb547c4",
+        "target": "GBA initial recognition only",
+        "functions": [
+          "getCartInfo_GBA",
+          "seekInitialDbP52"
+        ],
+        "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only GBA initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+        "reviewed": true,
+        "profile": "fast14-v1-gba1-none",
+        "feature_profiles": [],
+        "diagnostic_only": true,
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "b6764d77aecd943d1e85400e64c8173a84ef38d7",
+          "diff_sha256": "ca15ae3e10d736cc566c97b6ecd152ac435f97bc04d19fe2887f2b0362b5fd84",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino",
+            "Cart_Reader/GBA.ino",
+            "Cart_Reader/InitialDbScanP52.h"
+          ],
+          "functions": [
+            "getCartInfo_GBA",
+            "seekInitialDbP52"
+          ],
+          "function_contexts": [
+            "static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt",
+            "if (myFile.open(\"gba.txt\", O_READ)) {"
+          ],
+          "target": "GBA initial recognition only",
+          "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only GBA initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+          "subject": "[skip ci] FAST14 GBA only: measure initial DB recognition independently"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "264575791b65eae359ee15e39115f38e8a4166ea",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 232722,
+          "ram": 5116,
+          "text": 231770,
+          "data": 952,
+          "bss": 4156,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "87DDB262805E54247AB35DCFF6E1A59481D0BA43DF4CE9BB28FEA3A5AD9C07AF",
+          "hex_sha256": "C3081D4D82BE4FA2789E5649DC56C8A3CFFAD8ADEB9D5541A005E4E89637E850",
+          "profile": "fast14-v1-gba1-none",
+          "artifact": "base",
+          "feature_profile": "",
+          "enabled_cores": [
+            "GBX",
+            "MD",
+            "N64",
+            "NES",
+            "SMS",
+            "SNES",
+            "NGP",
+            "MSX",
+            "PCE",
+            "SFM",
+            "SV",
+            "ST",
+            "VBOY",
+            "WS"
+          ]
+        },
+        {
+          "commit": "d93de4cb565436e6e2b234db1c6bbe8f0bb547c4",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 233034,
+          "ram": 5116,
+          "text": 232082,
+          "data": 952,
+          "bss": 4156,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "87DDB262805E54247AB35DCFF6E1A59481D0BA43DF4CE9BB28FEA3A5AD9C07AF",
+          "hex_sha256": "DF2D0C9AD6DF084377CCEA6B84B6C2F2C31F9B99B51184EFFA83FAED316E7CCF",
+          "profile": "fast14-v1-gba1-none",
+          "artifact": "head",
+          "feature_profile": "",
+          "enabled_cores": [
+            "GBX",
+            "MD",
+            "N64",
+            "NES",
+            "SMS",
+            "SNES",
+            "NGP",
+            "MSX",
+            "PCE",
+            "SFM",
+            "SV",
+            "ST",
+            "VBOY",
+            "WS"
+          ]
+        }
+      ],
+      "config": "fast14-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "ok",
+        "violations": [],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino",
+          "Cart_Reader/GBA.ino",
+          "Cart_Reader/InitialDbScanP52.h"
+        ],
+        "reviewed_exceptions": []
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "264575791b65eae359ee15e39115f38e8a4166ea",
+        "head": "d93de4cb565436e6e2b234db1c6bbe8f0bb547c4",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "nes_retest": true,
+        "nes_changes": [],
+        "compared_nes_function_count": 27,
+        "nes_switch_tables_base": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 230386,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 230932,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "nes_switch_tables_head": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 230698,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 231244,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "missing_nes_base": [],
+        "missing_nes_head": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 312,
+      "ram_delta": 0,
+      "hw5_flash_delta": 312,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "d93de4cb565436e6e2b234db1c6bbe8f0bb547c4",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 218636,
+        "ram": 5128,
+        "text": 217710,
+        "data": 926,
+        "bss": 4194,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "801B7A0A8ABDC9C3CD1FDBBB33026AA1484A68C1C543AC448E8C335F2FD9D104",
+        "hex_sha256": "93A76A5745230A46A61AD7A0DF1E75D39BF486600FE45A4A94C301FFF90F4160",
+        "profile": "fast14-v1-gba1-none",
+        "artifact": "head-hw5",
+        "feature_profile": "",
+        "enabled_cores": [
+          "GBX",
+          "MD",
+          "N64",
+          "NES",
+          "SMS",
+          "SNES",
+          "NGP",
+          "MSX",
+          "PCE",
+          "SFM",
+          "SV",
+          "ST",
+          "VBOY",
+          "WS"
+        ]
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "264575791b65eae359ee15e39115f38e8a4166ea",
+        "head": "d93de4cb565436e6e2b234db1c6bbe8f0bb547c4",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "nes_retest": true,
+        "nes_changes": [],
+        "compared_nes_function_count": 27,
+        "nes_switch_tables_base": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 216014,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 216560,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "nes_switch_tables_head": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 216326,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 216872,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "missing_nes_base": [],
+        "missing_nes_head": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "feature_measurements": []
+    },
+    {
+      "candidate": {
+        "id": "initial-db-nes-only",
+        "head": "6041ded110c0603b374a2c7286f6cc01c2eac4e4",
+        "target": "NES initial recognition only",
+        "functions": [
+          "getMapping",
+          "seekInitialDbP52"
+        ],
+        "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only NES initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+        "reviewed": true,
+        "profile": "fast14-v1-gba1-none",
+        "feature_profiles": [],
+        "diagnostic_only": true,
+        "skip": false,
+        "precheck_status": "new",
+        "ledger_identity": {
+          "patch_id": "82b23436de9b86c069edc942a9ac36379d79658b",
+          "diff_sha256": "c903420daef108d51694c91fcc8f5bcfc0ba4f47fa8f76e3f9a5769f686caf06",
+          "files": [
+            "Cart_Reader/Cart_Reader.ino",
+            "Cart_Reader/InitialDbScanP52.h",
+            "Cart_Reader/NES.ino"
+          ],
+          "functions": [
+            "getMapping",
+            "seekInitialDbP52"
+          ],
+          "function_contexts": [
+            "static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt",
+            "void getMapping() {"
+          ],
+          "target": "NES initial recognition only",
+          "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only NES initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+          "subject": "[skip ci] FAST14 NES only: measure initial DB recognition independently"
+        },
+        "retest_of": []
+      },
+      "status": "ok",
+      "results": [
+        {
+          "commit": "264575791b65eae359ee15e39115f38e8a4166ea",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 232722,
+          "ram": 5116,
+          "text": 231770,
+          "data": 952,
+          "bss": 4156,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "87DDB262805E54247AB35DCFF6E1A59481D0BA43DF4CE9BB28FEA3A5AD9C07AF",
+          "hex_sha256": "C3081D4D82BE4FA2789E5649DC56C8A3CFFAD8ADEB9D5541A005E4E89637E850",
+          "profile": "fast14-v1-gba1-none",
+          "artifact": "base",
+          "feature_profile": "",
+          "enabled_cores": [
+            "GBX",
+            "MD",
+            "N64",
+            "NES",
+            "SMS",
+            "SNES",
+            "NGP",
+            "MSX",
+            "PCE",
+            "SFM",
+            "SV",
+            "ST",
+            "VBOY",
+            "WS"
+          ]
+        },
+        {
+          "commit": "6041ded110c0603b374a2c7286f6cc01c2eac4e4",
+          "board": "HW3",
+          "status": "ok",
+          "flash": 233520,
+          "ram": 5116,
+          "text": 232568,
+          "data": 952,
+          "bss": 4156,
+          "noinit": 8,
+          "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+          "sdfat": "2.3.0",
+          "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+          "linker_flags": "-Wl,--relax -flto-partition=none",
+          "controller_test": false,
+          "canonical_path": false,
+          "config_sha256": "87DDB262805E54247AB35DCFF6E1A59481D0BA43DF4CE9BB28FEA3A5AD9C07AF",
+          "hex_sha256": "29000BB9A269340B59DF85CE3A26044D083B381BD8475EABAF0CB0EAE63A8B47",
+          "profile": "fast14-v1-gba1-none",
+          "artifact": "head",
+          "feature_profile": "",
+          "enabled_cores": [
+            "GBX",
+            "MD",
+            "N64",
+            "NES",
+            "SMS",
+            "SNES",
+            "NGP",
+            "MSX",
+            "PCE",
+            "SFM",
+            "SV",
+            "ST",
+            "VBOY",
+            "WS"
+          ]
+        }
+      ],
+      "config": "fast14-v1-gba1-none; HW3; Portable V15.5; AVR GCC 15.2; SdFat 2.3.0",
+      "baseline_matches_local": true,
+      "source_guard": {
+        "status": "changed_protected_source",
+        "violations": [
+          "Cart_Reader/NES.ino"
+        ],
+        "changed_paths": [
+          "Cart_Reader/Cart_Reader.ino",
+          "Cart_Reader/InitialDbScanP52.h",
+          "Cart_Reader/NES.ino"
+        ],
+        "reviewed_exceptions": []
+      },
+      "speed_guard": {
+        "status": "ok",
+        "baseline": "264575791b65eae359ee15e39115f38e8a4166ea",
+        "head": "6041ded110c0603b374a2c7286f6cc01c2eac4e4",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "nes_retest": true,
+        "nes_changes": [],
+        "compared_nes_function_count": 27,
+        "nes_switch_tables_base": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 230386,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 230932,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "nes_switch_tables_head": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 231184,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 231730,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "missing_nes_base": [],
+        "missing_nes_head": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "fatal_error": null,
+      "flash_delta": 798,
+      "ram_delta": 0,
+      "hw5_flash_delta": 800,
+      "hw5_ram_delta": 0,
+      "hw5_measurement": {
+        "commit": "6041ded110c0603b374a2c7286f6cc01c2eac4e4",
+        "board": "HW5",
+        "status": "ok",
+        "flash": 219124,
+        "ram": 5128,
+        "text": 218198,
+        "data": 926,
+        "bss": 4194,
+        "noinit": 8,
+        "compiler": "avr-gcc.exe (GCC) 15.2.0 Copyright (C) 2025 Free Software Foundation, Inc. This is free software; see the source for copying conditions.  There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. ",
+        "sdfat": "2.3.0",
+        "flags": "-DSPI_DRIVER_SELECT=3 -DOPTION_GBA_SD_CRC_MODE=1 -DOPTION_SNES_SD_FASTCRC=1 -DOPTION_SD_ROM_COMMON_SETUP=1 -DOPTION_SD_ROM_WRITE_FAST=1 -DOPTION_SNES_SD_PREFETCH=1 -DOPTION_SD_OTHER_FASTCRC=1 -DOPTION_SD_OTHER_PREFETCH=1 -DOPTION_GB_SD_AVR=1 -DOPTION_MD_SD_AVR=1 -DOPTION_N64_SD_PREFETCH=1 -DOPTION_SD_ROM_SPARSE_PROGRESS=1 -DOPTION_VERBOSE_PROFILE=1",
+        "linker_flags": "-Wl,--relax -flto-partition=none",
+        "controller_test": false,
+        "canonical_path": false,
+        "config_sha256": "801B7A0A8ABDC9C3CD1FDBBB33026AA1484A68C1C543AC448E8C335F2FD9D104",
+        "hex_sha256": "4629F23EC6AF3178E91522E70EB5230E0CD0ADB3684BDDDE41B1A47546356775",
+        "profile": "fast14-v1-gba1-none",
+        "artifact": "head-hw5",
+        "feature_profile": "",
+        "enabled_cores": [
+          "GBX",
+          "MD",
+          "N64",
+          "NES",
+          "SMS",
+          "SNES",
+          "NGP",
+          "MSX",
+          "PCE",
+          "SFM",
+          "SV",
+          "ST",
+          "VBOY",
+          "WS"
+        ]
+      },
+      "hw5_guard": {
+        "status": "ok",
+        "baseline": "264575791b65eae359ee15e39115f38e8a4166ea",
+        "head": "6041ded110c0603b374a2c7286f6cc01c2eac4e4",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "nes_retest": true,
+        "nes_changes": [],
+        "compared_nes_function_count": 27,
+        "nes_switch_tables_base": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 216014,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 216560,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "nes_switch_tables_head": [
+          {
+            "function": "readCHR(bool)",
+            "table_address": 216814,
+            "entries": 273,
+            "targets_sha256": "67513985df56c8d5ee07e2e95954991deadc289f1a2d62dd1743b2006baa7df4"
+          },
+          {
+            "function": "readPRG(bool)",
+            "table_address": 217360,
+            "entries": 397,
+            "targets_sha256": "9676d8c1f0180d2fceeb6e164ff9bad561c107a9acbb958328887f5f9c44e0d8"
+          }
+        ],
+        "missing_nes_base": [],
+        "missing_nes_head": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 26,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "feature_measurements": []
+    }
+  ]
+}

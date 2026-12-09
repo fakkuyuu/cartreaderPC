@@ -51923,6 +51923,117 @@
       "conflict_paths": [],
       "integration_base_sha": "87397811d24c94e6af8813916482a6b501a47a5c",
       "integration_feature_deltas": []
+    },
+    {
+      "patch_id": "50108f622d2a422e00bff620a70ba38b6cbc9fc8",
+      "diff_sha256": "ff3b2fd94e50b647122bba3556c391afe358d3b7c2fe7beabeee590430509efa",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/InitialDbScanP52.h",
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "checkAltConf",
+        "seekInitialDbP52"
+      ],
+      "function_contexts": [
+        "static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt",
+        "void checkAltConf(char crcStr[9]) {"
+      ],
+      "target": "SNES initial recognition only",
+      "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only SNES initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+      "subject": "[skip ci] FAST14 SNES only: measure initial DB recognition independently",
+      "candidate_id": "initial-db-snes-only",
+      "base_sha": "264575791b65eae359ee15e39115f38e8a4166ea",
+      "head_sha": "05b045e249608463dd22f15ba615fcdce867838d",
+      "run_id": "48273663049",
+      "run_attempt": "1",
+      "round_id": "phase53-fast14-initial-db-split",
+      "source": "live-independent-measurement",
+      "build_profile": "fast14-v1-gba1-none",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48273663049",
+      "independent_flash_delta": 398,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b6764d77aecd943d1e85400e64c8173a84ef38d7",
+      "diff_sha256": "ca15ae3e10d736cc566c97b6ecd152ac435f97bc04d19fe2887f2b0362b5fd84",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/GBA.ino",
+        "Cart_Reader/InitialDbScanP52.h"
+      ],
+      "functions": [
+        "getCartInfo_GBA",
+        "seekInitialDbP52"
+      ],
+      "function_contexts": [
+        "static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt",
+        "if (myFile.open(\"gba.txt\", O_READ)) {"
+      ],
+      "target": "GBA initial recognition only",
+      "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only GBA initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+      "subject": "[skip ci] FAST14 GBA only: measure initial DB recognition independently",
+      "candidate_id": "initial-db-gba-only",
+      "base_sha": "264575791b65eae359ee15e39115f38e8a4166ea",
+      "head_sha": "d93de4cb565436e6e2b234db1c6bbe8f0bb547c4",
+      "run_id": "48273663049",
+      "run_attempt": "1",
+      "round_id": "phase53-fast14-initial-db-split",
+      "source": "live-independent-measurement",
+      "build_profile": "fast14-v1-gba1-none",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48273663049",
+      "independent_flash_delta": 312,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "82b23436de9b86c069edc942a9ac36379d79658b",
+      "diff_sha256": "c903420daef108d51694c91fcc8f5bcfc0ba4f47fa8f76e3f9a5769f686caf06",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/InitialDbScanP52.h",
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "getMapping",
+        "seekInitialDbP52"
+      ],
+      "function_contexts": [
+        "static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt",
+        "void getMapping() {"
+      ],
+      "target": "NES initial recognition only",
+      "description": "Independent size and protected instruction comparison against the accepted FAST14 firmware. Only NES initial recognition changes plus the shared scanner. Speed experiment, not a size-reduction adoption candidate; preserve all existing guards including NES mapper tables.",
+      "subject": "[skip ci] FAST14 NES only: measure initial DB recognition independently",
+      "candidate_id": "initial-db-nes-only",
+      "base_sha": "264575791b65eae359ee15e39115f38e8a4166ea",
+      "head_sha": "6041ded110c0603b374a2c7286f6cc01c2eac4e4",
+      "run_id": "48273663049",
+      "run_attempt": "1",
+      "round_id": "phase53-fast14-initial-db-split",
+      "source": "live-independent-measurement",
+      "build_profile": "fast14-v1-gba1-none",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48273663049",
+      "independent_flash_delta": 798,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
