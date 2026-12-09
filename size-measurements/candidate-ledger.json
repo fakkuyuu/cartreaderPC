@@ -51758,7 +51758,23 @@
       "independent_ram_delta": -2,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "extra-FLASH-FLASH8-GBX-SNES-HW3: Flash/RAM policy rejected (104 / 0 B relative to current)",
+      "integration_flash_delta": -522,
+      "integration_ram_delta": -2,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "87397811d24c94e6af8813916482a6b501a47a5c",
+      "integration_feature_deltas": [
+        {
+          "profile": "extra-FLASH-FLASH8-GBX-SNES-HW3",
+          "flash_delta": 104,
+          "ram_delta": 0,
+          "guard_status": "ok",
+          "status": "rejected"
+        }
+      ]
     },
     {
       "patch_id": "a725a1491abc06ca4943d0a199e32e551542bf36",
@@ -51790,7 +51806,15 @@
       "independent_ram_delta": 0,
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "rejected",
+      "integration_reason": "Independent normal Flash/RAM increase",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "87397811d24c94e6af8813916482a6b501a47a5c",
+      "integration_feature_deltas": []
     }
   ],
   "duplicate_attempts": [
