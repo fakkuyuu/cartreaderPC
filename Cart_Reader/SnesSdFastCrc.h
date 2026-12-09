@@ -21,7 +21,7 @@ static inline bool snesSdFastRomPlan(bool lo, bool hi, bool np, int chips,
   if (lo == hi || np || chips < 0 || chips > 2 || !banks || !mbit ||
       mbit > 32 || (lo && banks == 96 && split)) return false;
   if (banks > (lo ? 128U : 64U)) return false;
-  const uint32_t size = uint32_t(banks) * (lo ? 32768UL : 65536UL);
+  const uint32_t size = uint32_t(lo ? banks : banks * 2U) << 15;
   if (size != uint32_t(mbit) * 131072UL) return false;
   plan.firstBank = lo ? (mbit > 24 ? 128 : 0) : 192;
   plan.endBank = plan.firstBank + banks;
