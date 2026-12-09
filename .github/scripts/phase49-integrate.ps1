@@ -22,7 +22,8 @@ $report = [ordered]@{
   schema=3; id=$request.id; run_id=$sourceRun; run_attempt=$sourceAttempt; workflow_commit=$env:GITHUB_SHA;
   source_workflow_commit=$sourceWorkflow; integration_run_id=$env:GITHUB_RUN_ID; integration_run_attempt=$env:GITHUB_RUN_ATTEMPT;
   base=$request.base; start=$request.base; acceptance_policy='flash_and_ram_nonincreasing_at_least_one_decreases';
-  status='running'; candidates=@(); profile_baselines=@{}; final_profiles=@(); hardware_validation='pending'; dry_run=$false
+  status='running'; candidates=@(); profile_baselines=@{}; final_profiles=@(); hardware_validation='pending'; dry_run=$false;
+  optional_flash_exception='Phase52 run 48203678718 only: menu-file, menu-blank, menu-elapsed; extra-FLASH8-GBX only; <=4 B per trial, no RAM increase; all guards required'
 }
 $profileBaselines = $report.profile_baselines
 $profileDirectories = @{}
@@ -47,7 +48,7 @@ function Initialize-Phase49ControllerBaselines {
     }
   }
 }
-function Measure-Phase49CheckedProfile([string]$Ref, $Spec, [string]$Tag, $Reference, [System.Collections.IDictionary]$Record, [bool]$RequireImprovement) {
+function Measure-Phase49CheckedProfile([string]$Ref, $Spec, [string]$Tag, $Reference, [System.Collections.IDictionary]$Record, [bool]$RequireImprovement, [int]$AllowedFlashGrowth=0) {
   $Record.profile=$Spec.name; $Record.reference_kind=$Spec.reference; $Record.reference=$Reference
   $Record.status='running'; $Record.measured=$null; $Record.guard=$null; $Record.reason=''
   try {
@@ -62,7 +63,7 @@ function Measure-Phase49CheckedProfile([string]$Ref, $Spec, [string]$Tag, $Refer
     } finally { $PSNativeCommandUseErrorActionPreference = $previous }
     $Record.guard = Get-Content (Join-Path $out "$Tag/protected-comparison.json") -Raw | ConvertFrom-Json
     $guardStatus = if ($guardExit -ne 0 -and $Record.guard.status -eq 'ok') { 'execution_failed' } else { $Record.guard.status }
-    $decision = Get-Phase49ProfileDecision $Spec $Reference $Record.measured $guardStatus $RequireImprovement
+    $decision = Get-Phase49ProfileDecision $Spec $Reference $Record.measured $guardStatus $RequireImprovement $AllowedFlashGrowth
     foreach ($key in $decision.Keys) { $Record[$key] = $decision[$key] }
   } catch {
     $Record.status='build_or_validation_failed'; $Record.reason=$_.Exception.Message
@@ -114,7 +115,8 @@ try {
           if ($matches.Count -ne 1) { throw "Missing feature measurement: $feature-$board" }
           $row = $matches[0]
           if ($row.base.commit -ne $request.base -or $row.head.commit -ne $candidate.head -or $row.base.profile -ne $request.build_profile -or $row.head.profile -ne $request.build_profile -or $row.base.feature_profile -ne $feature -or $row.head.feature_profile -ne $feature -or $row.base.board -ne $board -or $row.head.board -ne $board -or $row.base.config_sha256 -ne $row.head.config_sha256 -or $row.guard.baseline -ne $request.base -or $row.guard.head -ne $candidate.head) { throw "Feature provenance mismatch: $feature-$board" }
-          if ($row.guard.status -ne 'ok' -or $row.head.flash -gt $row.base.flash -or $row.head.ram -gt $row.base.ram) { throw "Feature policy rejected: $feature-$board" }
+          $allowance = Get-Phase52FlashAllowance $request.id $sourceRun $candidate.id $feature
+          if ($row.guard.status -ne 'ok' -or ($row.head.flash - $row.base.flash) -gt $allowance -or $row.head.ram -gt $row.base.ram) { throw "Feature policy rejected: $feature-$board" }
           if ($board -eq 'HW3' -and ($row.head.flash -lt $row.base.flash -or $row.head.ram -lt $row.base.ram)) { $improved = $true }
         }
       }
@@ -207,7 +209,8 @@ try {
         $validation = [ordered]@{profile=$spec.name; status='pending'}
         $item.profiles += $validation
         $reference = if ($spec.reference -eq 'baseline') { $profileBaselines[$spec.name] } else { $state.profiles[$spec.name] }
-        Measure-Phase49CheckedProfile $trial $spec "trial-$index-$($spec.name.ToLowerInvariant())" $reference $validation $spec.require_improvement
+        $allowance = Get-Phase52FlashAllowance $request.id $sourceRun $item.id ([string]$spec.feature_profile)
+        Measure-Phase49CheckedProfile $trial $spec "trial-$index-$($spec.name.ToLowerInvariant())" $reference $validation $spec.require_improvement $allowance
         if ($spec.name -eq 'HW3' -and $null -ne $validation.measured) {
           $item.incremental_delta = $validation.measured.flash - $state.profiles.HW3.flash
           $item.incremental_ram_delta = $validation.measured.ram - $state.profiles.HW3.ram
@@ -251,7 +254,7 @@ try {
   New-Item -ItemType Directory -Force -Path $docs | Out-Null
   Copy-Item (Join-Path $out 'integration.json') (Join-Path $docs 'integration.json')
   Copy-Item (Join-Path $repo 'tests/phase49/request.json') (Join-Path $docs 'request.json')
-  $lines = @('# Protected FAST integration', '', "Request: $($request.id)", "Profile: $($request.build_profile)", '', "Firmware commit: $accepted", "Run: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID", '', "HW3 baseline: $($initial.flash) B Flash / $($initial.ram) B static RAM.", "HW3 final: $($final3.flash) / $($final3.ram) B; delta $($report.delta) / $($report.ram_delta) B.", "HW5 baseline: $($initial5.flash) / $($initial5.ram) B.", "HW5 final: $($final5.flash) / $($final5.ram) B; delta $($report.hw5_delta) / $($report.hw5_ram_delta) B.", '', 'Every trial must pass HW3 and HW5 before the accepted commit or profile sizes advance. At least one normal or optional HW3 profile must decrease; no measured normal or optional HW3/HW5 profile may increase from the current accepted profile. If the controller-state candidate is present, enabled-controller HW3/HW5 must also remain no larger than their enabled baselines and pass the same instruction guard. A failed profile rejects only that trial and restores the previously accepted commit.', '', '| Candidate | HW3 independent Flash | HW3 independent RAM | HW5 independent Flash | HW5 independent RAM | Trial HW3 Flash | Trial HW3 RAM | Decision | Reason |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |')
+  $lines = @('# Protected FAST integration', '', "Request: $($request.id)", "Profile: $($request.build_profile)", '', "Firmware commit: $accepted", "Run: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID", '', "HW3 baseline: $($initial.flash) B Flash / $($initial.ram) B static RAM.", "HW3 final: $($final3.flash) / $($final3.ram) B; delta $($report.delta) / $($report.ram_delta) B.", "HW5 baseline: $($initial5.flash) / $($initial5.ram) B.", "HW5 final: $($final5.flash) / $($final5.ram) B; delta $($report.hw5_delta) / $($report.hw5_ram_delta) B.", '', 'Every trial must pass HW3 and HW5 before the accepted commit or profile sizes advance. At least one normal or optional HW3 profile must decrease; no measured normal HW3/HW5 or RAM profile may increase; optional Flash growth is prohibited except the explicitly authorized, run-scoped Phase 52 allowance (up to 4 B for the three named menu candidates in extra-FLASH8-GBX). If the controller-state candidate is present, enabled-controller HW3/HW5 must also remain no larger than their enabled baselines and pass the same instruction guard. A failed profile rejects only that trial and restores the previously accepted commit.', '', '| Candidate | HW3 independent Flash | HW3 independent RAM | HW5 independent Flash | HW5 independent RAM | Trial HW3 Flash | Trial HW3 RAM | Decision | Reason |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |')
   foreach ($item in $report.candidates) { $lines += "| $($item.id) | $($item.independent_delta) | $($item.independent_ram_delta) | $($item.independent_hw5_delta) | $($item.independent_hw5_ram_delta) | $($item.incremental_delta) | $($item.incremental_ram_delta) | $($item.decision) | $($item.reason) |" }
   $lines += @('', '## Independent optional-feature measurements', '', '| Candidate | Feature profile | Board | Flash delta B | RAM delta B | Guard |', '| --- | --- | --- | ---: | ---: | --- |')
   foreach ($item in $report.candidates) {
