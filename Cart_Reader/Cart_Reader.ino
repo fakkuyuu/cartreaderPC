@@ -1135,9 +1135,9 @@ int __attribute__((noinline)) int_pow(int base, int exp) {  // Power for int
 
 // Header sizes are unsigned words; repeated doubling wraps to zero after 16 steps.
 #if defined(ENABLE_SNES)
-static const char zeroHeaderChecksum[] PROGMEM = "0000";
 static bool __attribute__((noinline)) headerChecksumAllowsDatabase() {
-  return strcmp_P(checksumStr, zeroHeaderChecksum) != 0 && strcmp_P(checksumStr, PSTR("FFFF")) != 0;
+  const char c = checksumStr[0];
+  return (c != '0' && c != 'F') || checksumStr[1] != c || checksumStr[2] != c || checksumStr[3] != c || checksumStr[4] != 0;
 }
 static word __attribute__((noinline)) headerRomSizeFromExponent(byte exponent) {
   return exponent < 16 ? (word(1) << exponent) : 0;
