@@ -51857,7 +51857,15 @@
       "independent_ram_delta": -2,
       "independent_decision": "independent_improvement",
       "measurement_status": "ok",
-      "reason": "Same patch explicitly retested under the newly specified 14-core profile; prior results used 15 cores."
+      "reason": "Same patch explicitly retested under the newly specified 14-core profile; prior results used 15 cores.",
+      "integration_decision": "adopted",
+      "integration_reason": "All required profile size and protected instruction guards passed",
+      "integration_flash_delta": -522,
+      "integration_ram_delta": -2,
+      "accepted_commit": "264575791b65eae359ee15e39115f38e8a4166ea",
+      "conflict_paths": [],
+      "integration_base_sha": "87397811d24c94e6af8813916482a6b501a47a5c",
+      "integration_feature_deltas": []
     },
     {
       "patch_id": "29274e2a05433075b2817a1e6ca4008fc389caf0",
@@ -51906,7 +51914,15 @@
       "independent_ram_delta": -2,
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
-      "reason": "No identical patch or commit was found in the ledger."
+      "reason": "No identical patch or commit was found in the ledger.",
+      "integration_decision": "measurement_only",
+      "integration_reason": "Combined recognition experiment is measured separately; no automatic adoption before reviewed guards and hardware checks",
+      "integration_flash_delta": null,
+      "integration_ram_delta": null,
+      "accepted_commit": null,
+      "conflict_paths": [],
+      "integration_base_sha": "87397811d24c94e6af8813916482a6b501a47a5c",
+      "integration_feature_deltas": []
     }
   ],
   "duplicate_attempts": [
@@ -52329,6 +52345,13 @@
       "extra-FLASH8-GBX"
     ],
     "87397811d24c94e6af8813916482a6b501a47a5c": [
+      "extra-FLASH-FLASH8-GBX-SNES",
+      "extra-FLASH-GBX",
+      "extra-FLASH-GBX-SFM-SNES",
+      "extra-FLASH16-FLASH8-GBX",
+      "extra-FLASH8-GBX"
+    ],
+    "264575791b65eae359ee15e39115f38e8a4166ea": [
       "extra-FLASH-FLASH8-GBX-SNES",
       "extra-FLASH-GBX",
       "extra-FLASH-GBX-SFM-SNES",

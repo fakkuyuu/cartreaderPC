@@ -1,0 +1,66 @@
+{
+  "status": "ok",
+  "base": {
+    "tests_run": 334,
+    "failures": [
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_crc_db_hooks_and_ram_fallback",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=0, key=b'12345678')",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=0, key=b'ABCDEF12')",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=0, key=b'DEADBEEF')",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=1, key=b'12345678')",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=1, key=b'ABCDEF12')"
+    ],
+    "errors": [
+      "test_gba_crc_repair.RepairTests.test_validated_window_write_precedes_ack_and_short_write_is_fatal (short=False)",
+      "test_gba_crc_repair.RepairTests.test_validated_window_write_precedes_ack_and_short_write_is_fatal (short=True)",
+      "test_storage_restore.RestoreTests.test_disconnected_sd_selection_survives_initial_pc_report",
+      "test_storage_restore.RestoreTests.test_failed_restore_preserves_preference_without_pc_bootdump",
+      "test_storage_restore.RestoreTests.test_failed_sd_restore_does_not_claim_sd_active_or_loop",
+      "test_storage_restore.RestoreTests.test_latest_pc_selection_overrides_previous_sd",
+      "test_storage_restore.RestoreTests.test_pc_preference_overrides_saved_sd_on_restart",
+      "test_storage_restore.RestoreTests.test_repeated_reset_keeps_sd_intent",
+      "test_storage_restore.RestoreTests.test_sd_preference_survives_tool_restart",
+      "test_storage_restore.RestoreTests.test_sd_restored_after_reset_not_assumed_active_before_confirmation"
+    ],
+    "skipped": [
+      "test_gba_native_repair.NativeTests.test_real_solver_exhaustive_synthetic_cases",
+      "test_gba_span_repair.SpanTests.test_live_span_with_real_native"
+    ],
+    "unexpected_successes": []
+  },
+  "final": {
+    "tests_run": 334,
+    "failures": [
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_crc_db_hooks_and_ram_fallback",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=0, key=b'12345678')",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=0, key=b'ABCDEF12')",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=0, key=b'DEADBEEF')",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=1, key=b'12345678')",
+      "test_standalone_crc_db.StandaloneCrcDbTests.test_existing_host_record_search_first_match_and_missing (field=1, key=b'ABCDEF12')"
+    ],
+    "errors": [
+      "test_gba_crc_repair.RepairTests.test_validated_window_write_precedes_ack_and_short_write_is_fatal (short=False)",
+      "test_gba_crc_repair.RepairTests.test_validated_window_write_precedes_ack_and_short_write_is_fatal (short=True)",
+      "test_storage_restore.RestoreTests.test_disconnected_sd_selection_survives_initial_pc_report",
+      "test_storage_restore.RestoreTests.test_failed_restore_preserves_preference_without_pc_bootdump",
+      "test_storage_restore.RestoreTests.test_failed_sd_restore_does_not_claim_sd_active_or_loop",
+      "test_storage_restore.RestoreTests.test_latest_pc_selection_overrides_previous_sd",
+      "test_storage_restore.RestoreTests.test_pc_preference_overrides_saved_sd_on_restart",
+      "test_storage_restore.RestoreTests.test_repeated_reset_keeps_sd_intent",
+      "test_storage_restore.RestoreTests.test_sd_preference_survives_tool_restart",
+      "test_storage_restore.RestoreTests.test_sd_restored_after_reset_not_assumed_active_before_confirmation"
+    ],
+    "skipped": [
+      "test_gba_native_repair.NativeTests.test_real_solver_exhaustive_synthetic_cases",
+      "test_gba_span_repair.SpanTests.test_live_span_with_real_native"
+    ],
+    "unexpected_successes": []
+  },
+  "new_failures": {
+    "failures": [],
+    "errors": [],
+    "unexpected_successes": []
+  },
+  "new_skips": [],
+  "note": "Existing baseline failures remain explicit; parity is not an all-tests-pass claim."
+}
