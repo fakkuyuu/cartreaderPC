@@ -1,0 +1,430 @@
+{
+  "schema": 1,
+  "phase": 53,
+  "analysis_base": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+  "source_run_id": "48203678718",
+  "source_artifact_id": 16237956162,
+  "build_profile": "fast15-v1-gba1-none",
+  "hw3": {
+    "flash": 234290,
+    "ram": 5144,
+    "linked_functions": 1077
+  },
+  "hw5": {
+    "flash": 219920,
+    "ram": 5156,
+    "linked_functions": 1033
+  },
+  "status": "source-anchored experimental patches, not built, not integrated",
+  "candidate_count": 16,
+  "candidates": [
+    {
+      "id": "p53-bounded-hex",
+      "target": "NES DB, core menu, MSX menu",
+      "evidence": "HW3 strtoul 0x37af0 size 570 B; calls 0x1c262,0x1c27a,0x1de30,0x1e04c,0x2107e; HW5 0x3430c size 570 B; calls 0x1ab2a,0x1ab42,0x1e73a,0x1ebc0,0x1fdd4",
+      "description": "Replace every five linked strtoul(base=16,endptr=null) call with one bounded parser. The function's 570 B is the removable linked routine size, NOT a measured net saving.",
+      "notes": "Host differential comparison: 365536 inputs. Check actual AVR linked libc disappearance and protect malformed inputs. Independent of MSX digit-reuse candidate.",
+      "edits": [
+        {
+          "file": "Cart_Reader/Cart_Reader.ino",
+          "before": "#if (defined(ENABLE_OLED) || defined(ENABLE_LCD))\n#ifdef PC_MENU\nstatic void __attribute__((noinline)) readDirectMenuDigitsR128",
+          "after": "// Every current caller supplies a NUL-terminated field of at most 8 bytes.\n// Preserve base-16 strtoul value semantics, including ASCII whitespace,\n// sign, optional 0x prefix, embedded NUL and the first non-hex character.\n// Overflow cannot occur in an eight-byte field. No caller uses endptr.\nstatic uint32_t __attribute__((noinline,noclone)) parseBoundedHexP53(const char* p) {\n  while (*p == ' ' || (uint8_t(*p) >= 9 && uint8_t(*p) <= 13)) ++p;\n  const bool negative = *p == '-';\n  if (negative || *p == '+') ++p;\n  if (*p == '0' && (uint8_t(p[1]) | 0x20) == 'x') p += 2;\n  uint32_t value = 0;\n  for (;;) {\n    uint8_t c = uint8_t(*p++);\n    uint8_t d = c - '0';\n    if (d > 9) {\n      d = (c | 0x20) - 'a';\n      if (d > 5) break;\n      d += 10;\n    }\n    value = (value << 4) | d;\n  }\n  return negative ? 0U - value : value;\n}\n\n#if (defined(ENABLE_OLED) || defined(ENABLE_LCD))\n#ifdef PC_MENU\nstatic void __attribute__((noinline)) readDirectMenuDigitsR128",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/Cart_Reader.ino",
+          "before": "return strtoul(encoded, NULL, 16);",
+          "after": "return parseBoundedHexP53(encoded);",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/NES.ino",
+          "before": "strtoul(entry->crc_str, NULL, 16)",
+          "after": "parseBoundedHexP53(entry->crc_str)",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/NES.ino",
+          "before": "strtoul(entry->crc512_str, NULL, 16)",
+          "after": "parseBoundedHexP53(entry->crc512_str)",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/MSX.ino",
+          "before": "(byte)strtoul(encoded, NULL, 16)",
+          "after": "(byte)parseBoundedHexP53(encoded)",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-short-decimal",
+      "target": "N64 DB and NES manual mapper",
+      "evidence": "HW3 atoi 0x37d2a 58 B, calls 0x1fcd0,0x2225e; HW5 atoi 0x34546 58 B, call 0x20f1a",
+      "description": "Use a bounded decimal parser across both linked callers. Preserve sign, whitespace, short or malformed input and signed AVR int result; no assumption of all-digit input.",
+      "notes": "Host exhaustive 16777216 three-byte inputs; low priority because linked atoi is already compact.",
+      "edits": [
+        {
+          "file": "Cart_Reader/Cart_Reader.ino",
+          "before": "//******************************************\n// Math Functions\n//******************************************",
+          "after": "// The current decimal DB/menu inputs are NUL-terminated fields <=3 bytes.\nstatic int16_t __attribute__((noinline,noclone)) parseShortDecimalP53(const char* p) {\n  while (*p == ' ' || (uint8_t(*p) >= 9 && uint8_t(*p) <= 13)) ++p;\n  const bool negative = *p == '-';\n  if (negative || *p == '+') ++p;\n  uint16_t value = 0;\n  for (;;) {\n    const uint8_t digit = uint8_t(*p++) - '0';\n    if (digit > 9) break;\n    value = value * 10U + digit;\n  }\n  return negative ? int16_t(0U - value) : int16_t(value);\n}\n\n//******************************************\n// Math Functions\n//******************************************",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/NES.ino",
+          "before": "(uint16_t)atoi(encoded)",
+          "after": "(uint16_t)parseShortDecimalP53(encoded)",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/N64.ino",
+          "before": "cartSize = atoi(tempStr);",
+          "after": "cartSize = parseShortDecimalP53(tempStr);",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-msx-existing-digits",
+      "target": "MSX pcMSXReadOption",
+      "evidence": "HW3 selectDisplaySizeR85_MSX 578 B; millis at 0x2102a/0x210dc, read 0x21054, delay 0x210fc; linked core readDirectMenuDigitsR128 108 B at 0x16d26. HW5 core 0x15bd6 and equivalent MSX sites.",
+      "description": "Reuse already linked core two-digit input acquisition; same per-character deadline, missing byte, NUL and read order. Keep non-display source fallback.",
+      "notes": "",
+      "edits": [
+        {
+          "file": "Cart_Reader/MSX.ino",
+          "before": "  for (byte digit = 0; digit < 2; digit++) {\n    unsigned long deadline = millis() + 3000UL;\n    while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);\n    int value = PcConsole.read();\n    encoded[digit] = value < 0 ? '0' : (char)value;\n  }\n  encoded[2] = 0;",
+          "after": "#if defined(ENABLE_OLED) || defined(ENABLE_LCD)\n  readDirectMenuDigitsR128(encoded, 2);\n#else\n  for (byte digit = 0; digit < 2; digit++) {\n    unsigned long deadline = millis() + 3000UL;\n    while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);\n    int value = PcConsole.read();\n    encoded[digit] = value < 0 ? '0' : (char)value;\n  }\n  encoded[2] = 0;\n#endif",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-nes-mapper-byte-digits",
+      "target": "NES setMapper",
+      "evidence": "HW3 0x1fb8c __udivmodhi4 in configureMapperP16_NES (1118 B); OLED branch absent in normal HW5.",
+      "description": "Narrow only decimal digit split after stored mapper is clamped to 0..220. Retain original uint16_t mapper for later PC control and selection.",
+      "notes": "Earlier ledger nes-mapper-digits shared the digit calculation; this specifically narrows the clamped input, not the previous patch.",
+      "edits": [
+        {
+          "file": "Cart_Reader/NES.ino",
+          "before": "  const uint8_t remainder = newmapper % 100;\n  uint8_t digits[3] = { uint8_t(newmapper / 100), uint8_t(remainder / 10), uint8_t(remainder % 10) };",
+          "after": "  const uint8_t digitSource = uint8_t(newmapper);\n  const uint8_t remainder = digitSource % 100;\n  uint8_t digits[3] = { uint8_t(digitSource / 100), uint8_t(remainder / 10), uint8_t(remainder % 10) };",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-n64-sram-span-shift",
+      "target": "N64 readSram and compareSram_N64",
+      "evidence": "HW3 __udivmodsi4 calls 0x2889a/0x2189e; HW5 0x271ea/0x2055a.",
+      "description": "Both SRAM/FlashRAM paths use type 1 or 2 only: normal SRAM passes 1; getFramType writes only 1/2. Replace division by that domain with right shift, leaving actual bus accesses and offsets unchanged.",
+      "notes": "",
+      "edits": [
+        {
+          "file": "Cart_Reader/N64.ino",
+          "before": "  const unsigned long endAddress = sramBase + (sramSize / flashramType);",
+          "after": "  // All read/verify/blankcheck callers pass type 1 or 2.\n  const unsigned long endAddress = sramBase + (sramSize >> (flashramType == 2));",
+          "count": 2
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-snes-sa1-count-shift",
+      "target": "SNES writeSa1SramBlocks_SNES",
+      "evidence": "HW3 0x1beaa __divmodsi4, 230 B function; HW5 0x1ae74.",
+      "description": "Compute the byte block count before clock calls directly from SRAM Kbit units. All setup values come from headerSramSize (zero/power of two) or manual 64/256. Preserve low byte and bus commands.",
+      "notes": "Host checked all 256 header exponent outcomes and manual sizes; original signed arithmetic on corrupt huge sizes has C++ overflow, compared AVR two's-complement result.",
+      "edits": [
+        {
+          "file": "Cart_Reader/SNES.ino",
+          "before": "static void writeSa1SramBlocks_SNES(bool fromFile, byte value) {\n  long lastByte = (long(sramSize) * 128);",
+          "after": "static void writeSa1SramBlocks_SNES(bool fromFile, byte value) {\n  // SRAM size is in Kbits; the 0x2000-byte block count is size/64.\n  const byte lastBlock = byte(sramSize >> 6);",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/SNES.ino",
+          "before": "  byte lastBlock = 0;\n  lastBlock = lastByte / 0x2000;\n",
+          "after": "",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-sd-bench-rate",
+      "target": "PC SD write benchmark cold report",
+      "evidence": "HW3 0x1c988/0x1c9b4/0x1c9ea; HW5 0x1b7f2/0x1b81e/0x1b854: three __udivmodsi4 calls with same 4096000000 numerator.",
+      "description": "Outline only the repeated reporting division; original zero guards, printed labels, print order and verified benchmark remain unchanged.",
+      "notes": "",
+      "edits": [
+        {
+          "file": "Cart_Reader/PcStorage.cpp",
+          "before": "static bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,",
+          "after": "static void __attribute__((noinline,noclone)) printSdBenchRateP53(const __FlashStringHelper* label, uint32_t us) {\n  PcConsole.print(label);\n  PcConsole.print(4096000000UL / us);\n}\n\nstatic bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/PcStorage.cpp",
+          "before": "    PcConsole.print(F(\" write_KiB_s=\"));\n    PcConsole.print(4096000000UL / result.writeUs);\n    PcConsole.print(F(\" elapsed_KiB_s=\"));\n    PcConsole.print(4096000000UL / result.elapsedUs);",
+          "after": "    printSdBenchRateP53(F(\" write_KiB_s=\"), result.writeUs);\n    printSdBenchRateP53(F(\" elapsed_KiB_s=\"), result.elapsedUs);",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/PcStorage.cpp",
+          "before": "      PcConsole.print(F(\" read_KiB_s=\"));\n      PcConsole.print(4096000000UL / result.readUs);",
+          "after": "      printSdBenchRateP53(F(\" read_KiB_s=\"), result.readUs);",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-browser-hash-outline",
+      "target": "Core browserNameId",
+      "evidence": "HW3 fileBrowser 1546 B, two __mulsi3 calls 0x27f04/0x28108 mapped to same FNV hash line 5094. HW5 0x26854/0x26a58.",
+      "description": "Keep one out-of-line exact FNV-1a name hash implementation for row identity creation and recheck. No hash or file selection changes.",
+      "notes": "Distinct from rejected p49-browser-row-copy; compare browser selection regression.",
+      "edits": [
+        {
+          "file": "Cart_Reader/Cart_Reader.ino",
+          "before": "static uint32_t browserNameId(const char* name, bool directory) {",
+          "after": "static uint32_t __attribute__((noinline,noclone)) browserNameId(const char* name, bool directory) {",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-snes-plan-power-two",
+      "target": "SNES linear ROM plan size",
+      "evidence": "HW3 0x874e, HW5 0x80f6 __mulsi3 in 306 B planLinearSdROM_SNES.",
+      "description": "The existing bounds are <=128 LoROM or <=64 HiROM banks. Double the bounded 16-bit bank count when HiROM, then constant shift by 15. Preserve accepted layouts, size, bank addresses.",
+      "notes": "Host compared banks 0..128 and both modes. Must pass existing protected kernel/source guards and SNES regression; no guard relaxation.",
+      "edits": [
+        {
+          "file": "Cart_Reader/SnesSdFastCrc.h",
+          "before": "  const uint32_t size = uint32_t(banks) * (lo ? 32768UL : 65536UL);",
+          "after": "  const uint32_t size = uint32_t(lo ? banks : banks * 2U) << 15;",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-snes-checksum-string-gate",
+      "target": "Shared SNES/SFM headerChecksumAllowsDatabase",
+      "evidence": "HW3 40 B at 0x8640 with strcmp_P calls 0x8648/0x8658. HW5 40 B at 0x7fe8, calls 0x7ff0/0x8000.",
+      "description": "Reject exactly the two strings 0000 and FFFF by checking first byte, equal remaining bytes and NUL. Remove the two redundant constant strings; retain string rather than numerical semantics.",
+      "notes": "All 65536 uppercase checksum strings compared; exact NUL and lowercase behavior. Distinct from R125/R126 shared PROGMEM string predicate.",
+      "edits": [
+        {
+          "file": "Cart_Reader/Cart_Reader.ino",
+          "before": "static const char zeroHeaderChecksum[] PROGMEM = \"0000\";\nstatic bool __attribute__((noinline)) headerChecksumAllowsDatabase() {\n  return strcmp_P(checksumStr, zeroHeaderChecksum) != 0 && strcmp_P(checksumStr, PSTR(\"FFFF\")) != 0;\n}",
+          "after": "static bool __attribute__((noinline)) headerChecksumAllowsDatabase() {\n  const char c = checksumStr[0];\n  return (c != '0' && c != 'F') || checksumStr[1] != c || checksumStr[2] != c || checksumStr[3] != c || checksumStr[4] != 0;\n}",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-pce-menu-format",
+      "target": "PCE pceMenu dynamic rows",
+      "evidence": "HW3 pceMenu 1058 B, sprintf_P at 0x2c01c/0x2c03c/0x2c082; HW5 0x2a636/0x2a656/0x2a69c.",
+      "description": "Outline identical variadic formatting setup for the three dynamic menu rows. Preserve signed int format semantics, row order and exact captions.",
+      "notes": "",
+      "edits": [
+        {
+          "file": "Cart_Reader/PCE.ino",
+          "before": "// PC Engine Menu\nvoid pceMenu() {",
+          "after": "static void __attribute__((noinline,noclone)) formatPceMenuRowP53(uint8_t row, const char* format, int value) {\n  sprintf_P(menuOptions[row], format, value);\n}\n\n// PC Engine Menu\nvoid pceMenu() {",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/PCE.ino",
+          "before": "sprintf_P(menuOptions[1], menuOptionspceCart_1, tennokoe_bank_index + 1);",
+          "after": "formatPceMenuRowP53(1, menuOptionspceCart_1, tennokoe_bank_index + 1);",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/PCE.ino",
+          "before": "sprintf_P(menuOptions[2], menuOptionspceCart_2, tennokoe_bank_index + 1);",
+          "after": "formatPceMenuRowP53(2, menuOptionspceCart_2, tennokoe_bank_index + 1);",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/PCE.ino",
+          "before": "sprintf_P(menuOptions[5], menuOptionspceCart_5_fmt, pce_force_rom_size);",
+          "after": "formatPceMenuRowP53(5, menuOptionspceCart_5_fmt, int(pce_force_rom_size));",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/PCE.ino",
+          "before": "sprintf_P(menuOptions[5], menuOptionspceCart_5, FORCED_SIZE);",
+          "after": "formatPceMenuRowP53(5, menuOptionspceCart_5, FORCED_SIZE);",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-auto-submenu-table",
+      "target": "Standalone GB/PCE submenu labels",
+      "evidence": "HW3 standaloneTarget 266 B, strcmp_P 0x8874/0x8886/0x88a8/0x88ba. HW5 0x821c/0x822e/0x8250/0x8262.",
+      "description": "Share the two submenu label matching loops using four exact PROGMEM pointers and original IDs. Root menu and hold timing unchanged.",
+      "notes": "Distinct from rejected p50-standalone-root-answer (root only). Verify exact title text and automatic selection.",
+      "edits": [
+        {
+          "file": "Cart_Reader/ZZ_StandaloneAuto.ino",
+          "before": "  if(standaloneIs(title,FS(SharedFlashText::textSelectGameBoy))) {\n    if(!strcmp_P(answer,SharedFlashText::textGameBoyColor)) return 1;\n    if(!strcmp_P(answer,SharedFlashText::textGBAdvance3V)) return 2;\n  }\n  if(standaloneIs(title,FS(SharedFlashText::textSelectDevice))) {\n    if(!strcmp_P(answer,SharedFlashText::textHuCardSwapped)) return 7;\n    if(!strcmp_P(answer,SharedFlashText::textHuCardUnswapped)) return 8;\n  }",
+          "after": "  uint8_t first = 0;\n  if(standaloneIs(title,FS(SharedFlashText::textSelectGameBoy))) first = 1;\n  else if(standaloneIs(title,FS(SharedFlashText::textSelectDevice))) first = 7;\n  if(first) {\n    static const char* const pairs[] PROGMEM = {\n      SharedFlashText::textGameBoyColor, SharedFlashText::textGBAdvance3V,\n      SharedFlashText::textHuCardSwapped, SharedFlashText::textHuCardUnswapped\n    };\n    const uint8_t offset = first == 1 ? 0 : 2;\n    for(uint8_t i=0; i<2; ++i)\n      if(!strcmp_P(answer,(const char*)pgm_read_word(&pairs[offset+i]))) return first+i;\n  }",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-selected-filesize-store",
+      "target": "N64/PCE/SV file size storage",
+      "evidence": "HW3 24-byte identical instruction sequence at 0x141c8,0x2c276,0x2ac80; fileSize() calls 0x141cc,0x2c27a,0x2ac84; HW5 calls 0x13214,0x2a894,0x291ac.",
+      "description": "Outline the exact fileSize=myFile.fileSize() store at three linked non-hot sites; retain every open, validation, and display operation.",
+      "notes": "",
+      "edits": [
+        {
+          "file": "Cart_Reader/Cart_Reader.ino",
+          "before": "void closeCurrentFile() {\n  myFile.close();\n}",
+          "after": "void closeCurrentFile() {\n  myFile.close();\n}\n\nstatic void __attribute__((noinline,noclone)) readSelectedFileSizeP53() {\n  fileSize = myFile.fileSize();\n}",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/N64.ino",
+          "before": "static void readAndShowFlashFileSize_N64() {\n  fileSize = myFile.fileSize();",
+          "after": "static void readAndShowFlashFileSize_N64() {\n  readSelectedFileSizeP53();",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/PCE.ino",
+          "before": "    fileSize = myFile.fileSize();",
+          "after": "    readSelectedFileSizeP53();",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/SV.ino",
+          "before": "    fileSize = myFile.fileSize();",
+          "after": "    readSelectedFileSizeP53();",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-sv-progress-complete",
+      "target": "SV memory pack progress completion",
+      "evidence": "HW3 svMenu 1520 B, four 16-byte repeated call setups 0x2abda,0x2ae36,0x2aee2,0x2af6e. HW5 corresponding progress calls 0x2910e,0x2936a,0x29416,0x294a2.",
+      "description": "Share the four identical 1MiB completion progress calls. Retain their positions around read/write/erase/verify and all hardware calls.",
+      "notes": "Apply call replacements before inserting the new helper; no recursive helper.",
+      "edits": [
+        {
+          "file": "Cart_Reader/SV.ino",
+          "before": "draw_progressbar(0x100000, 0x100000);",
+          "after": "finishPackProgressP53_SV();",
+          "count": 4
+        },
+        {
+          "file": "Cart_Reader/SV.ino",
+          "before": "// Read memory pack to SD card\nvoid readROM_SV() {",
+          "after": "static void __attribute__((noinline,noclone)) finishPackProgressP53_SV() {\n  draw_progressbar(0x100000, 0x100000);\n}\n\n// Read memory pack to SD card\nvoid readROM_SV() {",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-sd-browser-outline",
+      "target": "PC SD directory browser request",
+      "evidence": "HW3 handlePcMenuInputR82 5584 B, prologue frame 156 B; inlined PcStorage.cpp browserRequest and copyOnePhysicalFile. HW5 handler 5580 B.",
+      "description": "Measure separating the cold SD directory traversal from the huge PC menu input handler. Only add noinline/noclone; leave all logic, RAII cleanup, file copying and protocol unchanged.",
+      "notes": "Measure linked size and stack frame; do not claim static RAM savings from stack usage. Require PC browser regression.",
+      "edits": [
+        {
+          "file": "Cart_Reader/PcStorage.cpp",
+          "before": "bool HybridSdFs::browserRequest(uint8_t chipSelect) {",
+          "after": "bool __attribute__((noinline,noclone)) HybridSdFs::browserRequest(uint8_t chipSelect) {",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    },
+    {
+      "id": "p53-snes-master-clock-call",
+      "target": "SNES/SFM/SV clock initialization",
+      "evidence": "HW3 identical 16-byte setup 0x23742/0x2383a/0x238e8; set_freq calls 0x2374e/0x23846/0x238f4. HW5 0x2240a/0x22502/0x225b0.",
+      "description": "Reuse one exact 64-bit master clock setup at three normal linked sites. Preserve clock frequency, clock output selection, adjacent set_freq/output_enable calls and order.",
+      "notes": "Do not alter real timing, calibration, or clock configuration. Hardware smoke test required.",
+      "edits": [
+        {
+          "file": "Cart_Reader/Cart_Reader.ino",
+          "before": "bool i2c_found;\n\n// RTC Library",
+          "after": "static void __attribute__((noinline,noclone)) setSnesMasterClockP53() {\n  clockgen.set_freq(2147727200ULL, SI5351_CLK0);\n}\nbool i2c_found;\n\n// RTC Library",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/SNES.ino",
+          "before": "clockgen.set_freq(2147727200ULL, SI5351_CLK0);",
+          "after": "setSnesMasterClockP53();",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/SFM.ino",
+          "before": "clockgen.set_freq(2147727200ULL, SI5351_CLK0);",
+          "after": "setSnesMasterClockP53();",
+          "count": 1
+        },
+        {
+          "file": "Cart_Reader/SV.ino",
+          "before": "clockgen.set_freq(2147727200ULL, SI5351_CLK0);",
+          "after": "setSnesMasterClockP53();",
+          "count": 1
+        }
+      ],
+      "source_anchor_verified": true,
+      "reviewed": false,
+      "build_status": "not_measured"
+    }
+  ]
+}
