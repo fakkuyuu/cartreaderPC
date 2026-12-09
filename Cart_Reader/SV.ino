@@ -98,7 +98,7 @@ void setup_SV() {
   i2c_found = clockgen.init(SI5351_CRYSTAL_LOAD_8PF, 0, 0);
   if (i2c_found) {
     setFixedClockPlls();
-    clockgen.set_freq(2147727200ULL, SI5351_CLK0);
+    setSnesMasterClockP53();
     clockgen.set_freq(307200000ULL, SI5351_CLK2);
     clockgen.output_enable(SI5351_CLK0, 1);
     clockgen.output_enable(SI5351_CLK1, 0);

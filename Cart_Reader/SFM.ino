@@ -512,7 +512,7 @@ void setup_SFM() {
 
   if (i2c_found) {
     setFixedClockPlls();
-    clockgen.set_freq(2147727200ULL, SI5351_CLK0);
+    setSnesMasterClockP53();
 
     // start outputting master clock
     clockgen.output_enable(SI5351_CLK1, 0);

@@ -628,7 +628,7 @@ void setup_Snes() {
 
   if (i2c_found) {
     //Set clocks to standard or else SA-1 sram writing will fail
-    clockgen.set_freq(2147727200ULL, SI5351_CLK0);
+    setSnesMasterClockP53();
     clockgen.set_freq(357954500ULL, SI5351_CLK1);
     clockgen.set_freq(307200000ULL, SI5351_CLK2);
   }
