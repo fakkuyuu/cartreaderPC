@@ -51815,6 +51815,98 @@
       "conflict_paths": [],
       "integration_base_sha": "87397811d24c94e6af8813916482a6b501a47a5c",
       "integration_feature_deltas": []
+    },
+    {
+      "patch_id": "2525875eba1af93e6ea1b363fc15e3d9c4c874dd",
+      "diff_sha256": "8392cba46702976d7d40f326da10a54089cb28003b87ccc7731969de535459c6",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/MSX.ino",
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "parseBoundedHexP53",
+        "readDirectMenuHex",
+        "readDataLine_NES",
+        "pcMSXReadOption"
+      ],
+      "function_contexts": [
+        "void printInstructions() {",
+        "static void __attribute__((noinline)) readDirectMenuDigitsR128(char* encoded, ui",
+        "static bool pcMSXReadOption(char code, byte low, byte high, byte skip, byte* sel",
+        "void readDataLine_NES(FsFile& database, void* e) {"
+      ],
+      "target": "NES DB/core/MSX bounded hex parser",
+      "description": "Re-evaluate prior 522 B saving on user's explicitly specified 14 cores excluding POKE; prior normal and extended NES guards passed; require identical protected code and actual size reduction on this profile.",
+      "subject": "[skip ci] Phase 53 reviewed recheck: p53-bounded-hex-recheck",
+      "candidate_id": "p53-bounded-hex-fast14",
+      "base_sha": "87397811d24c94e6af8813916482a6b501a47a5c",
+      "head_sha": "e5fc3a1fb0c2fee835efb21e9ccfb600398d871a",
+      "run_id": "48238722053",
+      "run_attempt": "1",
+      "round_id": "phase53-fast14-recheck",
+      "source": "live-independent-measurement",
+      "build_profile": "fast14-v1-gba1-none",
+      "identity_status": "complete",
+      "precheck_status": "retest_approved",
+      "retest_of": [
+        "e5fc3a1fb0c2fee835efb21e9ccfb600398d871a"
+      ],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48238722053",
+      "independent_flash_delta": -522,
+      "independent_ram_delta": -2,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "reason": "Same patch explicitly retested under the newly specified 14-core profile; prior results used 15 cores."
+    },
+    {
+      "patch_id": "29274e2a05433075b2817a1e6ca4008fc389caf0",
+      "diff_sha256": "e80ba7761a333900c5bcae97614121b5eea7e37c72d116e36e6a894f9c59ec17",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/GBA.ino",
+        "Cart_Reader/InitialDbScanP52.h",
+        "Cart_Reader/MSX.ino",
+        "Cart_Reader/NES.ino",
+        "Cart_Reader/SNES.ino"
+      ],
+      "functions": [
+        "seekInitialDbP52",
+        "checkAltConf",
+        "getCartInfo_GBA",
+        "getMapping",
+        "parseBoundedHexP53"
+      ],
+      "function_contexts": [
+        "static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt",
+        "void printInstructions() {",
+        "static void __attribute__((noinline)) readDirectMenuDigitsR128(char* encoded, ui",
+        "if (myFile.open(\"gba.txt\", O_READ)) {",
+        "static bool pcMSXReadOption(char code, byte low, byte high, byte skip, byte* sel",
+        "void getMapping() {",
+        "void readDataLine_NES(FsFile& database, void* e) {",
+        "void checkAltConf(char crcStr[9]) {"
+      ],
+      "target": "SNES/GBA/NES initial recognition plus bounded hex parser",
+      "description": "Diagnostic-only merged build of phase53 hex candidate and user-tested 919d1911 initial recognition changes, to obtain AVR sizes and exact protected instruction evidence. No automatic adoption; separate correctness and hardware validation required.",
+      "subject": "[skip ci] FAST14 diagnostic build: bounded hex plus SNES GBA NES initial recognition",
+      "candidate_id": "fast14-initial-db-combined",
+      "base_sha": "87397811d24c94e6af8813916482a6b501a47a5c",
+      "head_sha": "93f880419d847664f06f7682dcaa4f2cd15f2ebb",
+      "run_id": "48238722053",
+      "run_attempt": "1",
+      "round_id": "phase53-fast14-recheck",
+      "source": "live-independent-measurement",
+      "build_profile": "fast14-v1-gba1-none",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48238722053",
+      "independent_flash_delta": 554,
+      "independent_ram_delta": -2,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
