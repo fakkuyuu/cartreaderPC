@@ -321,6 +321,10 @@ unsigned long verifySRAM_SV() {
 /******************************************
    SatellaView 8M Memory Pack functions
  *****************************************/
+static void __attribute__((noinline,noclone)) finishPackProgressP53_SV() {
+  draw_progressbar(0x100000, 0x100000);
+}
+
 // Read memory pack to SD card
 void readROM_SV() {
   // Set control
@@ -341,7 +345,7 @@ void readROM_SV() {
       writeSdBufferBlock();
     }
   }
-  draw_progressbar(0x100000, 0x100000);  //Finish drawing progress bar
+  finishPackProgressP53_SV();  //Finish drawing progress bar
 
   // Close the file:
   closeCurrentFile();
@@ -410,7 +414,7 @@ void writeROM_SV(void) {
         }
       }
     }
-    draw_progressbar(0x100000, 0x100000);
+    finishPackProgressP53_SV();
 
     //Write memory pack
     dataOut();
@@ -431,7 +435,7 @@ void writeROM_SV(void) {
     writeBank_SV(0xC0, 0x0000, 0x70);  //Status Mode
     writeCheck_SV();
     writeBank_SV(0xC0, 0x0000, 0xFF);  //Terminate write
-    draw_progressbar(0x100000, 0x100000);
+    finishPackProgressP53_SV();
 
 
     //Verify
@@ -456,7 +460,7 @@ void writeROM_SV(void) {
 
     // Close the file:
     closeCurrentFile();
-    draw_progressbar(0x100000, 0x100000);
+    finishPackProgressP53_SV();
     println_Msg(F("Finished successfully"));
     updateDisplayAndWait();
 
