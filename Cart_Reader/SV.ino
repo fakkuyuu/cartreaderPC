@@ -371,7 +371,7 @@ void writeROM_SV(void) {
   //open file on sd card
   if (openSelectedFileForRead()) {
 
-    fileSize = myFile.fileSize();
+    readSelectedFileSizeP53();
     if (fileSize != 0x100000) {
       println_Msg(F("File must be 1MB"));
       display_Update();

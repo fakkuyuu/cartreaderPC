@@ -3817,6 +3817,10 @@ void closeCurrentFile() {
   myFile.close();
 }
 
+static void __attribute__((noinline,noclone)) readSelectedFileSizeP53() {
+  fileSize = myFile.fileSize();
+}
+
 void readSdBufferBlock() {
   myFile.read(sdBuffer, 512);
 }
