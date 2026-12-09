@@ -23,6 +23,93 @@ KERNELS += ["sdTightGbaReturn", "sdTightPairReturn"]
 KERNELS += [core + "SdFastCrc" + ram + "Send512"
             for core in ("pceRaw", "pceSwap", "ws") for ram in ("", "Ram")]
 SUPPORT_FUNCTIONS = {"prefetchWordGBA(unsigned char*)"}
+# Additional checks for the explicitly reviewed phase 53 retry only.
+PHASE53_RETEST_BASE = "87397811d24c94e6af8813916482a6b501a47a5c"
+NES_DB_PARSER = "static uint32_t __attribute__((noinline,noclone)) parseBoundedHexP53(const char* p) {\n  while (*p == ' ' || (uint8_t(*p) >= 9 && uint8_t(*p) <= 13)) ++p;\n  const bool negative = *p == '-';\n  if (negative || *p == '+') ++p;\n  if (*p == '0' && (uint8_t(p[1]) | 0x20) == 'x') p += 2;\n  uint32_t value = 0;\n  for (;;) {\n    uint8_t c = uint8_t(*p++);\n    uint8_t d = c - '0';\n    if (d > 9) {\n      d = (c | 0x20) - 'a';\n      if (d > 5) break;\n      d += 10;\n    }\n    value = (value << 4) | d;\n  }\n  return negative ? 0U - value : value;\n}"
+NES_DB_EDITS = (
+    ("entry->crc = strtoul(entry->crc_str, NULL, 16);", "entry->crc = parseBoundedHexP53(entry->crc_str);"),
+    ("entry->crc512 = strtoul(entry->crc512_str, NULL, 16);", "entry->crc512 = parseBoundedHexP53(entry->crc512_str);"),
+)
+NES_RETEST_HOT = re.compile(r"^(?:readPRG|readCHR|read_prg_byte|read_chr_byte|read_NES|dump(?:PRG|CHR|BankPRG|BankCHR)\w*|dump\w*_NES|writePrgBankAndDump\w*_NES|writeChrBankAndDump\w*_NES|write_prg_byte|write_prg_pulsem2|setOuterPrg\w*_NES)\(")
+NES_REQUIRED = {"readPRG(bool)", "readCHR(bool)", "read_prg_byte(unsigned int)", "read_chr_byte(unsigned int)", "read_NES(char const*, unsigned char const*, unsigned char, bool)"}
+# Verified avr-libc 24-bit word-index jump-table helper from actual HW3/HW5 ELF.
+NES_TABLE_HELPER_BYTES = bytes.fromhex("ee0fff1f881f8bbf0790f691e02d1994")
+NES_SWITCH_LAYOUTS = {
+    "readPRG(bool)": (397, bytes.fromhex("2d3881e0380738f4f9018827")),
+    "readCHR(bool)": (273, bytes.fromhex("e13181e0f80730f48827")),
+}
+
+def reviewed_nes_db_delta(base, before, after, core_after):
+    if base != PHASE53_RETEST_BASE or core_after.replace("\r\n", "\n").count(NES_DB_PARSER) != 1:
+        return False
+    expected = before
+    for old, new in NES_DB_EDITS:
+        if expected.count(old) != 1:
+            return False
+        expected = expected.replace(old, new)
+    return after == expected
+
+def nes_retest_hot(name):
+    return bool(NES_RETEST_HOT.match(name)) and "::__" not in name
+
+def nes_table_targets(text_address, text_bytes, table_address, count, start, length, by_address):
+    offset = table_address - text_address
+    if offset < 0 or offset + count * 2 > len(text_bytes):
+        return None
+    targets = []
+    for word in struct.unpack_from("<" + str(count) + "H", text_bytes, offset):
+        destination = word * 2
+        kind = "direct"
+        if not start <= destination < start + length:
+            stub = destination - text_address
+            if stub < 0 or stub + 4 > len(text_bytes):
+                return None
+            destination = absolute_jump(text_bytes[stub:stub + 4])
+            kind = "single-jmp-trampoline"
+        if destination is None or not start <= destination < start + length or destination not in by_address:
+            return None
+        targets.append((kind, destination - start))
+    return targets
+
+def nes_switch_operands(name, start, length, text_address, text_bytes, by_address, destination):
+    # Only the two previously inspected mapper switches: verify the complete
+    # bound/register sequence, the exact helper and each of its 397/273 targets.
+    # No generic address masking, altered bounds, altered branch or jump width.
+    layout = NES_SWITCH_LAYOUTS.get(symbol_name(name))
+    if layout is None:
+        return {}, []
+    count, prefix = layout
+    output, evidence = {}, []
+    for address in range(start, start + length - 9, 2):
+        instructions = [by_address.get(address + j) for j in (0, 2, 4, 6)]
+        if not all(instructions):
+            continue
+        first, second, third, jump = instructions
+        if [x[2] for x in instructions] != ["subi", "sbci", "sbci", "jmp"]:
+            continue
+        decoded = [byte_immediate(x[1], op) for x, op in zip(instructions[:3], ("subi", "sbci", "sbci"))]
+        if any(x is None for x in decoded) or [x[0] for x in decoded] != [30, 31, 24]:
+            continue
+        offset = address - text_address
+        if address - len(prefix) < start or text_bytes[offset-len(prefix):offset] != prefix:
+            continue
+        helper = absolute_jump(jump[1])
+        if helper is None or destination(helper, start, length, name, "") != "__tablejump2__":
+            continue
+        helper_offset = helper - text_address
+        if text_bytes[helper_offset:helper_offset + len(NES_TABLE_HELPER_BYTES)] != NES_TABLE_HELPER_BYTES:
+            continue
+        table_address = 2 * ((-sum(x[1] << (8 * j) for j, x in enumerate(decoded))) & 0xffffff)
+        targets = nes_table_targets(text_address, text_bytes, table_address, count, start, length, by_address)
+        if targets is None:
+            continue
+        digest = hashlib.sha256(json.dumps(targets, separators=(",", ":")).encode()).hexdigest()
+        token = "nes-mapper-switch[" + str(count) + "]:" + digest
+        for j, (register, _) in enumerate(decoded):
+            output[address + 2*j] = "r" + str(register) + ", byte" + str(j) + "(" + token + ")"
+        evidence.append({"function": name, "table_address": table_address, "entries": count, "targets_sha256": digest})
+    return output, evidence
+
 PC_HOT = re.compile(r"PcLink::(?:sendGba|sendMd|sendGeneric|sendCallback|sendCommonFast|sendFastCrc|sendCompactRetry|sendInlineRetry|sendLegacy|gbaRetryTransfer|gbaRetryMask|writePayloadBytes|writePrefetchedSpan|streamWrite)")
 FRAME_SIGNATURE = "(unsigned long, unsigned char, bool, void (*)(unsigned long), void (*)(unsigned char*))"
 CODE_POINTER_TARGETS = {"prefetchWordGBA(unsigned char*)", "PcLink::sendCommonFastFrame512" + FRAME_SIGNATURE}
@@ -145,7 +232,7 @@ def ldi_value(raw: bytes, register: int):
     return decoded[1] if decoded is not None and decoded[0] == register else None
 
 
-def disassembly(path: Path, relocation_evidence=None, pointer_evidence=None, sram_evidence=None):
+def disassembly(path: Path, relocation_evidence=None, pointer_evidence=None, sram_evidence=None, nes_retest=False, nes_evidence=None):
     # Use sized nm ranges, not objdump headings: GCC 15 emits .LBB/.LBE
     # headings inside functions, including inside the protected byte loops.
     ranges = elf_code_ranges(path.with_name("firmware.elf"))
@@ -158,7 +245,7 @@ def disassembly(path: Path, relocation_evidence=None, pointer_evidence=None, sra
                 and not match[4].startswith(".") and not any(ord(char) < 32 for char in match[4])):
             symbols.append((int(match[1], 16), int(match[2], 16), match[4]))
     protected = [(start, length, name) for start, length, name in symbols
-                 if name in KERNELS or name in SUPPORT_FUNCTIONS or (PC_HOT.search(name) and "::__" not in name)]
+                 if name in KERNELS or name in SUPPORT_FUNCTIONS or (PC_HOT.search(name) and "::__" not in name) or (nes_retest and nes_retest_hot(name))]
     instructions = []
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         insn = re.match(r"^\s*([0-9a-fA-F]+):\s+((?:(?:[0-9a-fA-F]{2})\s+)+)(\S+)\s*(.*)$", line)
@@ -229,6 +316,11 @@ def disassembly(path: Path, relocation_evidence=None, pointer_evidence=None, sra
                 relocation_evidence.append({"function": name, "pair_address": address, "loaded_byte_address": loaded,
                                             "return_byte_address": following, "helper": helper, "kind": kind})
         pointer_operands = {}
+        if nes_retest:
+            operands, evidence = nes_switch_operands(name, start, length, text_address, text_bytes, by_address, destination)
+            pointer_operands.update(operands)
+            if nes_evidence is not None:
+                nes_evidence.extend(evidence)
         if symbol_name(name) in (RETRY_TRANSFER, RETRY_TRANSFER + " [clone .constprop.N]"):
             for address, raw, mnemonic, _ in instructions:
                 if not start <= address < start + length or mnemonic not in ("ldi", "subi") or address in prologue_operands:
@@ -329,7 +421,15 @@ def disassembly(path: Path, relocation_evidence=None, pointer_evidence=None, sra
 def source_guard(repo: Path, base: str, head: str):
     paths = git(repo, "diff", "--name-only", base, head).decode().splitlines()
     forbidden = []
+    reviewed_exceptions = []
     for path in paths:
+        if path == "Cart_Reader/NES.ino" and base == PHASE53_RETEST_BASE:
+            old_nes = git(repo, "show", base + ":" + path).decode()
+            new_nes = git(repo, "show", head + ":" + path).decode()
+            new_core = git(repo, "show", head + ":Cart_Reader/Cart_Reader.ino").decode()
+            if reviewed_nes_db_delta(base, old_nes, new_nes, new_core):
+                reviewed_exceptions.append("Phase53 retry: only two bounded database CRC parsing calls; all other NES source identical; additional linked NES checks required")
+                continue
         if (not path.startswith("Cart_Reader/") or path.endswith("/Config.h")
                 or path.rsplit("/", 1)[-1] in {"NES.ino", "NesOuterBanks.h", "NesSimpleBankRecipes.h",
                                                 "PcePcRom.h", "WsPcRom.h", "PceWsRomFast.h"}
@@ -362,16 +462,17 @@ def source_guard(repo: Path, base: str, head: str):
     for path in ("Cart_Reader/PCE.ino", "Cart_Reader/WS.ino"):
         if path in paths:
             forbidden.append(path + ": recently validated PCE/WS speed path")
-    return {"status": "ok" if not forbidden else "changed_protected_source", "violations": forbidden, "changed_paths": paths}
+    return {"status": "ok" if not forbidden else "changed_protected_source", "violations": forbidden, "changed_paths": paths, "reviewed_exceptions": reviewed_exceptions}
 
 
-def inspect(directory: Path):
+def inspect(directory: Path, nes_retest=False):
     size = read_json(directory / "size.json")
     prologue_returns = []
     code_pointers = []
     sram_references = []
-    functions = disassembly(directory / "avr-objdump.txt", prologue_returns, code_pointers, sram_references)
-    protected = {name: code for name, code in functions.items() if name in KERNELS or name in SUPPORT_FUNCTIONS or (PC_HOT.search(name) and "::__" not in name)}
+    nes_evidence = []
+    functions = disassembly(directory / "avr-objdump.txt", prologue_returns, code_pointers, sram_references, nes_retest, nes_evidence)
+    protected = {name: code for name, code in functions.items() if name in KERNELS or name in SUPPORT_FUNCTIONS or (PC_HOT.search(name) and "::__" not in name) or (nes_retest and nes_retest_hot(name))}
     required = KERNELS
     if size.get("feature_profile"):
         enabled = set(size["enabled_cores"])
@@ -385,6 +486,9 @@ def inspect(directory: Path):
         required = [name for name in KERNELS if any(name.startswith(prefix) for prefix in prefixes)]
     missing = [name for name in required if name not in functions] if size["board"] == "HW3" else []
     missing_support = sorted(SUPPORT_FUNCTIONS - functions.keys())
+    missing_nes = sorted(NES_REQUIRED - {symbol_name(name) for name in functions}) if nes_retest else []
+    if nes_retest and sorted((symbol_name(e['function']), e['entries']) for e in nes_evidence) != sorted((name, count) for name, (count, _) in NES_SWITCH_LAYOUTS.items()):
+        missing_nes.append('verified PRG/CHR mapper jump tables')
     tables = []
     for line in (directory / "avr-nm.txt").read_text(encoding="utf-8-sig").splitlines():
         match = re.match(r"^([0-9a-fA-F]+)\s+([0-9a-fA-F]+)\s+(\w)\s+(.+)$", line.strip())
@@ -394,9 +498,10 @@ def inspect(directory: Path):
     if size["board"] == "HW3":
         table_ok = table_ok and tables[0]["address"] % 256 == 0 if tables else False
     pc_count = sum(bool(PC_HOT.search(name)) for name in protected)
-    report = {"status": "ok" if not missing and not missing_support and table_ok and pc_count else "invalid_fast_build",
+    report = {"status": "ok" if not missing and not missing_support and not missing_nes and table_ok and pc_count else "invalid_fast_build",
               "board": size["board"], "commit": size["commit"], "missing_kernels": missing,
               "missing_support_functions": missing_support,
+              "missing_nes_functions": missing_nes, "nes_switch_tables": nes_evidence,
               "crc32_tables": tables, "crc32_table_valid": table_ok, "pc_functions": pc_count,
               "prologue_returns": prologue_returns,
               "known_code_pointers": code_pointers,
@@ -413,8 +518,11 @@ def compare(before: Path, after: Path, output: Path):
         for field in ("feature_profile", "enabled_cores", "board", "profile", "config_sha256"):
             if left_size.get(field) != right_size.get(field):
                 raise ValueError("Feature comparison identity mismatch: " + field)
-    left, right = inspect(before), inspect(after)
-    changes, kernel_changes, pc_changes, support_changes = [], [], [], []
+    # Retest is anchored to the immutable phase53 result and only extends,
+    # never replaces, the old protected function comparisons.
+    nes_retest = left_size["commit"] == PHASE53_RETEST_BASE and "NES" in left_size.get("enabled_cores", [])
+    left, right = inspect(before, nes_retest), inspect(after, nes_retest)
+    changes, kernel_changes, pc_changes, support_changes, nes_changes = [], [], [], [], []
     def grouped(functions):
         groups = {}
         for name, code in functions.items():
@@ -426,13 +534,17 @@ def compare(before: Path, after: Path, output: Path):
         old, new = old_groups.get(name, []), new_groups.get(name, [])
         if old != new:
             changes += list(difflib.unified_diff(old, new, fromfile="base: " + name, tofile="head: " + name, lineterm=""))
-            (kernel_changes if name in KERNELS else support_changes if name in SUPPORT_FUNCTIONS else pc_changes).append(name)
+            (kernel_changes if name in KERNELS else support_changes if name in SUPPORT_FUNCTIONS else nes_changes if nes_retest and nes_retest_hot(name) else pc_changes).append(name)
     output.mkdir(parents=True, exist_ok=True)
     (output / "protected.asm.diff").write_text("\n".join(changes) + "\n", encoding="utf-8")
     report = {"status": "ok" if left["status"] == right["status"] == "ok" and not changes else "review_required",
               "baseline": left["commit"], "head": right["commit"], "kernel_changes": kernel_changes,
               "pc_changes": pc_changes, "baseline_build_valid": left["status"] == "ok", "head_build_valid": right["status"] == "ok",
               "support_changes": support_changes,
+              "nes_retest": nes_retest, "nes_changes": nes_changes,
+              "compared_nes_function_count": sum(nes_retest_hot(name) for name in left["functions"]),
+              "nes_switch_tables_base": left["nes_switch_tables"], "nes_switch_tables_head": right["nes_switch_tables"],
+              "missing_nes_base": left["missing_nes_functions"], "missing_nes_head": right["missing_nes_functions"],
               "compared_kernel_count": sum(name in KERNELS for name in left["functions"]),
               "compared_pc_function_count": left["pc_functions"],
               "compared_support_function_count": sum(name in SUPPORT_FUNCTIONS for name in left["functions"]),

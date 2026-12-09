@@ -106,7 +106,7 @@ try {
       }
       if ($item.independent_delta -gt 0 -or $item.independent_ram_delta -gt 0) { throw 'Independent normal Flash/RAM increase' }
       $improved = $item.independent_delta -lt 0 -or $item.independent_ram_delta -lt 0
-      if ($request.id -eq 'phase53-elf' -and !$improved) { throw 'Phase 53: normal HW3 must actually shrink; optional-only reductions are not eligible' }
+      if ($request.id -in @('phase53-elf','phase53-elf-recheck') -and !$improved) { throw 'Phase 53: normal HW3 must actually shrink; optional-only reductions are not eligible' }
       $candidateFeatures = @($candidate.feature_profiles | Where-Object { $_ })
       $item.independent_features = @($result.feature_measurements | Where-Object { $_ })
       if ($item.independent_features.Count -ne 2 * $candidateFeatures.Count) { throw 'Missing or unexpected feature measurements' }
@@ -211,7 +211,7 @@ try {
         $item.profiles += $validation
         $reference = if ($spec.reference -eq 'baseline') { $profileBaselines[$spec.name] } else { $state.profiles[$spec.name] }
         $allowance = Get-Phase52FlashAllowance $request.id $sourceRun $item.id ([string]$spec.feature_profile)
-        $requireNormalImprovement = $request.id -eq 'phase53-elf' -and $spec.name -eq 'HW3'
+        $requireNormalImprovement = $request.id -in @('phase53-elf','phase53-elf-recheck') -and $spec.name -eq 'HW3'
         Measure-Phase49CheckedProfile $trial $spec "trial-$index-$($spec.name.ToLowerInvariant())" $reference $validation ($spec.require_improvement -or $requireNormalImprovement) $allowance
         if ($spec.name -eq 'HW3' -and $null -ne $validation.measured) {
           $item.incremental_delta = $validation.measured.flash - $state.profiles.HW3.flash

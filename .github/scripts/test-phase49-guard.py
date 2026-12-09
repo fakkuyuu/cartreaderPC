@@ -269,5 +269,32 @@ class GuardExtraction(unittest.TestCase):
         self.assertNotEqual(one, two)
 
 
+class ReviewedNesRetry(unittest.TestCase):
+    def test_only_exact_db_calls_on_reviewed_base(self):
+        old = "void readDataLine_NES() {\n" + "\n".join(a for a, _ in guard.NES_DB_EDITS) + "\n}\nvoid hot() {}\n"
+        new = old
+        for a, b in guard.NES_DB_EDITS:
+            new = new.replace(a, b)
+        core = guard.NES_DB_PARSER
+        base = guard.PHASE53_RETEST_BASE
+        self.assertTrue(guard.reviewed_nes_db_delta(base, old, new, core))
+        self.assertFalse(guard.reviewed_nes_db_delta("other", old, new, core))
+        self.assertFalse(guard.reviewed_nes_db_delta(base, old, new.replace("hot() {}", "hot() { danger(); }"), core))
+        self.assertFalse(guard.reviewed_nes_db_delta(base, old, new, core.replace("value << 4", "value << 3")))
+        self.assertFalse(guard.reviewed_nes_db_delta(base, old, old, core))
+
+    def test_nes_jump_table_trampolines_must_resolve_to_same_function(self):
+        data = bytearray(0x300)
+        # Two trampoline pointers followed by known single JMP stubs.
+        struct.pack_into("<2H", data, 0x200, 0x20//2, 0x24//2)
+        data[0x20:0x24] = jmp_bytes(0x100)
+        data[0x24:0x28] = jmp_bytes(0x102)
+        targets = guard.nes_table_targets(0, bytes(data), 0x200, 2, 0x100, 8, {0x100: True, 0x102: True})
+        self.assertEqual(targets, [("single-jmp-trampoline", 0), ("single-jmp-trampoline", 2)])
+        data[0x24:0x28] = jmp_bytes(0x104)
+        self.assertIsNone(guard.nes_table_targets(0, bytes(data), 0x200, 2, 0x100, 8, {0x100: True, 0x102: True}))
+        data[0x24:0x28] = jmp_bytes(0x100)
+        self.assertNotEqual(targets, guard.nes_table_targets(0, bytes(data), 0x200, 2, 0x100, 8, {0x100: True, 0x102: True}))
+
 if __name__ == "__main__":
     unittest.main()
