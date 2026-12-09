@@ -1509,7 +1509,7 @@ chooseMapper:
         PcConsole.read();
         char encoded[4];
         readDirectMenuDigitsR128(encoded, 3);
-        newmapper = (uint16_t)atoi(encoded);
+        newmapper = (uint16_t)parseShortDecimalP53(encoded);
         pcMapperDirect = true;
         digit = 3;
         break;
