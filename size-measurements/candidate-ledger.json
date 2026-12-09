@@ -49254,6 +49254,849 @@
       "conflict_paths": [],
       "integration_base_sha": "4e5772c363b665a9c4088ff5d4412feb44464094",
       "integration_feature_deltas": []
+    },
+    {
+      "patch_id": "e5da3876b77b61185274108e492ff130627fccad",
+      "diff_sha256": "357ed576700612f6fbf970b90f15234473655af828d8222fcc0b29bd23ff5860",
+      "files": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "functions": [
+        "classifyCommonFlashIdP52",
+        "id_Flash8",
+        "id_Flash16"
+      ],
+      "function_contexts": [
+        "byte selectFlashtype(boolean option) {",
+        "idtheflash:",
+        "void id_Flash16() {"
+      ],
+      "target": "FLASH.ino / classifyCommonFlashIdP52, id_Flash8, id_Flash16",
+      "description": "Share nine common identification groups; preserve messages, capacity and type, including the 16-bit extra newline.",
+      "subject": "[skip ci] Phase 52: p52-flash-id-common",
+      "candidate_id": "p52-flash-id-common",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "d35d61efec754da5d531b1f4b706a7fd72eeeb0b",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": -116,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": -110,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": 30,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": 40,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "1b429891cf76d026bab898c520493df3bdd9a3c5",
+      "diff_sha256": "1d4e4f4b080bac92fe32eec4682ece2e5c8552f032eb34e3e6effff51a4e710f",
+      "files": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "functions": [
+        "prepareFlashWriteMenuP52",
+        "flashromMenu8",
+        "flashromMenu16",
+        "epromMenu"
+      ],
+      "function_contexts": [
+        "void readOnlyMode() {",
+        "void flashromMenu8() {",
+        "void flashromMenu16() {",
+        "void epromMenu() {"
+      ],
+      "target": "FLASH.ino / prepareFlashWriteMenuP52, flashromMenu8, flashromMenu16, epromMenu",
+      "description": "Share exact write-file selection and timer setup; retain verify-only path.",
+      "subject": "[skip ci] Phase 52: p52-flash-menu-file",
+      "candidate_id": "p52-flash-menu-file",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "22d55ed5412099aa9abac26bb7c483851bed5c36",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": -70,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": -70,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": 4,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": 4,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "618186a1a42633a617efb421dcad993a6a43fc4e",
+      "diff_sha256": "94ca97f6907c6cb12cdb404ab4174faaaf11c16061edf5fdd826a4eda9a4317d",
+      "files": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "functions": [
+        "prepareFlashBlankMenuP52",
+        "flashromMenu8",
+        "flashromMenu16",
+        "epromMenu"
+      ],
+      "function_contexts": [
+        "void readOnlyMode() {",
+        "void flashromMenu8() {",
+        "void flashromMenu16() {",
+        "void epromMenu() {"
+      ],
+      "target": "FLASH.ino / prepareFlashBlankMenuP52, flashromMenu8, flashromMenu16, epromMenu",
+      "description": "Share blankcheck display and timer; retain chip-specific reset.",
+      "subject": "[skip ci] Phase 52: p52-flash-menu-blank",
+      "candidate_id": "p52-flash-menu-blank",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "917c14cc5705d2414792669ed4792afe77795ad7",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": -62,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": -62,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": 4,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": 4,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b4f509cb702c2bfb500f4299700ac650d383daad",
+      "diff_sha256": "2b5cea9c16e603004e9d1a7bfee6a655efa1415ebd5c56f7c7f6a162c8e4e479",
+      "files": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "functions": [
+        "reportFlashElapsedP52",
+        "flashromMenu8",
+        "flashromMenu16",
+        "epromMenu"
+      ],
+      "function_contexts": [
+        "void readOnlyMode() {",
+        "void flashromMenu8() {",
+        "void flashromMenu16() {",
+        "void epromMenu() {"
+      ],
+      "target": "FLASH.ino / reportFlashElapsedP52, flashromMenu8, flashromMenu16, epromMenu",
+      "description": "Share elapsed-time guard/report and retain distinct wait tails.",
+      "subject": "[skip ci] Phase 52: p52-flash-menu-elapsed",
+      "candidate_id": "p52-flash-menu-elapsed",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "d68a4b7a2fc528dcb5efd543117f70c462170288",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": -182,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": -222,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": 4,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": 4,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "3f1b0d1f3086f79b60329ce4f2935c88c1e7a153",
+      "diff_sha256": "634e0b9a2df0a48c5d8153b69f627497c04bcf1ace57025af12965526ab321eb",
+      "files": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "functions": [
+        "readFlashIdPairP52",
+        "idFlash39SF040",
+        "idFlash29F032"
+      ],
+      "function_contexts": [
+        "void resetFlash29F032() {",
+        "void idFlash39SF040() {",
+        "void idFlash29F032() {"
+      ],
+      "target": "FLASH.ino / readFlashIdPairP52, idFlash39SF040, idFlash29F032",
+      "description": "Share data-direction transition, two ID reads and formatting after distinct commands.",
+      "subject": "[skip ci] Phase 52: p52-flash-id-read8",
+      "candidate_id": "p52-flash-id-read8",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "a0822845970b94f461b0175ff34002f7e5ea6fb9",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": -56,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": -54,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "e5a0940bc32b723719d733bea71e8da8a8d89dcc",
+      "diff_sha256": "03477de3f444cd85aa48388d06f98e1e722c6e2e87657d9f44f5295e9cd27d8b",
+      "files": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "functions": [
+        "waitFlashEraseD7P52",
+        "eraseFlash29F032",
+        "writeCFI_Flash"
+      ],
+      "function_contexts": [
+        "void idFlash29F032() {",
+        "void eraseFlash29F032() {",
+        "void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {"
+      ],
+      "target": "FLASH.ino / waitFlashEraseD7P52, eraseFlash29F032, writeCFI_Flash",
+      "description": "Share identical D7 polling, LED and delay; retain distinct erase commands.",
+      "subject": "[skip ci] Phase 52: p52-flash-erase-poll",
+      "candidate_id": "p52-flash-erase-poll",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "029dbfc3b6bc0e8e097a751156e761e75919c31b",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-FLASH8-GBX-SNES",
+          "board": "HW3",
+          "flash_delta": -26,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-FLASH8-GBX-SNES",
+          "board": "HW5",
+          "flash_delta": -26,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": -26,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": -26,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c8a32689ff3107ea4f8053cf2c91b8295c7459a8",
+      "diff_sha256": "39aed02ebb9bfd884f75b77b01a26a00f52534e8550d167ca3a3236c72a669fc",
+      "files": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "functions": [
+        "blankcheckWordP52",
+        "blankcheck16",
+        "blankcheck_Eprom"
+      ],
+      "function_contexts": [
+        "void eraseFlash16() {",
+        "void blankcheck16() {",
+        "word readWord_Eprom(unsigned long myAddress) {"
+      ],
+      "target": "FLASH.ino / blankcheckWordP52, blankcheck16, blankcheck_Eprom",
+      "description": "Share setup and status tail; choose device outside word loop, retain first nonblank stop.",
+      "subject": "[skip ci] Phase 52: p52-flash-word-blank",
+      "candidate_id": "p52-flash-word-blank",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "fcd3a884c051f176736b7e36947b48bc6217ec81",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": -24,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": -24,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "9a8eda48a12a5454e0ca93a7c047c5593dabc6de",
+      "diff_sha256": "b66a0b762217c05d5988b5775d1933e900caee2a5d1fc6d7af1e5f4d6b704c50",
+      "files": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "functions": [
+        "verifyWordP52",
+        "verifyFlash16",
+        "verify_Eprom"
+      ],
+      "function_contexts": [
+        "void blankcheck16() {",
+        "void verifyFlash16() {",
+        "void write_Eprom() {"
+      ],
+      "target": "FLASH.ino / verifyWordP52, verifyFlash16, verify_Eprom",
+      "description": "Share file traversal and reports; choose device per block, keep original inner loop.",
+      "subject": "[skip ci] Phase 52: p52-flash-word-verify",
+      "candidate_id": "p52-flash-word-verify",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "727def2054425b4bc606df2cdf3a646c91c712c0",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": -130,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": -132,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "975d06ded9460a13bd3263a2f5e8160af1723ae8",
+      "diff_sha256": "759c32db800efc0f05141c47bc088879760fbbacb5c3e7d5e4f7d3a649e98f0a",
+      "files": [
+        "Cart_Reader/FLASH.ino"
+      ],
+      "functions": [
+        "readWordImageP52",
+        "readFlash16",
+        "read_Eprom"
+      ],
+      "function_contexts": [
+        "void verifyFlash16() {",
+        "void readFlash16() {",
+        "void blankcheck_Eprom() {"
+      ],
+      "target": "FLASH.ino / readWordImageP52, readFlash16, read_Eprom",
+      "description": "Share output file setup/traversal/close; preserve little-endian byte order and device-specific word loop.",
+      "subject": "[skip ci] Phase 52: p52-flash-word-read",
+      "candidate_id": "p52-flash-word-read",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "1f6bebdab5aed6e29833a94d5ebb7ad964a49f47",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": 4,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH16-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": -14,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "d7a2ce8d24fec679593550c62dacf5511c077472",
+      "diff_sha256": "6ab1a0ef637eb1b15efaa6be3f024541387e0c614abca60d9e6e6ab20cf6ba31",
+      "files": [
+        "Cart_Reader/GBS.ino"
+      ],
+      "functions": [
+        "gbSmartReadFlash"
+      ],
+      "function_contexts": [
+        "void gbSmartReadFlash() {"
+      ],
+      "target": "GBS.ino / gbSmartReadFlash",
+      "description": "Unify fixed and switched bank loops; keep bank zero unconditional and exact address windows/SD blocks.",
+      "subject": "[skip ci] Phase 52: p52-gbs-read-bank",
+      "candidate_id": "p52-gbs-read-bank",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "95c64a533b27b37752415faabf7dd3e63ac9e762",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW3",
+          "flash_delta": -18,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW5",
+          "flash_delta": -18,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "b76613bab5381053d31d3fa7158524f00f7a2fa1",
+      "diff_sha256": "cd661a4508d02bb7c4fda9ffa4bdb4159be489a6fd0b7d5d29a644e8ff41c155",
+      "files": [
+        "Cart_Reader/GBS.ino"
+      ],
+      "functions": [
+        "gbSmartVerifyFlash"
+      ],
+      "function_contexts": [
+        "uint32_t gbSmartVerifyFlash() {"
+      ],
+      "target": "GBS.ino / gbSmartVerifyFlash",
+      "description": "Share bank traversal and preserve mismatch count, SD reads and initial bank restoration.",
+      "subject": "[skip ci] Phase 52: p52-gbs-verify-bank",
+      "candidate_id": "p52-gbs-verify-bank",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "dc5972598a404196776487177a525c6c6bc12747",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW3",
+          "flash_delta": 68,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW5",
+          "flash_delta": 68,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "a576796ab2c1a7c7aa750064a62756d8a6a5ceab",
+      "diff_sha256": "66387e5727bacd053bd76ca51f56afb8ac4ee6a3988d1990a23bb390bf357b40",
+      "files": [
+        "Cart_Reader/GBS.ino"
+      ],
+      "functions": [
+        "gbSmartBlankCheckingFlash"
+      ],
+      "function_contexts": [
+        "uint32_t gbSmartVerifyFlash() {"
+      ],
+      "target": "GBS.ino / gbSmartBlankCheckingFlash",
+      "description": "Share bank traversal; preserve first mismatch early return and pin/bank state.",
+      "subject": "[skip ci] Phase 52: p52-gbs-blank-bank",
+      "candidate_id": "p52-gbs-blank-bank",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "e7ba7257835940c9391cc7a62a1928415458d916",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "unchanged",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW3",
+          "flash_delta": 60,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX",
+          "board": "HW5",
+          "flash_delta": 60,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "6f73a77c9e59f03854cfdc09662ba6506e532491",
+      "diff_sha256": "c37ce5f6d766ea37a150057ac6883380f85356db9c8bb01da9b919ec546e5605",
+      "files": [
+        "Cart_Reader/SFM.ino"
+      ],
+      "functions": [
+        "prepareSfmPageBufferP52",
+        "eraseMapping",
+        "writeMapping_SFM"
+      ],
+      "function_contexts": [
+        "void readMapping() {",
+        "void eraseMapping(byte startBank) {",
+        "void writeMapping_SFM(byte startBank, uint32_t pos) {"
+      ],
+      "target": "SFM.ino / prepareSfmPageBufferP52, eraseMapping, writeMapping_SFM",
+      "description": "Share exact six page-buffer unlock writes with separate final command.",
+      "subject": "[skip ci] Phase 52: p52-sfm-map-program",
+      "candidate_id": "p52-sfm-map-program",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "9bec4c1287dc4a50b98799cca900bc5c3a2029b4",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX-SFM-SNES",
+          "board": "HW3",
+          "flash_delta": -52,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX-SFM-SNES",
+          "board": "HW5",
+          "flash_delta": -48,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "85e45090064a98635c9c318f1689ca46562ff87e",
+      "diff_sha256": "3d761dd14333e8a61b0599c6f56687920d161582f8b2bf504a2e2eecb2afe8b8",
+      "files": [
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "nesMakerUnlockP52",
+        "NESmaker_Cmd",
+        "NESmaker_SectorErase"
+      ],
+      "function_contexts": [
+        "void EepromWRITE(uint8_t address) {",
+        "void NESmaker_ID() {   // Read Flash ID"
+      ],
+      "target": "NES.ino / nesMakerUnlockP52, NESmaker_Cmd, NESmaker_SectorErase",
+      "description": "Share four unlock writes; preserve bank and command ordering.",
+      "subject": "[skip ci] Phase 52: p52-nesmaker-unlock",
+      "candidate_id": "p52-nesmaker-unlock",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "e5455d4815ce5f89f77590aa1bcf2c01673fbcf7",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 0,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_improvement",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX-NES",
+          "board": "HW3",
+          "flash_delta": -24,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX-NES",
+          "board": "HW5",
+          "flash_delta": -24,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "7766519a955366ef0604c3536df2410446df99a8",
+      "diff_sha256": "05c1e05746c1a82e1907ba21d4331adc279b661074981712d2976a373e4a02bc",
+      "files": [
+        "Cart_Reader/N64.ino"
+      ],
+      "functions": [
+        "verifyAccessoryFileP52",
+        "verifyGameshark_N64",
+        "verifyXplorer_N64"
+      ],
+      "function_contexts": [
+        "static void verifyAccessoryRange_N64(unsigned long start, unsigned long totalPro",
+        "unsigned long verifyGameshark_N64() {",
+        "void writeXplorer_N64() {"
+      ],
+      "target": "N64.ino / verifyAccessoryFileP52, verifyGameshark_N64, verifyXplorer_N64",
+      "description": "Share file open, progress and verification/close; preserve Xplorer seek and error code.",
+      "subject": "[skip ci] Phase 52: p52-n64-accessory-verify-file",
+      "candidate_id": "p52-n64-accessory-verify-file",
+      "base_sha": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+      "head_sha": "d6641b6f5058d8ad08821865b57ec47d4f46cb77",
+      "run_id": "48203678718",
+      "run_attempt": "1",
+      "round_id": "phase52-optional-size",
+      "source": "live-independent-measurement",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48203678718",
+      "independent_flash_delta": 2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-FLASH-GBX-N64",
+          "board": "HW3",
+          "flash_delta": -8,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-FLASH-GBX-N64",
+          "board": "HW5",
+          "flash_delta": -8,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
