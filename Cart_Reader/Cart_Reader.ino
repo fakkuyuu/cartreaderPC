@@ -5088,7 +5088,7 @@ void wait_encoder() {
 /******************************************
   Filebrowser Module
 *****************************************/
-static uint32_t browserNameId(const char* name, bool directory) {
+static uint32_t __attribute__((noinline,noclone)) browserNameId(const char* name, bool directory) {
   uint32_t id = 2166136261UL ^ directory;
   while (*name)
     id = (id ^ static_cast<uint8_t>(*name++)) * 16777619UL;
