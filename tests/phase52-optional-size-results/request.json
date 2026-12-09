@@ -1,0 +1,262 @@
+{
+  "schema": 1,
+  "id": "phase52-optional-size",
+  "mode": "resume",
+  "base": "c4157bf0154dc5c7127f8c545b0ce560dc309e4f",
+  "auto_integrate": true,
+  "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+  "build_profile": "fast15-v1-gba1-none",
+  "expected_base_flash": 234290,
+  "expected_base_ram": 5144,
+  "expected_hw5_flash": 219920,
+  "expected_hw5_ram": 5156,
+  "expected_base_hex": "2F1D751EC9FC044BF7BDC5614FE85FEAB0015F78B0A89E4F98A77765D63E016D",
+  "expected_hw5_hex": "63E36E068C541F431DC0DB8FD31C80DB46BEDC3FDB6B8EB3DF65445C356A584A",
+  "candidates": [
+    {
+      "id": "p52-flash-id-common",
+      "head": "d35d61efec754da5d531b1f4b706a7fd72eeeb0b",
+      "target": "FLASH.ino / classifyCommonFlashIdP52, id_Flash8, id_Flash16",
+      "functions": [
+        "classifyCommonFlashIdP52",
+        "id_Flash8",
+        "id_Flash16"
+      ],
+      "description": "Share nine common identification groups; preserve messages, capacity and type, including the 16-bit extra newline.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH8-GBX",
+        "extra-FLASH16-FLASH8-GBX"
+      ]
+    },
+    {
+      "id": "p52-flash-menu-file",
+      "head": "22d55ed5412099aa9abac26bb7c483851bed5c36",
+      "target": "FLASH.ino / prepareFlashWriteMenuP52, flashromMenu8, flashromMenu16, epromMenu",
+      "functions": [
+        "prepareFlashWriteMenuP52",
+        "flashromMenu8",
+        "flashromMenu16",
+        "epromMenu"
+      ],
+      "description": "Share exact write-file selection and timer setup; retain verify-only path.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH8-GBX",
+        "extra-FLASH16-FLASH8-GBX"
+      ]
+    },
+    {
+      "id": "p52-flash-menu-blank",
+      "head": "917c14cc5705d2414792669ed4792afe77795ad7",
+      "target": "FLASH.ino / prepareFlashBlankMenuP52, flashromMenu8, flashromMenu16, epromMenu",
+      "functions": [
+        "prepareFlashBlankMenuP52",
+        "flashromMenu8",
+        "flashromMenu16",
+        "epromMenu"
+      ],
+      "description": "Share blankcheck display and timer; retain chip-specific reset.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH8-GBX",
+        "extra-FLASH16-FLASH8-GBX"
+      ]
+    },
+    {
+      "id": "p52-flash-menu-elapsed",
+      "head": "d68a4b7a2fc528dcb5efd543117f70c462170288",
+      "target": "FLASH.ino / reportFlashElapsedP52, flashromMenu8, flashromMenu16, epromMenu",
+      "functions": [
+        "reportFlashElapsedP52",
+        "flashromMenu8",
+        "flashromMenu16",
+        "epromMenu"
+      ],
+      "description": "Share elapsed-time guard/report and retain distinct wait tails.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH8-GBX",
+        "extra-FLASH16-FLASH8-GBX"
+      ]
+    },
+    {
+      "id": "p52-flash-id-read8",
+      "head": "a0822845970b94f461b0175ff34002f7e5ea6fb9",
+      "target": "FLASH.ino / readFlashIdPairP52, idFlash39SF040, idFlash29F032",
+      "functions": [
+        "readFlashIdPairP52",
+        "idFlash39SF040",
+        "idFlash29F032"
+      ],
+      "description": "Share data-direction transition, two ID reads and formatting after distinct commands.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH8-GBX"
+      ]
+    },
+    {
+      "id": "p52-flash-erase-poll",
+      "head": "029dbfc3b6bc0e8e097a751156e761e75919c31b",
+      "target": "FLASH.ino / waitFlashEraseD7P52, eraseFlash29F032, writeCFI_Flash",
+      "functions": [
+        "waitFlashEraseD7P52",
+        "eraseFlash29F032",
+        "writeCFI_Flash"
+      ],
+      "description": "Share identical D7 polling, LED and delay; retain distinct erase commands.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH8-GBX",
+        "extra-FLASH-FLASH8-GBX-SNES"
+      ]
+    },
+    {
+      "id": "p52-flash-word-blank",
+      "head": "fcd3a884c051f176736b7e36947b48bc6217ec81",
+      "target": "FLASH.ino / blankcheckWordP52, blankcheck16, blankcheck_Eprom",
+      "functions": [
+        "blankcheckWordP52",
+        "blankcheck16",
+        "blankcheck_Eprom"
+      ],
+      "description": "Share setup and status tail; choose device outside word loop, retain first nonblank stop.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH16-FLASH8-GBX"
+      ]
+    },
+    {
+      "id": "p52-flash-word-verify",
+      "head": "727def2054425b4bc606df2cdf3a646c91c712c0",
+      "target": "FLASH.ino / verifyWordP52, verifyFlash16, verify_Eprom",
+      "functions": [
+        "verifyWordP52",
+        "verifyFlash16",
+        "verify_Eprom"
+      ],
+      "description": "Share file traversal and reports; choose device per block, keep original inner loop.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH16-FLASH8-GBX"
+      ]
+    },
+    {
+      "id": "p52-flash-word-read",
+      "head": "1f6bebdab5aed6e29833a94d5ebb7ad964a49f47",
+      "target": "FLASH.ino / readWordImageP52, readFlash16, read_Eprom",
+      "functions": [
+        "readWordImageP52",
+        "readFlash16",
+        "read_Eprom"
+      ],
+      "description": "Share output file setup/traversal/close; preserve little-endian byte order and device-specific word loop.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH16-FLASH8-GBX"
+      ]
+    },
+    {
+      "id": "p52-gbs-read-bank",
+      "head": "95c64a533b27b37752415faabf7dd3e63ac9e762",
+      "target": "GBS.ino / gbSmartReadFlash",
+      "functions": [
+        "gbSmartReadFlash"
+      ],
+      "description": "Unify fixed and switched bank loops; keep bank zero unconditional and exact address windows/SD blocks.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX"
+      ]
+    },
+    {
+      "id": "p52-gbs-verify-bank",
+      "head": "dc5972598a404196776487177a525c6c6bc12747",
+      "target": "GBS.ino / gbSmartVerifyFlash",
+      "functions": [
+        "gbSmartVerifyFlash"
+      ],
+      "description": "Share bank traversal and preserve mismatch count, SD reads and initial bank restoration.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX"
+      ]
+    },
+    {
+      "id": "p52-gbs-blank-bank",
+      "head": "e7ba7257835940c9391cc7a62a1928415458d916",
+      "target": "GBS.ino / gbSmartBlankCheckingFlash",
+      "functions": [
+        "gbSmartBlankCheckingFlash"
+      ],
+      "description": "Share bank traversal; preserve first mismatch early return and pin/bank state.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX"
+      ]
+    },
+    {
+      "id": "p52-sfm-map-program",
+      "head": "9bec4c1287dc4a50b98799cca900bc5c3a2029b4",
+      "target": "SFM.ino / prepareSfmPageBufferP52, eraseMapping, writeMapping_SFM",
+      "functions": [
+        "prepareSfmPageBufferP52",
+        "eraseMapping",
+        "writeMapping_SFM"
+      ],
+      "description": "Share exact six page-buffer unlock writes with separate final command.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-SFM-SNES"
+      ]
+    },
+    {
+      "id": "p52-nesmaker-unlock",
+      "head": "e5455d4815ce5f89f77590aa1bcf2c01673fbcf7",
+      "target": "NES.ino / nesMakerUnlockP52, NESmaker_Cmd, NESmaker_SectorErase",
+      "functions": [
+        "nesMakerUnlockP52",
+        "NESmaker_Cmd",
+        "NESmaker_SectorErase"
+      ],
+      "description": "Share four unlock writes; preserve bank and command ordering.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-NES"
+      ]
+    },
+    {
+      "id": "p52-n64-accessory-verify-file",
+      "head": "d6641b6f5058d8ad08821865b57ec47d4f46cb77",
+      "target": "N64.ino / verifyAccessoryFileP52, verifyGameshark_N64, verifyXplorer_N64",
+      "functions": [
+        "verifyAccessoryFileP52",
+        "verifyGameshark_N64",
+        "verifyXplorer_N64"
+      ],
+      "description": "Share file open, progress and verification/close; preserve Xplorer seek and error code.",
+      "reviewed": true,
+      "profile": "fast15-v1-gba1-none",
+      "feature_profiles": [
+        "extra-FLASH-GBX-N64"
+      ]
+    }
+  ],
+  "source_run_id": "48203678718",
+  "source_run_attempt": "1",
+  "source_workflow_commit": "11bd7eac0da24ef7c6808d46eb1111b6ef26b4b8"
+}
