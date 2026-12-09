@@ -2510,7 +2510,7 @@ void verifyFlash16() {
   }
 }
 
-void readFlash16() {
+static void readWordImageP52(bool eprom) {
   // Reset to root directory
   changeToStorageRoot();
 
@@ -2518,14 +2518,26 @@ void readFlash16() {
 
   word d = 0;
   for (unsigned long currByte = 0; currByte < flashSize / 2; currByte += 256) {
-    for (word c = 0; c < 256; c++) {
-      word currWord = readWord_Flash(currByte + c);
-      // Split word into two bytes
-      // Right
-      sdBuffer[d + 1] = ((currWord >> 8) & 0xFF);
-      // Left
-      sdBuffer[d] = (currWord & 0xFF);
-      d += 2;
+    if (eprom) {
+      for (word c = 0; c < 256; c++) {
+        word myWord = readWord_Eprom(currByte + c);
+        // Split word into two bytes
+        // Right
+        sdBuffer[d + 1] = ((myWord >> 8) & 0xFF);
+        // Left
+        sdBuffer[d] = (myWord & 0xFF);
+        d += 2;
+      }
+    } else {
+      for (word c = 0; c < 256; c++) {
+        word currWord = readWord_Flash(currByte + c);
+        // Split word into two bytes
+        // Right
+        sdBuffer[d + 1] = ((currWord >> 8) & 0xFF);
+        // Left
+        sdBuffer[d] = (currWord & 0xFF);
+        d += 2;
+      }
     }
     writeSdBufferBlock();
     d = 0;
@@ -2535,6 +2547,10 @@ void readFlash16() {
   closeCurrentFile();
   println_Msg(F("Finished reading."));
   display_Update();
+}
+
+void readFlash16() {
+  readWordImageP52(false);
 }
 
 void printFlash16(int numBytes) {
@@ -2764,32 +2780,8 @@ void blankcheck_Eprom() {
     print_Error(FS(SharedFlashText::textErrorNotBlank));
   }
 }
-
 void read_Eprom() {
-  // Reset to root directory
-  changeToStorageRoot();
-
-  createFolderAndOpenFile("FLASH", NULL, "FL", "bin");
-
-  word d = 0;
-  for (unsigned long currWord = 0; currWord < flashSize / 2; currWord += 256) {
-    for (word c = 0; c < 256; c++) {
-      word myWord = readWord_Eprom(currWord + c);
-      // Split word into two bytes
-      // Right
-      sdBuffer[d + 1] = ((myWord >> 8) & 0xFF);
-      // Left
-      sdBuffer[d] = (myWord & 0xFF);
-      d += 2;
-    }
-    writeSdBufferBlock();
-    d = 0;
-  }
-
-  // Close the file:
-  closeCurrentFile();
-  println_Msg(F("Finished reading."));
-  display_Update();
+  readWordImageP52(true);
 }
 
 void write_Eprom() {
