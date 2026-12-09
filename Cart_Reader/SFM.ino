@@ -1344,6 +1344,16 @@ void readMapping() {
   showFileNameAndUpdate();
 }
 
+static void prepareSfmPageBufferP52(byte startBank, byte command) __attribute__((noinline));
+static void prepareSfmPageBufferP52(byte startBank, byte command) {
+  writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
+  writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
+  writeBank_SFM(startBank, 0x5555L * 2, 0x77);
+  writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
+  writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
+  writeBank_SFM(startBank, 0x5555L * 2, command);
+}
+
 void eraseMapping(byte startBank) {
 
   if (unlockHirom()) {
@@ -1356,14 +1366,7 @@ void eraseMapping(byte startBank) {
       dataOut();
       controlOut_SFM();
 
-      // Prepare to erase/write Page Buffer
-      writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-      writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-      writeBank_SFM(startBank, 0x5555L * 2, 0x77);
-      // Erase Page Buffer
-      writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-      writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-      writeBank_SFM(startBank, 0x5555L * 2, 0xe0);
+      prepareSfmPageBufferP52(startBank, 0xe0);
 
       // Wait until complete
       busyCheck_SFM(startBank);
@@ -1475,14 +1478,7 @@ void writeMapping_SFM(byte startBank, uint32_t pos) {
 
         // Write to Page Buffer
         for (unsigned long currByte = 0xFF00; currByte < 0xFFFF; currByte += 128) {
-          // Prepare to erase/write Page Buffer
-          writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-          writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-          writeBank_SFM(startBank, 0x5555L * 2, 0x77);
-          // Write Page Buffer Command
-          writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-          writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-          writeBank_SFM(startBank, 0x5555L * 2, 0x99);
+          prepareSfmPageBufferP52(startBank, 0x99);
 
           readSdBuffer128();
 
