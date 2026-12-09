@@ -843,7 +843,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
   //open file on sd card
   if (openSelectedFileForRead()) {
 
-    fileSize = myFile.fileSize();
+    readSelectedFileSizeP53();
     if (fileSize != 2 * 1024UL) {
       println_Msg(F("File must be 2KB"));
       display_Update();

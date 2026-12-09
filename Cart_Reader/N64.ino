@@ -3931,7 +3931,7 @@ void sendFlashromGamesharkCommand_N64(uint16_t cmd) {
 
 static void readAndShowFlashFileSize_N64() __attribute__((noinline));
 static void readAndShowFlashFileSize_N64() {
-  fileSize = myFile.fileSize();
+  readSelectedFileSizeP53();
   display_Clear();
   print_Msg(FS(SharedFlashText::textFileSize));
   print_Msg(fileSize / 1024);
