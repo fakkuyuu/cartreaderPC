@@ -222,7 +222,7 @@ void readROM_NGP(char* outPathBuf, size_t bufferSize) {
 
     writeSdBufferBlock();
     progress += 512;
-    draw_progressbar(progress, cartSize);
+    drawSdRomProgress(progress, cartSize);
   }
 
   closeCurrentFile();

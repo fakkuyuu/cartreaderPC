@@ -427,7 +427,7 @@ void readROM_VB() {
       writeSdBufferBlock();
       d = 0;
       progress += 512;
-      draw_progressbar(progress, cartSize);
+      drawSdRomProgress(progress, cartSize);
     }
   } else {
     for (unsigned long currBuffer = 0; currBuffer < cartSize / 2; currBuffer += 256) {
@@ -441,7 +441,7 @@ void readROM_VB() {
       writeSdBufferBlock();
       d = 0;
       progress += 512;
-      draw_progressbar(progress, cartSize);
+      drawSdRomProgress(progress, cartSize);
     }
   }
   closeCurrentFile();

@@ -338,7 +338,7 @@ void readROM_SV() {
   for (int currBank = 0x40; currBank < 0x50; currBank++) {
     // Dump the bytes to SD 512B at a time
     for (long currByte = 0; currByte < 65536; currByte += 512) {
-      draw_progressbar((currBank - 0x40) * 0x10000 + currByte, 0x100000);
+      drawSdRomProgress((currBank - 0x40) * 0x10000 + currByte, 0x100000);
       for (int c = 0; c < 512; c++) {
         sdBuffer[c] = readBank_SV(currBank, currByte + c);
       }

@@ -748,6 +748,7 @@ static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi
   uint16_t processedBanks = 0;
   uint32_t totalProgressBar = (uint32_t)(total - start) * 1024;
   startProgressBar(totalProgressBar);
+  const bool physicalSd = !file->isPc() && !PcLink::usingPcStorage();
 
   for (word currBank = start; currBank < total; currBank++) {
     PORTL = currBank;
@@ -778,14 +779,16 @@ static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi
         currByte++;
       }
       file->write(sdBuffer, 512);
-      blinkLED();
+      // The bank start already toggles LED; only interior 16 KiB boundaries
+      // need further toggles on SD. Preserve PC-storage cadence.
+      if (!physicalSd || (currByte && !(currByte & 0x3FFF))) blinkLED();
 
       // exit while(1) loop once the uint16_t currByte overflows from 0xffff to 0 (current bank is done)
       if (currByte == 0) break;
     }
 
     // update progress bar
-    draw_progressbar((uint32_t)(++processedBanks) * 1024, totalProgressBar);
+    drawSdRomProgress((uint32_t)(++processedBanks) * 1024, totalProgressBar);
   }
 }
 
@@ -1641,11 +1644,11 @@ static bool readFastRomBanks_SNES(const SnesSdFastRomPlan& plan, SnesSdFastCrcSt
 #if SNES_SD_FUSED_PREFETCH
       if (ready) data = next;
 #endif
-      blinkLED();
+      // Physical SD: one toggle per 16 KiB, including the bank start above.
+      if (nextAddress && !(nextAddress & 0x3FFF)) blinkLED();
       address = nextAddress;
     } while (address != 0);
-    if (ok) draw_progressbar(uint32_t(++processedBanks) * 1024UL, progressTotal,
-                             true, sdVerifyFastDisplay());
+    if (ok) drawSdRomProgress(uint32_t(++processedBanks) * 1024UL, progressTotal);
   }
 #if SNES_SD_FUSED_PREFETCH
   const bool enabled = extra != nullptr;

@@ -1683,7 +1683,7 @@ void readROM_GBA() {
     if (!seqActive || gbaSdProgressDue(processedProgressBar, totalProgressBar))
 #endif
 #if defined(HW3) && defined(ENABLE_OLED) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_SPARSE_PANEL
-      draw_progressbar(processedProgressBar, totalProgressBar, true, seqActive);
+      drawSdRomProgress(processedProgressBar, totalProgressBar);
 #else
       draw_progressbar(processedProgressBar, totalProgressBar);
 #endif
@@ -1776,7 +1776,7 @@ void readROM_GBA() {
     PcConsole.println(F(" probe=ORIG"));
 #endif
 #if OPTION_GBA_SD_SPARSE_PANEL && defined(ENABLE_OLED)
-    pcPrintSdMetricLine(F("[GBA SD progress] panel_stride="), seqActive ? 4 : 1);
+    pcPrintSdMetricLine(F("[GBA SD progress] panel_stride="), sdRomSparsePanel() ? 4 : 1);
 #endif
 #if OPTION_GBA_SD_WRITE_PREFETCH
     pcPrintSdMetric(F("[GBA SD write prefetch] enabled="), sdPrefetchEnabled);

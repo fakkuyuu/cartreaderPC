@@ -547,7 +547,7 @@ void readROM_SMS() {
 
     // Update progress bar
     processedProgressBar += bankSize;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    drawSdRomProgress(processedProgressBar, totalProgressBar);
   }
 
   // Close file

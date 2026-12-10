@@ -2797,24 +2797,32 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool 
   }
 }
 
+// Physical HW3 OLED ROM dumps share the four-step panel cadence.
+// Preserve the earlier connected-SD policy on other boards; PC storage
+// still renders each reported step. Short PCE/WS exceptions remain below.
+static bool sdRomSparsePanel() {
+#if OPTION_SD_ROM_SPARSE_PROGRESS
+#if defined(HW3) && defined(ENABLE_OLED) && !defined(ENABLE_LCD)
+  return !PcLink::usingPcStorage();
+#else
+  return sdVerifyFastDisplay()
+#if OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD) && ((defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST))
+      || pceWsPhysicalSdProgress()
+#endif
+      ;
+#endif
+#else
+  return false;
+#endif
+}
+
 // Keep all console/log progress marks; only defer OLED/LCD refresh.
-// Phase 45 permits the same sparse panel updates for offline HW3 PCE/WS;
-// PC transport and other offline cores keep their established pacing.
 static void __attribute__((noinline)) drawSdRomProgress(uint32_t processed, uint32_t total) {
   // Most sectors do not emit a new star. Avoid checking PC/display mode
   // and calling the full progress renderer on those sectors.
   if (!sdProgressUpdateDue(processed, total, progressCachedTotal,
                            progressPrevious, progressNextThreshold)) return;
-#if OPTION_SD_ROM_SPARSE_PROGRESS
-  const bool sparse = sdVerifyFastDisplay()
-#if OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD) && ((defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST))
-      || pceWsPhysicalSdProgress()
-#endif
-      ;
-  draw_progressbar(processed, total, true, sparse);
-#else
-  draw_progressbar(processed, total);
-#endif
+  draw_progressbar(processed, total, true, sdRomSparsePanel());
 }
 
 /******************************************
