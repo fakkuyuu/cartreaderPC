@@ -52077,6 +52077,60 @@
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "192620b930bc6e7f9b8d2e0aac7da0a567389d82",
+      "diff_sha256": "0f555d2a48c79b8cda5fbaa1cd212b293d7c41967813475c6a49aa01602d9d00",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/GBA.ino",
+        "Cart_Reader/NGP.ino",
+        "Cart_Reader/SMS.ino",
+        "Cart_Reader/SNES.ino",
+        "Cart_Reader/SV.ino",
+        "Cart_Reader/VBOY.ino"
+      ],
+      "functions": [
+        "drawSdRomProgress",
+        "sdRomSparsePanel",
+        "readROM_GBA",
+        "readRomBanks_SNES",
+        "readFastRomBanks_SNES",
+        "readROM_SMS",
+        "readROM_NGP",
+        "readROM_VB",
+        "readROM_SV"
+      ],
+      "function_contexts": [
+        "void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool",
+        "void readROM_GBA() {",
+        "void readROM_NGP(char* outPathBuf, size_t bufferSize) {",
+        "void readROM_SMS() {",
+        "static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi",
+        "static bool readFastRomBanks_SNES(const SnesSdFastRomPlan& plan, SnesSdFastCrcSt",
+        "void readROM_SV() {",
+        "void readROM_VB() {"
+      ],
+      "target": "Common SD OLED sparse progress and SNES activity LED cadence",
+      "description": "Diagnostic only: physical HW3 OLED every fourth step; retain PC/log marks and short PCE/WS policy, reduce physical SNES LED toggles at aligned 16 KiB boundaries. No automatic adoption; strict existing source and ELF guards.",
+      "subject": "[skip ci] Share physical SD OLED progress cadence and reduce SNES activity LED toggles",
+      "candidate_id": "sd-display-led",
+      "base_sha": "496f2fd3321ef17368a3598073ecce6c69da09ce",
+      "head_sha": "a7ba0d65b177ee2a8d3d8d57b06356a49ea8bb15",
+      "run_id": "48567722545",
+      "run_attempt": "1",
+      "round_id": "phase54-fast14-display-led-experiment",
+      "source": "live-independent-measurement",
+      "build_profile": "fast14-v1-gba1-none",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48567722545",
+      "independent_flash_delta": 2,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
