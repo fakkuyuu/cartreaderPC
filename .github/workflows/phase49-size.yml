@@ -28,6 +28,7 @@ jobs:
       speed_validation: ${{ steps.prepare.outputs.speed_validation }}
       nes_sd_validation: ${{ steps.prepare.outputs.nes_sd_validation }}
       nes_light_validation: ${{ steps.prepare.outputs.nes_light_validation }}
+      text_db_validation: ${{ steps.prepare.outputs.text_db_validation }}
       source_run_id: ${{ steps.prepare.outputs.source_run_id }}
       source_run_attempt: ${{ steps.prepare.outputs.source_run_attempt }}
       source_workflow_commit: ${{ steps.prepare.outputs.source_workflow_commit }}
@@ -531,3 +532,96 @@ jobs:
             nes-light-validation/*.log
             nes-light-validation/regression/*.json
             nes-light-validation/regression/*.log
+
+  indexed-text-regression:
+    needs: [prepare, aggregate]
+    if: ${{ !cancelled() && needs.prepare.outputs.text_db_validation == 'true' && needs.aggregate.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase49-candidate-indexed-text-db
+          path: indexed-candidate
+      - name: Validate source scope and run PC and host regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin a87e7e2b2ffa68a3587b173a3cdd52ac44804022 d04b5f9afc695a1e3432c218b14dc29ec9975392
+          python .github/scripts/phase49-indexed-text-scope.py
+          python -m pip install -r pc/requirements.txt
+          python .github/scripts/phase49-regression.py compare --repo "$GITHUB_WORKSPACE" --manifest indexed-validation/manifest.json --output "$GITHUB_WORKSPACE/indexed-validation/regression"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase49-indexed-text-regression
+          path: |
+            indexed-validation/manifest.json
+            indexed-validation/regression/*.json
+            indexed-validation/regression/*.log
+
+  indexed-text-package:
+    needs: [prepare]
+    if: ${{ !cancelled() && needs.prepare.outputs.text_db_validation == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d04b5f9afc695a1e3432c218b14dc29ec9975392
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate and exhaustively check all physical SD text DBs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p indexed-package/sd indexed-package/edit
+          python pc/test_indexed_text_db.py | tee indexed-package/python-test.log
+          python pc/indexed_text_db.py sd indexed-package/sd
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'pc')
+          import indexed_text_db as db
+          for kind in db.DATABASES:
+              path=Path('indexed-package/sd')/(kind+'.txt')
+              data=path.read_bytes()
+              a,b,_,_=map(lambda v:int(v,16),data[:64].strip().split(b',')[1:])
+              (Path('indexed-package/edit')/path.name).write_bytes(data[64+32*(a+b):])
+          PY
+          cp sd/INDEXED_TEXT_DB.md indexed-package/README.md
+          g++ -std=c++11 -O2 -Wall -Wextra -Werror -I Cart_Reader pc/test_indexed_text_db.cpp -o "$RUNNER_TEMP/indexed-text-reader"
+          "$RUNNER_TEMP/indexed-text-reader" indexed-package/sd/*.txt | tee indexed-package/firmware-reader-test.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: indexed-text-db-14-sd-files
+          path: indexed-package/
+
+  indexed-text-converter:
+    needs: [prepare]
+    if: ${{ !cancelled() && needs.prepare.outputs.text_db_validation == 'true' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d04b5f9afc695a1e3432c218b14dc29ec9975392
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Package standalone Windows text DB converter
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller
+          python pc/test_indexed_text_db.py
+          if ($LASTEXITCODE -ne 0) { throw 'Database conversion tests failed' }
+          python -m PyInstaller --noconfirm --onefile --windowed --name CartReaderDBConverter pc/indexed_text_db.py
+          if ($LASTEXITCODE -ne 0) { throw 'Converter packaging failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: indexed-text-db-converter-windows
+          path: dist/CartReaderDBConverter.exe

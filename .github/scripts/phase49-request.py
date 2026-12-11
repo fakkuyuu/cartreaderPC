@@ -28,6 +28,7 @@ def emit_outputs(request, precheck):
         print("speed_validation=" + str(request["id"] == "phase53-fast14-db-all-three").lower(), file=stream)
         print("nes_sd_validation=" + str(request["id"] == "phase54-fast14-nes-sd-fastcrc").lower(), file=stream)
         print("nes_light_validation=" + str(request["id"] == "phase54-fast14-nes-sd-light").lower(), file=stream)
+        print("text_db_validation=" + str(request["id"] == "phase55-fast14-indexed-text-db").lower(), file=stream)
         print("source_run_id=" + str(request.get("source_run_id", os.environ["GITHUB_RUN_ID"])), file=stream)
         print("source_run_attempt=" + str(request.get("source_run_attempt", os.environ["GITHUB_RUN_ATTEMPT"])), file=stream)
         print("source_workflow_commit=" + str(request.get("source_workflow_commit", os.environ["GITHUB_SHA"])), file=stream)
