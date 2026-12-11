@@ -21,10 +21,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --no-tags origin 538a08e15e2f4c7de670cbfd8a015d769c63498c e292119e2b023e8d54c9adc37290b9dfb7421169
-          git diff --exit-code 538a08e15e2f4c7de670cbfd8a015d769c63498c e292119e2b023e8d54c9adc37290b9dfb7421169 -- Cart_Reader/
+          git fetch --no-tags origin 538a08e15e2f4c7de670cbfd8a015d769c63498c c46c11253020aafe4a099d6cde8a0e8de684219a
+          git diff --exit-code 538a08e15e2f4c7de670cbfd8a015d769c63498c c46c11253020aafe4a099d6cde8a0e8de684219a -- Cart_Reader/
           git worktree add --detach "$RUNNER_TEMP/base" 538a08e15e2f4c7de670cbfd8a015d769c63498c
-          git worktree add --detach "$RUNNER_TEMP/final" e292119e2b023e8d54c9adc37290b9dfb7421169
+          git worktree add --detach "$RUNNER_TEMP/final" c46c11253020aafe4a099d6cde8a0e8de684219a
           python -m pip install -r "$RUNNER_TEMP/final/pc/requirements.txt"
           mkdir -p host-regression
           python .github/scripts/phase49-regression.py suite --source "$RUNNER_TEMP/base" --output "$GITHUB_WORKSPACE/host-regression/base.json" > host-regression/base.log 2>&1
@@ -51,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e292119e2b023e8d54c9adc37290b9dfb7421169
+          ref: c46c11253020aafe4a099d6cde8a0e8de684219a
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
