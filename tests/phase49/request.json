@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "phase56-fast14-indexed-text-only",
+  "id": "phase56-fast14-indexed-text-unified",
   "mode": "full",
   "base": "a87e7e2b2ffa68a3587b173a3cdd52ac44804022",
   "auto_integrate": false,
@@ -12,9 +12,9 @@
   "expected_hw5_ram": 5128,
   "candidates": [
     {
-      "id": "indexed-text-only",
-      "head": "1ffa62436f998d80dab28b5499cfb94612f4e834",
-      "target": "Remove legacy physical SD DB scanning; retain indexed lookup and PC protocol",
+      "id": "indexed-text-unified",
+      "head": "538a08e15e2f4c7de670cbfd8a015d769c63498c",
+      "target": "Unify all physical SD checksum lookups, eliminate old scanner and optional-core compatibility branches",
       "functions": [
         "seekDbRecordFast",
         "seekIndexedTextP55",
@@ -25,12 +25,17 @@
         "getMapping",
         "findGbaSaveInfoR83_GBA",
         "checkAltConf",
-        "crc_search"
+        "crc_search",
+        "setRomName_LOOPY"
       ],
-      "description": "Compare against pre-index baseline to check protected speed instructions. Prior indexed build HW3 235542/5124 and HW5 221258/5136. Mandatory indexed DB on FAST14, same DB files and converter; magic in PROGMEM; no auto integration.",
+      "description": "Mandatory indexed physical checksum DBs (24 files), same existing 14 data files, shared index for all additional CRC/checksum cores; retain PC protocol and manual-only lists. FAST14 size and isolated optional builds; strict pre-index protected ELF check; no auto integration.",
       "reviewed": true,
       "profile": "fast14-v1-gba1-none",
-      "feature_profiles": [],
+      "feature_profiles": [
+        "extra-CPS3-FLASH16-FLASH8-GBX",
+        "extra-GBX-LOOPY",
+        "extra-5200-COLV-GBX-INTV-JAGUAR-LYNX-PCW-POKE-WSV"
+      ],
       "diagnostic_only": true
     }
   ]

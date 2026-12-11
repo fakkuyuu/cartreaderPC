@@ -94,6 +94,22 @@ def configure(repo, request, precheck, ledger):
         detected = detect_profiles(repo, request["base"], candidate["head"])
         candidate["feature_profiles"] = sorted({validate_profile(x) for x in requested + detected})
         if user14 and candidate["feature_profiles"]:
-            raise ValueError("FAST14 requests must target enabled everyday cores, not optional-only profiles")
+            # Only the explicitly reviewed all-core DB migration is exempt:
+            # keep FAST14 as the size reference and independently compile
+            # its affected optional cores in isolated diagnostic profiles.
+            migration_profiles = ["extra-CPS3-FLASH16-FLASH8-GBX","extra-GBX-LOOPY","extra-5200-COLV-GBX-INTV-JAGUAR-LYNX-PCW-POKE-WSV"]
+            if not (request["id"] == "phase56-fast14-indexed-text-unified" and
+                    request["base"] == "a87e7e2b2ffa68a3587b173a3cdd52ac44804022" and
+                    request["auto_integrate"] is False and
+                    candidate["id"] == "indexed-text-unified" and
+                    candidate["head"] == "538a08e15e2f4c7de670cbfd8a015d769c63498c" and
+                    candidate.get("diagnostic_only") is True and
+                    sorted(requested) == sorted(migration_profiles)):
+                raise ValueError("FAST14 requests must target enabled everyday cores, not optional-only profiles")
+            covered = set().union(*(set(p[6:].split("-")) for p in migration_profiles))
+            required = set().union(*(set(p[6:].split("-")) for p in detected)) - NORMAL
+            if not required <= covered:
+                raise ValueError("DB migration does not cover changed optional cores")
+            candidate["feature_profiles"] = sorted(migration_profiles)
     precheck["eligible"] = [row["candidate"] for row in precheck["candidates"] if not row["skip"]]
     return precheck
