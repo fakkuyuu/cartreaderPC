@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "phase55-fast14-indexed-text-db",
+  "id": "phase56-fast14-indexed-text-only",
   "mode": "full",
   "base": "a87e7e2b2ffa68a3587b173a3cdd52ac44804022",
   "auto_integrate": false,
@@ -12,9 +12,9 @@
   "expected_hw5_ram": 5128,
   "candidates": [
     {
-      "id": "indexed-text-db",
-      "head": "d04b5f9afc695a1e3432c218b14dc29ec9975392",
-      "target": "Single editable indexed text DB; common physical SD final/initial lookups",
+      "id": "indexed-text-only",
+      "head": "1ffa62436f998d80dab28b5499cfb94612f4e834",
+      "target": "Remove legacy physical SD DB scanning; retain indexed lookup and PC protocol",
       "functions": [
         "seekDbRecordFast",
         "seekIndexedTextP55",
@@ -27,7 +27,7 @@
         "checkAltConf",
         "crc_search"
       ],
-      "description": "Diagnostic speed experiment. Sorted ASCII indexes for 14 DBs, first match and duplicate parity, existing record body and PC protocol retained. Intentional NES/PCE source changes checked separately. No auto integration.",
+      "description": "Compare against pre-index baseline to check protected speed instructions. Prior indexed build HW3 235542/5124 and HW5 221258/5136. Mandatory indexed DB on FAST14, same DB files and converter; magic in PROGMEM; no auto integration.",
       "reviewed": true,
       "profile": "fast14-v1-gba1-none",
       "feature_profiles": [],
