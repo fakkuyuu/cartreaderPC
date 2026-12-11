@@ -73,7 +73,8 @@ class UnifiedHostDbTests(unittest.TestCase):
         payload = b"indexed ROM verification" * 100
         key = f"{zlib.crc32(payload):08X}"
         with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
+            # Match the resolved virtual-SD root (Windows may use an 8.3 alias).
+            root = Path(td).resolve()
             db = root / "pce.txt"
             db.write_bytes(build("pce", f"Correct.pce\n{key}\n\n".encode()))
             path = root / "original.pce"
