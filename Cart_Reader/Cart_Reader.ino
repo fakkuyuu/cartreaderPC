@@ -108,7 +108,7 @@ static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt
 #include "SdProgressPanel.h"
 #include "SdDumpDirectory.h"
 #include "BootDumpCursor.h"
-#include "InitialDbScanP52.h"
+#include "IndexedTextDbP55.h"
 
 void getCartInfo_MD() __attribute__((noinline));
 void showCartInfo_GB() __attribute__((noinline));
@@ -851,7 +851,7 @@ void get_line(char* str_buf, FsFile* readfile, uint8_t maxi) {
   skip_line(readfile);
 }
 
-void rewind_line(FsFile& readfile, byte count = 1) {
+void rewind_line(FsFile& readfile, byte count = 1, uint32_t floor = 0) {
   uint32_t position = readfile.curPosition();
   // To seek one line back, this code must step over the first newline it finds
   // in order to exit the current line and enter the end of the previous one.
@@ -860,7 +860,7 @@ void rewind_line(FsFile& readfile, byte count = 1) {
   count++;
   for (byte count_newline = 0; count_newline < count; count_newline++) {
     // Go to the strictly previous '\n', or file start.
-    while (position) {
+    while (position > floor) {
       // Seek back first (keeping position updated)...
       position--;
       readfile.seekCur(-1);
@@ -873,7 +873,7 @@ void rewind_line(FsFile& readfile, byte count = 1) {
   }
   // If not at file start, the current character is the '\n' just before the
   // desired line, so advance by one.
-  if (position)
+  if (position > floor)
     readfile.seekCur(1);
 }
 
@@ -898,58 +898,31 @@ static void decodeNesHeader(const char* input, uint8_t* output) {
 }
 #endif
 
-// The original parser expects three CRLF lines per record. Locate the
-// first matching key with block reads, then let that parser verify the
-// record and do all existing rename/header handling. On malformed data
-// or I/O error, rewind and use the original search rather than guessing.
+// The physical FAST14 databases require the indexed text format.
+// Plain text remains valid for unrelated manual cartridge lists and the
+// PC virtual filesystem, which keeps its existing protocol.
+static uint32_t indexedTextStartP55(FsFile& file, bool required = false) {
+  if (file.isPc()) return 0;
+  TextDbIndexP55 index;
+  const TextDbStateP55 state = index.read(file);
+  if (state == TXTDB_BROKEN || (required && state != TXTDB_VALID))
+    print_FatalError(F("DB index invalid"));
+  return state == TXTDB_VALID ? index.start : 0;
+}
+static void __attribute__((noinline)) seekIndexedTextP55(FsFile& file,
+    bool secondary, const char* key, const char* alt, bool* unique, bool replayLast) {
+  TextDbIndexP55 index;
+  if (index.read(file) != TXTDB_VALID ||
+      !index.seek(file, secondary, key, alt, unique, replayLast))
+    print_FatalError(F("DB index invalid"));
+}
 static void seekDbRecordFast(FsFile& file, uint8_t field, const char* key) {
-  if (file.curPosition() != 0 || field > 1 || strlen(key) != 8) return;
   if (file.isPc()) {
-    // Existing op 21 returns the byte offset of the first exact CSV field.
-    // Keep the old scan on misses, including unusual user databases.
+    // Preserve the existing host query and fallback protocol.
     if (!file.findRecord(field, key)) file.seekSet(0);
-    return;
+  } else {
+    seekIndexedTextP55(file, field != 0, key, nullptr, nullptr, false);
   }
-  const uint8_t start = field ? 9 : 0;
-  const uint8_t end = start + 8;
-  uint32_t pos = 0, record = 0;
-  uint8_t line = 0, column = 0;
-  bool matched = true, cr = false;
-  for (;;) {
-    const int count = file.read(sdBuffer, sizeof(sdBuffer));
-    if (count <= 0) {
-      // A complete canonical scan has already excluded every record.
-      if (count == 0 && line == 0 && !cr && pos == record) return;
-      break;
-    }
-    for (int i = 0; i < count; ++i, ++pos) {
-      const byte ch = sdBuffer[i];
-      if (cr) {
-        if (ch != '\n') goto fallback;
-        cr = false;
-        if (++line == 3) {
-          line = 0;
-          record = pos + 1;
-        }
-        column = 0;
-        matched = true;
-      } else if (ch == '\r') {
-        // Short data lines / nonempty separators are not canonical.
-        if (line == 1 && column < end) goto fallback;
-        cr = true;
-      } else if (ch == '\n' || line == 2) {
-        goto fallback;
-      } else if (line == 1 && column < end) {
-        if (column >= start && ch != key[column - start]) matched = false;
-        if (++column == end && matched) {
-          if (file.seekSet(record)) return;
-          goto fallback;
-        }
-      }
-    }
-  }
-fallback:
-  file.seekSet(0);
 }
 
 // Connected SD verification only: console packets are ordered and flushed by
@@ -1011,7 +984,39 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
   const uint32_t tailRoot = tailProfile ? micros() : 0;
   const uint32_t dbStarted = sdHostPhaseStart();
   if (myFile.open(database, O_READ)) {
-    seekDbRecordFast(myFile, 0, crcStr);
+#if defined(ENABLE_5200) || defined(ENABLE_COLV) || defined(ENABLE_CPS3) || defined(ENABLE_INTV) || defined(ENABLE_JAGUAR) || defined(ENABLE_LYNX) || defined(ENABLE_PCW) || defined(ENABLE_POKE) || defined(ENABLE_WSV)
+    // Non-FAST14 cores still use their existing record formats.
+    if (
+#ifdef ENABLE_5200
+        strcmp_P(database, PSTR("5200.txt")) != 0 &&
+#endif
+#ifdef ENABLE_COLV
+        strcmp_P(database, PSTR("colv.txt")) != 0 &&
+#endif
+#ifdef ENABLE_CPS3
+        strcmp_P(database, PSTR("cps3.txt")) != 0 &&
+#endif
+#ifdef ENABLE_INTV
+        strcmp_P(database, PSTR("intv.txt")) != 0 &&
+#endif
+#ifdef ENABLE_JAGUAR
+        strcmp_P(database, PSTR("jag.txt")) != 0 &&
+#endif
+#ifdef ENABLE_LYNX
+        strcmp_P(database, PSTR("lynx.txt")) != 0 &&
+#endif
+#ifdef ENABLE_PCW
+        strcmp_P(database, PSTR("pcw.txt")) != 0 &&
+#endif
+#ifdef ENABLE_POKE
+        strcmp_P(database, PSTR("pkmn.txt")) != 0 &&
+#endif
+#ifdef ENABLE_WSV
+        strcmp_P(database, PSTR("wsv.txt")) != 0 &&
+#endif
+        true)
+#endif
+      seekDbRecordFast(myFile, 0, crcStr);
     //Search for same CRC in list
     while (myFile.available()) {
       //Read 2 lines (game name and CRC)
@@ -1561,9 +1566,13 @@ void seek_first_letter_in_database(FsFile& database, byte myLetter) {
   println_Log(F("Select Mapping from List"));
   dont_log = true;
 #endif
-  database.rewind();
+  const uint32_t dataStart = indexedTextStartP55(database);
+  database.seekSet(dataStart);
   if (pcDirectDatabaseSelection) {
-    database.seekSet(pcDirectDatabaseOffset);
+    // The PC game list uses offsets in the unindexed record body.
+    if (pcDirectDatabaseOffset >= database.fileSize() - dataStart ||
+        !database.seekSet(dataStart + pcDirectDatabaseOffset))
+      print_FatalError(F("DB selection invalid"));
 #ifdef ENABLE_GLOBAL_LOG
     dont_log = false;
 #endif
@@ -1581,7 +1590,7 @@ void seek_first_letter_in_database(FsFile& database, byte myLetter) {
       skip_line(&database);
 
     } while (database.available() && gamename_str[0] != myLetter);
-    rewind_line(database, 3);
+    rewind_line(database, 3, dataStart);
   }
 #ifdef ENABLE_GLOBAL_LOG
   // Enable log again
@@ -1637,6 +1646,7 @@ void readDataLineMapperSize(FsFile& database, void* entry) {
 boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), void* data, void (*printDataLine)(void*) = NULL, void (*setRomName)(const char* input) = NULL) {
   char gamename[128];
   uint8_t fastScrolling = 1;
+  const uint32_t dataStart = indexedTextStartP55(database);
 
   // Display database
   while (database.available()) {
@@ -1731,7 +1741,7 @@ boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v
       // Previous
       else if (b == 2) {
         // 2: Previous record
-        rewind_line(database, fastScrolling * 3 + 3);
+        rewind_line(database, fastScrolling * 3 + 3, dataStart);
         break;
       }
 

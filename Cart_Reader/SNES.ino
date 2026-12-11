@@ -1040,13 +1040,17 @@ void checkAltConf(char crcStr[9]) {
     showChecksumP17_SNES();
 
     bool unique = true;
-    const bool hostLookup = myFile.isPc() && PcLink::hasHostSnesLookup();
+    bool indexedLookup = myFile.isPc() && PcLink::hasHostSnesLookup();
     if (myFile.isPc()) {
       char pcQuery[14];
       snprintf_P(pcQuery, sizeof(pcQuery), PSTR("%s,%s"), checksumStr, crcStr);
       myFile.findRecord(255, pcQuery, nullptr, &unique);
     } else {
-      seekInitialDbP52(myFile, sdBuffer, sizeof(sdBuffer), P52_SNES, checksumStr, crcStr);
+      char query[13];
+      memcpy(query, checksumStr, 4);
+      memcpy(query + 4, crcStr, 9);
+      seekIndexedTextP55(myFile, true, query, nullptr, &unique, false);
+      indexedLookup = true;
     }
     while (myFile.available()) {
       const uint32_t titlePosition = myFile.curPosition();
@@ -1090,7 +1094,7 @@ void checkAltConf(char crcStr[9]) {
 
         // Some games have the same checksum, so compare CRC32 of header area with database too
         if (strcmp(tempStr3, crcStr) == 0) {
-          if ((hostLookup ? unique : snesSaveTitleIsUnique(crcStr)) && myFile.seekSet(titlePosition)) {
+          if ((indexedLookup ? unique : snesSaveTitleIsUnique(crcStr)) && myFile.seekSet(titlePosition)) {
             get_line(fileName, &myFile, FILENAME_LENGTH);
             setDbSaveTitle(fileName);
           }
