@@ -1,0 +1,86 @@
+name: Unified DB CartReaderPC Windows EXE
+on:
+  push:
+    branches: [experiment/size-reduction-fast-actions]
+    paths:
+      - '.github/workflows/unified-db-host-exe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare host tests and verify all 24 indexed databases
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin 538a08e15e2f4c7de670cbfd8a015d769c63498c e292119e2b023e8d54c9adc37290b9dfb7421169
+          git diff --exit-code 538a08e15e2f4c7de670cbfd8a015d769c63498c e292119e2b023e8d54c9adc37290b9dfb7421169 -- Cart_Reader/
+          git worktree add --detach "$RUNNER_TEMP/base" 538a08e15e2f4c7de670cbfd8a015d769c63498c
+          git worktree add --detach "$RUNNER_TEMP/final" e292119e2b023e8d54c9adc37290b9dfb7421169
+          python -m pip install -r "$RUNNER_TEMP/final/pc/requirements.txt"
+          mkdir -p host-regression
+          python .github/scripts/phase49-regression.py suite --source "$RUNNER_TEMP/base" --output "$GITHUB_WORKSPACE/host-regression/base.json" > host-regression/base.log 2>&1
+          python .github/scripts/phase49-regression.py suite --source "$RUNNER_TEMP/final" --output "$GITHUB_WORKSPACE/host-regression/final.json" > host-regression/final.log 2>&1
+          python - <<'PY'
+          import json
+          a=json.load(open('host-regression/base.json'))
+          b=json.load(open('host-regression/final.json'))
+          print('baseline:',a)
+          print('candidate:',b)
+          assert b['tests_run'] == a['tests_run'] + 4
+          for key in ('failures','errors','skipped','unexpected_successes'):
+              assert set(b[key]) <= set(a[key]), (key,set(b[key])-set(a[key]))
+          PY
+          (cd "$RUNNER_TEMP/final" && python -m unittest discover -s pc -p test_indexed_db_host.py -v)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-db-host-regression
+          path: host-regression/
+  windows-exe:
+    runs-on: windows-latest
+    needs: regression
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e292119e2b023e8d54c9adc37290b9dfb7421169
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Build native GBA receive and CRC repair libraries
+        shell: cmd
+        run: |
+          cl /nologo /O2 /std:c11 /LD pc\gba_native_rx.c /link /OUT:pc\gba_native_rx.dll || exit /b 1
+          cl /nologo /O2 /std:c11 /LD pc\gba_double_repair.c /link /OUT:pc\gba_double_repair.dll || exit /b 1
+      - name: Test indexed DB support and package EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install -r pc/requirements.txt pyinstaller==6.16.0
+          python -m unittest discover -s pc -p test_indexed_db_host.py -v
+          $env:GBA_NATIVE_TEST_DLL = (Resolve-Path pc/gba_double_repair.dll).Path
+          python -m unittest discover -s pc -p test_gba_native_repair.py -v
+          python -m unittest discover -s pc -p test_gba_native_rx.py -v
+          python -m PyInstaller --clean --noconfirm --onefile --windowed --name CartReaderPC --hidden-import gba_retry --hidden-import gba_rx_trace --add-binary "pc/gba_native_rx.dll;." --add-binary "pc/gba_double_repair.dll;." pc/cartreader_pc.py
+          $p = Start-Process -FilePath (Resolve-Path 'dist/CartReaderPC.exe').Path -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'EXE self-test failed' }
+          if ((Get-Content dist/exe-selftest.txt -Raw).Trim() -ne 'PASS') { throw 'Missing PASS self-test' }
+          Get-FileHash dist/CartReaderPC.exe -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CartReaderPC-unified-db-Windows-x64
+          path: dist/CartReaderPC.exe
+          if-no-files-found: error
