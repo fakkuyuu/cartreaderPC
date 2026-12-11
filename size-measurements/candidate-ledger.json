@@ -52280,6 +52280,117 @@
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "7881e31da293ff18d498b3b7dbec73f0c96ad1f5",
+      "diff_sha256": "97555ef6425be6a7505a0a5d4bc3e977b4afcc91f935d04c2aebcb6efb0a183a",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/FLASH_CPS3.ino",
+        "Cart_Reader/GBA.ino",
+        "Cart_Reader/IndexedTextDbP55.h",
+        "Cart_Reader/LOOPY.ino",
+        "Cart_Reader/NES.ino",
+        "Cart_Reader/PCE.ino",
+        "Cart_Reader/SNES.ino",
+        "pc/indexed_text_db.py",
+        "pc/test_indexed_text_db.cpp",
+        "pc/test_indexed_text_db.py",
+        "sd/INDEXED_TEXT_DB.md"
+      ],
+      "functions": [
+        "seekDbRecordFast",
+        "seekIndexedTextP55",
+        "indexedTextStartP55",
+        "rewind_line",
+        "seek_first_letter_in_database",
+        "checkCartSelection",
+        "getMapping",
+        "findGbaSaveInfoR83_GBA",
+        "checkAltConf",
+        "crc_search",
+        "setRomName_LOOPY"
+      ],
+      "function_contexts": [
+        "static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt",
+        "void get_line(char* str_buf, FsFile* readfile, uint8_t maxi) {",
+        "void rewind_line(FsFile& readfile, byte count = 1) {",
+        "static void decodeNesHeader(const char* input, uint8_t* output) {",
+        "void seek_first_letter_in_database(FsFile& database, byte myLetter) {",
+        "void readDataLineMapperSize(FsFile& database, void* entry) {",
+        "boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v",
+        "void setCartridgePatchData(char crcStr[9]) {",
+        "resetStorageDirectory();",
+        "if (myFile.open(\"gba.txt\", O_READ)) {",
+        "void dataIn_LOOPY() {",
+        "void getMapping() {",
+        "void crc_search(char *file_p, char *folder_p, uint32_t rom_size __attribute__((u",
+        "void checkAltConf(char crcStr[9]) {"
+      ],
+      "target": "Unify all physical SD checksum lookups, eliminate old scanner and optional-core compatibility branches",
+      "description": "Mandatory indexed physical checksum DBs (24 files), same existing 14 data files, shared index for all additional CRC/checksum cores; retain PC protocol and manual-only lists. FAST14 size and isolated optional builds; strict pre-index protected ELF check; no auto integration.",
+      "subject": "[skip ci] Unify physical SD checksum searches for all cores; index 24 editable databases",
+      "candidate_id": "indexed-text-unified",
+      "base_sha": "a87e7e2b2ffa68a3587b173a3cdd52ac44804022",
+      "head_sha": "538a08e15e2f4c7de670cbfd8a015d769c63498c",
+      "run_id": "48709524293",
+      "run_attempt": "1",
+      "round_id": "phase56-fast14-indexed-text-unified",
+      "source": "live-independent-measurement",
+      "build_profile": "fast14-v1-gba1-none",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48709524293",
+      "independent_flash_delta": 484,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "independent_feature_deltas": [
+        {
+          "feature_profile": "extra-5200-COLV-GBX-INTV-JAGUAR-LYNX-PCW-POKE-WSV",
+          "board": "HW3",
+          "flash_delta": 1074,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-5200-COLV-GBX-INTV-JAGUAR-LYNX-PCW-POKE-WSV",
+          "board": "HW5",
+          "flash_delta": 894,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-CPS3-FLASH16-FLASH8-GBX",
+          "board": "HW3",
+          "flash_delta": 670,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-CPS3-FLASH16-FLASH8-GBX",
+          "board": "HW5",
+          "flash_delta": 698,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-GBX-LOOPY",
+          "board": "HW3",
+          "flash_delta": 512,
+          "ram_delta": 0,
+          "guard": "ok"
+        },
+        {
+          "feature_profile": "extra-GBX-LOOPY",
+          "board": "HW5",
+          "flash_delta": 564,
+          "ram_delta": 0,
+          "guard": "ok"
+        }
+      ],
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
