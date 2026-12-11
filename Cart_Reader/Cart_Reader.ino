@@ -1051,15 +1051,19 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
           if (!myFile.open(fileName, O_RDWR)) {
             fatalSdError();
           }
-          for (byte z = 0; z < 16; z++) {
-            myFile.write(iNES_HEADER[z]);
-          }
+          if (myFile.write(iNES_HEADER, sizeof(iNES_HEADER)) != sizeof(iNES_HEADER))
+            fatalSdError();
           closeCurrentFile();
         }
 #endif  // ENABLE_NES
         const uint32_t tailClosed = tailProfile ? micros() : 0;
         print_Msg(F(" -> "));
-        updateSdVerifyDisplay();
+#ifdef ENABLE_NES
+        // The NES menu renders the title and final prompt together.
+        if (mode == CORE_NES) updateDisplay(false, false);
+        else
+#endif
+          updateSdVerifyDisplay();
         const uint32_t tailArrow = tailProfile ? micros() : 0;
         uint32_t tailName = tailArrow;
 
@@ -1069,7 +1073,11 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 
           // Rename file to database name
           sd.chdir(folder);
-          if (!sdVerifyFastDisplay()) delay(100);
+          if (!sdVerifyFastDisplay()
+#ifdef ENABLE_NES
+              && mode != CORE_NES
+#endif
+              ) delay(100);
           if (myFile.open(fileName, O_READ)) {
             if (!myFile.rename(gamename) && strcasecmp(fileName, gamename) != 0) sdHostError();
             // Close the file:

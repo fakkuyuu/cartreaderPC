@@ -956,33 +956,25 @@ void read_NES(const char* fileSuffix, const byte* header, const uint8_t headersi
   // Get name, add extension and convert to char array for sd lib
   createFolderAndOpenFile("NES", "ROM", romName, fileSuffix);
 
-  //Initialize progress bar
-  uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(headersize + prgsize * 16 * 1024 + chrsize * 4 * 1024);
+  // The configured sizes are exponents, not byte counts. Retain only
+  // phase-boundary updates: no overhead in the mapper/block read loops.
+  const uint32_t totalProgressBar = headersize +
+      (uint32_t(uint16_t(int_pow(2, prgsize))) << 14) +
+      (chrsize ? (uint32_t(uint16_t(int_pow(2, chrsize))) << 12) : 0UL);
   startProgressBar(totalProgressBar);
 
-  //Write header
-  if (headersize > 0) {
-    myFile.write(header, headersize);
+  if (headersize && myFile.write(header, headersize) != headersize)
+    fatalSdError();
 
-    // update progress bar
-    processedProgressBar += headersize;
-    draw_progressbar(processedProgressBar, totalProgressBar);
-  }
-
-  //Write PRG
   readPRG(true);
+  // Some special mappers write different lengths. Never finish early
+  // merely because the actual PRG size reaches the configured estimate.
+  const uint32_t processed = myFile.curPosition();
+  if (processed > headersize && processed < totalProgressBar)
+    drawSdRomProgress(processed, totalProgressBar);
 
-  // update progress bar
-  processedProgressBar += prgsize * 16 * 1024;
-  draw_progressbar(processedProgressBar, totalProgressBar);
-
-  //Write CHR
   readCHR(true);
-
-  // update progress bar
-  processedProgressBar += chrsize * 4 * 1024;
-  draw_progressbar(processedProgressBar, totalProgressBar);
+  drawSdRomProgress(totalProgressBar ? totalProgressBar : 1UL, totalProgressBar);
 
   // Close the file:
   closeCurrentFile();
