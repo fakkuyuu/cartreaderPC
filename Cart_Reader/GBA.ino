@@ -700,10 +700,12 @@ resetStorageDirectory();
 if (myFile.open("gba.txt", O_READ)) {
   char gamename[100];
   bool entrySelected = false;
+  const uint32_t dataStart = indexedTextStartP55(myFile);
   if (myFile.isPc()) myFile.findRecord(1, cartID);
   else {
     // getCartInfo_GBA still needs the first 192 bytes of its ROM header.
-    seekInitialDbP52(myFile, sdBuffer + 192, sizeof(sdBuffer) - 192, P52_GBA, cartID, nullptr);
+    if (!seekIndexedTextP55(myFile, true, cartID, nullptr, nullptr, false))
+      seekInitialDbP52(myFile, sdBuffer + 192, sizeof(sdBuffer) - 192, P52_GBA, cartID, nullptr);
   }
 
 #ifdef ENABLE_GLOBAL_LOG
@@ -727,7 +729,7 @@ if (myFile.open("gba.txt", O_READ)) {
     // Check if string is a match
     if (strcmp(tempStr, cartID) == 0) {
       // Rewind to start of entry
-      rewind_line(myFile);
+      rewind_line(myFile, 1, dataStart);
 
       // Display database
       while (myFile.available()) {
@@ -783,7 +785,7 @@ if (myFile.open("gba.txt", O_READ)) {
 
           // Previous
           else if (b == 2) {
-            rewind_line(myFile, 6);
+            rewind_line(myFile, 6, dataStart);
             break;
           }
 

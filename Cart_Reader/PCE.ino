@@ -673,6 +673,7 @@ void crc_search(char *file_p, char *folder_p, uint32_t rom_size __attribute__((u
       crc = crc ^ 0xFFFFFFFFUL;  //Finish CRC calculation and progress bar
       //Display calculated CRC
       formatFixedHex(crc_file, crc, 8);
+      seekDbRecordFast(script, 0, crc_file);
 
       //Search for same CRC in list
       while (script.available()) {

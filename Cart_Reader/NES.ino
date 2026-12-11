@@ -833,6 +833,7 @@ void getMapping() {
     // never reached
   }
 
+  const uint32_t dataStart = indexedTextStartP55(database);
   uint32_t lowCrc = 0xFFFFFFFFUL, highCrc = 0xFFFFFFFFUL;
   // Read last 8kb block of PRG ROM and compute CRC32
   // Some mappers (like MMC3) map the last 8KB block of PRG ROM to 0xE000 while 0x8000 can contain random data after bootup
@@ -868,7 +869,8 @@ void getMapping() {
       // Keep the legacy exclusion of the all-FF PRG block CRC.
       const char* first = oldcrc32 != 0xBD7BC39F ? crcStr : crcStrAlt;
       const char* second = differentCrc && oldcrc32 != 0xBD7BC39F && oldcrc32MMC3 != 0xBD7BC39F ? crcStrAlt : nullptr;
-      seekInitialDbP52(database, sdBuffer, sizeof(sdBuffer), P52_NES, first, second);
+      if (!seekIndexedTextP55(database, true, first, second, nullptr, true))
+        seekInitialDbP52(database, sdBuffer, sizeof(sdBuffer), P52_NES, first, second);
     }
     while (database.available()) {
       struct database_entry entry;
@@ -877,7 +879,7 @@ void getMapping() {
       //if checksum search was successful set mapper and end search, also filter out 0xFF checksum
       if (matchesDatabaseCrcR71_NES(entry.crc512)) {
         // Rewind to start of entry
-        rewind_line(database, 3);
+        rewind_line(database, 3, dataStart);
         break;
       }
     }

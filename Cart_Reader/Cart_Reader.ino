@@ -109,6 +109,7 @@ static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt
 #include "SdDumpDirectory.h"
 #include "BootDumpCursor.h"
 #include "InitialDbScanP52.h"
+#include "IndexedTextDbP55.h"
 
 void getCartInfo_MD() __attribute__((noinline));
 void showCartInfo_GB() __attribute__((noinline));
@@ -851,7 +852,7 @@ void get_line(char* str_buf, FsFile* readfile, uint8_t maxi) {
   skip_line(readfile);
 }
 
-void rewind_line(FsFile& readfile, byte count = 1) {
+void rewind_line(FsFile& readfile, byte count = 1, uint32_t floor = 0) {
   uint32_t position = readfile.curPosition();
   // To seek one line back, this code must step over the first newline it finds
   // in order to exit the current line and enter the end of the previous one.
@@ -860,7 +861,7 @@ void rewind_line(FsFile& readfile, byte count = 1) {
   count++;
   for (byte count_newline = 0; count_newline < count; count_newline++) {
     // Go to the strictly previous '\n', or file start.
-    while (position) {
+    while (position > floor) {
       // Seek back first (keeping position updated)...
       position--;
       readfile.seekCur(-1);
@@ -873,7 +874,7 @@ void rewind_line(FsFile& readfile, byte count = 1) {
   }
   // If not at file start, the current character is the '\n' just before the
   // desired line, so advance by one.
-  if (position)
+  if (position > floor)
     readfile.seekCur(1);
 }
 
@@ -898,6 +899,26 @@ static void decodeNesHeader(const char* input, uint8_t* output) {
 }
 #endif
 
+// Physical SD indexed-text format. Old files remain usable during this
+// experiment, and the PC virtual filesystem retains its existing protocol.
+static uint32_t indexedTextStartP55(FsFile& file) {
+  if (file.isPc()) return 0;
+  TextDbIndexP55 index;
+  const TextDbStateP55 state = index.read(file);
+  if (state == TXTDB_BROKEN) print_FatalError(F("DB index invalid"));
+  return state == TXTDB_VALID ? index.start : 0;
+}
+static bool __attribute__((noinline)) seekIndexedTextP55(FsFile& file,
+    bool secondary, const char* key, const char* alt, bool* unique, bool replayLast) {
+  if (file.isPc()) return false;
+  TextDbIndexP55 index;
+  const TextDbStateP55 state = index.read(file);
+  if (state == TXTDB_LEGACY) return false;
+  if (state != TXTDB_VALID || !index.seek(file, secondary, key, alt, unique, replayLast))
+    print_FatalError(F("DB index invalid"));
+  return true;
+}
+
 // The original parser expects three CRLF lines per record. Locate the
 // first matching key with block reads, then let that parser verify the
 // record and do all existing rename/header handling. On malformed data
@@ -910,6 +931,7 @@ static void seekDbRecordFast(FsFile& file, uint8_t field, const char* key) {
     if (!file.findRecord(field, key)) file.seekSet(0);
     return;
   }
+  if (seekIndexedTextP55(file, field != 0, key, nullptr, nullptr, false)) return;
   const uint8_t start = field ? 9 : 0;
   const uint8_t end = start + 8;
   uint32_t pos = 0, record = 0;
@@ -1561,9 +1583,13 @@ void seek_first_letter_in_database(FsFile& database, byte myLetter) {
   println_Log(F("Select Mapping from List"));
   dont_log = true;
 #endif
-  database.rewind();
+  const uint32_t dataStart = indexedTextStartP55(database);
+  database.seekSet(dataStart);
   if (pcDirectDatabaseSelection) {
-    database.seekSet(pcDirectDatabaseOffset);
+    // The PC game list uses offsets in the unindexed record body.
+    if (pcDirectDatabaseOffset >= database.fileSize() - dataStart ||
+        !database.seekSet(dataStart + pcDirectDatabaseOffset))
+      print_FatalError(F("DB selection invalid"));
 #ifdef ENABLE_GLOBAL_LOG
     dont_log = false;
 #endif
@@ -1581,7 +1607,7 @@ void seek_first_letter_in_database(FsFile& database, byte myLetter) {
       skip_line(&database);
 
     } while (database.available() && gamename_str[0] != myLetter);
-    rewind_line(database, 3);
+    rewind_line(database, 3, dataStart);
   }
 #ifdef ENABLE_GLOBAL_LOG
   // Enable log again
@@ -1637,6 +1663,7 @@ void readDataLineMapperSize(FsFile& database, void* entry) {
 boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), void* data, void (*printDataLine)(void*) = NULL, void (*setRomName)(const char* input) = NULL) {
   char gamename[128];
   uint8_t fastScrolling = 1;
+  const uint32_t dataStart = indexedTextStartP55(database);
 
   // Display database
   while (database.available()) {
@@ -1731,7 +1758,7 @@ boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v
       // Previous
       else if (b == 2) {
         // 2: Previous record
-        rewind_line(database, fastScrolling * 3 + 3);
+        rewind_line(database, fastScrolling * 3 + 3, dataStart);
         break;
       }
 
