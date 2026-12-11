@@ -1,12 +1,11 @@
 # Unified indexed text DB experiment
 
-Only for firmware from the indexed-text experiment. The 24 generated files
-replace the corresponding physical SD root text databases. Keep the editable
-source files separately (and use those original databases for the PC virtual
-SD / PC game-list tool). The converter also accepts an indexed text file
-whose record body was edited, and rebuilds its prefix. Always regenerate
-after editing; do not edit the index rows by hand. Use the same source data
-for the PC game list and the physical SD.
+Use the 24 generated txt files on both the physical SD card and the updated
+CartReaderPC host. No separate legacy DB set is needed. The PC virtual SD
+presents the original record body with body-relative offsets, without changing
+the actual file. Edit the record body and regenerate the index after editing;
+do not edit index rows by hand. For PC-assisted manual selection with physical
+SD, use identical indexed files locally and on the card.
 
 The first 64 bytes are an ASCII header, followed by 32-byte sorted ASCII
 rows for the full CRC and (NES/GBA/SNES/N64 only) the recognition key.
@@ -21,9 +20,9 @@ scanned. The 14 already-generated indexed files are unchanged and do not need
 regeneration. The converter additionally supports 5200, ColecoVision, CPS3,
 Intellivision, Jaguar, Lynx, Pocket Challenge W, Pokemon Mini, Supervision,
 and Loopy. Loopy's primary key is its internal checksum, not a full ROM CRC.
-Manual-only cartridge lists (such as msxcart.txt), other configuration files,
-and the PC virtual SD protocol retain their original text record formats.
-Use the original text files for the existing PC storage tool.
+Manual-only cartridge lists (such as msxcart.txt) and other configuration
+files retain their original formats. The updated PC tool accepts indexed DBs
+and existing plain host DBs; this does not restore legacy physical SD support.
 
 Run `python pc/indexed_text_db.py sd OUTPUT_DIRECTORY`, or use the standalone
 Windows converter when provided. Copy only the generated txt files to the

@@ -13,6 +13,7 @@ from ram_status import decode_ram
 from sd_dump_timer import SdDumpTimer, format_sd_transfer
 from browser_request import TOKEN, response as browser_response
 from transfer_timing import begin_2m, finish_2m, elapsed_transfer
+from indexed_db_host import open_database_body, lookup_rom_title, INDEXED_NAMES
 
 ROM_DATABASES = {
     ".a52": ("5200.txt",),
@@ -180,16 +181,11 @@ class Storage:
             database = self.root / database_name
             if not database.is_file():
                 continue
-            previous = ""
-            with database.open("r", encoding="utf-8", errors="replace") as rows:
-                for row in rows:
-                    line = row.strip()
-                    upper = line.upper()
-                    if crc_text in upper.split(","):
-                        match = previous
-                        break
-                    if line:
-                        previous = line
+            try:
+                match = lookup_rom_title(database, crc_text)
+            except (OSError, ValueError) as exc:
+                self.log(f"[PC DB] {database.name}: {exc}\n")
+                continue
             if match:
                 break
         result = f"[VERIFY] CRC32={crc_text}"
@@ -430,8 +426,13 @@ class Storage:
             if not path.exists() and not (flags & 4 and write):
                 raise FileNotFoundError(path)
             mode = "w+b" if write and (flags & 8 or not path.exists()) else ("r+b" if write else "rb")
-            f = path.open(mode)
-            entry = {"path": path, "file": f, "write": write,
+            if not write and path.parent == self.root and path.name.casefold() in INDEXED_NAMES:
+                f, logical_size, indexed = open_database_body(path)
+            else:
+                f = path.open(mode)
+                logical_size = path.stat().st_size
+                indexed = False
+            entry = {"path": path, "file": f, "write": write, "indexed_db": indexed,
                      "transfer_start": None, "transfer_bytes": 0,
                      "transfer_last_time": None, "transfer_last_bytes": 0}
             if write:
@@ -444,7 +445,7 @@ class Storage:
                     raise
         handle = next(i for i in range(1, 256) if i not in self.handles)
         self.handles[handle] = entry
-        size = path.stat().st_size if entry["file"] else 0
+        size = logical_size if entry["file"] else 0
         if size > 0xffffffff:
             self.close_handle(handle)
             raise ValueError("file too large")
@@ -795,6 +796,8 @@ class Storage:
         elif op == 15:
             return entry["path"].name.encode("utf-8")[:260]
         elif op == 16:
+            if entry.get("indexed_db"):
+                raise ValueError("indexed database handle is read-only")
             target = self.path(p[1:])
             if target.exists():
                 raise FileExistsError(target)

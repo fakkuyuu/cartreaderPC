@@ -1,7 +1,7 @@
-"""Build editable, indexed OSCR text databases for the physical SD card.
+"""Build editable, indexed OSCR text databases for SD and CartReaderPC.
 
 The index and its original three-line record body are in ONE .txt file.
-Regenerate after editing records. This is not a PC virtual-SD DB replacement.
+Regenerate after editing records. The updated PC host reads the same file.
 """
 from pathlib import Path
 import argparse

@@ -14,6 +14,7 @@ import time
 
 from protocol import ProtocolError, encode, receive
 from storage import Storage
+from indexed_db_host import database_candidates as read_database_candidates
 from batch_dump import BatchDump
 from power_on_dump import PowerOnDump, TARGETS as POWER_ON_TARGETS
 from dump_result import DumpResult
@@ -1546,24 +1547,19 @@ def gui(args):
             button.configure(background="#dbeafe" if active else "white", relief="sunken" if active else "raised")
 
     def database_candidates(database_name, letter):
-        path = BASE / Path(database_name).name
-        matches = []
+        name = Path(database_name).name
+        # PC storage must use the actual virtual SD root; SD storage uses
+        # the same indexed text files locally as on the physical card.
+        path = Path(output.get()) / name
+        if storage_current["mode"] == "SD" and not path.is_file():
+            path = Path(args.sd) / name
+            if not path.is_file():
+                path = BASE / name
         try:
-            with path.open("rb") as database:
-                while True:
-                    offset = database.tell()
-                    raw_name = database.readline()
-                    if not raw_name:
-                        break
-                    database.readline()
-                    database.readline()
-                    name = raw_name.rstrip(b"\r\n").decode("utf-8", errors="replace")
-                    first = name[:1].upper()
-                    if (letter == "#" and first not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ") or first == letter:
-                        matches.append((name, offset))
-        except OSError as exc:
+            return read_database_candidates(path, letter)
+        except (OSError, ValueError) as exc:
             menu_title.set(f"データベースを開けません: {exc}")
-        return matches
+            return []
 
     def select_database_record(offset, title=""):
         if worker and worker.is_alive() and input_ready.get():
