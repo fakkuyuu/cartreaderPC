@@ -952,42 +952,66 @@ bool selectMapping(FsFile& database) {
   return 1;
 }
 
-void read_NES(const char* fileSuffix, const byte* header, const uint8_t headersize, const boolean renamerom) {
-  // Get name, add extension and convert to char array for sd lib
-  createFolderAndOpenFile("NES", "ROM", romName, fileSuffix);
+// Only full physical NES ROM dumps activate the observer. Chip-only reads,
+// save RAM, PC writes and all mapper GPIO / bank selection stay unchanged.
+static NesSdDumpP54* nesSdDumpP54;
+static void __attribute__((noinline,noclone)) writeNesRomBlockP54() {
+  NesSdDumpP54* const dump = nesSdDumpP54;
+  if (!dump) {
+    writeSdBufferBlock();
+    return;
+  }
+  if (myFile.write(sdBuffer, 512) != 512) print_FatalError(F("NES ROM write failed"));
+#if SD_STREAM_FASTCRC_ENABLED
+  if (dump->fast)
+    dump->raw = sdFastCrcUpdate512(sdBuffer, dump->raw, PcLink::crc32FlashTable());
+#endif
+  if (dump->advance512()) drawSdRomProgress(dump->written, dump->expected);
+}
 
-  //Initialize progress bar
-  uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(headersize + prgsize * 16 * 1024 + chrsize * 4 * 1024);
+void read_NES(const char* fileSuffix, const byte* header, const uint8_t headersize, const boolean renamerom) {
+  createFolderAndOpenFile("NES", "ROM", romName, fileSuffix);
+  uint32_t totalProgressBar = nesDumpExpectedBytesP54(prgsize, chrsize, headersize);
+  if (!totalProgressBar) totalProgressBar = 1;
+  const bool physical = !myFile.isPc() && !PcLink::usingPcStorage();
+  NesSdDumpP54 dump;
+  if (physical) {
+    dump.begin(totalProgressBar, headersize,
+        SD_STREAM_FASTCRC_ENABLED && !myFile.curPosition() && !myFile.fileSize());
+    nesSdDumpP54 = &dump;
+  }
   startProgressBar(totalProgressBar);
 
-  //Write header
-  if (headersize > 0) {
-    myFile.write(header, headersize);
+  // iNES header is excluded from the database CRC, as in the readback path.
+  if (headersize && myFile.write(header, headersize) != headersize)
+    print_FatalError(F("NES header write failed"));
 
-    // update progress bar
-    processedProgressBar += headersize;
-    draw_progressbar(processedProgressBar, totalProgressBar);
-  }
-
-  //Write PRG
   readPRG(true);
-
-  // update progress bar
-  processedProgressBar += prgsize * 16 * 1024;
-  draw_progressbar(processedProgressBar, totalProgressBar);
-
-  //Write CHR
+  if (!physical) {
+    const uint32_t pos = myFile.curPosition();
+    if (pos && pos < totalProgressBar / 20UL * 20UL)
+      draw_progressbar(pos, totalProgressBar);
+  }
   readCHR(true);
+  nesSdDumpP54 = nullptr;
+  draw_progressbar(totalProgressBar, totalProgressBar);
 
-  // update progress bar
-  processedProgressBar += chrsize * 4 * 1024;
-  draw_progressbar(processedProgressBar, totalProgressBar);
+#if SD_STREAM_FASTCRC_ENABLED
+  if (physical) {
+    // Unknown/special mapper lengths, a reused file or an untracked write
+    // use legacy readback. A CRC is supplied only after a checked close.
+    const bool supplied = dump.supplied(myFile.curPosition(), myFile.fileSize(), headersize);
+    if (!myFile.closePhysicalDumpChecked()) print_FatalError(SD_SHARED_FLASH(romCloseFailed));
+    if (supplied) {
+      if (PcLink::connected())
+        pcPrintSdMetricLine(F("[NES SD FASTCRC] readback=0 bytes="), dump.written - headersize);
+      compareCRCWithSource("nes.txt", dump.raw, renamerom, headersize, true);
+      return;
+    }
+  } else
+#endif
+    closeCurrentFile();
 
-  // Close the file:
-  closeCurrentFile();
-
-  // Compare CRC32 with database
   compareCRC("nes.txt", 0, renamerom, headersize);
 }
 
@@ -1298,7 +1322,7 @@ void dumpPRG_pulsem2(word base, word address) {
   for (size_t x = 0; x < 512; x++) {
     sdBuffer[x] = read_prg_pulsem2(base + address + x);
   }
-  writeSdBufferBlock();
+  writeNesRomBlockP54();
 }
 
 // Multicart Mapper 332
@@ -1327,7 +1351,7 @@ void dumpCHR_pulsem2(word address) {
   for (int x = 0; x < 512; x++) {
     sdBuffer[x] = read_chr_pulsem2(address + x);
   }
-  writeSdBufferBlock();
+  writeNesRomBlockP54();
 }
 
 /******************************************
@@ -1979,14 +2003,14 @@ void dumpPRG(word base, word address) {
   for (size_t x = 0; x < 512; x++) {
     sdBuffer[x] = read_prg_byte(base + address + x);
   }
-  writeSdBufferBlock();
+  writeNesRomBlockP54();
 }
 
 void dumpCHR(word address) {
   for (size_t x = 0; x < 512; x++) {
     sdBuffer[x] = read_chr_byte(address + x);
   }
-  writeSdBufferBlock();
+  writeNesRomBlockP54();
 }
 
 void dumpCHR_M2(word address) {  // MAPPER 45 - PULSE M2 LO/HI
@@ -1994,7 +2018,7 @@ void dumpCHR_M2(word address) {  // MAPPER 45 - PULSE M2 LO/HI
     PHI2_LOW;
     sdBuffer[x] = read_chr_byte(address + x);
   }
-  writeSdBufferBlock();
+  writeNesRomBlockP54();
 }
 
 void dumpMMC5RAM(word base, word address) {  // MMC5 SRAM DUMP - PULSE M2 LO/HI
@@ -4160,7 +4184,7 @@ void readCHR(bool readrom) {
                 sdBuffer[x] = read_chr_byte(address + x);
               }
               if (chrcheck != 0xFF)
-                writeSdBufferBlock();
+                writeNesRomBlockP54();
             }
           }
           break;

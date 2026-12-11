@@ -106,6 +106,9 @@ static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt
 #include "SdCrcAlignedTable.h"
 #include "SdLogBulk.h"
 #include "SdProgressPanel.h"
+#ifdef ENABLE_NES
+#include "NesSdDumpP54.h"
+#endif
 #include "SdDumpDirectory.h"
 #include "BootDumpCursor.h"
 #include "InitialDbScanP52.h"
@@ -1051,15 +1054,24 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
           if (!myFile.open(fileName, O_RDWR)) {
             fatalSdError();
           }
-          for (byte z = 0; z < 16; z++) {
-            myFile.write(iNES_HEADER[z]);
-          }
+          if (myFile.write(iNES_HEADER, sizeof(iNES_HEADER)) != sizeof(iNES_HEADER))
+            fatalSdError();
+#if SD_STREAM_FASTCRC_ENABLED || OPTION_SD_ROM_WRITE_FAST
+          if (!myFile.closePhysicalDumpChecked()) fatalSdError();
+#else
           closeCurrentFile();
+#endif
         }
 #endif  // ENABLE_NES
         const uint32_t tailClosed = tailProfile ? micros() : 0;
         print_Msg(F(" -> "));
-        updateSdVerifyDisplay();
+#ifdef ENABLE_NES
+        // NES immediately appends its title/OK and renders the final screen.
+        // Keep console/log flushing, but avoid the intermediate OLED transfer.
+        if (mode == CORE_NES) updateDisplay(false, false);
+        else
+#endif
+          updateSdVerifyDisplay();
         const uint32_t tailArrow = tailProfile ? micros() : 0;
         uint32_t tailName = tailArrow;
 
@@ -1069,7 +1081,11 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 
           // Rename file to database name
           sd.chdir(folder);
-          if (!sdVerifyFastDisplay()) delay(100);
+          if (!sdVerifyFastDisplay()
+#ifdef ENABLE_NES
+              && mode != CORE_NES
+#endif
+              ) delay(100);
           if (myFile.open(fileName, O_READ)) {
             if (!myFile.rename(gamename) && strcasecmp(fileName, gamename) != 0) sdHostError();
             // Close the file:
