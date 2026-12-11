@@ -785,6 +785,7 @@ void setCartridgePatchData(char crcStr[9]) {
   //go to root
   changeToStorageRoot();
   if (myFile.open("cps3.txt", O_READ)) {
+    seekDbRecordFast(myFile, 0, crcStr);
     while (myFile.available()) {
       // Skip first line with name
       skip_line(&myFile);
