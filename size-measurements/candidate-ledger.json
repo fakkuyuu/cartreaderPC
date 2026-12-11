@@ -52181,6 +52181,42 @@
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "c0769a855e09dd78f64304ab743117ae4467ea24",
+      "diff_sha256": "cb2a06d4c5db837193e9a520ebcff8e9481d0ea9d28b4b7c6d91119f2d47752f",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/NES.ino"
+      ],
+      "functions": [
+        "read_NES",
+        "compareCRCWithSource"
+      ],
+      "function_contexts": [
+        "boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i",
+        "void read_NES(const char* fileSuffix, const byte* header, const uint8_t headersi"
+      ],
+      "target": "NES phase-boundary progress and short completion path; original CRC readback",
+      "description": "Diagnostic lightweight speed candidate, no per-block hooks, CRC readback retained, no mapper changes. Retain generic source gate and independently verify exact scope and existing protected PC/SD linked instructions.",
+      "subject": "[skip ci] Keep NES CRC readback; correct progress and shorten completion display",
+      "candidate_id": "nes-sd-light",
+      "base_sha": "a7ba0d65b177ee2a8d3d8d57b06356a49ea8bb15",
+      "head_sha": "a87e7e2b2ffa68a3587b173a3cdd52ac44804022",
+      "run_id": "48692851189",
+      "run_attempt": "1",
+      "round_id": "phase54-fast14-nes-sd-light",
+      "source": "live-independent-measurement",
+      "build_profile": "fast14-v1-gba1-none",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48692851189",
+      "independent_flash_delta": 6,
+      "independent_ram_delta": 0,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
