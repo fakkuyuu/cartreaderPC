@@ -26,6 +26,7 @@ jobs:
       matrix: ${{ steps.prepare.outputs.matrix }}
       auto_integrate: ${{ steps.prepare.outputs.auto_integrate }}
       speed_validation: ${{ steps.prepare.outputs.speed_validation }}
+      nes_sd_validation: ${{ steps.prepare.outputs.nes_sd_validation }}
       source_run_id: ${{ steps.prepare.outputs.source_run_id }}
       source_run_attempt: ${{ steps.prepare.outputs.source_run_attempt }}
       source_workflow_commit: ${{ steps.prepare.outputs.source_workflow_commit }}
@@ -457,3 +458,40 @@ jobs:
             speed-validation/*.log
             speed-validation/regression/*.json
             speed-validation/regression/*.log
+
+  nes-sd-regression:
+    needs: [prepare, aggregate]
+    if: ${{ !cancelled() && needs.prepare.outputs.nes_sd_validation == 'true' && needs.aggregate.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase49-candidate-nes-sd-fastcrc
+          path: nes-candidate
+      - name: Validate scoped source change, protected instruction results and host regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin a7ba0d65b177ee2a8d3d8d57b06356a49ea8bb15 bacb99c3fdc9af500cdc02acb5756aeec2087e3d
+          python .github/scripts/phase49-nes-sd-scope.py
+          python -m pip install -r pc/requirements.txt
+          python .github/scripts/phase49-regression.py compare --repo "$GITHUB_WORKSPACE" --manifest nes-validation/manifest.json --output "$GITHUB_WORKSPACE/nes-validation/regression"
+          g++ -std=c++11 -O2 -Wall -Wextra -Werror -I nes-validation/regression/final-source/Cart_Reader .github/scripts/phase49-nes-sd-dump-test.cpp -o "$RUNNER_TEMP/nes-sd-dump"
+          "$RUNNER_TEMP/nes-sd-dump" | tee nes-validation/nes-sd-dump.log
+          g++ -std=c++11 -O2 -Wall -Wextra -Werror -I nes-validation/regression/final-source/Cart_Reader .github/scripts/phase49-initial-db-scan-test.cpp -o "$RUNNER_TEMP/initial-db-scan"
+          "$RUNNER_TEMP/initial-db-scan" | tee nes-validation/initial-db-scan.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase49-nes-sd-regression
+          path: |
+            nes-validation/manifest.json
+            nes-validation/*.log
+            nes-validation/regression/*.json
+            nes-validation/regression/*.log
