@@ -52131,6 +52131,56 @@
       "independent_decision": "independent_rejected",
       "measurement_status": "ok",
       "reason": "No identical patch or commit was found in the ledger."
+    },
+    {
+      "patch_id": "0436b952a7092ea0ee6d5d11cfba97c997cbe5ee",
+      "diff_sha256": "4c80fc0a6af544b9ea8f820bed5d7e84859ae76e33e0b518c683131079a7ccbe",
+      "files": [
+        "Cart_Reader/Cart_Reader.ino",
+        "Cart_Reader/NES.ino",
+        "Cart_Reader/NesSdDumpP54.h"
+      ],
+      "functions": [
+        "read_NES",
+        "writeNesRomBlockP54",
+        "dumpPRG",
+        "dumpCHR",
+        "dumpPRG_pulsem2",
+        "dumpCHR_pulsem2",
+        "dumpCHR_M2",
+        "readCHR",
+        "compareCRCWithSource"
+      ],
+      "function_contexts": [
+        "static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt",
+        "boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i",
+        "bool selectMapping(FsFile& database) {",
+        "void dumpPRG_pulsem2(word base, word address) {",
+        "void dumpCHR_pulsem2(word address) {",
+        "void dumpPRG(word base, word address) {",
+        "void dumpCHR_M2(word address) {  // MAPPER 45 - PULSE M2 LO/HI",
+        "void readCHR(bool readrom) {"
+      ],
+      "target": "NES SD dump progress, streaming CRC32 and shorter CRC verification tail",
+      "description": "Diagnostic speed candidate; exact NES source scope reviewed separately, no bank selection or GPIO changes, retain strict existing source guard (NES.ino intentional rejection) and compare linked protected PC/SD instructions. No automatic integration or physical speed claim.",
+      "subject": "[skip ci] NES physical ROM progress, checked streaming CRC and compact verification tail",
+      "candidate_id": "nes-sd-fastcrc",
+      "base_sha": "a7ba0d65b177ee2a8d3d8d57b06356a49ea8bb15",
+      "head_sha": "bacb99c3fdc9af500cdc02acb5756aeec2087e3d",
+      "run_id": "48691629605",
+      "run_attempt": "1",
+      "round_id": "phase54-fast14-nes-sd-fastcrc",
+      "source": "live-independent-measurement",
+      "build_profile": "fast14-v1-gba1-none",
+      "identity_status": "complete",
+      "precheck_status": "new",
+      "retest_of": [],
+      "run_url": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/48691629605",
+      "independent_flash_delta": 768,
+      "independent_ram_delta": 2,
+      "independent_decision": "independent_rejected",
+      "measurement_status": "ok",
+      "reason": "No identical patch or commit was found in the ledger."
     }
   ],
   "duplicate_attempts": [
