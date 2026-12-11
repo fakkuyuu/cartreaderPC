@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "phase54-fast14-nes-sd-fastcrc",
+  "id": "phase54-fast14-nes-sd-light",
   "mode": "full",
   "base": "a7ba0d65b177ee2a8d3d8d57b06356a49ea8bb15",
   "auto_integrate": false,
@@ -12,21 +12,14 @@
   "expected_hw5_ram": 5128,
   "candidates": [
     {
-      "id": "nes-sd-fastcrc",
-      "head": "bacb99c3fdc9af500cdc02acb5756aeec2087e3d",
-      "target": "NES SD dump progress, streaming CRC32 and shorter CRC verification tail",
+      "id": "nes-sd-light",
+      "head": "a87e7e2b2ffa68a3587b173a3cdd52ac44804022",
+      "target": "NES phase-boundary progress and short completion path; original CRC readback",
       "functions": [
         "read_NES",
-        "writeNesRomBlockP54",
-        "dumpPRG",
-        "dumpCHR",
-        "dumpPRG_pulsem2",
-        "dumpCHR_pulsem2",
-        "dumpCHR_M2",
-        "readCHR",
         "compareCRCWithSource"
       ],
-      "description": "Diagnostic speed candidate; exact NES source scope reviewed separately, no bank selection or GPIO changes, retain strict existing source guard (NES.ino intentional rejection) and compare linked protected PC/SD instructions. No automatic integration or physical speed claim.",
+      "description": "Diagnostic lightweight speed candidate, no per-block hooks, CRC readback retained, no mapper changes. Retain generic source gate and independently verify exact scope and existing protected PC/SD linked instructions.",
       "reviewed": true,
       "profile": "fast14-v1-gba1-none",
       "feature_profiles": [],

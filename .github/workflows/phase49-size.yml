@@ -27,6 +27,7 @@ jobs:
       auto_integrate: ${{ steps.prepare.outputs.auto_integrate }}
       speed_validation: ${{ steps.prepare.outputs.speed_validation }}
       nes_sd_validation: ${{ steps.prepare.outputs.nes_sd_validation }}
+      nes_light_validation: ${{ steps.prepare.outputs.nes_light_validation }}
       source_run_id: ${{ steps.prepare.outputs.source_run_id }}
       source_run_attempt: ${{ steps.prepare.outputs.source_run_attempt }}
       source_workflow_commit: ${{ steps.prepare.outputs.source_workflow_commit }}
@@ -495,3 +496,38 @@ jobs:
             nes-validation/*.log
             nes-validation/regression/*.json
             nes-validation/regression/*.log
+
+  nes-light-regression:
+    needs: [prepare, aggregate]
+    if: ${{ !cancelled() && needs.prepare.outputs.nes_light_validation == 'true' && needs.aggregate.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase49-candidate-nes-sd-light
+          path: nes-candidate
+      - name: Validate lightweight source scope and run PC and host regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin a7ba0d65b177ee2a8d3d8d57b06356a49ea8bb15 a87e7e2b2ffa68a3587b173a3cdd52ac44804022
+          python .github/scripts/phase49-nes-light-scope.py
+          python -m pip install -r pc/requirements.txt
+          python .github/scripts/phase49-regression.py compare --repo "$GITHUB_WORKSPACE" --manifest nes-light-validation/manifest.json --output "$GITHUB_WORKSPACE/nes-light-validation/regression"
+          g++ -std=c++11 -O2 -Wall -Wextra -Werror -I nes-light-validation/regression/final-source/Cart_Reader .github/scripts/phase49-initial-db-scan-test.cpp -o "$RUNNER_TEMP/initial-db-scan"
+          "$RUNNER_TEMP/initial-db-scan" | tee nes-light-validation/initial-db-scan.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase49-nes-light-regression
+          path: |
+            nes-light-validation/manifest.json
+            nes-light-validation/*.log
+            nes-light-validation/regression/*.json
+            nes-light-validation/regression/*.log
