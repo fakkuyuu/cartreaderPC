@@ -503,32 +503,13 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 // 0: compact daily build; 1: retain detailed SD and PC profiling output.
 // May be overridden with -DOPTION_VERBOSE_PROFILE=0 or =1.
 // SD transfer/result, PC file validation, CRC/checksum, RAM safety checks,
-// error reporting and actual transfer/benchmark timing remain available.
+// error reporting and actual transfer timing remain available.
 // Existing hardware/FASTCRC options are independent.
 #ifndef OPTION_VERBOSE_PROFILE
 #define OPTION_VERBOSE_PROFILE 0
 #endif
 #if OPTION_VERBOSE_PROFILE != 0 && OPTION_VERBOSE_PROFILE != 1
 #error OPTION_VERBOSE_PROFILE must be 0 or 1.
-#endif
-
-// Phase 32: the temporary-file SD write benchmark is optional.
-// Defaults to the verbose build; override independently when needed.
-// Command Z still replies and returns to the menu when disabled.
-#ifndef OPTION_SD_WRITE_BENCH
-#define OPTION_SD_WRITE_BENCH OPTION_VERBOSE_PROFILE
-#endif
-#if OPTION_SD_WRITE_BENCH != 0 && OPTION_SD_WRITE_BENCH != 1
-#error OPTION_SD_WRITE_BENCH must be 0 or 1.
-#endif
-
-// Optional synthetic 1 MiB PC transfer tests (T/Y/W), not the automatic
-// link checks or manual baud scan. Independent override for daily builds.
-#ifndef OPTION_PC_TX_TEST
-#define OPTION_PC_TX_TEST OPTION_VERBOSE_PROFILE
-#endif
-#if OPTION_PC_TX_TEST != 0 && OPTION_PC_TX_TEST != 1
-#error OPTION_PC_TX_TEST must be 0 or 1.
 #endif
 
 // Experiment: dedicated SPI only during full physical CRC32 readback on HW3.

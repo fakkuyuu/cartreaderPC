@@ -19,7 +19,6 @@ using GbaRepairDigest = uint32_t (*)(uint32_t, const uint32_t*);
 enum RetryProfile : uint8_t {
   RETRY_PROFILE_GBA = 0,
   RETRY_PROFILE_SNES = 11,
-  RETRY_PROFILE_BENCHMARK = 12,
   RETRY_PROFILE_SNES_EXPERIMENTAL = 13,
   RETRY_PROFILE_MD = 14,
   RETRY_PROFILE_N64 = 15,
@@ -56,12 +55,8 @@ void setPcStorage(bool enabled);
 bool enterDumpBaud();
 bool leaveDumpBaud();
 void streamWrite(uint8_t handle, uint32_t offset, const uint8_t* source, uint16_t count);
-void streamWritePair(uint8_t handle, uint32_t offset,
-                     const uint8_t* first, uint16_t firstCount,
-                     const uint8_t* second, uint16_t secondCount);
 bool streamCheckpoint(uint8_t handle, uint32_t expectedEnd, bool& cancelled);
 uint8_t streamCheckpointBlocks();
-uint16_t streamBlockSize();
 void profileBegin();
 uint32_t profileReadStart();
 void profileReadEnd(uint32_t start);
@@ -70,14 +65,6 @@ void activityBlinking();
 void stop();
 void resetAfterHostLoss();
 bool detachToPhysical();
-uint32_t benchmark();
-bool benchmarkOne(uint8_t index, uint32_t& baud);
-void printBenchmarkResult(bool passed, uint32_t baud);
-void transmitTest(bool test2M, bool compareRetry = false);
-// Used only around a full aligned ROM write. Checkpoint replies use bytes 0..5;
-// the next cartridge block occupies data[16..527] until finishPrefetch().
-void preparePrefetch(void (*readWord)(uint8_t*));
-bool finishPrefetch(uint8_t* destination);
 void menuReady();
 void pressButtonReady();
 void put32(uint8_t* p, uint32_t v);
@@ -112,7 +99,6 @@ class PcFsFile : public Stream {
   operator bool() const { return handle != 0; }
   bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes = false, bool experimental = false, PcLink::GbaRepairDigest repairDigest = nullptr);
   bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), PcLink::RetryProfile profile, void (*roundStarted)(uint8_t), bool fallbackBeforePayload = false, void (*progress)(uint32_t) = nullptr, PcLink::GbaRepairDigest repairDigest = nullptr) __attribute__((noinline,noclone));
-  void benchmarkRetry(void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), uint32_t& elapsed);
   bool isOpen() const { return handle != 0; }
   bool isDir() const { return kind & 1; }
   bool isFile() const { return handle && !isDir(); }
@@ -202,7 +188,6 @@ class HybridSdFs {
   bool selectPhysical(uint8_t chipSelect);
   void selectPc();
   bool browserRequest(uint8_t chipSelect);
-  void benchmarkPhysicalWrite(uint8_t chipSelect);
   // Physical SD only. The caller must exclude other hardware SPI devices.
   bool physicalDedicatedSpi();
   bool setPhysicalDedicatedSpi(bool dedicated);
@@ -246,7 +231,6 @@ extern PcSerial PcConsole;
 
 // Cold diagnostic text shared across the sketch and PcStorage.cpp.
 namespace SdSharedFlashText {
-extern const char benchSkipLowRam[] PROGMEM;
 extern const char fusedBlocks[] PROGMEM;
 extern const char fastNoReread[] PROGMEM;
 extern const char gbaFastIncomplete[] PROGMEM;

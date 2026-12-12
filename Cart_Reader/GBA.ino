@@ -1445,11 +1445,6 @@ void readROM_GBA() {
   uint32_t totalProgressBar = (uint32_t)(cartSize);
   startProgressBar(totalProgressBar);
 
-  const bool usePrefetch=PcLink::usingPcStorage() && myFile.isPc()
-                        && PcLink::streamBlockSize()==1024;
-  bool prefetched=false;
-  uint16_t prefetchedBlocks=0;
-
 #if defined(HW3) && !defined(ENABLE_LCD)
   // HW3's OLED is I2C. HW4/HW5 use a hardware-SPI LCD and must keep
   // shared mode while their normal progress display is active.
@@ -1572,8 +1567,7 @@ void readROM_GBA() {
       }
     } else
 #endif
-    if(!prefetched) readRomBlock_GBA(myAddress);
-    prefetched=false;
+    readRomBlock_GBA(myAddress);
     PcLink::profileReadEnd(readStart);
 
 #if OPTION_GBA_SD_CRC_MODE != 0
@@ -1587,16 +1581,6 @@ void readROM_GBA() {
 #endif
 
     // Write to SD
-    // A 1024-byte frame is emitted on every second 512-byte write. Read the
-    // next block while that frame drains; the last write has no next block.
-    bool tryPrefetch=usePrefetch && (myAddress & 512UL) && myAddress+512<cartSize;
-    if(tryPrefetch) {
-      uint32_t nextWord=(myAddress+512)>>1;
-      prefetchLowGBA=0;
-      prefetchMidGBA=(uint8_t)(nextWord>>8);
-      prefetchHighGBA=(uint8_t)(nextWord>>16);
-      PcLink::preparePrefetch(prefetchWordGBA);
-    }
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_WRITE_PREFETCH
     if (seqActive && extra) {
       // The driver only arms for the exact source pointer and full sector.
@@ -1673,11 +1657,6 @@ void readROM_GBA() {
     }
     (void)fastFused;
 #endif
-    if(tryPrefetch) {
-      // Consume before progress/LED console messages reuse PcLink::data.
-      prefetched=PcLink::finishPrefetch(sdBuffer);
-      if(OPTION_VERBOSE_PROFILE && prefetched) ++prefetchedBlocks;
-    }
 
     processedProgressBar += 512;
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_COARSE_PROGRESS
@@ -1810,9 +1789,6 @@ void readROM_GBA() {
 #endif
   }
 #endif
-  if(OPTION_VERBOSE_PROFILE && usePrefetch) {
-    pcPrintSdMetricLine(F("[Prefetch] GBA blocks="), prefetchedBlocks);
-  }
 #if OPTION_GBA_SD_CRC_MODE != 0
   if (fastEnabled) {
     fastRaw = fastCrc.raw;

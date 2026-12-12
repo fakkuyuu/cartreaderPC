@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "PcStorage.h"
 #include "PcTimedReplyHeader.h"
-#include "SdWriteBench.h"
 #include "SdDumpDirectory.h"
 #undef FsFile
 #undef SdFile
@@ -116,13 +115,10 @@ void writeDumpTimestamp(Print& target, const __FlashStringHelper* label, uint32_
 }
 
 bool hasHostSnesLookup() { return hostSnesLookup; }
-static uint16_t transferBlockSize = 512;
 static bool ledActivity = false;
-static void (*prefetchReader)(uint8_t*) = nullptr;
-static uint16_t prefetchUsed = 0;
 static uint8_t* borrowSdPrefetchBuffer() {
 #if SD_PC_LOAN_ENABLED
-  return sdPcLoan.acquire(data, started, pcStorage, prefetchReader != nullptr,
+  return sdPcLoan.acquire(data, started, pcStorage, false,
                           sampleRam(RAM_TRANSFER));
 #else
   return nullptr;
@@ -135,25 +131,6 @@ static bool releaseSdPrefetchBuffer(const uint8_t* buffer) {
   (void)buffer;
   return false;
 #endif
-}
-void preparePrefetch(void (*readWord)(uint8_t*)) {
-  requirePcBuffer();
-  prefetchUsed=0;
-  prefetchReader=readWord;
-}
-bool finishPrefetch(uint8_t* destination) {
-  prefetchReader=nullptr;
-  if(prefetchUsed!=512) return false;
-  memcpy(destination,data+16,512);
-  return true;
-}
-static void prefetchPoll() {
-  // Deterministic interleave: PC71's UART-backlog condition never completed
-  // a block on the tested hardware. Read one word every two payload bytes.
-  if(prefetchUsed<512) {
-    prefetchReader(data+16+prefetchUsed);
-    prefetchUsed+=2;
-  }
 }
 // Timing telemetry removed after the controlled SD-copy stall comparison.
 void profileBegin() {}
@@ -221,7 +198,7 @@ void stop() {
 void resetAfterHostLoss() {
   // Returning into an arbitrary filesystem call after the host disappears can
   // leave open handles and menu state inconsistent.  A watchdog restart is
-  // the same safe recovery path already used after the baud benchmark.  On
+  // the same safe recovery path used after a serial link failure. On
   // the next boot the reader selects physical SD when no PC host answers.
   pcStorage=false;
   started=false;
@@ -326,26 +303,12 @@ void reportRam(uint8_t stage) {
   notifyPayload(26,payload,sizeof(payload));
   ramReportedAt=millis();
 }
-static uint16_t __attribute__((noinline)) writePrefetchedSpan(const uint8_t* payload, uint16_t length, uint16_t c) {
-  for (uint16_t i = 0; i < length; ++i) {
-    if (!(i & 1) && prefetchUsed < 512) prefetchPoll();
-    Serial.write(payload[i]); c = crc(c, payload[i]);
-  }
-  return c;
-}
 void streamWrite(uint8_t handle, uint32_t offset, const uint8_t* source, uint16_t count) {
   if(count>512) stop();
   // Serialize the caller-owned cache directly. Avoid copying it through the
   // shared request/reply buffer; HardwareSerial owns queued bytes on return.
-  streamWritePair(handle,offset,source,count,nullptr,0);
-}
-void streamWritePair(uint8_t handle, uint32_t offset,
-                     const uint8_t* first, uint16_t firstCount,
-                     const uint8_t* second, uint16_t secondCount) {
   requirePcBuffer();
   sampleRam(RAM_TRANSFER);
-  if(firstCount>512 || secondCount>512 || firstCount+secondCount>1024) stop();
-  uint16_t count=firstCount+secondCount;
   uint16_t payloadLength=count+5;
   uint16_t seq=++sequence;
   uint16_t c=writeFrameHeader(22,seq,payloadLength);
@@ -353,13 +316,7 @@ void streamWritePair(uint8_t handle, uint32_t offset,
   prefix[0] = handle;
   put32(prefix + 1, offset);
   c = writePayloadBytes(prefix, sizeof(prefix), c);
-  if(prefetchReader) {
-    c=writePrefetchedSpan(first,firstCount,c);
-    c=writePrefetchedSpan(second,secondCount,c);
-  } else {
-    c=writePayloadBytes(first,firstCount,c);
-    c=writePayloadBytes(second,secondCount,c);
-  }
+  c=writePayloadBytes(source,count,c);
   writeFrameTrailer(c);
   periodicRam(RAM_TRANSFER);
 }
@@ -371,7 +328,6 @@ bool streamCheckpoint(uint8_t handle, uint32_t expectedEnd, bool& cancelled) {
   return true;
 }
 uint8_t streamCheckpointBlocks() { return checkpointBlocks; }
-uint16_t streamBlockSize() { return transferBlockSize; }
 void menuReady() { reportRam(RAM_MENU); notify(20,0); }
 static void activityNotify(const char* message, uint8_t length) {
   // The LED event is one-way, like PcSerial::flush and RAM telemetry.
@@ -475,15 +431,6 @@ static bool echoTest(uint16_t length, uint8_t pattern) {
   }
   return readControlChecksum(deadline,c);
 }
-// Exercise the actual ROM-dump direction: a full 512-byte frame travels from
-// the Mega to the PC and only the small status reply travels back.  The older
-// echo test returned all 512 bytes to the Mega as well, so a weak PC->Mega
-// path could incorrectly reject a baud rate that is usable for dumping.
-static bool dumpPathTest(uint8_t pattern) {
-  for (uint16_t i=0; i<512; i++) data[i]=(uint8_t)(i^pattern^0x5A);
-  uint16_t n=call(24,512);
-  return n==1 && data[0]==0;
-}
 static void __attribute__((noinline)) changeBaudWithDelaysR128(uint32_t target, uint16_t before, uint16_t after) {
   Serial.flush();
   delay(before);
@@ -491,14 +438,14 @@ static void __attribute__((noinline)) changeBaudWithDelaysR128(uint32_t target, 
   Serial.begin(target);
   delay(after);
 }
-// Only normal-baud echo/benchmark recovery, not raw 2M handoff.
+// Only normal-baud echo recovery, not raw 2M handoff.
 static void __attribute__((noinline,noclone)) restoreTestBaud(uint32_t previous) {
   Serial.flush(); Serial.end(); Serial.begin(previous); activeBaud=previous;
 }
 static bool switchRuntimeBaud(uint32_t target) {
   if (target == activeBaud) return true;
   put32(data,target);
-  data[4]=1; // Runtime switch: host must not start benchmark recovery logic.
+  data[4]=1; // Runtime switch.
   uint16_t got=call(17,5);
   if(got!=1 || data[0]) return false;
   changeBaudWithDelaysR128(target, 80, 80);
@@ -1138,7 +1085,7 @@ static void gbaN64Handoff() {
 
 static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                              void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*),
-                             uint8_t mode, uint32_t* measuredUs = nullptr,
+                             uint8_t mode,
                              void (*roundStarted)(uint8_t) = nullptr,
                              bool fallbackBeforePayload = false,
                              void (*progress)(uint32_t) = nullptr,
@@ -1171,14 +1118,14 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
                          : F("[WS 2M] request baud=2000000 transport=MD"));
   }
   uint8_t commonOffer = 0;
-  if (!prefetchReader && (mode == RETRY_PROFILE_SNES ||
+  if ((mode == RETRY_PROFILE_SNES ||
       mode == RETRY_PROFILE_SNES_EXPERIMENTAL || mode == RETRY_PROFILE_N64 || mdWide) &&
       sampleRam(RAM_TRANSFER) >= 1536) {
     commonOffer = mode == RETRY_PROFILE_SNES ? 40 :
                   mode == RETRY_PROFILE_SNES_EXPERIMENTAL ? 41 : mdWide ? 42 : 43;
   }
   const bool ramEligible = mode == RETRY_PROFILE_GBA && !roundStarted &&
-                           !progress && !fallbackBeforePayload && !prefetchReader;
+                           !progress && !fallbackBeforePayload;
   // GBA modes 29..25 request 1024/512/256/128/64 blocks of 128 bytes.
   // GBA modes 24..21 request 512/256/128/64 blocks of 256 bytes.
   // Existing modes 20..16 still request 512/256/128/64/32 blocks of 512 bytes.
@@ -1300,20 +1247,17 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   const uint32_t readyStarted = millis();
   while (!gbaReplyAvailable(directRx)) {
     if (millis() - readyStarted >= 3000UL) {
-      if (fallbackBeforePayload) {
-        // The host did not see a raw 2M marker, so no ROM payload has begun.
-        // Restore the normal link before the caller starts its legacy dump.
-        gbaFlushTx();
-        delay(50);
-        Serial.end();
-        Serial.begin(safeBaud);
-        activeBaud = safeBaud;
-        delay(100);
-        PcConsole.println(F("[N64 2M] negotiation timed out before payload; using normal transfer"));
-        if (inlineTable) free(inlineTable);
-        return false;
-      }
-      stop();
+      // No ready acknowledgement and no payload. The caller can still
+      // start an ordinary dump from offset zero on this connection.
+      gbaFlushTx();
+      delay(50);
+      Serial.end();
+      Serial.begin(safeBaud);
+      activeBaud = safeBaud;
+      delay(100);
+      PcConsole.println(F("[2M] ready timeout; using normal transfer"));
+      if (inlineTable) free(inlineTable);
+      return false;
     }
     sendFrame(0xffffffffUL, 0xff, true, beginBlock, readWord);
     gbaFlushTx();
@@ -1325,7 +1269,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
   // GBA GPIO callbacks do not use data; exclude callbacks that could
   // reenter CRPC or use the prefetch area. Retain the Flash sender otherwise.
   static_assert(dataCapacity >= 16 + sizeof(crcByte), "CRC16 table fits");
-  const bool ramCrc = (commonFast || ws || (ramEligible && (frameShift == 8 || inline512))) && !prefetchReader;
+  const bool ramCrc = commonFast || ws || (ramEligible && (frameShift == 8 || inline512));
   if (compact && !ramCrc) stop();
   int16_t ramCrcMinGap = INT16_MAX;
   if (ramCrc) {
@@ -1429,7 +1373,6 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     gbaFlushTx();
   }
   if (inlineTable) free(inlineTable);
-  if (measuredUs) *measuredUs = streamUs;
   delay(150);
   // Serial.begin restores RXCIE0 when the raw transfer ends.
   Serial.end();
@@ -1446,7 +1389,7 @@ static bool gbaRetryTransfer(uint8_t handle, uint32_t length,
     pcPrintSdMetricLine(F(" inline_crc32="), inlineCrc ? 1 : 0);
   }
 #if OPTION_VERBOSE_PROFILE
-  PcConsole.print(pce ? F("[PCE") : ws ? F("[WS") : mode == PcLink::RETRY_PROFILE_N64 ? F("[N64") : mode == PcLink::RETRY_PROFILE_MD ? F("[MD") : mode == PcLink::RETRY_PROFILE_SNES || mode == PcLink::RETRY_PROFILE_SNES_EXPERIMENTAL ? F("[SNES") : mode == PcLink::RETRY_PROFILE_BENCHMARK ? F("[Benchmark") : F("[GBA"));
+  PcConsole.print(pce ? F("[PCE") : ws ? F("[WS") : mode == PcLink::RETRY_PROFILE_N64 ? F("[N64") : mode == PcLink::RETRY_PROFILE_MD ? F("[MD") : mode == PcLink::RETRY_PROFILE_SNES || mode == PcLink::RETRY_PROFILE_SNES_EXPERIMENTAL ? F("[SNES") : F("[GBA"));
   pcPrintSdMetric(F(" 2M profile] payload_us="), gbaPayloadUs);
   pcPrintSdMetric(F(" reply_us="), replyUs);
   pcPrintSdMetricLine(F(" stream_us="), streamUs);
@@ -1547,8 +1490,6 @@ bool tryStart(uint16_t timeoutMs) {
     uint32_t preferred=get32(hello+1);
     uint32_t preferredDump=helloLength>=9 ? get32(hello+5) : preferred;
     uint8_t negotiatedBlocks=(helloLength>=10 && hello[9]>=8 && hello[9]<=64) ? hello[9] : 8;
-    uint16_t negotiatedSize=helloLength>=12 ? (uint16_t)(hello[10]|((uint16_t)hello[11]<<8)) : 512;
-    if(negotiatedSize!=1024) negotiatedSize=512;
     if(preferred!=250000UL) {
       put32(data,preferred);
       call(17,4);
@@ -1565,14 +1506,9 @@ bool tryStart(uint16_t timeoutMs) {
     }
     dumpBaud=preferredDump;
     checkpointBlocks=negotiatedBlocks;
-    transferBlockSize=negotiatedSize;
   }
   }
   PcConsole.println(F("[Browser protocol] 1"));
-  pcPrintSdMetric(F("[Transfer block active] "), transferBlockSize);
-  PcConsole.println(F(" bytes"));
-  pcPrintSdMetricLine(F("[Checkpoint active] "), (uint16_t)checkpointBlocks*transferBlockSize/1024);
-  pcPrintSdMetricLine(F("[TX buffer] "), SERIAL_TX_BUFFER_SIZE);
   return true;
 no_host:
   while(Serial.available()) Serial.read();
@@ -1584,130 +1520,6 @@ no_host:
 void start() {
   if(!tryStart(1500)) stop();
 }
-static const uint32_t benchmarkRates[] PROGMEM = {285714UL, 333333UL, 400000UL, 500000UL, 666667UL, 1000000UL, 2000000UL};
-
-void printBenchmarkResult(bool passed, uint32_t baud) {
-  PcConsole.print(passed ? F("[Benchmark] passed baud=") : F("[Benchmark] failed baud="));
-  PcConsole.println(baud);
-}
-
-static bool startBenchmarkRate(uint32_t candidate) {
-  pcPrintSdMetricLine(F("[Benchmark] testing baud="), candidate);
-  put32(data, candidate);
-  call(17, 4); // Host acknowledges at the old baud before either side switches.
-  if (data[0]) return false;
-  changeBaudWithDelaysR128(candidate, 200, 100);
-  return true;
-}
-
-static bool __attribute__((noinline)) benchmarkDumpRoundsR128(uint32_t baud) {
-  const uint8_t rounds = baud > 500000UL ? 128 : 16;
-  for (uint8_t round = 0; round < rounds; ++round) {
-    if (!dumpPathTest(round)) return false;
-  }
-  return true;
-}
-
-uint32_t benchmark() {
-  // Exact or low-error divisors for the Mega2560's 16 MHz UART.
-  for (uint8_t r = 0; r < 7; r++) {
-    uint32_t candidate = pgm_read_dword(&benchmarkRates[r]);
-    uint32_t previous = activeBaud;
-    if (!startBenchmarkRate(candidate)) break;
-    if (benchmarkDumpRoundsR128(candidate)) {
-      activeBaud = candidate;
-      printBenchmarkResult(true, candidate);
-    } else {
-      restoreTestBaud(previous);
-      // The host may still be blocked in a one-second read at the failed
-      // speed. Keep silent long enough for its timeout/fallback, then send
-      // the recovery status at the restored speed.
-      delay(3200);
-      printBenchmarkResult(false, candidate);
-      // A USB-UART can reject 666667 while supporting standard 1M/2M rates.
-      // Treat every candidate as an independent test.
-      continue;
-    }
-  }
-  return activeBaud;
-}
-bool benchmarkOne(uint8_t index, uint32_t& candidate) {
-  if (index >= 7) return false;
-  candidate = pgm_read_dword(&benchmarkRates[index]);
-  uint32_t previous = activeBaud;
-  if (!startBenchmarkRate(candidate)) return false;
-  // Stress rates above 500 kbaud for 64 KiB. The former 8 KiB probe could
-  // occasionally accept 2 Mbaud even though a real ROM failed immediately.
-  if (!benchmarkDumpRoundsR128(candidate)) {
-    restoreTestBaud(previous);
-    return false;
-  }
-  activeBaud = candidate;
-  return true;
-}
-#if OPTION_PC_TX_TEST
-static uint8_t benchmarkByte;
-static void beginBenchmarkBlock(uint32_t offset) { benchmarkByte = offset; }
-static void readBenchmarkWord(uint8_t* word) {
-  word[0] = benchmarkByte++;
-  word[1] = benchmarkByte++;
-}
-
-static void printTxTestLine(const __FlashStringHelper* message) {
-  PcConsole.print(F("[TX test] "));
-  PcConsole.println(message);
-}
-
-void transmitTest(bool test2M, bool compareRetry) {
-  if(!connected()) return;
-  static const char txFilePath[] PROGMEM = "/__diagnostics__/tx-test.crpctest";
-  PcSdFs fs;
-  strcpy_P((char*)sdBuffer,PSTR("/__diagnostics__"));
-  if(!fs.mkdir((char*)sdBuffer)) {
-    printTxTestLine(F("directory error"));
-    return;
-  }
-  PcFsFile file;
-  strcpy_P((char*)sdBuffer,txFilePath);
-  if(!file.open((char*)sdBuffer,O_WRITE|O_CREAT|O_TRUNC)) {
-    printTxTestLine(F("open error"));
-    return;
-  }
-  // Reuse the cartridge block buffer; no extra SRAM and no cartridge access.
-  for(uint16_t i=0;i<512;i++) sdBuffer[i]=(uint8_t)i;
-  printTxTestLine(F("starting 1048576 bytes"));
-  const uint32_t configuredDumpBaud = dumpBaud;
-  if(test2M) {
-    printTxTestLine(F("diagnostic 2M"));
-    dumpBaud = 2000000UL;
-  }
-  if(!enterDumpBaud()) stop();
-  uint32_t startedUs=micros();
-  for(uint16_t block=0;block<2048;block++) file.write(sdBuffer,512);
-  file.flush();
-  Serial.flush();
-  uint32_t transferUs=micros()-startedUs;
-  // Close checks the complete pattern on the host and returns to safe baud.
-  file.close();
-  dumpBaud = configuredDumpBaud;
-  if (compareRetry) {
-    strcpy_P((char*)sdBuffer,txFilePath);
-    if (!file.open((char*)sdBuffer,O_WRITE|O_CREAT|O_TRUNC)) return;
-    uint32_t retryUs = 0;
-    file.benchmarkRetry(beginBenchmarkBlock, readBenchmarkWord, retryUs);
-    file.close();
-    pcPrintSdMetric(F("[Benchmark] retry comparison "), transferUs);
-    PcConsole.print(' ');
-    PcConsole.println(retryUs);
-  }
-  pcPrintSdMetricLine(F("[TX test] transfer_us="), transferUs);
-  printTxTestLine(F("complete"));
-}
-#else
-void transmitTest(bool, bool) {
-  PcConsole.println(F("[TX test] disabled in this build"));
-}
-#endif
 static size_t checkedPathLength(const char* path) {
   size_t length = strlen(path);
   if (length > 260) stop();
@@ -1721,7 +1533,6 @@ static bool path(uint8_t op, const char* p) {
 PcSerial PcConsole;
 
 namespace SdSharedFlashText {
-const char benchSkipLowRam[] PROGMEM = "[SD bench] SKIP low RAM";
 const char fusedBlocks[] PROGMEM = " fused_blocks=";
 const char fastNoReread[] PROGMEM = "FASTCRC: no SD reread";
 const char gbaFastIncomplete[] PROGMEM = "GBA FASTCRC incomplete/close failed";
@@ -1856,19 +1667,11 @@ bool __attribute__((noinline,noclone)) PcFsFile::romRetry2M(uint32_t length, voi
                            PcLink::GbaRepairDigest repairDigest) {
   if (!writable || !handle || pos || !length || length % 512) return false;
   if (!PcLink::gbaRetryTransfer(handle, length, beginBlock, readWord,
-                                (uint8_t)profile, nullptr, roundStarted,
+                                (uint8_t)profile, roundStarted,
                                 fallbackBeforePayload, progress, repairDigest)) return false;
   pos = size = length;
   return true;
 }
-
-#if OPTION_PC_TX_TEST
-void PcFsFile::benchmarkRetry(void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), uint32_t& elapsed) {
-  const uint32_t length = 1048576UL;
-  if (PcLink::gbaRetryTransfer(handle, length, beginBlock, readWord, PcLink::RETRY_PROFILE_BENCHMARK, &elapsed))
-    pos = size = length;
-}
-#endif
 
 void PcFsFile::close() {
   if(!handle) return;
@@ -1919,19 +1722,10 @@ size_t PcFsFile::write(const uint8_t* src,size_t n) {
   size_t done=0;
   while(done<n) {
     if(!dirty) { base=pos; used=0; dirty=true; }
-    if(used==512 && PcLink::streamBlockSize()==1024) {
-      size_t take=min(n-done,(size_t)512);
-      if(writable && !PcLink::enterDumpBaud()) PcLink::stop();
-      PcLink::streamWritePair(handle,base,sharedFileCache,512,src+done,take);
-      done+=take; advanceWritePosition(take);
-      dirty=false; used=0;
-      checkpointFrame(pos);
-      continue;
-    }
     size_t take=min(n-done,(size_t)(512-used));
     memcpy(sharedFileCache+used,src+done,take); used+=take; done+=take;
     advanceWritePosition(take);
-    if(used==512 && PcLink::streamBlockSize()==512) flush();
+    if(used==512) flush();
   }
   return done;
 }
@@ -2347,104 +2141,6 @@ bool HybridSdFs::setPhysicalDedicatedSpi(bool dedicated) {
   return physicalReady && local.setDedicatedSpi(dedicated);
 }
 
-#if OPTION_SD_WRITE_BENCH
-// Diagnostic only: bypass HybridFsFile/USB and exercise the real SD file API.
-// Do not change normal dump settings until the winning case is measured.
-static bool sdWriteBenchCase(PhysicalSdFs& volume, uint16_t chunk,
-                             bool dedicated, bool preallocate) {
-  pcPrintSdMetric(F("[SD bench] chunk="), chunk);
-  pcPrintSdMetric(SD_SHARED_FLASH(dedicated), dedicated);
-  pcPrintSdMetricLine(F(" prealloc="), preallocate);
-  ::FsFile file;
-  uint8_t* buffer = sdBuffer;
-  // Keep at least 1280 B sampled gap for the filesystem calls and interrupts.
-  if (chunk > 512) {
-    if (PcLink::sampleRam(PcLink::RAM_TRANSFER) < (int16_t)(chunk + 1282U)) {
-      PcConsole.println(SD_SHARED_FLASH(benchSkipLowRam));
-      return true;
-    }
-    buffer = static_cast<uint8_t*>(malloc(chunk));
-    if (!buffer || PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
-      free(buffer);
-      PcConsole.println(SD_SHARED_FLASH(benchSkipLowRam));
-      return true;
-    }
-  } else if (PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1280) {
-    PcConsole.println(SD_SHARED_FLASH(benchSkipLowRam));
-    return true;
-  }
-  if (volume.isDedicatedSpi() != dedicated && !volume.setDedicatedSpi(dedicated)) {
-    if (chunk > 512) free(buffer);
-    PcConsole.println(F("[SD bench] SKIP SPI mode unavailable"));
-    return true;
-  }
-  const uint32_t total = 4UL * 1024 * 1024;
-  const SdWriteBenchResult result = runSdWriteBench(file, volume,
-      "/CRPCBEN.BIN", buffer, chunk, sdBuffer, total, preallocate,
-      O_WRITE | O_CREAT | O_EXCL, O_READ,
-      []() -> uint32_t { return micros(); });
-  if (chunk > 512) free(buffer);
-  // Numeric status: 0 verified/removed, 1 open, 2 preallocate,
-  // 3 write/sync, 4 close, 5 verify, 6 cleanup.
-  PcConsole.print(F("[SD bench] status=")); PcConsole.print(result.status);
-  pcPrintSdMetric(SD_SHARED_FLASH(bytes), result.bytes);
-  pcPrintSdMetric(SD_SHARED_FLASH(prepUs), result.prepUs);
-  pcPrintSdMetric(F(" write_us="), result.writeUs);
-  pcPrintSdMetric(SD_SHARED_FLASH(elapsedUs), result.elapsedUs);
-  pcPrintSdMetric(F(" verify_us="), result.verifyUs);
-  pcPrintSdMetric(SD_SHARED_FLASH(readUs), result.readUs);
-  if (result.status == SD_BENCH_OK && result.writeUs && result.elapsedUs) {
-    // 4096 * 1,000,000 fits in uint32_t. Report only verified writes.
-    PcConsole.print(F(" write_KiB_s="));
-    PcConsole.print(4096000000UL / result.writeUs);
-    PcConsole.print(F(" elapsed_KiB_s="));
-    PcConsole.print(4096000000UL / result.elapsedUs);
-    if (result.readUs) {
-      PcConsole.print(F(" read_KiB_s="));
-      PcConsole.print(4096000000UL / result.readUs);
-    }
-  }
-  PcConsole.println();
-  // A fragmented/full card can reject contiguous allocation without being
-  // faulty. Other failures stop the benchmark, including a leftover file.
-  return result.status == SD_BENCH_OK || result.status == SD_BENCH_PREALLOC;
-}
-
-void HybridSdFs::benchmarkPhysicalWrite(uint8_t chipSelect) {
-  if (!PcLink::connected() || PcLink::usingPcStorage()) {
-    PcConsole.println(F("[SD bench] Select SD storage first"));
-    return;
-  }
-  if (!physicalReady && !beginPhysical(chipSelect)) {
-    PcConsole.println(F("[SD bench] SD init failed"));
-    return;
-  }
-  // No truncation and no deletion of an earlier interrupted test file.
-  if (local.exists("/CRPCBEN.BIN")) {
-    PcConsole.println(F("[SD bench] CRPCBEN.BIN already exists; not touched"));
-    return;
-  }
-  const bool originalSpi = local.isDedicatedSpi();
-  PcConsole.println(F("[SD bench] begin 4 MiB per case; do not remove SD"));
-  bool ok = true;
-  for (uint8_t test = 0; test < 7; ++test) {
-    const uint16_t chunk = test == 6 ? 2048 : (test & 1 ? 1024 : 512);
-    if (!sdWriteBenchCase(local, chunk, test >= 2, test >= 4)) {
-      ok = false;
-      break;
-    }
-  }
-  if (local.isDedicatedSpi() != originalSpi && !local.setDedicatedSpi(originalSpi)) {
-    PcConsole.println(F("[SD bench] SPI restore failed; reset reader before dumping"));
-    ok = false;
-  }
-  PcConsole.println(ok ? F("[SD bench] complete") : F("[SD bench] stopped"));
-}
-#else
-void HybridSdFs::benchmarkPhysicalWrite(uint8_t) {
-  PcConsole.println(F("[SD bench] disabled in this build"));
-}
-#endif
 static bool sdBrowserFailure(const __FlashStringHelper* message) {
   PcConsole.print(F("[SD Browser] "));
   PcConsole.println(message);
@@ -2545,7 +2241,7 @@ bool __attribute__((noinline,noclone)) HybridSdFs::browserRequest(uint8_t chipSe
     if(action=='C' && index==count) {
       sdCopyReadSize=readSize;
       sdCopyLastProgress=millis();
-      PcLink::checkpointBlocks=16384UL/PcLink::transferBlockSize;
+    PcLink::checkpointBlocks=32; // 16 KiB at 512 bytes per frame
       restore.spi=physicalVolume->isDedicatedSpi();
       if(dedicated && !restore.spi) {
         if(!physicalVolume->setDedicatedSpi(true)) {

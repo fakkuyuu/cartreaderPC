@@ -4431,20 +4431,10 @@ byte questionBox_Serial(const __FlashStringHelper* question, char answers[7][20]
 static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
                                     bool &bootHeaderSelected, uint8_t &pcButtonEvent)
     __attribute__((noinline));
-static void rebootAfterPcBenchmark() {
-  standaloneSuppressNextBoot();
-  wdt_enable(WDTO_15MS);
-  while (1) {}
-}
-
 static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
                                     bool &bootHeaderSelected, uint8_t &pcButtonEvent) {
-      // These commands all finish at the same idle numbered menu.
-      if (incomingByte == 'T' || incomingByte == 'Y' || incomingByte == 'W' ||
-          incomingByte == 'Z' || incomingByte == 'H') {
-        if (incomingByte == 'Z') sd.benchmarkPhysicalWrite(SS);
-        else if (incomingByte == 'H') sd.copyPhysicalToPc(SS);
-        else PcLink::transmitTest(incomingByte == 'Y', incomingByte == 'W');
+      if (incomingByte == 'H') {
+        sd.copyPhysicalToPc(SS);
         PcLink::menuReady();
         return 1;
       }
@@ -4498,20 +4488,6 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
         PcConsole.println(F("[Storage Mode] PC"));
         PcLink::menuReady();
     return 1;
-      }
-      if (incomingByte >= 'A' && incomingByte <= 'G') {
-        uint32_t testedBaud = 0;
-        bool passed = PcLink::benchmarkOne(incomingByte - 'A', testedBaud);
-        PcLink::printBenchmarkResult(passed, testedBaud);
-        delay(300);
-        rebootAfterPcBenchmark();
-      }
-      if (incomingByte == 'b' || incomingByte == 'B') {
-        PcConsole.println(F("[Benchmark] command received"));
-        uint32_t selectedBaud = PcLink::benchmark();
-        pcPrintSdMetricLine(F("[Benchmark] stable baud="), selectedBaud);
-        delay(750);
-        rebootAfterPcBenchmark();
       }
       // The GUI page buttons must change pages immediately.  Lower-case
       // u/d deliberately remain physical-button gestures for cursor motion.
