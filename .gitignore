@@ -43,3 +43,10 @@ fp-info-cache
 /pc/gba_double_repair.so
 
 /pc/gba_native_rx.dll
+
+# Host preferences and local Python caches
+/settings.json
+/ui_settings.json
+/baud_profiles.json
+/transfer_settings.json
+/pc/__pycache__/

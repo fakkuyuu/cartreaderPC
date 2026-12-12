@@ -36,6 +36,7 @@ class StandaloneCrcDbTests(unittest.TestCase):
             file = Path(root) / "n64.txt"
             file.write_bytes(b"".join(records))
             store = Storage(root, log=lambda _: None)
+            self.assertEqual(store.dispatch(1, b"")[0], 0)
             handle = store.allocate(file, 1)[0]
             try:
                 for field, key, want in (
@@ -57,7 +58,7 @@ class StandaloneCrcDbTests(unittest.TestCase):
         self.assertIn("seekDbRecordFast(myFile, 0, crcStr);", source)
         self.assertIn("seekDbRecordFast(myFile, 1, checksumStr);", n64)
         self.assertIn("crc32TableByte<false>", source)
-        self.assertIn("crc32TableByte<true>", source)
+        self.assertIn("return sdCrc32RamUpdate(buffer, length, crc, ramTable);", source)
         self.assertIn("readRomBlockR38_N64<false>", n64)
         self.assertIn("readRomBlockR38_N64<true>", n64)
 

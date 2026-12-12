@@ -591,7 +591,6 @@ class Storage:
             self.log("[Connected: CRPC v1 / 250000 baud]\n")
             # Keep checkpoints near 16 KiB for either negotiated frame size.
             checkpoint_blocks = self.checkpoint_kib * 1024 // self.transfer_block
-            self.log(f"[Transfer block] {self.transfer_block} bytes\n")
             return struct.pack("<IIBH", self.preferred_baud, self.dump_baud,
                                checkpoint_blocks, self.transfer_block) + b"\x07" + struct.pack("<I", calendar.timegm(time.localtime()) - 946684800)
         if not self.hello:

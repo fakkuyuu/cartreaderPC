@@ -28,11 +28,11 @@ class RestoreTests(unittest.TestCase):
         settings_dir = tempfile.TemporaryDirectory()
         self.addCleanup(settings_dir.cleanup)
         self.ns = {
-            "json": json, "UI_SETTINGS_FILE": Path(settings_dir.name) / "ui_settings.json",
+            "json": json, "UI_SETTINGS_FILE": Path(settings_dir.name) / "settings.json",
             "ui_settings": {},
             "power_on": PowerOnDump({}),
-            "power_on_guard": {"reset": False, "benchmark": False},
-            "benchmark": {"index": None}, "menu_navigation": {},
+            "power_on_guard": {"reset": False},
+            "batch": SimpleNamespace(active=False), "menu_navigation": {},
             "storage_current": {"mode": "PC", "pending": None, "desired": "PC"},
             "storage_mode": Value(""), "transfer_speed": Value("転送: 待機"),
             "input_ready": Value(False), "input_mode": Value("menu"),

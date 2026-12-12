@@ -30,11 +30,13 @@ from auto_menu import (
 )
 
 BASE = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
-PROFILE_FILE = BASE / "baud_profiles.json"
-UI_SETTINGS_FILE = BASE / "ui_settings.json"
-TRANSFER_SETTINGS_FILE = BASE / "transfer_settings.json"
+UI_SETTINGS_FILE = BASE / "settings.json"
 RAM_LOG_FILE = BASE / "ram_diagnostics.log"
-ALLOWED_BAUDS = (250000, 285714, 333333, 400000, 500000, 666667, 1000000, 2000000)
+NORMAL_BAUD = 500_000
+DUMP_BAUD = 1_000_000
+BLOCK_BYTES = 512
+CHECKPOINT_KIB = 16
+MAX_WINDOW_BYTES = 512 * 1024
 _SINGLE_INSTANCE_HANDLE = None
 
 
@@ -61,20 +63,21 @@ def append_oscr_log(output_directory, message):
 
 
 def ensure_settings():
-    """Create missing user settings; never replace an existing file."""
-    defaults = {
-        "baud_profiles.json": {},
-        "ui_settings.json": {},
-        "transfer_settings.json": {"block_size": 512, "sd_copy_read_size": 512, "sd_copy_dedicated_spi": True},
-    }
-    for name, content in defaults.items():
+    """Import UI preferences once. Link settings now belong to the protocol."""
+    if not UI_SETTINGS_FILE.exists():
         try:
-            with (BASE / name).open("x", encoding="utf-8") as target:
-                json.dump(content, target, ensure_ascii=False, indent=2)
+            legacy = json.loads((BASE / "ui_settings.json").read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            legacy = {}
+        settings = dict(legacy) if isinstance(legacy, dict) else {}
+        settings["auto_connect"] = False
+        try:
+            with UI_SETTINGS_FILE.open("x", encoding="utf-8") as target:
+                json.dump(settings, target, ensure_ascii=False, indent=2)
         except FileExistsError:
             pass
         except OSError as exc:
-            print(f"[Settings] {name}: {exc}", file=sys.stderr)
+            print(f"[Settings] {UI_SETTINGS_FILE.name}: {exc}", file=sys.stderr)
     try:
         with (BASE / "config.txt").open("x", encoding="utf-8") as target:
             target.write("oscr.logging=1\nmd.saveType=0\n")
@@ -82,17 +85,6 @@ def ensure_settings():
         pass
     except OSError as exc:
         print(f"[Settings] config.txt: {exc}", file=sys.stderr)
-
-
-def load_transfer_block():
-    try:
-        data = json.loads(TRANSFER_SETTINGS_FILE.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            return 512
-        value = int(data.get("block_size", 512))
-        return value if value in (512, 1024) else 512
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        return 512
 
 
 def load_ui_settings():
@@ -112,10 +104,6 @@ def initial_storage_state(settings):
             "desired": desired}
 
 
-def load_checkpoint_kib():
-    return 16
-
-
 def reader_firmware_status(line):
     match = re.match(r"OSCR\s+(HW\d+)\s+(V\S+)", line)
     if match:
@@ -133,114 +121,112 @@ def save_ui_settings(settings):
     temporary.replace(UI_SETTINGS_FILE)
 
 
-def port_identity(port_name):
-    try:
-        from serial.tools import list_ports
-    except (ImportError, ModuleNotFoundError):
-        return f"PORT:{port_name.casefold()}"
-    for item in list_ports.comports():
-        if item.device.casefold() == port_name.casefold():
-            stable = item.serial_number or item.location or item.hwid or port_name
-            return f"{item.vid or 0:04X}:{item.pid or 0:04X}:{stable}"
-    return f"PORT:{port_name.casefold()}"
+def reader_identity(item):
+    """Match USB readers by serial number, or by USB socket on CH340 boards."""
+    if item.vid is None or item.pid is None:
+        return None
+    if item.serial_number:
+        key = f"serial:{item.serial_number}"
+    elif item.location:
+        key = f"location:{item.location}"
+    else:
+        key = f"port:{item.device.casefold()}"
+    return f"{item.vid:04X}:{item.pid:04X}:{key}"
 
 
-def load_profile(identity):
-    try:
-        profiles = json.loads(PROFILE_FILE.read_text(encoding="utf-8"))
-        if not isinstance(profiles, dict):
-            return 250000, 250000
-        value = profiles.get(identity, 250000)
-        if isinstance(value, dict):
-            safe = int(value.get("safe", 500000))
-            dump = int(value.get("dump", safe))
+def known_port(devices, identity):
+    if not identity:
+        return None
+    matches = [item.device for item in devices if reader_identity(item) == identity]
+    return matches[0] if len(matches) == 1 else None
+
+
+def retry_offer(payload, handles):
+    """Accept only supported ROM modes, before the first byte of a file."""
+    from gba_retry import (COMMON_FAST_MODES, COMMON_SHORT_MODES,
+                           GBA_WIDE_WINDOW_MODE, GBA_512BLOCK_WINDOW_MODE,
+                           GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE,
+                           GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE,
+                           retry_window_bytes)
+    if len(payload) != 6:
+        return None
+    handle, mode = payload[0], payload[5]
+    entry = handles.get(handle)
+    if not entry or not entry["write"] or not entry.get("file") or entry["file"].tell():
+        return None
+    # Refuse experimental SNES mappings, diagnostic requests and unknown modes.
+    if mode in (13, 41, 45, 49):
+        return None
+    common_repair = mode in COMMON_SHORT_MODES
+    common_fast = common_repair or mode in COMMON_FAST_MODES
+    label = COMMON_SHORT_MODES.get(mode) or COMMON_FAST_MODES.get(mode)
+    inline_crc = common_repair or mode in (
+        GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE,
+        GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE)
+    if not label:
+        if inline_crc or GBA_WIDE_WINDOW_MODE <= mode <= GBA_512BLOCK_WINDOW_MODE:
+            label = "GBA"
         else:
-            dump = int(value)
-            safe = min(dump, 500000)
-        return (safe if safe in ALLOWED_BAUDS else 250000,
-                dump if dump in ALLOWED_BAUDS else 250000)
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        return 250000, 250000
+            label = {0: "GBA", 9: "GBA", 11: "SNES", 14: "MD", 15: "N64"}.get(mode)
+    length = int.from_bytes(payload[1:5], "little")
+    limit = (128 if label == "N64" else 32) * 1024**2
+    if not label or not 0 < length <= limit or length % BLOCK_BYTES:
+        return None
+    window = retry_window_bytes(mode, BLOCK_BYTES, MAX_WINDOW_BYTES)
+    if not window:
+        return None
+    return dict(handle=handle, length=length, label=label, block_size=BLOCK_BYTES,
+                window=window // BLOCK_BYTES, completion_handshake=label == "N64",
+                fallback_before_payload=True, common_fast=common_fast,
+                common_repair=common_repair, compact=inline_crc, crc_repair=inline_crc,
+                inline_crc=inline_crc, short_header=common_repair or mode == GBA_INLINE_CRC32_512_SHORT_MODE,
+                fast_handoff=mode in (GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE))
 
 
-def profile_benchmark_complete(record):
-    if isinstance(record, dict):
-        return bool(record.get("benchmark_complete", record.get("passed")))
-    return isinstance(record, int) and record in ALLOWED_BAUDS
-
-
-def has_completed_benchmark(identity):
+def serve_retry(wire, store, seq, payload, log, stop, cancel):
+    """Return True only if normal framing must resume after an aborted handoff."""
+    from gba_retry import receive_dump
+    offer = retry_offer(payload, store.handles)
+    native_repair = None
+    if offer:
+        label = offer["label"]
+        # Prepare optional accelerators before the ready timer starts.
+        if offer["short_header"]:
+            try:
+                from gba_native_rx import load_native_rx
+                offer["native_rx"] = load_native_rx(wire, hybrid=True)
+            except Exception as exc:
+                log(f"[{label} 2M native RX] active=0 reason={exc}\n")
+            try:
+                from gba_native_repair import NativeRepair, load_solver
+                native_repair = NativeRepair(load_solver())
+            except Exception as exc:
+                log(f"[{label} 2M native double] active=0 reason={exc}\n")
     try:
-        profiles = json.loads(PROFILE_FILE.read_text(encoding="utf-8"))
-        return isinstance(profiles, dict) and profile_benchmark_complete(profiles.get(identity))
-    except (OSError, ValueError):
+        answer = b"\x01"
+        if offer:
+            answer = b"\x00" if payload[5] == 9 else bytes((0, BLOCK_BYTES.bit_length() - 1))
+        reply = encode(30 | 0x80, seq, answer)
+        if wire.write(reply) != len(reply):
+            raise ProtocolError("2M retry negotiation reply was not sent")
+        wire.flush()
+        if not offer:
+            return False
+        time.sleep(.05)
+        log(f"[{label} 2M] Starting CRC16 transfer with selective retransmission\n")
+        log(f"[{label} 2M] Frame size {BLOCK_BYTES} B, reply window {offer['window'] * BLOCK_BYTES} B\n")
+        if offer["inline_crc"]:
+            log(f"[{label} 2M] Frame overhead {10 if offer['short_header'] else 12} B\n")
+            log(f"[{label} 2M CRC32 repair] mode={payload[5]}\n")
+        result = receive_dump(wire, store, log=log, stop=stop, cancel=cancel,
+                              native_repair=native_repair, **offer)
+        if result is None:
+            log(f"[{label} 2M] Falling back to normal transfer for this dump only\n")
+            return True
         return False
-
-
-def save_profile(identity, baud, passed=None, *, benchmark_complete=None, retry_benchmark=None):
-    try:
-        profiles = json.loads(PROFILE_FILE.read_text(encoding="utf-8"))
-        if not isinstance(profiles, dict):
-            profiles = {}
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        profiles = {}
-    previous = profiles.get(identity, {})
-    if benchmark_complete is None:
-        benchmark_complete = profile_benchmark_complete(previous)
-    if passed is None and isinstance(previous, dict):
-        passed = previous.get("passed", [])
-    passed = sorted({int(value) for value in (passed or []) if int(value) in ALLOWED_BAUDS})
-    profiles[identity] = {
-        "safe": min(int(baud), 500000), "dump": int(baud), "passed": passed,
-        "benchmark_complete": benchmark_complete}
-    if retry_benchmark is None and isinstance(previous, dict):
-        retry_benchmark = previous.get("retry_benchmark")
-    if retry_benchmark is not None:
-        profiles[identity]["retry_benchmark"] = retry_benchmark
-    temporary = PROFILE_FILE.with_suffix(".tmp")
-    temporary.write_text(json.dumps(profiles, ensure_ascii=False, indent=2), encoding="utf-8")
-    temporary.replace(PROFILE_FILE)
-
-
-def checkpoint_profile(identity, baud):
-    """Record a passed candidate without losing earlier successful rates."""
-    try:
-        profiles = json.loads(PROFILE_FILE.read_text(encoding="utf-8"))
-        record = profiles.get(identity, {}) if isinstance(profiles, dict) else {}
-        passed = record.get("passed", []) if isinstance(record, dict) else []
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        passed = []
-    passed = list(passed) + [int(baud)]
-    save_profile(identity, baud, passed)
-
-
-def reset_profile_candidates(identity):
-    safe, dump = load_profile(identity)
-    save_profile(identity, dump, [], retry_benchmark={})
-
-
-def retry_benchmark_preferred(identity):
-    try:
-        profiles = json.loads(PROFILE_FILE.read_text(encoding="utf-8"))
-        result = profiles.get(identity, {}).get("retry_benchmark", {})
-        return 0 < result["retry_us"] < result["normal_us"]
-    except (OSError, ValueError, AttributeError, TypeError, KeyError):
-        return False
-
-
-def demote_profile(identity, failed):
-    """Reject a failed runtime rate and select the highest lower proven rate."""
-    try:
-        profiles = json.loads(PROFILE_FILE.read_text(encoding="utf-8"))
-        record = profiles.get(identity, {}) if isinstance(profiles, dict) else {}
-        passed = record.get("passed", []) if isinstance(record, dict) else []
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        passed = []
-    lower = sorted({int(value) for value in passed
-                    if int(value) in ALLOWED_BAUDS and int(value) < int(failed)})
-    selected = lower[-1] if lower else min(500000, int(failed))
-    save_profile(identity, selected, lower)
-    return selected
+    finally:
+        if native_repair is not None:
+            native_repair.close()
 
 
 def acquire_single_instance():
@@ -285,21 +271,13 @@ def new_session(parent, seed):
     return root
 
 
-def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=None,
+def serve(port, sessions, seed, keys, log, stop, cancel_event=None,
           progress=None, host_state=None):
     import serial
-    identity = port_identity(port)
-    preferred_baud, dump_baud = load_profile(identity)
-    transfer_block = load_transfer_block()
-    checkpoint_kib = load_checkpoint_kib()
     store = None
-    tx2m = None
     try:
         # A manual connection pulses DTR so a reader already in standalone
-        # mode reboots into PC mode.  After a menu/benchmark reset, the reader
-        # is already rebooting and a second DTR pulse would reset it twice.
-        suppress_dtr_reset = bool(
-            host_state and host_state.pop("suppress_dtr_reset_once", False))
+        # mode reboots into PC mode. A reader reset keeps this handle open.
         wire = serial.Serial(baudrate=250000, timeout=1, write_timeout=5)
         try:
             wire.dtr = False
@@ -307,8 +285,7 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
             wire.open()
             try:
                 wire.reset_input_buffer()
-                if not suppress_dtr_reset:
-                    wire.dtr = True
+                wire.dtr = True
             except (AttributeError, OSError):
                 pass
             log(f"[Port] {port} @ 250000 baud; waiting for CRPC HELLO\n")
@@ -318,12 +295,9 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
             recovery_until = None
             force_sync = False
             while not stop.is_set():
-                if reconnect is not None and reconnect.is_set():
-                    reconnect.clear()
-                    raise ConnectionError("benchmark next rate")
                 if host_state is not None and host_state.pop(
                         "expected_reader_reset", False):
-                    # The reader has already announced Reset/benchmark
+                    # The reader has already announced Reset
                     # completion. Keep the CH340 handle open and wait for its
                     # watchdog restart at the boot baud instead of reopening
                     # COM and causing a second DTR reset.
@@ -359,8 +333,6 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     time.sleep(.01)
                     continue
                 if not wire.in_waiting:
-                    if tx2m is not None and time.monotonic() >= tx2m["deadline"]:
-                        raise TimeoutError("no diagnostic frame received for 5 seconds")
                     if pending_baud and time.monotonic() >= pending_baud[2]:
                         failed, previous, recovery_base, switched = pending_baud
                         wire.baudrate = previous
@@ -418,8 +390,8 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     if op != 1 or payload:
                         raise ValueError("first CRPC frame is not HELLO")
                     root = new_session(sessions, seed)
-                    store = Storage(root, log, keys, preferred_baud, dump_baud,
-                                    cancel_event, progress, host_state, transfer_block, checkpoint_kib)
+                    store = Storage(root, log, keys, NORMAL_BAUD, DUMP_BAUD,
+                                    cancel_event, progress, host_state, BLOCK_BYTES, CHECKPOINT_KIB)
                     log(f"[Storage] {root}\n")
                 if pending_baud and op in (18, 24):
                     pending_baud = (pending_baud[0], pending_baud[1], time.monotonic() + 2.6, pending_baud[3])
@@ -428,236 +400,19 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     pending_baud = None
                 elif pending_baud and op == 13:
                     # Receiving a valid console frame at the requested rate is
-                    # enough to confirm a saved-profile switch.
+                    # enough to confirm the switch.
                     log(f"[Baud] {pending_baud[0]} passed\n")
                     pending_baud = None
-                if op == 13:
-                    comparison = re.search(rb"\[Benchmark\] retry comparison (\d+) (\d+)", payload)
-                    if comparison and host_state is not None and host_state.pop("retry_probe", False):
-                        normal_us, retry_us = map(int, comparison.groups())
-                        save_profile(identity, dump_baud, retry_benchmark={
-                            "normal_us": normal_us, "retry_us": retry_us})
-                        chosen = "2M with selective retry" if 0 < retry_us < normal_us else "normal transfer"
-                        log(f"[Benchmark] GBA/SNES selected {chosen}\n")
-                    stable = re.search(rb"\[Benchmark\] stable baud=(\d+)", payload)
-                    passed = re.search(rb"\[Benchmark\] passed baud=(\d+)", payload)
-                    if stable:
-                        selected = int(stable.group(1))
-                        save_profile(identity, selected, benchmark_complete=True)
-                        log(f"[Baud] saved {selected} for {identity}\n")
-                    elif passed:
-                        selected = int(passed.group(1))
-                        checkpoint_profile(identity, selected)
-                        log(f"[Baud] checkpoint saved {selected} for {identity}\n")
                 if last_seq is not None and seq != ((last_seq + 1) & 0xffff):
                     raise ValueError("unexpected sequence/reset; reconnect reader")
                 last_seq = seq
-                if op == 13 and b"[TX test] diagnostic 2M" in payload:
-                    tx2m = {"bytes": 0, "frames": 0, "checkpoints": 0,
-                            "phase": "waiting for baud switch",
-                            "deadline": time.monotonic() + 5}
-                if tx2m is not None:
-                    tx2m["deadline"] = time.monotonic() + 5
-                    if op == 25:
-                        tx2m["phase"] = "checkpoint"
-                    elif op == 3:
-                        tx2m["phase"] = "file close / pattern verification"
                 if op == 30:
-                    from gba_retry import (GBA_COMPACT_MODE, GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE, GBA_WIDE_WINDOW_MODE,
-                                           COMMON_FAST_MODES, COMMON_SHORT_MODES, COMMON_WIDE_MODES,
-                                           COMMON_DIRECT_MD_MODE, receive_dump, retry_window_bytes)
-                    mode = payload[5] if len(payload) == 6 else -1
-                    common_repair = mode in COMMON_SHORT_MODES
-                    common_wide = mode in COMMON_WIDE_MODES
-                    common_direct_md = mode == COMMON_DIRECT_MD_MODE
-                    common_fast = common_repair or mode in COMMON_FAST_MODES
-                    common_fast_enabled = False
-                    common_repair_enabled = False
-                    common_window_cap = 65536
-                    common_direct_enabled = False
-                    common_native_rx = False
-                    common_native_double = False
-                    snes = mode in (11, 13, 40, 41, 44, 45, 48, 49)
-                    experimental = mode in (13, 41, 45, 49)
-                    probe = mode == 12
-                    md = mode in (14, 42, 46, 50)
-                    n64 = mode in (15, 43, 47, 51)
-                    enabled = not experimental and retry_benchmark_preferred(identity)
-                    block_size = 512
-                    configured_window = 65536
-                    rx_trace_enabled = True  # Experimental EXE; GBA only.
-                    repair_enabled = True
-                    repair_capture_enabled = False
-                    native_double_enabled = False
-                    native_rx_enabled = False
-                    native_rx_drain_enabled = False
-                    native_rx_packet32_enabled = False
-                    native_rx_hybrid_enabled = False
-                    inline_enabled = True
-                    compact_enabled = True
-                    try:
-                        settings = json.loads(TRANSFER_SETTINGS_FILE.read_text(encoding="utf-8"))
-                        configured_window = settings.get("gba_2m_window_size", 65536)
-                        if common_fast:
-                            console = (COMMON_SHORT_MODES if common_repair else COMMON_FAST_MODES)[mode].lower()
-                            common_fast_enabled = settings.get(console + "_2m_fast", False) is True
-                            common_repair_enabled = settings.get(console + "_2m_crc32", False) is True
-                            if common_wide and settings.get(console + "_2m_wide", False) is True:
-                                common_window_cap = 524288
-                            common_direct_enabled = settings.get("md_2m_direct", False) is True
-                            common_native_rx = settings.get("common_2m_native_rx", False) is True
-                            common_native_double = settings.get("common_2m_native_double_repair", False) is True
-                        rx_trace_enabled = settings.get("gba_2m_rx_trace", True) is True
-                        repair_enabled = settings.get("gba_2m_crc32_repair", True) is True
-                        repair_capture_enabled = settings.get("gba_2m_repair_capture", False) is True
-                        native_double_enabled = settings.get("gba_2m_native_double_repair", False) is True
-                        native_rx_enabled = settings.get("gba_2m_native_rx", False) is True
-                        native_rx_drain_enabled = settings.get("gba_2m_native_rx_drain", False) is True
-                        native_rx_packet32_enabled = settings.get("gba_2m_native_rx_packet32", False) is True
-                        native_rx_hybrid_enabled = settings.get("gba_2m_native_rx_hybrid", False) is True
-                        inline_enabled = settings.get("gba_2m_inline_crc32", True) is True
-                        compact_enabled = settings.get("gba_2m_compact_header", True) is True
-                        if n64:
-                            # N64 may be disabled locally, but it never bypasses
-                            # the adapter-specific retry benchmark decision.
-                            enabled = enabled and settings.get("n64_retry_2m", True) is True
-                        elif md:
-                            # An explicit boolean overrides the device-specific
-                            # retry benchmark result; otherwise follow that result.
-                            enabled = settings.get("md_retry_2m", enabled) is True
-                        else:
-                            enabled = settings.get("snes_retry_2m" if snes else "gba_retry_2m", enabled) is True
-                        if experimental:
-                            enabled = enabled and settings.get("snes_experimental_2m") is True
-                        configured = settings.get("gba_2m_frame_size", 512)
-                        if type(configured) is int and configured in (128, 256, 512, 1024):
-                            block_size = configured
-                        else:
-                            log("[GBA 2M] Invalid gba_2m_frame_size; using 512 B\n")
-                    except (OSError, ValueError, AttributeError):
-                        pass
-                    selectable = len(payload) == 6 and (
-                        payload[5] in (0, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE) or
-                        GBA_WIDE_WINDOW_MODE <= payload[5] <= GBA_INLINE_CRC32_512_MODE)
-                    inline_crc = common_repair or (selectable and payload[5] in (GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE))
-                    crc_repair = common_repair or (selectable and payload[5] in (GBA_LEGACY_REPAIR_MODE, GBA_REPAIR_MODE, GBA_INLINE_CRC32_MODE, GBA_INLINE_CRC32_512_MODE, GBA_INLINE_CRC32_512_LARGE_MODE, GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE))
-                    short_header = common_repair or (selectable and payload[5] == GBA_INLINE_CRC32_512_SHORT_MODE)
-                    compact = crc_repair or (selectable and payload[5] == GBA_COMPACT_MODE)
-                    legacy = len(payload) == 6 and payload[5] == 9
-                    if legacy or snes or probe or md or n64:
-                        # SNES, MD and N64 use the established 512-byte frame.
-                        block_size = 512
-                    handle = payload[0] if selectable or legacy or snes or probe or md or n64 else 0
-                    length = int.from_bytes(payload[1:5], "little")
-                    entry = store.handles.get(handle)
-                    if probe:
-                        enabled = bool(host_state and host_state.get("retry_probe") and entry
-                                       and entry["path"].relative_to(store.root).as_posix()
-                                       == "__diagnostics__/tx-test.crpctest" and length == 1048576)
-                    max_length = 128 * 1024**2 if n64 else 32 * 1024**2
-                    window_bytes = retry_window_bytes(mode, block_size,
-                                                      common_window_cap if common_fast else configured_window)
-                    allowed = bool(enabled and (not common_fast or common_fast_enabled)
-                                   and (not common_repair or common_repair_enabled)
-                                   and (not common_direct_md or common_direct_enabled)
-                                   and (not compact or compact_enabled or common_repair)
-                                   and (not crc_repair or repair_enabled or common_repair)
-                                   and (not inline_crc or inline_enabled or common_repair)
-                                   and window_bytes and entry and entry["write"]
-                                   and 0 < length <= max_length and length % block_size == 0)
-                    # Prepare the DLL and worker at the old baud, BEFORE the
-                    # negotiation ACK starts the firmware's ready timer.
-                    native_rx = None
-                    if allowed and common_repair and common_native_rx:
-                        try:
-                            from gba_native_rx import load_native_rx
-                            native_rx = load_native_rx(wire, hybrid=True)
-                        except Exception as exc:
-                            log(f"[{COMMON_SHORT_MODES[mode]} 2M native RX] active=0 reason={type(exc).__name__}: {exc}\n")
-                    elif allowed and short_header and not common_repair and native_rx_enabled:
-                        if repair_capture_enabled:
-                            log("[GBA 2M native RX] active=0 reason=diagnostic_capture\n")
-                        else:
-                            try:
-                                from gba_native_rx import load_native_rx
-                                native_rx = load_native_rx(wire, drain=native_rx_drain_enabled,
-                                                           packet32=native_rx_packet32_enabled,
-                                                           hybrid=native_rx_hybrid_enabled)
-                            except Exception as exc:
-                                log(f"[GBA 2M native RX] active=0 reason={type(exc).__name__}: {exc}\n")
-                    native_repair = None
-                    if allowed and common_repair and common_native_double:
-                        try:
-                            from gba_native_repair import NativeRepair, load_solver
-                            native_repair = NativeRepair(load_solver())
-                        except Exception as exc:
-                            log(f"[{COMMON_SHORT_MODES[mode]} 2M native double] active=0 reason={type(exc).__name__}: {exc}\n")
-                    elif allowed and short_header and not common_repair and native_double_enabled:
-                        if repair_capture_enabled:
-                            log("[GBA 2M native double] active=0 reason=diagnostic_capture\n")
-                        else:
-                            try:
-                                from gba_native_repair import NativeRepair, load_solver
-                                native_repair = NativeRepair(load_solver())
-                            except Exception as exc:
-                                log(f"[GBA 2M native double] active=0 reason={type(exc).__name__}: {exc}\n")
-                    try:
-                        answer = bytes([not allowed])
-                        if allowed and (selectable or snes or probe or md or n64):
-                            answer += bytes([block_size.bit_length() - 1])
-                        reply = encode(op | 0x80, seq, answer)
-                        if wire.write(reply) != len(reply):
-                            raise ProtocolError("2M retry negotiation reply was not sent")
-                        wire.flush()
-                        if allowed:
-                            # Preserve the old-baud ACK before changing the port, as op=17 does.
-                            time.sleep(.05)
-                            label = "Benchmark" if probe else "N64" if n64 else "MD" if md else "SNES" if snes else "GBA"
-                            log(f"[{label} 2M] Starting CRC16 transfer with selective retransmission\n")
-                            log(f"[{label} 2M] Frame size {block_size} B, reply window {window_bytes} B\n")
-                            if label == "GBA" or common_fast:
-                                log(f"[{label} 2M] Frame overhead {10 if short_header else 12 if inline_crc else 8 if compact else 12} B\n")
-                            if crc_repair:
-                                log(f"[{label} 2M CRC32 repair] mode={payload[5]}\n")
-                            result = receive_dump(wire, store, handle, length, log, stop, cancel_event,
-                                                  block_size, window_bytes // block_size, label,
-                                                  expected_block=bytes(range(256)) * 2 if probe else None,
-                                                  fallback_before_payload=n64,
-                                                  completion_handshake=n64, compact=compact, crc_repair=crc_repair,
-                                                  legacy_repair=crc_repair and payload[5] == GBA_LEGACY_REPAIR_MODE,
-                                                  inline_crc=inline_crc,
-                                                  fast_handoff=selectable and payload[5] in (GBA_INLINE_CRC32_512_FAST_MODE, GBA_INLINE_CRC32_512_SHORT_MODE),
-                                                  short_header=short_header, native_repair=native_repair,
-                                                  native_rx=native_rx, common_fast=common_fast, common_repair=common_repair,
-                                                  repair_capture_path=(entry["path"].with_suffix(".repaircapture.json")
-                                                                       if short_header and not common_repair and repair_capture_enabled else None),
-                                                  rx_trace_path=(entry["path"].with_suffix(".rxtrace.json")
-                                                                 if label == "GBA" and rx_trace_enabled else None))
-                            if n64 and result is None:
-                                log("[N64 2M] Falling back to the ordinary N64 PC dump path\n")
-                    finally:
-                        if native_repair is not None:
-                            native_repair.close()
+                    force_sync = serve_retry(wire, store, seq, payload, log, stop, cancel_event)
                     continue
                 response = store.dispatch(op, payload)
-                if tx2m is not None:
-                    if op in (3, 17, 25) and response[0]:
-                        raise OSError(f"diagnostic request rejected (op={op})")
-                    if op == 22 and not response[0]:
-                        tx2m["frames"] += 1
-                        tx2m["bytes"] += len(payload) - 5
-                        tx2m["phase"] = "waiting for stream or checkpoint"
-                    elif op == 25:
-                        tx2m["checkpoints"] += 1
-                    elif op == 13 and b"[TX test] complete" in payload:
-                        tx2m = None
                 if response[0] and op == 22:
                     raise OSError("streamed host file write failed; transfer stopped")
-                if pending_baud and op == 13 and b"[Benchmark] stable baud=" in payload:
-                    log(f"[Baud] {pending_baud[0]} passed\n")
-                    pending_baud = None
-                # Console output is intentionally one-way. A lost ACK must not
-                # freeze the reader between benchmark status lines.
+                # Console output and streaming data are one-way.
                 if op in (13, 19, 20, 22, 23, 26):
                     continue
                 frame = encode(op | 0x80, seq, response)
@@ -680,26 +435,16 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                         if len(payload) == 5 and payload[4] == 1:
                             log(f"[Baud] host runtime switch to {requested}\n")
                         else:
-                            frames = 128 if requested > 500000 else 16
-                            log(
-                                f"[Baud] host switched to {requested}; "
-                                f"testing dump path 512 bytes x{frames}\n")
+                            log(f"[Baud] host switched to {requested}; testing link\n")
                     except (OSError, ValueError, serial.SerialException) as exc:
                         wire.baudrate = previous
                         log(f"[Baud] USB serial driver rejected {requested}: {exc}\n")
                     runtime_switch = len(payload) == 5 and payload[4] == 1
                     if runtime_switch:
-                        if tx2m is not None:
-                            tx2m["phase"] = f"baud switch to {requested}"
-                            if not switched:
-                                raise OSError(f"USB serial driver rejected {requested}")
-                            tx2m["phase"] = ("waiting for first stream frame" if requested == 2000000
-                                             else "waiting for completion at normal baud")
+                        if not switched:
+                            raise OSError(f"USB serial driver rejected {requested}")
                         pending_baud = None
-                        if host_state is not None:
-                            host_state["runtime_baud"] = requested
-                        if tx2m is None:
-                            log(f"[Baud] runtime switched to {requested}\n")
+                        log(f"[Baud] runtime switched to {requested}\n")
                     else:
                         # Reader needs up to 2.5 seconds to time out at the rejected
                         # speed, then 300 ms to restore the previous speed.
@@ -708,11 +453,6 @@ def serve(port, sessions, seed, keys, log, stop, reconnect=None, cancel_event=No
                     raise OSError("fatal host file error; transfer stopped")
         finally:
             wire.close()
-    except (OSError, ValueError, ProtocolError, serial.SerialException) as exc:
-        if tx2m is not None:
-            log(f"[TX test] 2M FAILED: {tx2m['phase']}; received {tx2m['bytes']} bytes "
-                f"in {tx2m['frames']} frames; {tx2m['checkpoints']} checkpoints; {exc}\n")
-        raise
     finally:
         if store is not None:
             incomplete = store.shutdown()
@@ -753,7 +493,9 @@ def gui(args):
     window = tk.Tk()
     ui_settings = load_ui_settings()
     power_on = PowerOnDump(ui_settings)
-    power_on_guard = {"reset": False, "benchmark": False}
+    power_on_guard = {"reset": False}
+    auto_connect = tk.BooleanVar(value=ui_settings.get("auto_connect") is True)
+    startup_job = None
     power_on_enabled = tk.BooleanVar(value=power_on.enabled)
     power_on_target = tk.StringVar(value=dict(POWER_ON_TARGETS)[power_on.target])
     _saved_lang = ui_settings.get("language", "English")
@@ -775,9 +517,12 @@ def gui(args):
     ports = ttk.Combobox(row, textvariable=port, width=18)
     ports.pack(side="left", padx=6)
     def refresh():
-        ports["values"] = [p.device for p in list_ports.comports()]
-        if not port.get() and ports["values"]:
-            port.set(ports["values"][0])
+        devices = list_ports.comports()
+        ports["values"] = [item.device for item in devices]
+        if not port.get() or (not args.port and port.get() not in ports["values"]):
+            known = known_port(devices, ui_settings.get("reader_id"))
+            usb = next((item.device for item in devices if item.vid is not None), "")
+            port.set(known or usb or (devices[0].device if devices else ""))
     ttk.Button(row, text="更新", command=refresh).pack(side="left")
     output = tk.StringVar(value=str(Path(args.output or ui_settings.get("output_directory") or args.sd).resolve()))
     folder = ttk.Frame(window, padding=8)
@@ -869,11 +614,6 @@ def gui(args):
     pending_title = ""
     pending_options = []
     pending_paged = False
-    normal_baud = tk.StringVar(value="通信速度（通常）：未接続")
-    dump_baud = tk.StringVar(value="通信速度（吸い出し）：未接続")
-    retry_baud = tk.StringVar()
-    transfer_block_label = tk.StringVar(value=f"転送ブロック：{load_transfer_block()} bytes（設定）")
-    checkpoint_label = tk.StringVar(value=f"確認間隔：{load_checkpoint_kib()} KiB（設定）")
     transfer_speed = tk.StringVar(value="転送: 待機")
     storage_mode = tk.StringVar(value="保存先: PC")
     storage_current = initial_storage_state(ui_settings)
@@ -925,13 +665,8 @@ def gui(args):
                 widget.configure(background="#e5e7eb", foreground="#111827")
     status_summary = ttk.Frame(info_row)
     status_summary.pack(side="right", anchor="ne")
-    ttk.Label(status_summary, textvariable=normal_baud).grid(row=0, column=0, sticky="w")
-    ttk.Label(status_summary, textvariable=dump_baud).grid(row=1, column=0, sticky="w")
-    ttk.Label(status_summary, textvariable=transfer_block_label).grid(row=2, column=0, sticky="w")
-    ttk.Label(status_summary, textvariable=checkpoint_label).grid(row=2, column=1, sticky="w")
-    ttk.Label(status_summary, textvariable=retry_baud).grid(row=3, column=0, columnspan=2, sticky="w")
     led_box = ttk.Frame(status_summary)
-    led_box.grid(row=0, column=1, rowspan=2, padx=(14, 0), sticky="w")
+    led_box.pack(side="right", padx=(14, 0))
     ttk.Label(led_box, textvariable=led_state).pack(side="left")
     led_swatch = tk.Canvas(led_box, width=24, height=16, highlightthickness=1,
                            highlightbackground="#666666")
@@ -1034,7 +769,7 @@ def gui(args):
         if (not power_on.pending or not worker or not worker.is_alive()
                 or not input_ready.get() or input_mode.get() != "menu"
                 or batch.active or sd_browser["busy"]
-                or benchmark["index"] is not None or storage_current["pending"]):
+                or storage_current["pending"]):
             return
         if storage_current["mode"] != storage_current["desired"]:
             power_on.cancel()
@@ -1056,8 +791,7 @@ def gui(args):
     def start_batch(target, selected_number):
         if (not worker or not worker.is_alive() or not input_ready.get()
                 or input_mode.get() != "menu" or sd_browser["busy"] or batch.active
-                or storage_current["mode"] not in ("PC", "SD") or storage_current["pending"]
-                or benchmark["index"] is not None):
+                or storage_current["mode"] not in ("PC", "SD") or storage_current["pending"]):
             inbox.put("[自動吸出し] 接続済みの機種選択メニューから開始してください\n")
             return
         if storage_current["mode"] != storage_current["desired"]:
@@ -1120,9 +854,7 @@ def gui(args):
         if action == "C":
             copy_cancel.clear()
         try:
-            settings=json.loads(TRANSFER_SETTINGS_FILE.read_text(encoding="utf-8"))
-            request=make_request(action,path,int(settings.get("sd_copy_read_size",512)),
-                                 bool(settings.get("sd_copy_dedicated_spi",True)))
+            request = make_request(action, path, BLOCK_BYTES, True)
         except (OSError,ValueError,TypeError) as exc:
             sd_browser["busy"]=False
             sd_browser["action"]=None
@@ -1280,8 +1012,6 @@ def gui(args):
         auto_shortcut.reset()
         root_menu = is_main_menu(title)
         menu_navigation["title"] = title
-        if root_menu and benchmark["index"] is None:
-            power_on_guard["benchmark"] = False
         input_mode.set("menu")
         menu_title.set(title or "選択してください")
         for child in menu_items.winfo_children():
@@ -1729,14 +1459,6 @@ def gui(args):
             firmware_update = reader_firmware_status(line)
             if firmware_update is not None:
                 firmware_state.set(firmware_update)
-            baud_match = re.search(r"\[Port\].* @ (\d+) baud", line)
-            switched_match = re.search(r"\[Baud\] host switched to (\d+)", line)
-            restored_match = re.search(r"\[Baud\] \d+ FAILED; restored (\d+)", line)
-            passed_match = re.search(r"\[Baud\] (\d+) passed", line)
-            stable_match = re.search(r"\[Benchmark\] stable baud=(\d+)", line)
-            runtime_match = re.search(r"\[Baud\] runtime switched to (\d+)", line)
-            demoted_match = re.search(
-                r"\[Baud\] runtime \d+ failed; auto-demoted to (\d+)", line)
             transfer_match = re.match(r"\[Transfer\]\t(\d+)\t([0-9.]+)\t([0-9.]+)", line)
             transfer_done = re.match(r"\[Transfer complete\]\t(\d+)\t([0-9.]+)\t([0-9.]+)", line)
             sd_dump_time = re.fullmatch(
@@ -1746,19 +1468,9 @@ def gui(args):
             led_match = re.match(r"\[LED\]\t(\w+)", line)
             led_activity_match = re.match(r"\[LED Activity\]\t(\w+)", line)
             msx_title_match = re.match(r"\[MSX Title\]\t(.+)", line)
-            block_match = re.match(r"\[Transfer block\] (512|1024) bytes", line)
-            if block_match:
-                transfer_block_label.set(f"転送ブロック：{block_match.group(1)} bytes（PC要求）")
-            firmware_block_match = re.match(r"\[Transfer block active\] (512|1024) bytes", line)
-            if firmware_block_match:
-                transfer_block_label.set(f"転送ブロック：{firmware_block_match.group(1)} bytes")
-            checkpoint_match = re.match(r"\[Checkpoint active\] (\d+)", line)
-            if checkpoint_match:
-                checkpoint_label.set(f"確認間隔：{checkpoint_match.group(1)} KiB")
             if line.startswith("[Connected:"):
                 reset_dump_result()
-                power_on.reader_started(suppressed=(power_on_guard["reset"]
-                    or power_on_guard["benchmark"] or benchmark["index"] is not None))
+                power_on.reader_started(suppressed=power_on_guard["reset"])
                 power_on_guard["reset"] = False
                 menu_navigation["title"] = ""
                 if connection_state.get() != "接続済み":
@@ -1775,37 +1487,6 @@ def gui(args):
             if version_match:
                 window.title(
                     f"cartreaderPC PC133 — firmware {version_match.group(2)} / {version_match.group(1)}")
-            if runtime_match:
-                value = int(runtime_match.group(1))
-                if value > 500000:
-                    dump_baud.set(f"通信速度（吸い出し）：{value:,} baud")
-                else:
-                    normal_baud.set(f"通信速度（通常）：{value:,} baud")
-            elif switched_match and benchmark["index"] is not None:
-                dump_baud.set(f"通信速度（吸い出し）：速度ベンチ中 {int(switched_match.group(1)):,} baud")
-            elif switched_match:
-                normal_baud.set(f"通信速度（通常）：接続確認中 {int(switched_match.group(1)):,} baud")
-            elif restored_match:
-                normal_baud.set(f"通信速度（通常）：{int(restored_match.group(1)):,} baud")
-            elif demoted_match:
-                selected = int(demoted_match.group(1))
-                normal_baud.set(f"通信速度（通常）：{min(selected, 500000):,} baud")
-                dump_baud.set(f"通信速度（吸い出し）：{selected:,} baud")
-            elif passed_match and benchmark["index"] is not None:
-                dump_baud.set(
-                    f"通信速度（吸い出し）：速度ベンチ中 "
-                    f"{int(passed_match.group(1)):,} baud 合格")
-            elif passed_match:
-                normal_baud.set(f"通信速度（通常）：{int(passed_match.group(1)):,} baud")
-                _, saved_dump = load_profile(port_identity(port.get()))
-                dump_baud.set(f"通信速度（吸い出し）：{saved_dump:,} baud")
-            elif stable_match:
-                refresh_benchmark_hint()
-                selected = int(stable_match.group(1))
-                normal_baud.set(f"通信速度（通常）：{min(selected, 500000):,} baud")
-                dump_baud.set(f"通信速度（吸い出し）：{selected:,} baud")
-            if line.startswith("[Benchmark] GBA/SNES selected "):
-                refresh_benchmark_hint()
             if transfer_match:
                 copied = int(transfer_match.group(1)) / 1048576
                 transfer_speed.set(
@@ -1861,8 +1542,6 @@ def gui(args):
                 set_led_activity(False)
                 set_led_state("unknown")
                 window.title("cartreaderPC PC133 — Disconnected")
-                normal_baud.set("通信速度（通常）：未接続")
-                dump_baud.set("通信速度（吸い出し）：未接続")
                 transfer_speed.set("転送: 待機")
                 input_ready.set(False)
                 copy_cancel.clear()
@@ -2043,30 +1722,7 @@ def gui(args):
                     pending_paged = False
             elif line and not line.startswith(("[", "OSCR")):
                 pending_title = line
-    benchmark = {"index": None, "waiting": False, "passed": []}
-    benchmark_rates = (285714, 333333, 400000, 500000, 666667, 1000000, 2000000)
-    reconnect = threading.Event()
-
-    def queue_benchmark_rate():
-        index = benchmark["index"]
-        if index is None:
-            return
-        if index >= len(benchmark_rates):
-            selected = max(benchmark["passed"], default=250000)
-            save_profile(port_identity(port.get()), selected, benchmark["passed"],
-                         benchmark_complete=True if benchmark["passed"] else None)
-            inbox.put(f"[Benchmark] stable baud={selected}\n")
-            benchmark["index"] = None
-            benchmark["waiting"] = False
-            host_state["retry_probe"] = True
-            keys.put(ord("W"))
-            return
-        if not benchmark["waiting"]:
-            keys.put(ord("A") + index)
-            benchmark["waiting"] = True
-            inbox.put(f"[Benchmark] independent test {index + 1}/{len(benchmark_rates)}\n")
-
-    def run(selected_port, selected_output):
+    def run(selected_port, selected_output, identity):
         feedback = ConnectionFeedback()
         ram_log_failed = False
         def service_log(message):
@@ -2090,7 +1746,8 @@ def gui(args):
                         inbox.put(f"[RAM log] {exc}\n")
                         ram_log_failed = True
                 return
-            if "[Connected:" in message:
+            if message.startswith("[Connected:"):
+                inbox.put(("reader_id", identity))
                 host_state["component_browser"] = False
                 feedback.connected()
             if message.strip() == "[Input] acknowledged by reader: <detach>":
@@ -2112,50 +1769,40 @@ def gui(args):
                 inbox.put(("status", message))
             else:
                 inbox.put(message)
-            passed = re.search(r"\[Benchmark\] passed baud=(\d+)", message)
-            failed = re.search(r"\[Baud\] (\d+) FAILED", message)
-            if benchmark["index"] is not None and (passed or failed):
-                tested = int((passed or failed).group(1))
-                expected = benchmark_rates[benchmark["index"]]
-                if tested == expected:
-                    if passed:
-                        benchmark["passed"].append(tested)
-                    benchmark["index"] += 1
-                    benchmark["waiting"] = False
-                    host_state["expected_reader_reset"] = True
-            if message.strip() == "[Reader] input ready":
-                queue_benchmark_rate()
         while not stop.is_set():
             try:
+                # A COM number can be reassigned while a reader is unplugged.
+                if identity:
+                    from serial.tools import list_ports
+                    if known_port(list_ports.comports(), identity) != selected_port:
+                        raise ConnectionError("Waiting for the selected USB reader")
                 serve(selected_port, selected_output, args.sd, keys, service_log, stop,
-                      reconnect, copy_cancel,
+                      copy_cancel,
                       lambda transferred, current, average: transfer_updates.put(
                           (transferred, current, average)), host_state)
                 if stop.is_set():
                     break
             except Exception as exc:
-                message = str(exc)
-                if message == "benchmark next rate":
-                    feedback.connected()
-                    inbox.put(("status", "[RECONNECT] WAIT\n"))
-                    host_state["suppress_dtr_reset_once"] = True
-                    stop.wait(1.0)
-                    continue
-                runtime_baud = host_state.pop("runtime_baud", None)
-                transport_failure = any(token in message for token in (
-                    "CRC mismatch", "frame magic mismatch", "unexpected sequence/reset"))
-                if runtime_baud and runtime_baud > 500000 and transport_failure:
-                    selected = demote_profile(port_identity(selected_port), runtime_baud)
-                    inbox.put(
-                        f"[Baud] runtime {runtime_baud} failed; auto-demoted to {selected}\n")
                 event, detail = feedback.failure(exc)
                 if detail is not None:
                     inbox.put(("connection_detail", detail))
                 if event is not None:
                     inbox.put(("status", event))
             stop.wait(1.0)
-    def connect():
+    def cancel_startup():
+        nonlocal startup_job
+        if startup_job is not None:
+            window.after_cancel(startup_job)
+            startup_job = None
+
+    def connect(expected_reader=None):
         nonlocal worker
+        cancel_startup()
+        if not port.get():
+            refresh()
+            if not port.get():
+                set_connection_state("未接続")
+                return
         if worker and worker.is_alive():
             return
         if not any(Path(output.get()).glob("*.txt")) or not any(
@@ -2170,15 +1817,18 @@ def gui(args):
         connection_session["ever_connected"] = False
         set_connection_state("接続待ち")
         inbox.put("[Connection] 本体の接続を待っています。\n")
-        safe_rate, dump_rate = load_profile(port_identity(port.get()))
-        normal_baud.set(f"通信速度（通常）：{safe_rate:,} baud")
-        dump_baud.set(f"通信速度（吸い出し）：{dump_rate:,} baud")
         stop.clear()
         while not keys.empty():
             keys.get_nowait()
-        worker = threading.Thread(target=run, args=(port.get(), output.get()), daemon=True)
+        identity = next((reader_identity(item) for item in list_ports.comports()
+                         if item.device == port.get()), None)
+        if expected_reader is not None and identity != expected_reader:
+            set_connection_state("未接続")
+            return
+        worker = threading.Thread(target=run, args=(port.get(), output.get(), identity), daemon=True)
         worker.start()
     def disconnect():
+        cancel_startup()
         power_on.disconnected()
         if batch.active:
             batch_stop("切断によって一括操作を終了しました")
@@ -2198,79 +1848,39 @@ def gui(args):
     connection_widgets["button"] = connect_button
     set_connection_state(connection_state.get())
     ttk.Button(row, text="切断", command=disconnect).pack(side="left")
-    def request_benchmark():
-        power_on.cancel()
-        power_on_guard["benchmark"] = True
-        inbox.put("[Benchmark] requested\n")
-        if benchmark["index"] is not None:
-            return
-        reset_profile_candidates(port_identity(port.get()))
-        benchmark["index"] = 0
-        benchmark["waiting"] = False
-        benchmark["passed"] = []
-        if input_ready.get():
-            queue_benchmark_rate()
-    benchmark_frame = ttk.Frame(row)
-    benchmark_frame.pack(side="left", padx=8)
-    ttk.Button(benchmark_frame, text="速度ベンチ", command=request_benchmark).pack(anchor="w")
-    benchmark_hint = ttk.Label(
-        benchmark_frame, foreground="#b91c1c", wraplength=220,
-        text="初めて吸い出す前に速度ベンチを実行してください。安定して使える最速の吸い出し速度を測り、自動で設定します。")
+    diagnostic_log = tk.BooleanVar(value=ui_settings.get("detailed_log") is True)
 
-    def refresh_benchmark_hint(*_):
-        preferred = bool(port.get() and retry_benchmark_preferred(port_identity(port.get())))
+    def save_preferences():
+        ui_settings["auto_connect"] = auto_connect.get()
+        ui_settings["detailed_log"] = diagnostic_log.get()
+        if not auto_connect.get():
+            cancel_startup()
         try:
-            settings = json.loads(TRANSFER_SETTINGS_FILE.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            settings = {}
-        if not isinstance(settings, dict):
-            settings = {}
-        enabled = [name for name, key in (("GBA", "gba_retry_2m"),
-                                           ("SNES", "snes_retry_2m"),
-                                           ("MD", "md_retry_2m"))
-                   if settings.get(key, preferred) is True]
-        if preferred and settings.get("n64_retry_2m", True) is True:
-            enabled.append("N64")
-        retry_baud.set("ROM 2M (CRC16): " + (", ".join(enabled) or "—"))
-        if port.get() and has_completed_benchmark(port_identity(port.get())):
-            benchmark_hint.pack_forget()
-        elif not benchmark_hint.winfo_manager():
-            benchmark_hint.pack(anchor="w")
+            save_ui_settings(ui_settings)
+        except OSError as exc:
+            inbox.put(f"[Settings] {exc}\n")
 
-    port.trace_add("write", refresh_benchmark_hint)
-    refresh_benchmark_hint()
-    def request_transmit_test(test_2m=False):
-        if (not (worker and worker.is_alive()) or not input_ready.get()
-                or input_mode.get() != "menu" or sd_browser["busy"]
-                or benchmark["index"] is not None):
-            inbox.put("[TX test] wait for a numbered menu before starting\n")
+    def connect_at_startup():
+        nonlocal startup_job
+        startup_job = None
+        identity = ui_settings.get("reader_id")
+        if not auto_connect.get() or not identity or (worker and worker.is_alive()):
             return
-        firmware = re.search(r"firmware V\S+-PC(\d+)\b", window.title())
-        if test_2m and (firmware is None or int(firmware.group(1)) < 132):
-            inbox.put("[TX test] 2M requires firmware PC132 or newer\n")
-            return
-        inbox.put("[TX test] 2M requested\n" if test_2m else "[TX test] requested\n")
-        send_key("Y" if test_2m else "T")
-    def request_sd_write_benchmark():
-        if (not (worker and worker.is_alive()) or not input_ready.get()
-                or input_mode.get() != "menu" or sd_browser["busy"] or batch.active
-                or benchmark["index"] is not None or storage_current["pending"]):
-            inbox.put("[SD bench] wait for an idle numbered menu\n")
-            return
-        if storage_current["mode"] != "SD" or storage_current["desired"] != "SD":
-            inbox.put("[SD bench] Select SD storage first\n")
-            return
-        inbox.put("[SD bench] requested\n")
-        send_key("Z")
-    diagnostic_log = tk.BooleanVar(value=False)
-    diagnostic_menu = tk.Menu(window, tearoff=False)
-    diagnostic_menu.add_command(label="転送試験 1MiB", command=request_transmit_test)
-    diagnostic_menu.add_command(label="転送試験 1MiB (2M)",
-                                command=lambda: request_transmit_test(test_2m=True))
-    diagnostic_menu.add_command(label="SD書込速度試験 4MiB", command=request_sd_write_benchmark)
-    diagnostic_menu.add_checkbutton(label="詳細ログを表示", variable=diagnostic_log)
-    diagnostic_button = ttk.Menubutton(row, text="診断", menu=diagnostic_menu)
-    diagnostic_button.pack(side="left")
+        devices = list_ports.comports()
+        match = known_port(devices, identity)
+        if match:
+            ports["values"] = [item.device for item in devices]
+            port.set(match)
+            connect(expected_reader=identity)
+        else:
+            startup_job = window.after(1500, connect_at_startup)
+
+    ports.bind("<<ComboboxSelected>>", lambda event: cancel_startup(), add="+")
+    ports.bind("<KeyPress>", lambda event: cancel_startup(), add="+")
+    ttk.Checkbutton(row, text="起動時に自動接続", variable=auto_connect,
+                    command=save_preferences).pack(side="left", padx=6)
+    ttk.Checkbutton(row, text="詳細ログを表示", variable=diagnostic_log,
+                    command=save_preferences).pack(side="left", padx=(0, 6))
     def open_sd_browser():
         if sd_browser["window"] and sd_browser["window"].winfo_exists():
             sd_browser["window"].lift()
@@ -2711,6 +2321,11 @@ def gui(args):
         while True:
             try:
                 item = inbox.get_nowait()
+                if isinstance(item, tuple) and item[0] == "reader_id":
+                    if ui_settings.get("reader_id") != item[1]:
+                        ui_settings["reader_id"] = item[1]
+                        save_preferences()
+                    continue
                 if isinstance(item, tuple) and item[0] == "ram":
                     labels = ram_labels(item[1])
                     if labels:
@@ -2750,7 +2365,8 @@ def gui(args):
                     shown = "".join(
                         line for line in shown.splitlines(keepends=True)
                         if not line.startswith(("[Input]", "[Reader]", "[Menu]",
-                                                "[SD Progress]", "[Disconnected.]")))
+                                                "[SD Progress]", "[Disconnected.]", "[Port]", "[Baud]",
+                                                "[Transfer block]", "[Checkpoint active]", "[TX buffer]")))
                 # Translate presentation text; parse the original protocol below.
                 shown = "".join(
                     translator.translate(line) if line.startswith(("[自動吸出し] ", "[Connection] ", "[Auto start] "))
@@ -2807,6 +2423,8 @@ def gui(args):
         translator.refresh()
     language_picker.bind("<<ComboboxSelected>>", change_language)
     refresh()
+    if auto_connect.get() and not args.port:
+        startup_job = window.after(150, connect_at_startup)
     pump()
     window.mainloop()
 
@@ -2826,9 +2444,19 @@ def main():
             import io
             import tempfile
             import serial
+            import tkinter
+            if (getattr(sys, "frozen", False) and sys.platform == "win32"
+                    and any(Path(sys._MEIPASS).glob("gba_*.dll"))):
+                from gba_native_repair import load_solver
+                load_solver()
+                assert ctypes.CDLL(str(Path(sys._MEIPASS) / "gba_native_rx.dll")).gba_rx_abi() == 3
             assert receive(io.BytesIO(encode(1, 7))) == (1, 7, b"")
             with tempfile.TemporaryDirectory() as path:
-                hello = Storage(path, lambda s: None).dispatch(1, b"")
+                hello = Storage(path, lambda s: None, preferred_baud=NORMAL_BAUD,
+                                dump_baud=DUMP_BAUD, transfer_block=BLOCK_BYTES,
+                                checkpoint_kib=CHECKPOINT_KIB).dispatch(1, b"")
+                assert int.from_bytes(hello[1:5], "little") == 500000
+                assert int.from_bytes(hello[5:9], "little") == 1000000
                 assert (len(hello) == 17 and hello[0] == 0 and hello[9] == 32
                         and int.from_bytes(hello[10:12], "little") == 512 and hello[12] == 7)
                 assert ram_labels("[RAM]\t800\t300\t6260\t8192\t0\t2\n")

@@ -420,7 +420,15 @@ def receive_dump(wire, store, handle, length, log, stop, cancel, block_size=512,
     last_exchange = "ready"
     phase = "setting 2000000 baud"
     try:
-        wire.baudrate = 2_000_000
+        try:
+            wire.baudrate = 2_000_000
+        except (OSError, ValueError) as exc:
+            if not fallback_before_payload:
+                raise
+            # The reader will time out waiting for our ready ACK. No data
+            # was sent. The caller scans for CRPC at the restored baud.
+            log(f"[{label} 2M] COM driver rejected 2000000 baud: {exc}\n")
+            return None
         wire.timeout = 0.02
         log(f"[{label} 2M] COM port set to 2000000 baud\n")
         phase = "waiting for the reader's 2M ready marker"

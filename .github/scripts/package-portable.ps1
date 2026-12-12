@@ -60,7 +60,7 @@ if ([regex]::Matches($configText, $hw3).Count -ne 1) { throw 'Expected exactly o
 python -m PyInstaller --noconfirm --onefile --windowed --name cartreaderPC --distpath $stage --workpath "$temp/pyi" --specpath $temp "$repo/pc/cartreader_pc.py"
 $exe = Start-Process -FilePath "$stage/cartreaderPC.exe" -ArgumentList '--self-test' -WindowStyle Hidden -Wait -PassThru
 if ($exe.ExitCode -ne 0) { throw "PC executable self-test failed: $($exe.ExitCode)" }
-foreach ($entry in @('README.md', 'README_PC_USB.md', 'LICENSE', 'transfer_settings.json')) {
+foreach ($entry in @('README.md', 'README_PC_USB.md', 'LICENSE')) {
     Copy-Item -LiteralPath (Join-Path $repo $entry) -Destination $stage -Recurse
 }
 Copy-Item "$repo/sd/*.txt" -Destination "$stage/SD Card" -Force
@@ -83,9 +83,9 @@ PC133ツール、PC133ファームのソース、本家のPortable IDE一式、�
 
 Changes since PC115 / PC115からの変更
 
-- GBA, SNES, N64 and MD: benchmark-gated 2 Mbps PC ROM transfer with selective retransmission and frame-boundary validation.
+- GBA, SNES, N64 and MD: automatically negotiated 2 Mbps PC ROM transfer with selective retransmission and frame-boundary validation.
 - Faster MD SD saves with 1 KiB batching. Fixed GBA ROM paths, EEPROM padding and save detection, N64 file finalization, and duplicate SNES SA-1 reset.
-- 対応するGBA・SNES・N64・MDのPC保存を2 Mbps化。速度ベンチによる判定、選択再送、フレーム境界の検証に対応。
+- 対応するGBA・SNES・N64・MDのPC保存を2 Mbps化。自動交渉、選択再送、フレーム境界の検証に対応。
 - MDのSD保存を1 KiBまとめ書きなどで高速化。GBAの保存先・EEPROM末尾補正・セーブ誤判定、N64のファイル確定、SNES SA-1の二重リセットを修正。
 - データベース同梱の SD Card を既定の保存場所に変更。
 

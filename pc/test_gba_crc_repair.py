@@ -639,7 +639,8 @@ class RepairTests(unittest.TestCase):
                 target = CheckedFile()
                 target.assert_ready = lambda: self.assertEqual(wire.writes, [ready])
                 store = Storage.__new__(Storage)
-                store.handles = {1: {"file": target, "write": True}}
+                store.handles = {1: {"file": target, "write": True,
+                                     "transfer_start": None, "transfer_bytes": 0}}
                 progress = []
                 store.track_write = lambda entry, count: progress.append(count)
                 args = (wire, store, 1, 512, lambda _: None, Event(), None)
