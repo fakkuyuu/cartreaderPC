@@ -5,9 +5,11 @@ Only named, observed menu choices are sent; manual selection is never guessed.
 """
 
 import re
+from sd_console_auto import SdConsoleEvidence
 
 
 class BatchDump:
+    SD_TARGETS = frozenset(("GB", "GBA", "SNES", "N64", "MD", "NES", "PCE_SWAP", "PCE_RAW", "WS"))
     # Explicitly distinguish a ROM payload from its companion .txt report.
     # Storage emits [SAVED] for BOTH; directory alone is insufficient.
     ROM_EXTENSIONS = {
@@ -41,6 +43,10 @@ class BatchDump:
         self.active = False
         self.phase = "idle"
         self.target = ""
+        self.storage = "PC"
+        self.sd_legacy = None
+        self.sd_measure_kind = None
+        self.sd_measure_bytes = None
         self.save = None
         self.rom_saved = False
         self.rom_verified = False
@@ -61,9 +67,15 @@ class BatchDump:
         self.db_match = None
         self.save_failure_after_rom = False
 
-    def begin(self, target):
-        if target not in self.ROOT_NAMES:
-            raise ValueError("unsupported batch target")
+    def begin(self, target, storage="PC"):
+        if target not in self.ROOT_NAMES or storage not in ("PC", "SD"):
+            raise ValueError("unsupported batch target or storage")
+        if storage == "SD" and target not in self.SD_TARGETS:
+            raise ValueError("unsupported SD batch target")
+        self.storage = storage
+        self.sd_legacy = SdConsoleEvidence(target) if storage == "SD" else None
+        self.sd_measure_kind = None
+        self.sd_measure_bytes = None
         self.active = True
         self.target = target
         self.phase = "entry"
@@ -98,7 +110,8 @@ class BatchDump:
         # and a known save type is currently being read. Disconnects,
         # cancellations, unexpected menus, and missing completion messages
         # deliberately remain ordinary fixed failures.
-        if (self.phase == "save_read" and self.rom_saved and self.rom_verified
+        if (self.phase in ("save_read", "sd_save_menu", "sd_save_check")
+                and self.rom_saved and self.rom_verified
                 and self.save is True and not self.save_saved):
             self.save_failure_after_rom = True
         return self.stop(reason)
@@ -243,6 +256,95 @@ class BatchDump:
                 size = re.fullmatch(r"(\d+)\s*[bk]", value)
                 if size:
                     self.save = int(size.group(1)) > 0
+        if self.storage == "SD":
+            evidence = self.sd_legacy
+            error = evidence.stop_reason(line)
+            if (self.target in ("GB", "NES", "PCE_SWAP", "PCE_RAW", "WS")
+                    and line == "[LED]\tred"):
+                error = "本体エラー表示（赤LED）を検出しました"
+            if error:
+                return self._stop_for_read_error(error)
+            if self.target == "NES" and self.phase in ("entry", "rom_menu"):
+                if (self.nes_manual_selection or line.strip() in (
+                        "Mapper not supported", "No data found.",
+                        "CRC not found in database", "Using manual selection",
+                        "Set Mapper manually")):
+                    return self.stop("NESのDB一致を確認できません。手動選択してください")
+                evidence.feed_nes_settings(line)
+                if evidence.nes_ready:
+                    self.save_expected_bytes = evidence.nes_settings["RAM SIZE"]
+                    self.save = self.save_expected_bytes > 0
+            if self.target == "GB" and self.phase in ("entry", "rom_menu"):
+                # MBC6's displayed decimal size is a rounded label:
+                # 32 KiB SRAM + 1024 KiB Flash, not 1.03 * 1024^2.
+                if line.strip() == "Save Size: 1.03 MB":
+                    self.save = True
+                    self.save_expected_bytes = 0x108000
+            if line in ("[Storage Mode] PC", "[+] Reset"):
+                return self.stop("SD自動吸出し中に保存先変更・リセットを検出")
+            if self.phase == "sd_save_check":
+                error = evidence.feed_list(line)
+                if error:
+                    return self._stop_for_read_error(error)
+                if evidence.list_verified:
+                    self.save_saved = True
+                    return self.complete()
+                return
+            expected_kind = {"rom_read": "ROM", "save_read": "SAVE"}.get(self.phase)
+            if line.startswith(("[SD measure]", "[SD transfer]", "[SD result]")) and not line.startswith(
+                    ("[SD measure] ", "[SD transfer]\t", "[SD result] ")):
+                return self._stop_for_read_error("SD計測・完了通知が不正です")
+            if line.startswith("[SD measure] "):
+                kind = line[len("[SD measure] "):]
+                if kind != expected_kind or self.sd_measure_kind is not None:
+                    return self._stop_for_read_error("SD計測開始通知が想定外です")
+                evidence.structured = True
+                if kind == "ROM":
+                    self.rom_saved = self.rom_verified = False
+                else:
+                    self.save_saved = False
+                self.sd_measure_kind = kind
+                self.sd_measure_bytes = None
+            elif line.startswith("[SD transfer]\t"):
+                record = re.fullmatch(r"\[SD transfer\]\t(ROM|SAVE)\t(\d+)\t(\d+)\t(\d+)", line)
+                if not record:
+                    return self._stop_for_read_error("SD転送通知が不正です")
+                kind, size, elapsed, write = record.groups()
+                if (kind != expected_kind or kind != self.sd_measure_kind
+                        or self.sd_measure_bytes is not None or int(size) <= 0
+                        or int(elapsed) <= 0 or int(write) > int(elapsed)):
+                    return self._stop_for_read_error("SD転送通知が想定外です")
+                self.sd_measure_bytes = int(size)
+            elif line.startswith("[SD result] "):
+                result = re.fullmatch(r"\[SD result\] (ROM|SAVE) (OK|FAIL) bytes=(\d+)", line)
+                if not result:
+                    return self._stop_for_read_error("SD完了通知が不正です")
+                kind, status, size_text = result.groups()
+                size = int(size_text)
+                if (kind != expected_kind or kind != self.sd_measure_kind
+                        or status != "OK" or size <= 0 or size != self.sd_measure_bytes):
+                    return self._stop_for_read_error("SD保存・検証失敗または完了通知の不一致")
+                self.sd_measure_kind = None
+                self.sd_measure_bytes = None
+                if kind == "ROM":
+                    if self.target == "N64" and self.n64_rom_bytes and size != self.n64_rom_bytes:
+                        return self.stop("N64 ROMサイズ不一致。自動操作を停止")
+                    self.rom_saved = self.rom_verified = True
+                    self.db_match = True
+                else:
+                    if self.save_expected_bytes is not None and size != self.save_expected_bytes:
+                        return self._stop_for_read_error(
+                            f"SDセーブサイズ不一致: {size} bytes (想定 {self.save_expected_bytes} bytes)")
+                    self.save_saved = True
+            elif evidence.handles(expected_kind) and not evidence.structured:
+                error = evidence.feed(line, self.save_expected_bytes)
+                if error:
+                    return self._stop_for_read_error(error)
+                if evidence.rom_verified:
+                    self.rom_saved = self.rom_verified = True
+                    self.db_match = True
+            # PC [SAVED]/[VERIFY] and progress alone cannot approve SD.
+            return
         if self.phase == "rom_read":
             if line.startswith("[SAVED] ") and "/ROM/" in line.upper():
                 # storage.py also reports the companion .txt with [SAVED]
@@ -318,11 +420,17 @@ class BatchDump:
         if self.phase == "rom_menu":
             if title != self.READ_MENUS[self.target]:
                 return self.stop("読出しメニューを確認できません。手動操作へ切替")
+            if self.storage == "SD" and self.target == "NES" and not (
+                    self.nes_candidate_selected and self.sd_legacy.nes_ready
+                    and not self.nes_manual_selection):
+                return self.stop("NESのDB候補・Mapper/PRG/CHR/RAM情報が未確定です")
             name = "Read iNES Rom" if self.target == "NES" else "Read ROM"
             value = self._choice(options, name)
             if value is None:
                 return self.stop("ROM読出し項目が見つかりません")
             self.phase = "rom_read"
+            if self.sd_legacy:
+                self.sd_legacy.start("ROM")
             return value
         if self.phase == "rom_read":
             if title != self.READ_MENUS[self.target]:
@@ -334,13 +442,33 @@ class BatchDump:
             if title != self.READ_MENUS[self.target]:
                 return self.stop("セーブ読出しメニューが想定外です")
             return self._after_rom(options)
-        if self.phase == "save_read":
+        if self.phase in ("save_read", "sd_save_menu"):
             if title != self.READ_MENUS[self.target]:
                 return self.stop("セーブ読出し後のメニューが想定外です")
-            if not self.save_saved:
-                return self.stop("セーブファイル保存を確認できません")
-            return self.complete()
+            if self.save_saved:
+                return self.complete()
+            if self._legacy_save():
+                if not self.sd_legacy.save_end:
+                    return self._stop_for_read_error("SDセーブの終了表示を確認できません")
+                self.phase = "sd_save_check"
+                return None
+            return self.stop("セーブファイル保存を確認できません")
+        if self.phase == "sd_save_check" and title != self.READ_MENUS[self.target]:
+            return self.stop("SDセーブ確認中のメニューが想定外です")
         return None
+
+    def _legacy_save(self):
+        return (self.sd_legacy is not None and self.sd_legacy.handles("SAVE")
+                and not self.sd_legacy.structured)
+
+    def sd_save_check_path(self):
+        """A read-only directory listing, requested once at the next menu."""
+        if not self.active or self.phase != "sd_save_check" or self.sd_legacy.list_requested:
+            return None
+        path = self.sd_legacy.request_list(self.save_expected_bytes)
+        if path is None:
+            self._stop_for_read_error("SDセーブの保存先・想定サイズを確認できません")
+        return path
 
     def _choice_or_stop(self, options, name):
         value = self._choice(options, name)
@@ -361,7 +489,12 @@ class BatchDump:
         value = self._choice(options, "Read Save")
         if value is None:
             return self.stop("セーブ読出し項目を確認できません")
+        if (self.sd_legacy and self.target in SdConsoleEvidence.SAVE_TARGETS
+                and not self.save_expected_bytes):
+            return self.stop("ROM保存完了。セーブサイズが不明なため手動操作してください")
         self.phase = "save_read"
+        if self.sd_legacy:
+            self.sd_legacy.start("SAVE")
         return value
 
     def on_candidate(self):
@@ -373,6 +506,8 @@ class BatchDump:
                 and self.nes_candidate_seen
                 and not self.nes_manual_selection
                 and not self.nes_candidate_selected):
+            if self.sd_legacy and not self.sd_legacy.nes_ready:
+                return self.stop("NESのMapper/PRG/CHR/RAM情報が未確定です")
             self.nes_candidate_selected = True
             return " "
         if self.target == "NES":
@@ -419,7 +554,14 @@ class BatchDump:
             self.phase = "save_menu"
             return " "
         if self.phase == "save_read":
-            if not self.save_saved:
-                return self.stop("セーブ保存を確認できません")
-            return self.complete()
+            if self.save_saved:
+                return self.complete()
+            if self._legacy_save():
+                if not self.sd_legacy.save_end:
+                    return self._stop_for_read_error("SDセーブの終了表示を確認できません")
+                self.phase = "sd_save_menu"
+                return " "
+            return self.stop("セーブ保存を確認できません")
+        if self.phase in ("sd_save_menu", "sd_save_check"):
+            return self.stop("SDセーブ確認中の操作待ちが想定外です")
         return None

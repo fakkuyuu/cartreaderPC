@@ -1,0 +1,17 @@
+[
+  {
+    "resubmission": null,
+    "original_base": "dfe5d975b8ebdaad0d226741f02541a78cce1793",
+    "independent_ram_delta": 0,
+    "rebase_onto_firmware": "a653007d2fbd294c3bcc09d1d4001ae44b1e14ef",
+    "expected_base_flash": 190138,
+    "independent_flash_delta": -12,
+    "paths": [
+      "Cart_Reader/MD.ino"
+    ],
+    "original_head": "2f216848dbe6c424f65621292c38c03acc0f01f4",
+    "id": "r125-md-sram-final-geometry",
+    "conflict_onto": "e6fcecad48115f31637a1de9c26abdc1a943a0f6",
+    "expected_base_ram": 5098
+  }
+]

@@ -44,13 +44,9 @@ void gbmMenu() {
       println_Msg(F("before reading"));
       println_Msg("");
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
       // Clear screen
-      display_Clear();
-
-      // Reset to root directory
-      changeToStorageRoot();
+      clearAndRootDirectory();
 
       // Enable access to ports 0120h
       send_GBM(0x09);
@@ -68,14 +64,10 @@ void gbmMenu() {
       // Clear screen
       display_Clear();
       // Print warning
-      println_Msg(FS(SharedFlashText::textAttention));
-      println_Msg(FS(SharedFlashText::textThisWillEraseYour));
-      println_Msg(FS(SharedFlashText::textNPCartridge));
-      println_Msg("");
+      showNpEraseWarningP51();
       println_Msg("");
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
       // Clear screen
       display_Clear();
       eraseFlash_GBM();
@@ -99,12 +91,11 @@ void gbmMenu() {
       // Clear screen
       display_Clear();
 
-      filePath[0] = '\0';
-      changeToStorageRoot();
+      resetFileBrowserToRoot();
       // Launch file browser
       fileBrowser(F("Select 1MB file"));
       display_Clear();
-      sprintf(filePath, "%s/%s", filePath, fileName);
+      appendSelectedFilePath();
 
       // Write rom
       writeFlash_GBM();
@@ -113,10 +104,7 @@ void gbmMenu() {
     // Read mapping
     case 5:
       // Clear screen
-      display_Clear();
-
-      // Reset to root directory
-      changeToStorageRoot();
+      clearAndRootDirectory();
 
       // Read mapping
       readMapping_GBM();
@@ -134,8 +122,7 @@ void gbmMenu() {
       println_Msg(F("mapping data"));
       println_Msg("");
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
 
       // Reset to root directory
       changeToStorageRoot();
@@ -144,15 +131,12 @@ void gbmMenu() {
       display_Clear();
 
       // Clear filepath
-      filePath[0] = '\0';
-
-      // Reset to root directory
-      changeToStorageRoot();
+      resetFileBrowserToRoot();
 
       // Launch file browser
       fileBrowser(FS(SharedFlashText::textSelectMAPFile));
       display_Clear();
-      sprintf(filePath, "%s/%s", filePath, fileName);
+      appendSelectedFilePath();
       display_Update();
 
       // Clear screen
@@ -178,8 +162,7 @@ void gbmMenu() {
   }
   printBlankLine();
   // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 }
 
 /******************************************
@@ -337,8 +320,7 @@ void readROM_GBM(word numBanks) {
   sd.mkdir("NP", true);
   sd.chdir("NP");
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   // Open file on sd card
   if (!openNamedOutputFile()) {
@@ -369,8 +351,7 @@ void readROM_GBM(word numBanks) {
 
     // Signal end of process
     print_Msg(FS(SharedFlashText::textSavedToNP));
-    println_Msg(fileName);
-    display_Update();
+    showFileNameAndUpdate();
   }
 }
 
@@ -511,26 +492,21 @@ boolean readFlashID_GBM() {
   flashid = readByte_GBM(0) << 8;
   flashid |= readByte_GBM(1);
   sprintf(flashid_str, "%04X", flashid);
+  print_Msg(FS(SharedFlashText::textFlashID));
+  println_Msg(flashid_str);
   if (flashid == 0xC289) {
-    print_Msg(FS(SharedFlashText::textFlashID));
-    println_Msg(flashid_str);
     display_Update();
     resetFlash_GBM();
     return 1;
   } else {
-    print_Msg(FS(SharedFlashText::textFlashID));
-    println_Msg(flashid_str);
     print_FatalError(FS(SharedFlashText::textUnknownFlashID));
     resetFlash_GBM();
     return 0;
   }
 }
 
-void eraseFlash_GBM() {
-  println_Msg(FS(SharedFlashText::textErasing));
-  display_Update();
-
-  //enable access to ports 0120h
+static void prepareGbmEraseP51() __attribute__((noinline));
+static void prepareGbmEraseP51() {
   send_GBM(0x09);
   // Enable write
   send_GBM(0x0A);
@@ -546,6 +522,14 @@ void eraseFlash_GBM() {
 
   // Wait for unprotect to complete
   while ((readByte_GBM(0) & 0x80) != 0x80) {}
+}
+
+void eraseFlash_GBM() {
+  println_Msg(FS(SharedFlashText::textErasing));
+  display_Update();
+
+  //enable access to ports 0120h
+  prepareGbmEraseP51();
 
   // Send erase command
   send_GBM(0x0F, 0x5555, 0xaa);
@@ -595,6 +579,16 @@ boolean blankcheckFlash_GBM() {
   return 1;
 }
 
+static void unlockGbmDirectWriteP51(byte command) __attribute__((noinline));
+static void unlockGbmDirectWriteP51(byte command) {
+  writeByte_GBM(0x5555, 0xAA);
+  writeByte_GBM(0x2AAA, 0x55);
+  writeByte_GBM(0x5555, 0x60);
+  writeByte_GBM(0x5555, 0xAA);
+  writeByte_GBM(0x2AAA, 0x55);
+  writeByte_GBM(0x5555, command);
+}
+
 void writeFlash_GBM() {
   print_Msg(FS(SharedFlashText::writingProgress));
   display_Update();
@@ -624,12 +618,7 @@ void writeFlash_GBM() {
     send_GBM(0x08);
 
     // Unprotect sector 0
-    writeByte_GBM(0x5555, 0xAA);
-    writeByte_GBM(0x2AAA, 0x55);
-    writeByte_GBM(0x5555, 0x60);
-    writeByte_GBM(0x5555, 0xAA);
-    writeByte_GBM(0x2AAA, 0x55);
-    writeByte_GBM(0x5555, 0x40);
+    unlockGbmDirectWriteP51(0x40);
 
     // Check if flashrom is ready for writing or busy
     while ((readByte_GBM(0) & 0x80) != 0x80) {}
@@ -701,6 +690,17 @@ void writeFlash_GBM() {
   }
 }
 
+static void enterGbmHiddenMappingP51() __attribute__((noinline));
+static void enterGbmHiddenMappingP51() {
+  writeByte_GBM(0x2100, 0x01);
+  send_GBM(0x0F, 0x5555, 0xAA);
+  send_GBM(0x0F, 0x2AAA, 0x55);
+  send_GBM(0x0F, 0x5555, 0x77);
+  send_GBM(0x0F, 0x5555, 0xAA);
+  send_GBM(0x0F, 0x2AAA, 0x55);
+  send_GBM(0x0F, 0x5555, 0x77);
+}
+
 void readMapping_GBM() {
   // Enable ports 0x0120
   send_GBM(0x09);
@@ -710,13 +710,7 @@ void readMapping_GBM() {
   send_GBM(0x2);
 
   // Enable hidden mapping area
-  writeByte_GBM(0x2100, 0x01);
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x77);
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x77);
+  enterGbmHiddenMappingP51();
 
   // Read mapping
   println_Msg(F("Reading Mapping..."));
@@ -729,8 +723,7 @@ void readMapping_GBM() {
   sd.mkdir("NP", true);
   sd.chdir("NP");
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   // Open file on sd card
   if (!openNamedOutputFile()) {
@@ -749,8 +742,7 @@ void readMapping_GBM() {
     printSdBuffer(102, 20);
     println_Msg("");
     print_Msg(FS(SharedFlashText::textSavedToNP));
-    println_Msg(fileName);
-    display_Update();
+    showFileNameAndUpdate();
   }
 
   // Reset flash to leave hidden mapping area
@@ -762,21 +754,7 @@ void eraseMapping_GBM() {
   display_Update();
 
   //enable access to ports 0120h
-  send_GBM(0x09);
-  // Enable write
-  send_GBM(0x0A);
-  send_GBM(0x2);
-
-  // Unprotect sector 0
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x60);
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x40);
-
-  // Wait for unprotect to complete
-  while ((readByte_GBM(0) & 0x80) != 0x80) {}
+  prepareGbmEraseP51();
 
   // Send erase command
   send_GBM(0x0F, 0x5555, 0xAA);
@@ -805,13 +783,7 @@ boolean blankcheckMapping_GBM() {
   send_GBM(0x2);
 
   // Enable hidden mapping area
-  writeByte_GBM(0x2100, 0x01);
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x77);
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x77);
+  enterGbmHiddenMappingP51();
 
   // Disable ports 0x0120...
   send_GBM(0x08);
@@ -854,12 +826,7 @@ void writeMapping_GBM() {
     send_GBM(0x08);
 
     // Unlock write to map area
-    writeByte_GBM(0x5555, 0xAA);
-    writeByte_GBM(0x2AAA, 0x55);
-    writeByte_GBM(0x5555, 0x60);
-    writeByte_GBM(0x5555, 0xAA);
-    writeByte_GBM(0x2AAA, 0x55);
-    writeByte_GBM(0x5555, 0xE0);
+    unlockGbmDirectWriteP51(0xE0);
 
     // Check if flashrom is ready for writing or busy
     while ((readByte_GBM(0) & 0x80) != 0x80) {}

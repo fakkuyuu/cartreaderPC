@@ -3,6 +3,8 @@
 //******************************************
 #ifdef ENABLE_NGP
 
+static const char ngpAppIdLabel[] PROGMEM = "App ID: ";
+static const char ngpAppVersionLabel[] PROGMEM = "App version: ";
 static const char ngpMenuItem2[] PROGMEM = "Read chip info";
 static const char* const menuOptionsNGP[] PROGMEM = { FSTRING_READ_ROM, ngpMenuItem2, FSTRING_SET_SIZE, FSTRING_RESET };
 
@@ -76,10 +78,7 @@ void ngpMenu() {
       break;
   }
 
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  blankLineAndWaitForButton();
 }
 
 static void enterAutoselect_NGP() __attribute__((noinline));
@@ -106,30 +105,14 @@ bool getCartInfo_NGP() {
   *(tmp + 1) = manufacturerID;
 
 
-  switch (romSize) {
-    // 4 Mbits
-    case 0x98ab:  // Toshiba
-    case 0x204c:  // STMicroelectronics ?
-      cartSize = 524288;
-      break;
-
-    // 8 Mbits
-    case 0x982c:  // Toshiba
-    case 0xec2c:  // Samsung
-      cartSize = 1048576;
-      break;
-
-    // 16 Mbits
-    case 0x982f:  // Toshiba
-    case 0xec2f:  // Samsung
-    case 0x4c7:   // Fujitsu (FlashMasta USB)
-      cartSize = 2097152;
-      break;
-
-    // detection error (no cart inserted or hw problem)
-    case 0xffff:
-      return false;
-      break;
+  if (romSize == 0xFFFF) return false;
+  if (romSize == 0x98AB || romSize == 0x204C) {
+    cartSize = 524288;
+  } else if (romSize == 0x04C7) {  // Fujitsu FlashMasta
+    cartSize = 2097152;
+  } else if (manufacturerID == 0x98 || manufacturerID == 0xEC) {
+    if (deviceID == 0x2C) cartSize = 1048576;
+    if (deviceID == 0x2F) cartSize = 2097152;
   }
 
   // reset to read mode
@@ -138,16 +121,19 @@ bool getCartInfo_NGP() {
 
   // confirm NGP cart recognition
   dataIn();
-  for (uint32_t addr = 0; addr < 28; addr++)
+  for (byte addr = 0; addr < 28; addr++)
     sdBuffer[addr] = readByte_NGP(addr);
-  if (memcmp_P(sdBuffer, PSTR("COPYRIGHT BY SNK CORPORATION"), 28) != 0 && memcmp_P(sdBuffer, PSTR(" LICENSED BY SNK CORPORATION"), 28) != 0)
+  const char* licensePrefix = sdBuffer[0] == 'C' ? PSTR("COPYRIGHT") : PSTR(" LICENSED");
+  if (memcmp_P(sdBuffer, licensePrefix, 9) != 0 ||
+      memcmp_P(sdBuffer + 9, PSTR(" BY SNK CORPORATION"), 19) != 0)
     return false;
 
-  // get app ID
-  snprintf(cartID, 5, "%02X%02X", readByte_NGP(0x21), readByte_NGP(0x20));
+  // Preserve the HW3 bus order (low byte, then high byte).
+  const byte low = readByte_NGP(0x20);
+  const uint16_t appId = (uint16_t(readByte_NGP(0x21)) << 8) | low;
+  formatFixedHex(cartID, appId, 4);
 
-  // force rom size to 32 Mbits for few titles
-  if (strcmp(cartID, "0060") == 0 || strcmp(cartID, "0061") == 0 || strcmp(cartID, "0069") == 0)
+  if (appId == 0x0060 || appId == 0x0061 || appId == 0x0069)
     cartSize = 4194304;
 
   // get app version
@@ -157,12 +143,10 @@ bool getCartInfo_NGP() {
   ngpSystemType = readByte_NGP(0x23);
 
   // get app name
-  for (uint32_t i = 0; i < 17; i++) {
-    romName[i] = readByte_NGP(0x24 + i);
-
+  for (byte i = 0; i < 17; i++) {
+    const byte value = readByte_NGP(0x24 + i);
     // replace '/' chars in game name to avoid path errors
-    if (romName[i] == '/')
-      romName[i] = '_';
+    romName[i] = value == '/' ? '_' : value;
   }
 
   return true;
@@ -173,13 +157,12 @@ void printCartInfo_NGP() {
 
   println_Msg(F("NGP Cart Info"));
 
-  print_Msg(FS(FSTRING_NAME));
-  println_Msg(romName);
+  showRomNameLine();
 
-  print_Msg(F("App ID: "));
+  print_Msg(FS(ngpAppIdLabel));
   println_Msg(cartID);
 
-  print_Msg(F("App version: "));
+  print_Msg(FS(ngpAppVersionLabel));
   println_Msg(ngpRomVersion);
 
   print_Msg(F("System: "));
@@ -199,8 +182,7 @@ void printCartInfo_NGP() {
   }
 
   // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 }
 
 void readROM_NGP(char* outPathBuf, size_t bufferSize) {
@@ -240,10 +222,16 @@ void readROM_NGP(char* outPathBuf, size_t bufferSize) {
 
     writeSdBufferBlock();
     progress += 512;
-    draw_progressbar(progress, cartSize);
+    drawSdRomProgress(progress, cartSize);
   }
 
   closeCurrentFile();
+}
+
+static void printReportLabelLine_NGP(const __FlashStringHelper* label, const char* value) __attribute__((noinline));
+static void printReportLabelLine_NGP(const __FlashStringHelper* label, const char* value) {
+  myFile.print(label);
+  myFile.println(value);
 }
 
 void scanChip_NGP() {
@@ -262,22 +250,22 @@ void scanChip_NGP() {
     fatalCreateFileError();
 
   // write new folder number back to EEPROM
-  foldern++;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   // write software info to report file
-  myFile.println("Name: " + String(romName));
-  myFile.println("App ID: " + String(cartID));
-  myFile.println("App version: " + String(ngpRomVersion));
-  myFile.println("");
+  printReportLabelLine_NGP(F("Name: "), romName);
+  printReportLabelLine_NGP(FS(ngpAppIdLabel), cartID);
+  printReportLabelLine_NGP(FS(ngpAppVersionLabel), ngpRomVersion);
+  myFile.println();
 
   // write chip info to report file
-  myFile.println("Chip manufacturer ID : 0x" + String(manufacturerID, HEX));
-  myFile.println("Chip device ID : 0x" + String(deviceID, HEX));
-  myFile.println("");
+  char hexId[3];
+  printReportLabelLine_NGP(F("Chip manufacturer ID : 0x"), utoa(manufacturerID, hexId, 16));
+  printReportLabelLine_NGP(F("Chip device ID : 0x"), utoa(deviceID, hexId, 16));
+  myFile.println();
 
   if (cartSize == 0)
-    myFile.println("Cart size unknown");
+    myFile.println(F("Cart size unknown"));
   else {
     // enter autoselect mode
     enterAutoselect_NGP();
@@ -286,26 +274,31 @@ void scanChip_NGP() {
 
     // For 32Mbits carts, skip the 2nd 16Mbits chip
     if (cartSize == 4194304) {
-      myFile.println("Warning: this cart is 32Mbits. Only the first 16Mbits chip will be scanned.");
-      myFile.println("");
+      myFile.println(F("Warning: this cart is 32Mbits. Only the first 16Mbits chip will be scanned."));
+      myFile.println();
       addrMax = 2097152;
     } else
       addrMax = cartSize;
 
-    myFile.println("Sector | Start address | Status");
+    myFile.println(F("Sector | Start address | Status"));
 
     // browse sectors
     for (uint32_t addr = 0; addr < addrMax; addr += 0x1000) {
 
-      if ((addr % 0x10000 == 0) || (addr == addrMax - 0x8000) || (addr == addrMax - 0x6000) || (addr == addrMax - 0x4000)) {
+      const uint32_t remaining = addrMax - addr;
+      if ((uint16_t)addr == 0 || remaining == 0x8000UL || (remaining & ~0x2000UL) == 0x4000UL) {
 
-        myFile.print("#" + String(sectorID) + " | 0x" + String(addr, HEX) + " | ");
+        char hexAddress[9];
+        myFile.print('#');
+        myFile.print(sectorID, DEC);
+        myFile.print(F(" | 0x"));
+        myFile.print(ultoa(addr, hexAddress, 16));
+        myFile.print(F(" | "));
 
         // check the protection status
-        if (readByte_NGP(addr + 0x2) == 0)
-          myFile.println("unprotected");
-        else
-          myFile.println("protected");
+        static const char unprotectedLabel[] PROGMEM = "unprotected";
+        const char* status = readByte_NGP(addr + 0x2) == 0 ? unprotectedLabel : unprotectedLabel + 2;
+        myFile.println(FS(status));
 
         sectorID += 1;
       }
@@ -316,18 +309,10 @@ void scanChip_NGP() {
 }
 
 void changeSize_NGP() {
-  unsigned char ngpRomMenu;
-
-  // Copy menuOptions out of progmem
-  convertPgm(ngpRomOptions, 4);
-  ngpRomMenu = chooseMenuOption(F("Select ROM size"), 4);
-
-  // wait for user choice to come back from the question box menu
-  switch (ngpRomMenu) {
-    case 0: cartSize = 524288; break;
-    case 1: cartSize = 1048576; break;
-    case 2: cartSize = 2097152; break;
-    case 3: cartSize = 4194304; break;
+  const byte choice = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), ngpRomOptions, 4);
+  if (choice < 4) {
+    const byte units64K = byte(8U << choice);
+    cartSize = uint32_t(units64K) << 16;
   }
 }
 

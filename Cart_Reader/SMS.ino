@@ -16,25 +16,18 @@ static const char SMSAdapterItem6[] PROGMEM = "SG-1000 raphnet";
 static const char* const SMSAdapterMenu[] PROGMEM = { SMSAdapterItem1, SMSAdapterItem2, SMSAdapterItem3, SMSAdapterItem4, SMSAdapterItem5, SMSAdapterItem6 };
 
 // Operations menu
-static const char* const SMSOperationMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_SET_SIZE, FSTRING_RESET };
 
 // SG Operations menu
-static const char* const SGOperationsMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRING_RESET };
 
 // Rom sizes menu
 static const char SMSRomSizeItem1[] PROGMEM = "8 KB";
 static const char SMSRomSizeItem2[] PROGMEM = "16 KB";
 static const char SMSRomSizeItem3[] PROGMEM = "24 KB";
-static const char SMSRomSizeItem4[] PROGMEM = "32 KB";
 static const char SMSRomSizeItem5[] PROGMEM = "40 KB";  //SG-1000 40k mapping not yet supported
 static const char SMSRomSizeItem6[] PROGMEM = "48 KB";  //SG-1000 48k mapping not yet supported
-static const char SMSRomSizeItem7[] PROGMEM = "64 KB";
-static const char SMSRomSizeItem8[] PROGMEM = "128 KB";
-static const char SMSRomSizeItem9[] PROGMEM = "256 KB";
-static const char SMSRomSizeItem10[] PROGMEM = "512 KB";
 static const char SMSRomSizeItem11[] PROGMEM = "1024 KB";
-static const char* const SG1RomSizeMenu[] PROGMEM = { SMSRomSizeItem1, SMSRomSizeItem2, SMSRomSizeItem3, SMSRomSizeItem4 };                                      // Rom sizes for SG-1000
-static const char* const SMSRomSizeMenu[] PROGMEM = { SMSRomSizeItem4, SMSRomSizeItem7, SMSRomSizeItem8, SMSRomSizeItem9, SMSRomSizeItem10, SMSRomSizeItem11 };  // Rom sizes for SMS and GG
+static const char* const SG1RomSizeMenu[] PROGMEM = { SMSRomSizeItem1, SMSRomSizeItem2, SMSRomSizeItem3, SharedFlashText::text32KB };                                      // Rom sizes for SG-1000
+static const char* const SMSRomSizeMenu[] PROGMEM = { SharedFlashText::text32KB, SharedFlashText::text64KB, SharedFlashText::text128KB, SharedFlashText::text256KB, SharedFlashText::text512KB, SMSRomSizeItem11 };  // Rom sizes for SMS and GG
 
 // Init systems
 static bool system_sms = false;     // SMS or MarkIII
@@ -74,10 +67,10 @@ void operationsMenu() {
   unsigned char SMSOperation = '3';
 
   if (system_sg1000) {
-    SMSOperation = chooseFlashMenuOption(FS(SMSAdapterItem6), SGOperationsMenu, 2);
+    SMSOperation = chooseFlashMenuOption(FS(SMSAdapterItem6), readRomResetMenu, 2);
     if (SMSOperation != 0) SMSOperation = 4;
   } else {
-    convertPgm(SMSOperationMenu, 5);
+    convertPgm(saveSizeOperationsMenu, 5);
     const __FlashStringHelper* label = NULL;
     if (system_sms) {
       if (adapter_raphnet) label = FS(SMSAdapterItem1);
@@ -330,7 +323,14 @@ static void showSizeP21_SMS() {
   println_Msg(FS(SharedFlashText::unitKB));
 }
 
+static void __attribute__((noinline)) readHeaderR103_SMS(char* dest, word start, byte len) {
+  for (byte i = 0; i < len; ++i)
+    dest[i] = char(readByte_SMS(start + i));
+  dest[len] = '\0';
+}
+
 void getCartInfo_SMS() {
+  static const char segaSignature[] PROGMEM = "TMR SEGA";
   byte cartNib = readNibble(readByte_SMS(0x7FFF), 0);
 
   // Get rom size from header
@@ -343,25 +343,19 @@ void getCartInfo_SMS() {
   if (!units) rgbLed(blue_color);
 
   // Get rom name (expecting "TMR SEGA" string)
-  for (byte i = 0; i < 8; i++) {
-    romName[i] = char(readByte_SMS(0x7FF0 + i));
-  }
-  romName[8] = '\0';
+  readHeaderR103_SMS(romName, 0x7FF0, 8);
 
   // Attempt to detect cart size by checking if "TMR SEGA" is mirrored
   // Based on https://www.raphnet.net/electronique/sms_cartridge_programmer/index_en.php#6
   // Note: Logic does not work on US CloudMaster (256K) and Penquin Land (128K) SMS carts.
   //       Both detect as 512 KB based on the logic below.
-  if (strcmp(romName, "TMR SEGA") == 0) {
+  if (strcmp_P(romName, segaSignature) == 0) {
     byte bank = 1;
     char romNameBuf[9];
     while (bank < 64) { // Total number of possible banks: 1 MiB / 16 (KiB/Bank)
       bank++; // Increment the bank
       writeByte_SMS(0xfffe, bank); // Load bank into slot 1
-      for (byte i = 0; i < 8; i++) {
-        romNameBuf[i] = char(readByte_SMS(0x7FF0 + i));
-      }
-      romNameBuf[8] = '\0';
+      readHeaderR103_SMS(romNameBuf, 0x7FF0, 8);
 
       // Debug info:
       // print_Msg(FS(SharedFlashText::textBank));
@@ -395,14 +389,11 @@ void getCartInfo_SMS() {
   } else { // romName != "TMR SEGA"
     // Fix for "Fantasy Zone (J) (V1.0)" that has not the normal header, but "COPYRIGHT SEGAPRG. BY T.ASAI".
     char headerFZ[29];
-    if (strcmp(romName, "G. BY T.A") != 0) {
-      for (byte i = 0; i < 28; i++) {
-        headerFZ[i] = char(readByte_SMS(0x7FE0 + i));
-      }
-      headerFZ[28] = '\0';
+    if (strcmp_P(romName, PSTR("G. BY T.A")) != 0) {
+      readHeaderR103_SMS(headerFZ, 0x7FE0, 28);
 
-      if (strcmp(headerFZ, "COPYRIGHT SEGAPRG. BY T.ASAI") == 0) {
-        strcpy(romName, "TMR SEGA");
+      if (strcmp_P(headerFZ, PSTR("COPYRIGHT SEGAPRG. BY T.ASAI")) == 0) {
+        strcpy_P(romName, segaSignature);
         cartSize = 131072; // 128 KiB
       }
     }
@@ -431,22 +422,17 @@ void getCartInfo_SMS() {
 
 void manual_selectRomSize() {
   // Set rom size manually
-  unsigned char SMSRomSize;
-
-  if (system_sg1000) {
-    // Rom sizes for SG-1000
-    SMSRomSize = chooseFlashMenuOption(F("Select ROM size"), SG1RomSizeMenu, 4);
-    if (SMSRomSize < 4)
-      cartSize = (uint32_t)(SMSRomSize + 1) * 8192UL;
-
-  } else {
-    // Rom sizes for SMS and GG
-    SMSRomSize = chooseFlashMenuOption(F("Select ROM size"), SMSRomSizeMenu, 6);
-    if (SMSRomSize < 6)
-      cartSize = 32768UL << SMSRomSize;
-
+  const bool sg = system_sg1000;
+  const byte count = sg ? 4 : 6;
+  const byte choice = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort),
+                                           sg ? SG1RomSizeMenu : SMSRomSizeMenu, count);
+  if (choice < count) {
+    const byte units8K = sg ? choice + 1 : byte(4U << choice);
+    cartSize = uint32_t(units8K) << 13;
   }
-  strcpy(romName, "UNKNOWN"); // Use default UNKNOWN rom name upon manual selection
+
+  setUnknownPrefixR49(romName);
+  romName[7] = 0; // Use default UNKNOWN rom name upon manual selection
   manRomSizeSelected = true; // This ensures manually selected value is used upon read from the menu
 
   // Display info
@@ -460,27 +446,37 @@ void manual_selectRomSize() {
 //******************************************
 //  Read ROM and save it to the SD card
 //******************************************
-static void readSaveBlockR38_SMS(word start) __attribute__((noinline));
-static void readSaveBlockR38_SMS(word start) {
+static void readBlock_SMS(word start, uint8_t* buffer) __attribute__((noinline));
+static void readBlock_SMS(word start, uint8_t* buffer) {
   for (int currByte = 0; currByte < 512; currByte++) {
-    sdBuffer[currByte] = readByte_SMS(start + currByte);
+    buffer[currByte] = readByte_SMS(start + currByte);
   }
+}
+static void readSaveBlockR38_SMS(word start) {
+  readBlock_SMS(start, sdBuffer);
   writeSdBufferBlock();
 }
+#if SD_OTHER_PREFETCH_ENABLED
+static void readRomPair_SMS(uint32_t address, uint8_t* buffer) {
+  buffer[0] = readByte_SMS(word(address));
+  buffer[1] = readByte_SMS(word(address + 1));
+}
+#endif
 
 void readROM_SMS() {
+  sdHostBegin(1);
   changeToStorageRoot();
   // Get name, add extension depending on the system and convert to char array for sd lib
   const char* system = system_sms ? "SMS" : (system_gg ? "GG" : "SG1000");
   const char* extension = system_sms ? "sms" : (system_gg ? "gg" : "sg");
   createFolder(system, "ROM", romName, extension);
-  printAndIncrementFolder(true);
+  showRomOutputFolder(true);
 
-  print_Msg(F("ROM Size: "));
+  printRomSizeLabel();
   showSizeP21_SMS();
 
   // Open file on sd card
-  if (!openNamedOutputFile()) {
+  if (!openNamedRomOutputFile()) {
     fatalSdError();
   }
 
@@ -495,6 +491,25 @@ void readROM_SMS() {
   // Initialize progress bar
   uint32_t processedProgressBar = 0;
   uint32_t totalProgressBar = (uint32_t)(cartSize);
+#if OPTION_SD_OTHER_FASTCRC
+  SdRomFastStream stream;
+#endif
+#if OPTION_SD_ROM_WRITE_FAST || OPTION_SD_OTHER_FASTCRC
+  SdRomWriteScope scope;
+  if (bankSize && !(bankSize & 511U) && !(cartSize % bankSize) &&
+      cartSize / bankSize <= 255) {
+#if OPTION_SD_OTHER_FASTCRC
+    beginSdFastStream(stream, totalProgressBar);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+    beginSdRomWrite(scope, totalProgressBar);
+#endif
+  }
+#endif
+#if SD_OTHER_PREFETCH_ENABLED
+  SdRomPairPipeline pipeline;
+  beginSdOtherPrefetch(pipeline, stream, scope);
+#endif
   startProgressBar(totalProgressBar);
 
   for (byte currBank = 0x0; currBank < (cartSize / bankSize); currBank++) {
@@ -507,24 +522,58 @@ void readROM_SMS() {
     blinkLED();
 
     // Read 16KB from slot 2 which starts at 0x8000
+#if SD_OTHER_PREFETCH_ENABLED
+    pipeline.resetBank(sdBuffer);
+#endif
     for (word currBuffer = 0; currBuffer < bankSize; currBuffer += 512) {
+#if SD_OTHER_PREFETCH_ENABLED
+      if (pipeline.extra) {
+        const uint16_t address = ((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000U) + currBuffer;
+        if (!pipeline.ready) readBlock_SMS(address, pipeline.data);
+        writeSdOtherPrefetch(pipeline, stream, scope, uint32_t(address) + 512UL,
+            uint32_t(currBuffer) + 1024UL <= bankSize &&
+            uint32_t(address) + 1023UL <= 65535UL, readRomPair_SMS, SD_PAIR_NONE);
+      } else
+#endif
+#if OPTION_SD_OTHER_FASTCRC
+      {
+        readBlock_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer, sdBuffer);
+        writeSdFastStream(stream, scope, sdBuffer, 512, false);
+      }
+#else
       readSaveBlockR38_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer);
+#endif
     }
 
     // Update progress bar
     processedProgressBar += bankSize;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    drawSdRomProgress(processedProgressBar, totalProgressBar);
   }
 
   // Close file
+#if SD_OTHER_PREFETCH_ENABLED
+  finishSdOtherPrefetch(pipeline, stream);
+#endif
+#if OPTION_SD_OTHER_FASTCRC
+  finishSdFastStream(stream, scope);
+#elif OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
 
   // Compare dump checksum with database values
-  compareCRC(system_sms ? "sms.txt" : (system_gg ? "gg.txt" : "sg1000.txt"), 0, 1, 0);
+  const char* database = system_sms ? "sms.txt" : (system_gg ? "gg.txt" : "sg1000.txt");
+#if OPTION_SD_OTHER_FASTCRC
+  if (stream.total) compareCRCWithSource(database, stream.raw, 1, 0, true);
+  else
+#endif
+    compareCRC(database, 0, 1, 0);
 
 #ifdef ENABLE_GLOBAL_LOG
   save_log();
 #endif
+  sdHostFinish();
 
   printPressButtonPrompt();
 }

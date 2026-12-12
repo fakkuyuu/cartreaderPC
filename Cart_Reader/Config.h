@@ -7,15 +7,14 @@
 #ifndef CONFIG_H_
 #define CONFIG_H_
 
-// Windows Portable releases ship the AVR GCC 15.2 settings in
-// Arduino IDE/hardware/arduino/avr/platform.local.txt.
-// For a separate Arduino IDE installation, use the following entries:
-// compiler.c.extra_flags=-mcall-prologues -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion
-// compiler.cpp.extra_flags=-mcall-prologues -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion
-// compiler.c.elf.extra_flags=-Wl,--relax -flto-partition=none -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion
-// Preserve other flags. arduino-builder -prefs replaces each entire value.
-// HW3 comparison at 3a023b81: Flash 200556 -> 200194 B, static RAM 6059 -> 6023 B.
-// The three flags were build-tested. Hardware timing remains untested.
+// Phase 29: shared C++/assembly option; edit the shared header or pass
+// -DOPTION_SD_FASTCRC_TIGHT=0 to all compilation units for the phase 28 path.
+#include "SdFastCrcTightConfig.h"
+
+// PC136 Portable uses AVR GCC 15.2. See hardware/arduino/avr/platform.local.txt.
+// C/C++ and link: -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion
+// C/C++: -mcall-prologues. Link: -Wl,--relax -flto-partition=none.
+// Define SPI_DRIVER_SELECT=3 globally for C, C++ (including SdFat) and assembly.
 
 /***** FIRMWARE CONFIGURATION **************************************
 
@@ -499,6 +498,227 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 */
 
 #define OPTION_N64_FASTCRC
+
+// Phase 31/32: optional detailed SD and PC diagnostics, not the wire protocol.
+// 0: compact daily build; 1: retain detailed SD and PC profiling output.
+// May be overridden with -DOPTION_VERBOSE_PROFILE=0 or =1.
+// SD transfer/result, PC file validation, CRC/checksum, RAM safety checks,
+// error reporting and actual transfer timing remain available.
+// Existing hardware/FASTCRC options are independent.
+#ifndef OPTION_VERBOSE_PROFILE
+#define OPTION_VERBOSE_PROFILE 0
+#endif
+#if OPTION_VERBOSE_PROFILE != 0 && OPTION_VERBOSE_PROFILE != 1
+#error OPTION_VERBOSE_PROFILE must be 0 or 1.
+#endif
+
+// Experiment: dedicated SPI only during full physical CRC32 readback on HW3.
+// Set to 0 for the profiled shared-SPI A/B build. HW4/HW5 remain shared.
+#ifndef OPTION_SD_CRC32_DEDICATED_SPI
+#define OPTION_SD_CRC32_DEDICATED_SPI 1
+#endif
+// Experiment: four-byte AVR assembly loop for physical CRC32 RAM table.
+// Set to 0 for an otherwise identical C implementation A/B build.
+#ifndef OPTION_SD_CRC32_AVR_ASM
+#define OPTION_SD_CRC32_AVR_ASM 1
+#endif
+// Phase 8: fuse SPI receive with CRC32 during full SD readback.
+// Requires -DSPI_DRIVER_SELECT=3 for ALL C++ translation units, including
+// SdFat itself. Standard builds keep the native driver. Set to 0 for A/B.
+#ifndef OPTION_SD_CRC32_PIPELINE
+#define OPTION_SD_CRC32_PIPELINE 1
+#endif
+// Phase 14: aligned 8-byte fused CRC readback core at fastest hardware SPI.
+// Extra RAM is temporary (at most 255 bytes); retain original fallback.
+#ifndef OPTION_SD_CRC32_FUSED_ALIGNED
+#define OPTION_SD_CRC32_FUSED_ALIGNED 1
+#endif
+// Phase 16: size the aligned table from an ordinary allocation probe.
+// Keep 1024 B sampled post-allocation gap; 0 restores phase 15 allocation.
+#ifndef OPTION_SD_CRC32_COMPACT_ALIGN
+#define OPTION_SD_CRC32_COMPACT_ALIGN 1
+#endif
+// Phase 16: preserve existing global log extraction, but scan/copy by block.
+// 0 restores byte-at-a-time legacy log processing.
+#ifndef OPTION_SD_LOG_BULK
+#define OPTION_SD_LOG_BULK 1
+#endif
+// Phase 33: retain exact parser state for the open append-only global log.
+// 0 restores the full-file scan at every ROM save.
+#ifndef OPTION_SD_LOG_INCREMENTAL
+#define OPTION_SD_LOG_INCREMENTAL 1
+#endif
+#if OPTION_SD_LOG_INCREMENTAL != 0 && OPTION_SD_LOG_INCREMENTAL != 1
+#error OPTION_SD_LOG_INCREMENTAL must be 0 or 1.
+#endif
+// Phase 17: retain all progress characters, PC flushes, and log syncs;
+// only HW3 OLED transfer frequency changes (every fourth star).
+#ifndef OPTION_GBA_SD_SPARSE_PANEL
+#define OPTION_GBA_SD_SPARSE_PANEL 1
+#endif
+// Phase 17: skip legacy 100 ms waits in connected physical SD verification.
+// Standalone pacing and menu/error paths remain unchanged.
+#ifndef OPTION_SD_VERIFY_NO_SERIAL_DELAY
+#define OPTION_SD_VERIFY_NO_SERIAL_DELAY 1
+#endif
+// Phase 9: experimental GBA sequential cartridge reads during physical SD
+// dumps on dedicated HW3 with the external SPI driver. 0 is the phase 8 A/B.
+#ifndef OPTION_GBA_SD_SEQ_READ
+#define OPTION_GBA_SD_SEQ_READ 1
+#endif
+// Phase 10: overlap the next sequential GBA sector with the current SD send.
+// Requires phase 9 plus a temporary 512-byte buffer. 0 keeps phase 9.
+#ifndef OPTION_GBA_SD_WRITE_PREFETCH
+#define OPTION_GBA_SD_WRITE_PREFETCH 1
+#endif
+// Phase 11: AVR assembly for the existing phase 10 fused sector loop.
+// Set 0 to compare with the original C++ loop; other guards stay unchanged.
+#ifndef OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
+#define OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM 1
+#endif
+// Phase 12: schedule two words per loop and clear SPIF by the next
+// SPDR write. Set 0 for the phase 11 assembly.
+#ifndef OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR
+#define OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR 1
+#endif
+// Phase 18: overlap both stores with the second SPI byte; adapt polling
+// schedule on the first late SPIF. Set 0 for the phase 12 AVR2 kernel.
+#ifndef OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
+#define OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR 1
+#endif
+// Phase 19: HW3 folder metadata operations can use dedicated SPI while
+// no display transfers occur; restore the original mode before UI/open.
+#ifndef OPTION_GBA_SD_SETUP_DEDICATED
+#define OPTION_GBA_SD_SETUP_DEDICATED 1
+#endif
+// Reuse the checked native working directory for GBA output creation only.
+#ifndef OPTION_GBA_SD_SETUP_RELATIVE_OPEN
+#define OPTION_GBA_SD_SETUP_RELATIVE_OPEN 1
+#endif
+// Skip the legacy connected serial wait at the saving-folder display.
+#ifndef OPTION_GBA_SD_SETUP_FAST_UI
+#define OPTION_GBA_SD_SETUP_FAST_UI 1
+#endif
+// Phase 20: compile out setup substage clocks/report/diagnostic fields.
+// Keep before_open_us, total/transfer/CRC timing and all three fast paths.
+// Set 1 to restore the phase 19 detailed setup measurement fields.
+#ifndef OPTION_GBA_SD_SETUP_DETAIL_PROFILE
+#define OPTION_GBA_SD_SETUP_DETAIL_PROFILE 0
+#endif
+// Phase 22: choose the GBA physical-SD CRC mode at build time.
+// 0 = NORMAL fixed (full SD readback; omit FASTCRC code).
+// 1 = FAST fixed (outgoing CRC + DB; no full SD readback).
+// 2 = menu selection (reset default NORMAL, as in phase 21).
+// PC storage and other cores keep their existing behavior.
+// An explicit new mode overrides the legacy OPTION_GBA_SD_FASTCRC switch.
+#ifndef OPTION_GBA_SD_CRC_MODE
+#if defined(OPTION_GBA_SD_FASTCRC) && !OPTION_GBA_SD_FASTCRC
+#define OPTION_GBA_SD_CRC_MODE 0
+#else
+#define OPTION_GBA_SD_CRC_MODE 1
+#endif
+#endif
+#if OPTION_GBA_SD_CRC_MODE != 0 && OPTION_GBA_SD_CRC_MODE != 1 && OPTION_GBA_SD_CRC_MODE != 2
+#error OPTION_GBA_SD_CRC_MODE must be 0, 1 or 2.
+#endif
+// Phase 25: apply GBA's checked directory/relative-open/fast UI setup to
+// all cores using the shared ROM creation functions. Physical SD only.
+#ifndef OPTION_SD_ROM_COMMON_SETUP
+#define OPTION_SD_ROM_COMMON_SETUP 1
+#endif
+// Exact-length sequential SD stream optimization, enabled only at audited
+// core call sites. Reserve a new empty file and use dedicated SPI on HW3.
+// HW5 retains shared SPI. Set 0 to keep the original writer.
+#ifndef OPTION_SD_ROM_WRITE_FAST
+#define OPTION_SD_ROM_WRITE_FAST 1
+#endif
+// Phase 23/24/25: ordinary SNES LoROM/HiROM and linear SA-1 physical-SD FASTCRC.
+// 0 = original full readbacks; 1 = checksum + CRC of outgoing bytes.
+// Unsupported layouts keep NORMAL. PC storage is unchanged.
+// FAST does not verify all bytes after they have been saved to SD.
+#ifndef OPTION_SNES_SD_FASTCRC
+#define OPTION_SNES_SD_FASTCRC 1
+#endif
+#if OPTION_SNES_SD_FASTCRC != 0 && OPTION_SNES_SD_FASTCRC != 1
+#error OPTION_SNES_SD_FASTCRC must be 0 or 1.
+#endif
+// Phase 26: fused SNES SPI write/CRC32/checksum/next-sector read.
+// Dedicated HW3 only; otherwise use the shared CRC+sum block kernel.
+#ifndef OPTION_SNES_SD_PREFETCH
+#define OPTION_SNES_SD_PREFETCH 1
+#endif
+// Phase 26: outgoing CRC for the audited GB/GBC, MD, SMS/GG/SG1000
+// sequential ROM paths. 0 keeps NORMAL full readback. PC and saves are
+// unchanged; unsupported mappers use the existing full readback path.
+#ifndef OPTION_SD_OTHER_FASTCRC
+#define OPTION_SD_OTHER_FASTCRC 1
+#endif
+#if OPTION_SD_OTHER_FASTCRC != 0 && OPTION_SD_OTHER_FASTCRC != 1
+#error OPTION_SD_OTHER_FASTCRC must be 0 or 1.
+#endif
+// Phase 27: pairwise SPI/CRC/ROM prefetch, sharing one callback across
+// GB/GBC, MD and SMS/GG/SG1000. HW3 dedicated SPI and checked reserve only.
+#ifndef OPTION_SD_OTHER_PREFETCH
+#define OPTION_SD_OTHER_PREFETCH 1
+#endif
+#if OPTION_SD_OTHER_PREFETCH != 0 && OPTION_SD_OTHER_PREFETCH != 1
+#error OPTION_SD_OTHER_PREFETCH must be 0 or 1.
+#endif
+// Phase 28: specialized per-sector AVR kernels. GB/MD option-off retains
+// phase 27 C++; N64 option-off retains the existing RAM/Flash CRC reader.
+// These kernels require the same dedicated HW3 / SPI driver 3 guard.
+#ifndef OPTION_GB_SD_AVR
+#define OPTION_GB_SD_AVR 1
+#endif
+#ifndef OPTION_MD_SD_AVR
+#define OPTION_MD_SD_AVR 1
+#endif
+#ifndef OPTION_N64_SD_PREFETCH
+#define OPTION_N64_SD_PREFETCH 1
+#endif
+#ifndef OPTION_SD_ROM_SPARSE_PROGRESS
+#define OPTION_SD_ROM_SPARSE_PROGRESS 1
+#endif
+#if defined(ENABLE_N64) && defined(OPTION_N64_FASTCRC) && OPTION_N64_SD_PREFETCH
+#define SD_N64_STREAM_ENABLED 1
+#else
+#define SD_N64_STREAM_ENABLED 0
+#endif
+// Phase 42: optimize ROM-only PCE and WonderSwan paths in both storage modes.
+// Disable either switch for the corresponding original cartridge reader.
+#ifndef OPTION_PCE_ROM_FAST
+#define OPTION_PCE_ROM_FAST 1
+#endif
+#ifndef OPTION_WS_ROM_FAST
+#define OPTION_WS_ROM_FAST 1
+#endif
+#if (OPTION_PCE_ROM_FAST != 0 && OPTION_PCE_ROM_FAST != 1) || (OPTION_WS_ROM_FAST != 0 && OPTION_WS_ROM_FAST != 1)
+#error PCE/WS ROM fast options must be 0 or 1.
+#endif
+#if OPTION_SD_OTHER_FASTCRC && (defined(ENABLE_GBX) || defined(ENABLE_MD) || defined(ENABLE_SMS) || (defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST))
+#define SD_OTHER_FASTCRC_ENABLED 1
+#else
+#define SD_OTHER_FASTCRC_ENABLED 0
+#endif
+#if (defined(ENABLE_GBX) && OPTION_GBA_SD_CRC_MODE != 0) || (defined(ENABLE_SNES) && OPTION_SNES_SD_FASTCRC) || SD_OTHER_FASTCRC_ENABLED || SD_N64_STREAM_ENABLED
+#define SD_STREAM_FASTCRC_ENABLED 1
+#else
+#define SD_STREAM_FASTCRC_ENABLED 0
+#endif
+// Phase 12: identical probes with indexed 8-bit word addresses.
+#ifndef OPTION_GBA_SD_SEQ_PROBE_INDEXED
+#define OPTION_GBA_SD_SEQ_PROBE_INDEXED 1
+#endif
+// Phase 13: reserve the empty physical GBA ROM file before dumping.
+// A failed attempted allocation is fatal; 0 restores phase 12 allocation.
+#ifndef OPTION_GBA_SD_PREALLOCATE
+#define OPTION_GBA_SD_PREALLOCATE 1
+#endif
+// Phase 13: check the existing 20-step progress renderer every 16 KiB
+// and at the exact end; original path and fallback are unchanged.
+#ifndef OPTION_GBA_SD_COARSE_PROGRESS
+#define OPTION_GBA_SD_COARSE_PROGRESS 1
+#endif
 
 /****/
 

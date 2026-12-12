@@ -2,18 +2,30 @@
 #pragma once
 #include <Arduino.h>
 #include <SdFat.h>
+#include "GbaSdPreallocate.h"
+
+// Firmware-only PCE/WS fast transport; 0 retains the phase-43 PC path.
+#ifndef OPTION_PCE_WS_PC_2M
+#define OPTION_PCE_WS_PC_2M 1
+#endif
 
 // Preserve native SdFat types before the OSCR compatibility macros below.
 using PhysicalFsFile = ::FsFile;
 using PhysicalSdFs = ::SdFs;
+struct SdCrcAlignmentReport;
 namespace PcLink {
+// GBA-only repair digest callback, with a temporary 256-entry RAM CRC32 table.
+using GbaRepairDigest = uint32_t (*)(uint32_t, const uint32_t*);
 enum RetryProfile : uint8_t {
   RETRY_PROFILE_GBA = 0,
   RETRY_PROFILE_SNES = 11,
-  RETRY_PROFILE_BENCHMARK = 12,
   RETRY_PROFILE_SNES_EXPERIMENTAL = 13,
   RETRY_PROFILE_MD = 14,
-  RETRY_PROFILE_N64 = 15
+  RETRY_PROFILE_N64 = 15,
+  RETRY_PROFILE_MD_WIDE = 42, // caller owns 128 checksum slots; legacy fallback is safe
+  // Local aliases, never new wire IDs: existing EXEs receive GBA/MD frames.
+  RETRY_PROFILE_PCE = 52,    // GBA short CRC32 frames with callback ROM mapping
+  RETRY_PROFILE_WS = 53     // MD 64 KiB maximum; callback ROM and checksum only
 };
 // Sampled heap/stack gap, not a stack watermark or total allocator free space.
 enum RamStage : uint8_t { RAM_MENU, RAM_PROTOCOL, RAM_LIST_OPEN, RAM_LIST_ENTRY,
@@ -27,6 +39,15 @@ bool tryStart(uint16_t timeoutMs = 1500);
 bool connected();
 bool usingPcStorage();
 bool hasHostSnesLookup();
+// Shared existing IEEE byte table. RAM copy is scoped to a local CRC pass.
+const uint32_t* crc32FlashTable();
+uint32_t* acquireSdCrc32RamTable();
+// Shared physical SD scope; caller checks dedicated SPI and sequential ROM.
+// Release before host RPC, database access or menu input.
+uint8_t* acquireSdFastPrefetch(bool ramCrc, bool borrowPc);
+const uint32_t* sdFastPrefetchRamTable();
+void releaseSdFastPrefetch(uint8_t* extra);
+uint32_t* acquireSdCrc32AlignedRamTable(void*& allocation, SdCrcAlignmentReport& report);
 uint32_t hostTime();
 void writeDumpTimestamp(Print& target, const __FlashStringHelper* label, uint32_t stamp);
 bool takeCancelRequest();
@@ -34,12 +55,8 @@ void setPcStorage(bool enabled);
 bool enterDumpBaud();
 bool leaveDumpBaud();
 void streamWrite(uint8_t handle, uint32_t offset, const uint8_t* source, uint16_t count);
-void streamWritePair(uint8_t handle, uint32_t offset,
-                     const uint8_t* first, uint16_t firstCount,
-                     const uint8_t* second, uint16_t secondCount);
 bool streamCheckpoint(uint8_t handle, uint32_t expectedEnd, bool& cancelled);
 uint8_t streamCheckpointBlocks();
-uint16_t streamBlockSize();
 void profileBegin();
 uint32_t profileReadStart();
 void profileReadEnd(uint32_t start);
@@ -48,13 +65,6 @@ void activityBlinking();
 void stop();
 void resetAfterHostLoss();
 bool detachToPhysical();
-uint32_t benchmark();
-bool benchmarkOne(uint8_t index, uint32_t& baud);
-void transmitTest(bool test2M, bool compareRetry = false);
-// Used only around a full aligned ROM write. Checkpoint replies use bytes 0..5;
-// the next cartridge block occupies data[16..527] until finishPrefetch().
-void preparePrefetch(void (*readWord)(uint8_t*));
-bool finishPrefetch(uint8_t* destination);
 void menuReady();
 void pressButtonReady();
 void put32(uint8_t* p, uint32_t v);
@@ -69,7 +79,9 @@ class PcFsFile : public Stream {
   uint8_t pendingBlocks = 0;
   bool dirty = false, writable = false;
   void claimCache();
+  void advanceWritePosition(size_t count) __attribute__((noinline));
   void checkpointFrame(uint32_t expectedEnd);
+  void finishCheckpoint(uint32_t expectedEnd);
   bool metadata(uint16_t n);
  public:
   PcFsFile() = default;
@@ -85,9 +97,8 @@ class PcFsFile : public Stream {
   void flush();
   bool sync() { flush(); return true; }
   operator bool() const { return handle != 0; }
-  bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes = false, bool experimental = false);
-  bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), PcLink::RetryProfile profile, void (*roundStarted)(uint8_t), bool fallbackBeforePayload = false, void (*progress)(uint32_t) = nullptr);
-  void benchmarkRetry(void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), uint32_t& elapsed);
+  bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes = false, bool experimental = false, PcLink::GbaRepairDigest repairDigest = nullptr);
+  bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), PcLink::RetryProfile profile, void (*roundStarted)(uint8_t), bool fallbackBeforePayload = false, void (*progress)(uint32_t) = nullptr, PcLink::GbaRepairDigest repairDigest = nullptr) __attribute__((noinline,noclone));
   bool isOpen() const { return handle != 0; }
   bool isDir() const { return kind & 1; }
   bool isFile() const { return handle && !isDir(); }
@@ -136,13 +147,18 @@ class HybridFsFile : public Stream {
   HybridFsFile& operator=(HybridFsFile&& other);
   using Print::write;
   bool open(const char* path, uint8_t flags = O_READ);
+  // Scoped native relative creation: caller must have successfully changed to directory.
+  bool openPhysicalDumpFile(const char* directory, const char* name);
+  // FASTCRC must not approve a dump after a sync or close failure.
+  bool closePhysicalDumpChecked();
   bool openNext(HybridFsFile* dir, uint8_t flags = O_READ);
   void close(); void flush(); bool sync();
   operator bool() const;
   bool isOpen() const; bool isDir() const; bool isFile() const; bool isHidden() const;
   bool isPc() const { return pc; }
-  bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes = false, bool experimental = false) {
-    return pc && remote.romRetry2M(length, beginBlock, readWord, snes, experimental);
+  GbaSdPreallocStatus preallocatePhysicalRom(uint32_t size);
+  bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), bool snes = false, bool experimental = false, PcLink::GbaRepairDigest repairDigest = nullptr) {
+    return pc && remote.romRetry2M(length, beginBlock, readWord, snes, experimental, repairDigest);
   }
   bool romRetry2M(uint32_t length, void (*beginBlock)(uint32_t), void (*readWord)(uint8_t*), PcLink::RetryProfile profile, void (*roundStarted)(uint8_t), bool fallbackBeforePayload = false, void (*progress)(uint32_t) = nullptr) {
     return pc && remote.romRetry2M(length, beginBlock, readWord, profile, roundStarted, fallbackBeforePayload, progress);
@@ -172,6 +188,17 @@ class HybridSdFs {
   bool selectPhysical(uint8_t chipSelect);
   void selectPc();
   bool browserRequest(uint8_t chipSelect);
+  // Physical SD only. The caller must exclude other hardware SPI devices.
+  bool physicalDedicatedSpi();
+  bool setPhysicalDedicatedSpi(bool dedicated);
+  // Scoped receive/CRC pipeline. No effect in standard SdFat builds.
+  void beginPhysicalCrcPipeline(const uint32_t* table);
+  void preparePhysicalCrcPipeline(uint8_t* dst, size_t count, uint32_t crc);
+  bool takePhysicalCrcPipeline(const uint8_t* data, size_t count, uint32_t& crc);
+  uint32_t endPhysicalCrcPipeline(uint32_t* aligned = nullptr, uint8_t* spi = nullptr);
+  void preparePhysicalWritePrefetch(const uint8_t* src, uint8_t* dst, uint32_t next,
+      void (*run)(const uint8_t*, uint8_t*, uint32_t), bool tight = false);
+  bool finishPhysicalWritePrefetch(size_t written);
   bool copyPhysicalToPc(uint8_t chipSelect);
   bool listPhysicalPath(uint8_t chipSelect, const char* path);
   bool copyPhysicalPathToPc(uint8_t chipSelect, const char* path);
@@ -201,3 +228,29 @@ class PcSerial : public Stream {
   void flush() override;
 };
 extern PcSerial PcConsole;
+
+// Cold diagnostic text shared across the sketch and PcStorage.cpp.
+namespace SdSharedFlashText {
+extern const char fusedBlocks[] PROGMEM;
+extern const char fastNoReread[] PROGMEM;
+extern const char gbaFastIncomplete[] PROGMEM;
+extern const char romCloseFailed[] PROGMEM;
+extern const char prepUs[] PROGMEM;
+extern const char misses[] PROGMEM;
+extern const char elapsedUs[] PROGMEM;
+extern const char dedicated[] PROGMEM;
+extern const char flashName[] PROGMEM;
+extern const char folderFormat[] PROGMEM;
+extern const char readUs[] PROGMEM;
+extern const char bytes[] PROGMEM;
+extern const char ramName[] PROGMEM;
+extern const char offName[] PROGMEM;
+}
+
+#define SD_SHARED_FLASH(name) \
+  (reinterpret_cast<const __FlashStringHelper*>(SdSharedFlashText::name))
+
+// Preserve exact decimal field output; never use these in the transfer kernels.
+void pcPrintSdMetric(const __FlashStringHelper* label, uint32_t value) __attribute__((noinline, noclone));
+void pcPrintSdMetricLine(const __FlashStringHelper* label, uint32_t value) __attribute__((noinline, noclone));
+

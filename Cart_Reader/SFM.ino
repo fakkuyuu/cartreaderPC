@@ -13,9 +13,6 @@
 /******************************************
    Variables
  *****************************************/
-// SF Memory status
-byte sfmReady = 0;
-
 // Arrays that hold game info
 // int gameSize[8];
 // int saveSize[8];
@@ -79,6 +76,12 @@ static void reportPowercycleP22_SFM() {
   print_FatalError(FS(SharedFlashText::textPowercycleSFMCart));
 }
 
+static void selectSfmGameAndWait(byte command) __attribute__((noinline,noclone));
+static void selectSfmGameAndWait(byte command) {
+  send_SFM(command);
+  delay(200);
+}
+
 void sfmGameMenu() {
   char menuOptionsSFMGames[8][20];
   byte numGames;
@@ -90,6 +93,7 @@ void sfmGameMenu() {
     // Fill arrays with data
     getGames(menuOptionsSFMGames, &hasMenu, &numGames);
 
+    byte codeRow = 0;
     if (hasMenu) {
       // Create menu with title and numGames options to choose from
       unsigned char gameSubMenu;
@@ -97,15 +101,13 @@ void sfmGameMenu() {
       gameSubMenu = question_box(FS(SharedFlashText::textSelectGame), menuOptionsSFMGames, numGames, 0);
 
       // Switch to game
-      send_SFM(gameSubMenu + 0x80);
-      delay(200);
+      selectSfmGameAndWait(gameSubMenu + 0x80);
       // Check for successfull switch
       byte timeout = 0;
       while (readBank_SFM(0, 0x2400) != 0x7D) {
         delay(200);
         // Try again
-        send_SFM(gameSubMenu + 0x80);
-        delay(200);
+        selectSfmGameAndWait(gameSubMenu + 0x80);
         timeout++;
         // Abort, something is wrong
         if (timeout == 5) {
@@ -117,25 +119,16 @@ void sfmGameMenu() {
           reportPowercycleP22_SFM();
         }
       }
-      // Copy gameCode to romName in case of japanese chars in romName
-      strcpy(romName, menuOptionsSFMGames[gameSubMenu + 1]);
-
-      // Print info
-      getCartInfo_SFM();
-      mode = CORE_SFM_GAME;
+      codeRow = gameSubMenu + 1;
     } else {
       // No menu so switch to only game
       // Switch to game
-      send_SFM(0x80);
-      delay(200);
+      selectSfmGameAndWait(0x80);
 
-      // Copy gameCode to romName in case of japanese chars in romName
-      strcpy(romName, menuOptionsSFMGames[0]);
-
-      // Print info
-      getCartInfo_SFM();
-      mode = CORE_SFM_GAME;
     }
+    strcpy(romName, menuOptionsSFMGames[codeRow]);
+    getCartInfo_SFM();
+    mode = CORE_SFM_GAME;
   } else {
     print_Error(FS(SharedFlashText::textSwitchToHiRomFailed));
   }
@@ -152,8 +145,7 @@ void sfmGameOptions() {
     case 0:
     case 1:
     case 2:
-      display_Clear();
-      changeToStorageRoot();
+      clearAndRootDirectory();
       if (gameSubMenu == 0) {
         readSRAM();
       } else if (gameSubMenu == 1) {
@@ -165,15 +157,7 @@ void sfmGameOptions() {
       } else {
         writeSRAM(1);
         unsigned long wrErrors = verifySRAM();
-        if (wrErrors == 0) {
-          println_Msg(FS(SharedFlashText::textVerifiedOK));
-          display_Update();
-        } else {
-          print_STR(error_STR, 0);
-          print_Msg(wrErrors);
-          printBytesLine();
-          reportVerificationError();
-        }
+        reportSaveVerification(wrErrors);
       }
       break;
 
@@ -190,12 +174,22 @@ void sfmGameOptions() {
   if (gameSubMenu != 3) {
     printBlankLine();
     // Prints string out of the common strings array either with or without newline
-    printPressButtonPrompt();
-    updateDisplayAndWait();
+    promptAndWaitForButton();
   }
 }
 
 #ifdef ENABLE_FLASH
+static bool switchSfmHiromP51() __attribute__((noinline));
+static bool switchSfmHiromP51() {
+  romType = 1;
+  print_Msg(FS(SharedFlashText::textSwitchToHiRom));
+  display_Update();
+  if (send_SFM(0x04) != 0x2A) return false;
+  printOkLine();
+  display_Update();
+  return true;
+}
+
 void sfmFlashMenu() {
   // create menu with title and 6 options to choose from
   unsigned char flashSubMenu;
@@ -207,18 +201,10 @@ void sfmFlashMenu() {
     // Read Flash
     case 0:
       // Clear screen
-      display_Clear();
-
-      // Reset to root directory
-      changeToStorageRoot();
+      clearAndRootDirectory();
 
       // Reset to HIROM ALL
-      romType = 1;
-      print_Msg(FS(SharedFlashText::textSwitchToHiRom));
-      display_Update();
-      if (send_SFM(0x04) == 0x2A) {
-        printOkLine();
-        display_Update();
+      if (switchSfmHiromP51()) {
 
         // Reset flash
         resetFlash_SFM(0xC0);
@@ -234,8 +220,7 @@ void sfmFlashMenu() {
         sd.mkdir("NP", true);
         sd.chdir("NP");
         // write new folder number back to eeprom
-        foldern = foldern + 1;
-        EEPROM_writeAnything(0, foldern);
+        advanceDumpFolderNumber();
 
         // Read flash
         readFlash_SFM();
@@ -250,23 +235,18 @@ void sfmFlashMenu() {
       display_Clear();
 
       // Print warning
-      println_Msg(FS(SharedFlashText::textAttention));
-      println_Msg(FS(SharedFlashText::textThisWillEraseYour));
-      println_Msg(FS(SharedFlashText::textNPCartridge));
-      println_Msg("");
+      showNpEraseWarningP51();
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
 
       // Clear screen
       display_Clear();
 
-      filePath[0] = '\0';
-      changeToStorageRoot();
+      resetFileBrowserToRoot();
       // Launch file browser
       fileBrowser(FS(SharedFlashText::textSelect4MBFile));
       display_Clear();
-      sprintf(filePath, "%s/%s", filePath, fileName);
+      appendSelectedFilePath();
       flashSize = 2097152;
       numBanks = 32;
       println_Msg(F("Writing 1st rom"));
@@ -283,18 +263,10 @@ void sfmFlashMenu() {
     // Print mapping
     case 2:
       // Clear screen
-      display_Clear();
-
-      // Reset to root directory
-      changeToStorageRoot();
+      clearAndRootDirectory();
 
       // Reset to HIROM ALL
-      romType = 1;
-      print_Msg(FS(SharedFlashText::textSwitchToHiRom));
-      display_Update();
-      if (send_SFM(0x04) == 0x2A) {
-        printOkLine();
-        display_Update();
+      if (switchSfmHiromP51()) {
         idFlash_SFM(0xC0);
         if (flashid == 0xc2f3) {
           idFlash_SFM(0xE0);
@@ -322,18 +294,10 @@ void sfmFlashMenu() {
     // Read mapping
     case 3:
       // Clear screen
-      display_Clear();
-
-      // Reset to root directory
-      changeToStorageRoot();
+      clearAndRootDirectory();
 
       // Reset to HIROM ALL
-      romType = 1;
-      print_Msg(FS(SharedFlashText::textSwitchToHiRom));
-      display_Update();
-      if (send_SFM(0x04) == 0x2A) {
-        printOkLine();
-        display_Update();
+      if (switchSfmHiromP51()) {
         idFlash_SFM(0xC0);
         if (flashid == 0xc2f3) {
           idFlash_SFM(0xE0);
@@ -362,19 +326,12 @@ void sfmFlashMenu() {
       display_Clear();
 
       // Print warning
-      println_Msg(FS(SharedFlashText::textAttention));
-      println_Msg(FS(SharedFlashText::textThisWillEraseYour));
-      println_Msg(FS(SharedFlashText::textNPCartridge));
-      println_Msg("");
+      showNpEraseWarningP51();
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
 
       // Clear screen
-      display_Clear();
-
-      // Reset to root directory
-      changeToStorageRoot();
+      clearAndRootDirectory();
 
       // Erase mapping
       eraseMapping(0xD0);
@@ -393,15 +350,12 @@ void sfmFlashMenu() {
       display_Clear();
 
       // Clear filepath
-      filePath[0] = '\0';
-
-      // Reset to root directory
-      changeToStorageRoot();
+      resetFileBrowserToRoot();
 
       // Launch file browser
       fileBrowser(FS(SharedFlashText::textSelectMAPFile));
       display_Clear();
-      sprintf(filePath, "%s/%s", filePath, fileName);
+      appendSelectedFilePath();
       display_Update();
 
       // Write mapping
@@ -417,8 +371,7 @@ void sfmFlashMenu() {
   if (flashSubMenu != 5) {
     printBlankLine();
     // Prints string out of the common strings array either with or without newline
-    printPressButtonPrompt();
-    updateDisplayAndWait();
+    promptAndWaitForButton();
   }
 }
 #endif
@@ -432,9 +385,9 @@ void getGames(char gameCode[8][20], boolean* hasMenu, byte* numGames) {
 
   // Check if menu is present
   *hasMenu = true;
-  byte menuString[] = { 0x4D, 0x45, 0x4E, 0x55, 0x20, 0x50, 0x52, 0x4F, 0x47, 0x52, 0x41, 0x4D };
+  static const byte menuString[] PROGMEM = { 0x4D, 0x45, 0x4E, 0x55, 0x20, 0x50, 0x52, 0x4F, 0x47, 0x52, 0x41, 0x4D };
   for (int i = 0; i < 12; i++) {
-    if (menuString[i] != readBank_SFM(0xC0, 0x7FC0 + i)) {
+    if (pgm_read_byte(&menuString[i]) != readBank_SFM(0xC0, 0x7FC0 + i)) {
       *hasMenu = false;
     }
   }
@@ -558,8 +511,7 @@ void setup_SFM() {
   initializeClockOffset();
 
   if (i2c_found) {
-    clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
-    clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
+    setFixedClockPlls();
     clockgen.set_freq(2147727200ULL, SI5351_CLK0);
 
     // start outputting master clock
@@ -569,8 +521,7 @@ void setup_SFM() {
   }
 #ifdef ENABLE_CLOCKGEN
   else {
-    display_Clear();
-    print_FatalError(FS(SharedFlashText::textClockGeneratorNotFound));
+    showClockGeneratorMissing();
   }
 #endif
 
@@ -681,54 +632,27 @@ void writeBank_SFM(byte myBank, word myAddress, byte myData) {
 
 // Read one byte of data from a location specified by bank and address, 00:0000
 byte readBank_SFM(byte myBank, word myAddress) {
-  PORTL = myBank;
-  PORTF = myAddress & 0xFF;
-  PORTK = (myAddress >> 8) & 0xFF;
-
-  // Arduino running at 16Mhz -> one nop = 62.5ns -> 1000ns total
-  __asm__("nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t");
-
-  // Read
-  byte tempByte = PINC;
-  return tempByte;
+  return readBankR94_SFM_SV(myBank, myAddress);
 }
 
 /******************************************
   SNES ROM Functions
 ******************************************/
+static void showCorruptSnesHeader();
 void getCartInfo_SFM() {
   // Print start page
   if (checkcart_SFM() == 0) {
     // Checksum either corrupt or 0000
     errorLvl = 1;
     rgbLed(red_color);
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textERROR));
-    println_Msg(FS(SharedFlashText::textRomHeaderCorrupt));
-    println_Msg(FS(SharedFlashText::textOrMissing));
+    showCorruptSnesHeader();
     updateDisplayAndWait();
     // Wait() clears errors but in this case we still have an error
     errorLvl = 1;
   }
 
   display_Clear();
-  print_Msg(FS(FSTRING_NAME));
-  println_Msg(romName);
+  showRomNameLine();
   println_Msg(FS(FSTRING_SPACE));
 
   print_Msg(FS(SharedFlashText::textVersion1));
@@ -762,7 +686,10 @@ void getCartInfo_SFM() {
   wait();
 }
 
+static uint32_t headerSramSize(byte exponent);
+
 // Read header information
+static word normalHeaderBankCount();
 boolean checkcart_SFM() {
   // set control to read
   dataIn();
@@ -775,7 +702,7 @@ boolean checkcart_SFM() {
 
   // Calculate CRC32 of header
   char crcStr[9];
-  sprintf(crcStr, "%08lX", calculateCRC(snesHeader, 80));
+  formatFixedHex(crcStr, calculateCRC(snesHeader, 80), 8);
 
   // Get Checksum as string
   sprintf(checksumStr, "%02X%02X", readBank_SFM(0, 65503), readBank_SFM(0, 65502));
@@ -789,14 +716,12 @@ boolean checkcart_SFM() {
 
   // Check RomSize
   byte romSizeExp = readBank_SFM(0, 65495) - 7;
-  romSize = 1;
-  while (romSizeExp--)
-    romSize *= 2;
+  romSize = headerRomSizeFromExponent(romSizeExp);
 
-  numBanks = (long(romSize) * 1024 * 1024 / 8) / (32768 + (long(romType) * 32768));
+  numBanks = normalHeaderBankCount();
 
   //Check SD card for alt config, pass CRC32 of snesHeader but filter out 0000 and FFFF checksums
-  if (!(strcmp(checksumStr, "0000") == 0) && !(strcmp(checksumStr, "FFFF") == 0)) {
+  if (headerChecksumAllowsDatabase()) {
     checkAltConf(crcStr);
   }
 
@@ -813,11 +738,7 @@ boolean checkcart_SFM() {
   // If name consists out of all japanese characters use game code
   if (myLength == 0) {
     // Get rom code
-    romName[0] = 'S';
-    romName[1] = 'H';
-    romName[2] = 'V';
-    romName[3] = 'C';
-    romName[4] = '-';
+    memcpy_P(romName, shvcCodePrefix, 5);
     for (unsigned int i = 0; i < 4; i++) {
       myByte = readBank_SFM(0, 0xFFB2 + i);
       if (((char(myByte) >= 48 && char(myByte) <= 57) || (char(myByte) >= 65 && char(myByte) <= 122)) && myLength < 4) {
@@ -835,21 +756,14 @@ boolean checkcart_SFM() {
   byte sramSizeExp = readBank_SFM(0, 0xFFD8);
 
   // Calculate sramSize
-  if (sramSizeExp != 0) {
-    sramSizeExp = sramSizeExp + 3;
-    sramSize = 1;
-    while (sramSizeExp--)
-      sramSize *= 2;
-  } else {
-    sramSize = 0;
-  }
+  sramSize = headerSramSize(sramSizeExp);
 
   // ROM Version
   romVersion = readBank_SFM(0, 65499);
 
   // Test if checksum is equal to reverse checksum
   if (((word(readBank_SFM(0, 65500)) + (word(readBank_SFM(0, 65501)) * 256)) + (word(readBank_SFM(0, 65502)) + (word(readBank_SFM(0, 65503)) * 256))) == 65535) {
-    if (strcmp("0000", checksumStr) == 0) {
+    if (strcmp_P(checksumStr, zeroHeaderChecksum) == 0) {
       return 0;
     } else {
       return 1;
@@ -862,6 +776,19 @@ boolean checkcart_SFM() {
 }
 
 // Read rom to SD card
+static void readRomBanksR89_SFM(word firstBank, word bankCount, long firstByte) __attribute__((noinline));
+static void readRomBanksR89_SFM(word firstBank, word bankCount, long firstByte) {
+  for (word bankOffset = 0; bankOffset < bankCount; ++bankOffset) {
+    const word currBank = firstBank + bankOffset;
+    for (long currByte = firstByte; currByte < 65536; currByte += 512) {
+      for (int c = 0; c < 512; c++) {
+        sdBuffer[c] = readBank_SFM(currBank, currByte + c);
+      }
+      writeSdBufferBlock();
+    }
+  }
+}
+
 void readROM_SFM() {
   // Set control
   dataIn();
@@ -877,8 +804,7 @@ void readROM_SFM() {
   display_Update();
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open file on sd card
   if (!openNamedOutputFile()) {
@@ -889,31 +815,14 @@ void readROM_SFM() {
   if (romType == 0) {
     println_Msg(F("Dumping LoRom..."));
     display_Update();
-
     // Read up to 96 banks starting at bank 0×00.
-    for (word currBank = 0; currBank < numBanks; currBank++) {
-      // Dump the bytes to SD 512B at a time
-      for (long currByte = 32768; currByte < 65536; currByte += 512) {
-        for (int c = 0; c < 512; c++) {
-          sdBuffer[c] = readBank_SFM(currBank, currByte + c);
-        }
-        writeSdBufferBlock();
-      }
-    }
+    readRomBanksR89_SFM(0, numBanks, 32768L);
   }
   // Dump High-type ROM
   else {
     println_Msg(FS(SharedFlashText::textDumpingHiRom));
     display_Update();
-
-    for (word currBank = 192; currBank < (numBanks + 192); currBank++) {
-      for (long currByte = 0; currByte < 65536; currByte += 512) {
-        for (int c = 0; c < 512; c++) {
-          sdBuffer[c] = readBank_SFM(currBank, currByte + c);
-        }
-        writeSdBufferBlock();
-      }
-    }
+    readRomBanksR89_SFM(192, numBanks, 0L);
   }
   // Close the file:
   closeCurrentFile();
@@ -1374,8 +1283,7 @@ void readMapping() {
   sd.chdir("NP");
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open file on sd card
   if (!openNamedOutputFile()) {
@@ -1433,8 +1341,17 @@ void readMapping() {
 
   // Signal end of process
   print_Msg(FS(SharedFlashText::textSavedToNP));
-  println_Msg(fileName);
-  display_Update();
+  showFileNameAndUpdate();
+}
+
+static void prepareSfmPageBufferP52(byte startBank, byte command) __attribute__((noinline));
+static void prepareSfmPageBufferP52(byte startBank, byte command) {
+  writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
+  writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
+  writeBank_SFM(startBank, 0x5555L * 2, 0x77);
+  writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
+  writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
+  writeBank_SFM(startBank, 0x5555L * 2, command);
 }
 
 void eraseMapping(byte startBank) {
@@ -1449,14 +1366,7 @@ void eraseMapping(byte startBank) {
       dataOut();
       controlOut_SFM();
 
-      // Prepare to erase/write Page Buffer
-      writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-      writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-      writeBank_SFM(startBank, 0x5555L * 2, 0x77);
-      // Erase Page Buffer
-      writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-      writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-      writeBank_SFM(startBank, 0x5555L * 2, 0xe0);
+      prepareSfmPageBufferP52(startBank, 0xe0);
 
       // Wait until complete
       busyCheck_SFM(startBank);
@@ -1568,14 +1478,7 @@ void writeMapping_SFM(byte startBank, uint32_t pos) {
 
         // Write to Page Buffer
         for (unsigned long currByte = 0xFF00; currByte < 0xFFFF; currByte += 128) {
-          // Prepare to erase/write Page Buffer
-          writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-          writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-          writeBank_SFM(startBank, 0x5555L * 2, 0x77);
-          // Write Page Buffer Command
-          writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-          writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-          writeBank_SFM(startBank, 0x5555L * 2, 0x99);
+          prepareSfmPageBufferP52(startBank, 0x99);
 
           readSdBuffer128();
 
@@ -1652,7 +1555,7 @@ byte send_SFM(byte command) {
   controlIn_SFM();
 
   // Read status
-  sfmReady = readBank_SFM(0, 0x2400);
+  const byte status = readBank_SFM(0, 0x2400);
 
   // Switch to write
   dataOut();
@@ -1662,7 +1565,7 @@ byte send_SFM(byte command) {
   writeBank_SFM(0, 0x2401, 0x84);
 
   // NP_CMD_06h, send this only if above read has returned 7Dh, not if it's already returning 2Ah
-  if (sfmReady == 0x7D) {
+  if (status == 0x7D) {
     writeBank_SFM(0, 0x2400, 0x06);
     writeBank_SFM(0, 0x2400, 0x39);
   }
@@ -1675,8 +1578,7 @@ byte send_SFM(byte command) {
   controlIn_SFM();
 
   // Read status
-  sfmReady = readBank_SFM(0, 0x2400);
-  return sfmReady;
+  return readBank_SFM(0, 0x2400);
 }
 
 // This function will erase and program the NP cart from a 4MB file off the SD card

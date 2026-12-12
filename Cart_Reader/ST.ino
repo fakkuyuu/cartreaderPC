@@ -14,25 +14,13 @@ static const char* const menuOptionsST[] PROGMEM = { stMenuItem1, stMenuItem2, F
 void stMenu() {
   // Create ST menu with title and 3 options to choose from
   unsigned char mainMenu;
-  mainMenu = chooseFlashMenuOption(F("Sufami Turbo"), menuOptionsST, 3);
+  mainMenu = chooseFlashMenuOption(FS(SharedFlashText::textSufamiTitle), menuOptionsST, 3);
 
   // Wait for user choice to come back from the question box menu
-  switch (mainMenu) {
-    // Read cart in ST slot A
-    case 0:
-      readSlot(0);
-      break;
-
-    // Read cart in ST slot B
-    case 1:
-      readSlot(1);
-      break;
-
-    // Reset
-    case 2:
-      resetArduino();
-      break;
-  }
+  if (mainMenu < 2)
+    readSlot(mainMenu);
+  else if (mainMenu == 2)
+    resetArduino();
 }
 
 /******************************************
@@ -92,10 +80,7 @@ bool getHeader(unsigned int bank) {
   buildRomName(romName, &snesHeader[0], 14);
 
   // Check if 'BANDAI' header is present
-  if (strncmp(romName, "BANDAI SFC-ADX", 14) == 0)
-    return (1);
-  else
-    return (0);
+  return strncmp_P(romName, PSTR("BANDAI SFC-ADX"), 14) == 0;
 }
 
 // Select the slot to use and detect cart size
@@ -106,29 +91,13 @@ void readSlot(bool cartSlot) {
   changeToStorageRoot();
   display_Clear();
 
-  if (!cartSlot) {           // Slot A was selected
-    if (getHeader(32)) {     // Look for a cart in slot A
-      if (getHeader(48))     // Look for mirrored data in slot A
-        readRom_ST(32, 48);  // Dump 512KB cart
-      else
-        readRom_ST(32, 64);  // Dump 1MB cart
-    }
-    else {
-      println_Msg(F("No cart detected in Slot A"));
-      updateDisplayAndWait();
-    }
-  }
-  else {                      // Slot B was selected
-    if (getHeader(64)) {      // Look for a cart in slot B
-      if (getHeader(80))      // Look for mirrored data in slot B
-        readRom_ST(64, 80);   // Dump 512KB cart
-      else
-        readRom_ST(64, 96);   // Dump 1MB cart
-    }
-    else {
-      println_Msg(F("No cart detected in Slot B"));
-      updateDisplayAndWait();
-    }
+  const byte first = cartSlot ? 64 : 32;
+  if (getHeader(first)) {
+    const byte banks = getHeader(first + 16) ? 16 : 32;
+    readRom_ST(first, first + banks);
+  } else {
+    println_Msg(cartSlot ? F("No cart detected in Slot B") : F("No cart detected in Slot A"));
+    updateDisplayAndWait();
   }
 }
 

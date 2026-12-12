@@ -45,9 +45,9 @@ class PowerOnDump:
     def menu_action(self, title, options, paged, storage="PC"):
         if not self.pending or title != "OPEN SOURCE CART READER":
             return None
-        if storage != "PC":
+        if storage not in ("PC", "SD") or (storage == "SD" and self.target not in BatchDump.SD_TARGETS):
             self.cancel()
-            return ("stop", "BootDumpにはPC保存を選択してください。")
+            return ("stop", "BootDumpの保存先・機種が未対応です。")
         signature = tuple(options)
         if signature in self.seen_pages:
             self.cancel()

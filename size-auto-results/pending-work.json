@@ -1,0 +1,829 @@
+{
+  "schema": 1,
+  "description": "Canonical queue for unresolved automatic size-reduction work. New chats should process only items whose status is pending or needs_human.",
+  "updated_by_run_id": "47006184258",
+  "items": [
+    {
+      "key": "46129657989/gb-0x0000",
+      "status": "resolved",
+      "candidate_id": "gb-0x0000",
+      "original": {
+        "run_id": "46129657989",
+        "base_sha": "30e7ec1a0110a25a72892bb04797bd8a39c3fec6",
+        "candidate_sha": "d4fde7b6bc164a7c59432522a9657e219409d4b0",
+        "pending_record": "size-auto-results/round79-auto-46129657989-1-pending.json",
+        "integration_record": "size-auto-results/round79-auto-46129657989-1.json",
+        "conflict_files": [
+          "Cart_Reader/GB.ino"
+        ],
+        "conflict_onto_sha": "51c019f87db8fcec54d2a1ba2195404675b7326d",
+        "rebase_onto_firmware": "00eb3e65c0bf2b78df0f96b457414552dd8dddaf"
+      },
+      "resubmission": {
+        "request_id": "round79b-auto",
+        "target_base_sha": "17e87e7ea7af8f11b26c1aaabbc716e054d2809b",
+        "candidate_sha": "7fce3bd99e1670024f224f26e43ff7e1d0bcdd3c",
+        "run_id": "46131321837",
+        "measurement_record": "size-measurements/round79b-auto-46131321837-1.json",
+        "integration_record": "size-auto-results/round79b-auto-46131321837-1.json",
+        "integration_branch": "experiment/size-auto-stage-46131321837-1",
+        "integration_commit": "d95375c3457f04a909a7333671a27754367bc902",
+        "firmware_commit": "42199e40a1c5d7a7a8c6a667ab10349007348b1d",
+        "ci_run_id": "46131321817",
+        "ci_conclusion": "success"
+      },
+      "result": {
+        "decision": "adopted",
+        "independent_flash_delta": -42,
+        "independent_ram_delta": 0,
+        "accepted_commit": "2ef34ec8109010c17a99251f06ee129c78eac396",
+        "final_firmware_commit": "42199e40a1c5d7a7a8c6a667ab10349007348b1d",
+        "final_flash": 201824,
+        "final_ram": 6059,
+        "hardware_validation": "pending"
+      }
+    },
+    {
+      "key": "46129657989/gb-0x3555",
+      "status": "resolved",
+      "candidate_id": "gb-0x3555",
+      "original": {
+        "run_id": "46129657989",
+        "base_sha": "30e7ec1a0110a25a72892bb04797bd8a39c3fec6",
+        "candidate_sha": "f7e3aa0853f1c5ebb403db76e71a4357fcd5c9ac",
+        "pending_record": "size-auto-results/round79-auto-46129657989-1-pending.json",
+        "integration_record": "size-auto-results/round79-auto-46129657989-1.json",
+        "conflict_files": [
+          "Cart_Reader/GB.ino"
+        ],
+        "conflict_onto_sha": "51c019f87db8fcec54d2a1ba2195404675b7326d",
+        "rebase_onto_firmware": "00eb3e65c0bf2b78df0f96b457414552dd8dddaf"
+      },
+      "resubmission": {
+        "request_id": "round79b-auto",
+        "target_base_sha": "17e87e7ea7af8f11b26c1aaabbc716e054d2809b",
+        "candidate_sha": "7fe58642f16e5b6f0746df02eb03f6316b8cf92d",
+        "run_id": "46131321837",
+        "measurement_record": "size-measurements/round79b-auto-46131321837-1.json",
+        "integration_record": "size-auto-results/round79b-auto-46131321837-1.json",
+        "integration_branch": "experiment/size-auto-stage-46131321837-1",
+        "integration_commit": "d95375c3457f04a909a7333671a27754367bc902",
+        "firmware_commit": "42199e40a1c5d7a7a8c6a667ab10349007348b1d",
+        "ci_run_id": "46131321817",
+        "ci_conclusion": "success"
+      },
+      "result": {
+        "decision": "adopted",
+        "independent_flash_delta": -8,
+        "independent_ram_delta": 0,
+        "accepted_commit": "42199e40a1c5d7a7a8c6a667ab10349007348b1d",
+        "final_firmware_commit": "42199e40a1c5d7a7a8c6a667ab10349007348b1d",
+        "final_flash": 201824,
+        "final_ram": 6059,
+        "hardware_validation": "pending"
+      }
+    },
+    {
+      "key": "46129657989/nes-0xa001",
+      "status": "resolved",
+      "candidate_id": "nes-0xa001",
+      "original": {
+        "run_id": "46129657989",
+        "base_sha": "30e7ec1a0110a25a72892bb04797bd8a39c3fec6",
+        "candidate_sha": "50a2c8f4daace187378fb9d559b8e852ea38f397",
+        "pending_record": "size-auto-results/round79-auto-46129657989-1-pending.json",
+        "integration_record": "size-auto-results/round79-auto-46129657989-1.json",
+        "conflict_files": [
+          "Cart_Reader/NES.ino"
+        ],
+        "conflict_onto_sha": "00eb3e65c0bf2b78df0f96b457414552dd8dddaf",
+        "rebase_onto_firmware": "00eb3e65c0bf2b78df0f96b457414552dd8dddaf"
+      },
+      "resubmission": {
+        "request_id": "round79b-auto",
+        "target_base_sha": "17e87e7ea7af8f11b26c1aaabbc716e054d2809b",
+        "candidate_sha": "c356c1c6035bd962b7e7abf5d9f3a66f21d6c498",
+        "run_id": "46131321837",
+        "measurement_record": "size-measurements/round79b-auto-46131321837-1.json",
+        "integration_record": "size-auto-results/round79b-auto-46131321837-1.json",
+        "integration_branch": "experiment/size-auto-stage-46131321837-1",
+        "integration_commit": "d95375c3457f04a909a7333671a27754367bc902",
+        "firmware_commit": "42199e40a1c5d7a7a8c6a667ab10349007348b1d",
+        "ci_run_id": "46131321817",
+        "ci_conclusion": "success"
+      },
+      "result": {
+        "decision": "adopted",
+        "independent_flash_delta": -22,
+        "independent_ram_delta": 0,
+        "accepted_commit": "8b878ccaf3b7fb989dad63b1731c58b65843a30a",
+        "final_firmware_commit": "42199e40a1c5d7a7a8c6a667ab10349007348b1d",
+        "final_flash": 201824,
+        "final_ram": 6059,
+        "hardware_validation": "pending"
+      }
+    },
+    {
+      "created_by_run_id": "46133264369",
+      "status": "resolved",
+      "key": "46133264369/nes-0xe000",
+      "original": {
+        "run_id": "46133264369",
+        "candidate_sha": "a39500c86ee74355d6f3a7a1da930a3621130db6",
+        "conflict_onto_sha": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "base_sha": "29bfab9f093a608e1e81520f404687fb2673f089",
+        "rebase_onto_firmware": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "integration_record": "size-auto-results/round80-auto-46133264369-1.json",
+        "conflict_files": [
+          "Cart_Reader/NES.ino"
+        ],
+        "pending_record": "size-auto-results/round80-auto-46133264369-1-pending.json",
+        "candidate_id": "nes-0xe000"
+      },
+      "candidate_id": "nes-0xe000",
+      "latest_resubmission": {
+        "run_id": "46134316289",
+        "target_base_sha": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "measurement_record": "size-measurements/round80b-auto-46134316289-1.json",
+        "integration_record": "size-auto-results/round80b-auto-46134316289-1.json",
+        "accepted_commit": "a2d6eb6ad04522b6cd06514b04c8800c19c65a66",
+        "decision": "adopted",
+        "request_id": "round80b-auto",
+        "candidate_sha": "943ad5596bc335a9fcd3afd6d1f5a1cbe8a6fd2a"
+      },
+      "result": {
+        "final_ram": 6059,
+        "hardware_validation": "pending",
+        "independent_flash_delta": -14,
+        "final_firmware_commit": "1e34e18b8b4e7ac01a10bacbd9c9c2ddddb788e3",
+        "incremental_flash_delta": -14,
+        "incremental_ram_delta": 0,
+        "decision": "adopted",
+        "independent_ram_delta": 0,
+        "accepted_commit": "a2d6eb6ad04522b6cd06514b04c8800c19c65a66",
+        "reason": "Neither resource increased and at least one decreased",
+        "final_flash": 201750
+      },
+      "updated_by_run_id": "46134316289"
+    },
+    {
+      "created_by_run_id": "46133264369",
+      "status": "resolved",
+      "key": "46133264369/msx-0xa000",
+      "original": {
+        "run_id": "46133264369",
+        "candidate_sha": "cdc6aaeaf7fac4f19c89125845eabc08061091d8",
+        "conflict_onto_sha": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "base_sha": "29bfab9f093a608e1e81520f404687fb2673f089",
+        "rebase_onto_firmware": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "integration_record": "size-auto-results/round80-auto-46133264369-1.json",
+        "conflict_files": [
+          "Cart_Reader/MSX.ino"
+        ],
+        "pending_record": "size-auto-results/round80-auto-46133264369-1-pending.json",
+        "candidate_id": "msx-0xa000"
+      },
+      "candidate_id": "msx-0xa000",
+      "latest_resubmission": {
+        "run_id": "46134316289",
+        "target_base_sha": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "measurement_record": "size-measurements/round80b-auto-46134316289-1.json",
+        "integration_record": "size-auto-results/round80b-auto-46134316289-1.json",
+        "accepted_commit": "1e34e18b8b4e7ac01a10bacbd9c9c2ddddb788e3",
+        "decision": "adopted",
+        "request_id": "round80b-auto",
+        "candidate_sha": "292511b7ffa5f62373e45c3bfa270747ea124877"
+      },
+      "result": {
+        "final_ram": 6059,
+        "hardware_validation": "pending",
+        "independent_flash_delta": -2,
+        "final_firmware_commit": "1e34e18b8b4e7ac01a10bacbd9c9c2ddddb788e3",
+        "incremental_flash_delta": -2,
+        "incremental_ram_delta": 0,
+        "decision": "adopted",
+        "independent_ram_delta": 0,
+        "accepted_commit": "1e34e18b8b4e7ac01a10bacbd9c9c2ddddb788e3",
+        "reason": "Neither resource increased and at least one decreased",
+        "final_flash": 201750
+      },
+      "updated_by_run_id": "46134316289"
+    },
+    {
+      "created_by_run_id": "46133264369",
+      "status": "resolved",
+      "key": "46133264369/gb-0x3000",
+      "original": {
+        "run_id": "46133264369",
+        "candidate_sha": "81f647c2fcb69d249ed2f361d22093a2936581fa",
+        "conflict_onto_sha": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "base_sha": "29bfab9f093a608e1e81520f404687fb2673f089",
+        "rebase_onto_firmware": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "integration_record": "size-auto-results/round80-auto-46133264369-1.json",
+        "conflict_files": [
+          "Cart_Reader/GB.ino"
+        ],
+        "pending_record": "size-auto-results/round80-auto-46133264369-1-pending.json",
+        "candidate_id": "gb-0x3000"
+      },
+      "candidate_id": "gb-0x3000",
+      "latest_resubmission": {
+        "run_id": "46134316289",
+        "target_base_sha": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "measurement_record": "size-measurements/round80b-auto-46134316289-1.json",
+        "integration_record": "size-auto-results/round80b-auto-46134316289-1.json",
+        "accepted_commit": "2dd9aa865b3757868944144206a643d68b99fb9a",
+        "decision": "adopted",
+        "request_id": "round80b-auto",
+        "candidate_sha": "877c39f431ff0e25dcd2789a0e923c0caf377601"
+      },
+      "result": {
+        "final_ram": 6059,
+        "hardware_validation": "pending",
+        "independent_flash_delta": -6,
+        "final_firmware_commit": "1e34e18b8b4e7ac01a10bacbd9c9c2ddddb788e3",
+        "incremental_flash_delta": -6,
+        "incremental_ram_delta": 0,
+        "decision": "adopted",
+        "independent_ram_delta": 0,
+        "accepted_commit": "2dd9aa865b3757868944144206a643d68b99fb9a",
+        "reason": "Neither resource increased and at least one decreased",
+        "final_flash": 201750
+      },
+      "updated_by_run_id": "46134316289"
+    },
+    {
+      "created_by_run_id": "46133264369",
+      "status": "resolved",
+      "key": "46133264369/nes-0x6001",
+      "original": {
+        "run_id": "46133264369",
+        "candidate_sha": "b1cfcecc1eec52630095cfa5395ece391d49279b",
+        "conflict_onto_sha": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "base_sha": "29bfab9f093a608e1e81520f404687fb2673f089",
+        "rebase_onto_firmware": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "integration_record": "size-auto-results/round80-auto-46133264369-1.json",
+        "conflict_files": [
+          "Cart_Reader/NES.ino"
+        ],
+        "pending_record": "size-auto-results/round80-auto-46133264369-1-pending.json",
+        "candidate_id": "nes-0x6001"
+      },
+      "candidate_id": "nes-0x6001",
+      "latest_resubmission": {
+        "decision": "adopted",
+        "candidate_sha": "536f443394379900ea6d50e9c46f94678e809ac2",
+        "measurement_record": "size-measurements/round80c-auto-46135155027-1.json",
+        "target_base_sha": "1e34e18b8b4e7ac01a10bacbd9c9c2ddddb788e3",
+        "integration_record": "size-auto-results/round80c-auto-46135155027-1.json",
+        "run_id": "46135155027",
+        "accepted_commit": "56410c080d2346995d31ea89396f0e563cd31611",
+        "request_id": "round80c-auto"
+      },
+      "latest_conflict": {
+        "conflict_onto_sha": "a2d6eb6ad04522b6cd06514b04c8800c19c65a66",
+        "files": [
+          "Cart_Reader/NES.ino"
+        ],
+        "rebase_onto_firmware": "1e34e18b8b4e7ac01a10bacbd9c9c2ddddb788e3",
+        "candidate_sha": "685d639cae05b9e4e987a5870297359843e93e27"
+      },
+      "updated_by_run_id": "46135155027",
+      "result": {
+        "final_flash": 201738,
+        "incremental_ram_delta": 0,
+        "hardware_validation": "pending",
+        "independent_ram_delta": 0,
+        "incremental_flash_delta": -10,
+        "final_firmware_commit": "6ba1b83f43e31405b7efb3bdd0067ecaa9449d64",
+        "decision": "adopted",
+        "reason": "Neither resource increased and at least one decreased",
+        "accepted_commit": "56410c080d2346995d31ea89396f0e563cd31611",
+        "independent_flash_delta": -10,
+        "final_ram": 6059
+      }
+    },
+    {
+      "created_by_run_id": "46133264369",
+      "status": "resolved",
+      "key": "46133264369/msx-0x6000",
+      "original": {
+        "run_id": "46133264369",
+        "candidate_sha": "13289d049ede84e64c842c84cbe9f0897240ab4f",
+        "conflict_onto_sha": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "base_sha": "29bfab9f093a608e1e81520f404687fb2673f089",
+        "rebase_onto_firmware": "6b6c8b0d524d192636248b5f55d46f9f39e37e46",
+        "integration_record": "size-auto-results/round80-auto-46133264369-1.json",
+        "conflict_files": [
+          "Cart_Reader/MSX.ino"
+        ],
+        "pending_record": "size-auto-results/round80-auto-46133264369-1-pending.json",
+        "candidate_id": "msx-0x6000"
+      },
+      "candidate_id": "msx-0x6000",
+      "latest_resubmission": {
+        "decision": "adopted",
+        "candidate_sha": "b27ce72e15943c7f2a306385f10b817855924ad1",
+        "measurement_record": "size-measurements/round80c-auto-46135155027-1.json",
+        "target_base_sha": "1e34e18b8b4e7ac01a10bacbd9c9c2ddddb788e3",
+        "integration_record": "size-auto-results/round80c-auto-46135155027-1.json",
+        "run_id": "46135155027",
+        "accepted_commit": "6ba1b83f43e31405b7efb3bdd0067ecaa9449d64",
+        "request_id": "round80c-auto"
+      },
+      "latest_conflict": {
+        "conflict_onto_sha": "1e34e18b8b4e7ac01a10bacbd9c9c2ddddb788e3",
+        "files": [
+          "Cart_Reader/MSX.ino"
+        ],
+        "rebase_onto_firmware": "1e34e18b8b4e7ac01a10bacbd9c9c2ddddb788e3",
+        "candidate_sha": "947f388154f0e923ea2f682118c3e95300dad5c6"
+      },
+      "updated_by_run_id": "46135155027",
+      "result": {
+        "final_flash": 201738,
+        "incremental_ram_delta": 0,
+        "hardware_validation": "pending",
+        "independent_ram_delta": 0,
+        "incremental_flash_delta": -2,
+        "final_firmware_commit": "6ba1b83f43e31405b7efb3bdd0067ecaa9449d64",
+        "decision": "adopted",
+        "reason": "Neither resource increased and at least one decreased",
+        "accepted_commit": "6ba1b83f43e31405b7efb3bdd0067ecaa9449d64",
+        "independent_flash_delta": -2,
+        "final_ram": 6059
+      }
+    },
+    {
+      "candidate_id": "r81-gb-7555",
+      "original": {
+        "candidate_sha": "5cb8c796e5b7796fe8ae8ea152a5607b23ddf596",
+        "pending_record": "size-auto-results/round81-auto-46137434350-1-pending.json",
+        "run_id": "46137434350",
+        "conflict_files": [
+          "Cart_Reader/GB.ino"
+        ],
+        "base_sha": "6ba1b83f43e31405b7efb3bdd0067ecaa9449d64",
+        "rebase_onto_firmware": "bf224c6198128ac85a93d1402bec8d2e6dfef866",
+        "integration_record": "size-auto-results/round81-auto-46137434350-1.json",
+        "candidate_id": "r81-gb-7555",
+        "conflict_onto_sha": "bf224c6198128ac85a93d1402bec8d2e6dfef866"
+      },
+      "created_by_run_id": "46137434350",
+      "key": "46137434350/r81-gb-7555",
+      "status": "resolved",
+      "latest_resubmission": {
+        "request_id": "round81-final-auto",
+        "run_id": "46147841225",
+        "candidate_id": "r81-final-gb-pair",
+        "candidate_sha": "9e865133b8f3e49d4251da8a9cf14ee90c4d822b",
+        "target_base_sha": "d12b3fddc26b6413366376a9b7ce55c544832eb1",
+        "measurement_record": "size-measurements/round81-final-auto-46147841225-1.json",
+        "integration_record": "size-auto-results/round81-final-auto-46147841225-1.json",
+        "decision": "adopted_joint",
+        "accepted_commit": "8f258ff744096b908485c154c4d82a6b94188a3e"
+      },
+      "resubmission_history": [
+        {
+          "request_id": "round81b-auto",
+          "run_id": "46138617909",
+          "candidate_sha": "9ec4bfc6e05c6c2f4b45b3d817c652372c765f34",
+          "target_base_sha": "bf224c6198128ac85a93d1402bec8d2e6dfef866",
+          "independent_flash_delta": -8,
+          "decision": "adopted",
+          "incremental_flash_delta": -8,
+          "accepted_commit": "992d1ac5e379a1121359451acfeca19708e9e651",
+          "artifact": "https://github.com/fakkuyuu/cartreaderPC/actions/runs/46138617909/artifacts/15260504551"
+        }
+      ],
+      "result": {
+        "decision": "adopted",
+        "resolution_mode": "joint_candidate",
+        "reason": "Included in the Round 81 joint GB recovery candidate. The combined 0x7555 + 0x1000 source change passed independent and cumulative measurement; individual final incremental deltas were not separated.",
+        "independent_flash_delta": -6,
+        "joint_incremental_flash_delta": -14,
+        "joint_incremental_ram_delta": 0,
+        "accepted_commit": "8f258ff744096b908485c154c4d82a6b94188a3e",
+        "final_firmware_commit": "8f258ff744096b908485c154c4d82a6b94188a3e",
+        "final_flash": 201024,
+        "final_ram": 6059,
+        "hardware_validation": "pending",
+        "combined_candidate_id": "r81-final-gb-pair",
+        "combined_candidate_sha": "9e865133b8f3e49d4251da8a9cf14ee90c4d822b",
+        "measurement_record": "size-measurements/round81-final-auto-46147841225-1.json",
+        "integration_record": "size-auto-results/round81-final-auto-46147841225-1.json"
+      },
+      "updated_by_run_id": "46147841225"
+    },
+    {
+      "candidate_id": "r81-gb-1000",
+      "original": {
+        "candidate_sha": "fe45505fcb0873bf7e87e6580e19e3b67ec23b30",
+        "pending_record": "size-auto-results/round81-auto-46137434350-1-pending.json",
+        "run_id": "46137434350",
+        "conflict_files": [
+          "Cart_Reader/GB.ino"
+        ],
+        "base_sha": "6ba1b83f43e31405b7efb3bdd0067ecaa9449d64",
+        "rebase_onto_firmware": "bf224c6198128ac85a93d1402bec8d2e6dfef866",
+        "integration_record": "size-auto-results/round81-auto-46137434350-1.json",
+        "candidate_id": "r81-gb-1000",
+        "conflict_onto_sha": "bf224c6198128ac85a93d1402bec8d2e6dfef866"
+      },
+      "created_by_run_id": "46137434350",
+      "key": "46137434350/r81-gb-1000",
+      "status": "resolved",
+      "latest_resubmission": {
+        "request_id": "round81-final-auto",
+        "run_id": "46147841225",
+        "candidate_id": "r81-final-gb-pair",
+        "candidate_sha": "9e865133b8f3e49d4251da8a9cf14ee90c4d822b",
+        "target_base_sha": "d12b3fddc26b6413366376a9b7ce55c544832eb1",
+        "measurement_record": "size-measurements/round81-final-auto-46147841225-1.json",
+        "integration_record": "size-auto-results/round81-final-auto-46147841225-1.json",
+        "decision": "adopted_joint",
+        "accepted_commit": "8f258ff744096b908485c154c4d82a6b94188a3e"
+      },
+      "resubmission_history": [
+        {
+          "request_id": "round81b-auto",
+          "run_id": "46138617909",
+          "candidate_sha": "e458d9e0f81d5682ae3f067f5865cd63be001952",
+          "target_base_sha": "bf224c6198128ac85a93d1402bec8d2e6dfef866",
+          "independent_flash_delta": -6,
+          "decision": "pending_conflict",
+          "conflict_files": [
+            "Cart_Reader/GB.ino"
+          ]
+        }
+      ],
+      "result": {
+        "decision": "adopted",
+        "resolution_mode": "joint_candidate",
+        "reason": "Included in the Round 81 joint GB recovery candidate. The combined 0x7555 + 0x1000 source change passed independent and cumulative measurement; individual final incremental deltas were not separated.",
+        "independent_flash_delta": -6,
+        "joint_incremental_flash_delta": -14,
+        "joint_incremental_ram_delta": 0,
+        "accepted_commit": "8f258ff744096b908485c154c4d82a6b94188a3e",
+        "final_firmware_commit": "8f258ff744096b908485c154c4d82a6b94188a3e",
+        "final_flash": 201024,
+        "final_ram": 6059,
+        "hardware_validation": "pending",
+        "combined_candidate_id": "r81-final-gb-pair",
+        "combined_candidate_sha": "9e865133b8f3e49d4251da8a9cf14ee90c4d822b",
+        "measurement_record": "size-measurements/round81-final-auto-46147841225-1.json",
+        "integration_record": "size-auto-results/round81-final-auto-46147841225-1.json"
+      },
+      "updated_by_run_id": "46147841225"
+    },
+    {
+      "original": {
+        "candidate_sha": "3d081fdd82c6927666fcc6c9dc6fe2c6688564d9",
+        "candidate_id": "r108-gb-accessory-save-name",
+        "run_id": "46359837493",
+        "conflict_files": [
+          "Cart_Reader/GB.ino"
+        ],
+        "rebase_onto_firmware": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+        "pending_record": "size-auto-results/round108-46359837493-1-pending.json",
+        "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+        "conflict_onto_sha": "edee6902d3f35b57fa00472740d952bcbfbb9a8e",
+        "integration_record": "size-auto-results/round108-46359837493-1.json"
+      },
+      "key": "46359837493/r108-gb-accessory-save-name",
+      "candidate_id": "r108-gb-accessory-save-name",
+      "created_by_run_id": "46359837493",
+      "status": "resolved",
+      "latest_resubmission": {
+        "decision": "adopted",
+        "accepted_commit": "d781a3db5d632b3978958091788c7559f1dffc5e",
+        "measurement_record": "size-measurements/round108-conflicts-46377248002-1.json",
+        "integration_record": "size-auto-results/round108-conflicts-46377248002-1.json",
+        "request_id": "round108-conflicts",
+        "run_id": "46377248002",
+        "candidate_sha": "53399448208aaa398bd03b383e9c5562e41cffab",
+        "target_base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83"
+      },
+      "result": {
+        "incremental_flash_delta": -12,
+        "accepted_commit": "d781a3db5d632b3978958091788c7559f1dffc5e",
+        "independent_flash_delta": -12,
+        "final_ram": 6021,
+        "incremental_ram_delta": 0,
+        "decision": "adopted",
+        "hardware_validation": "pending",
+        "final_flash": 197768,
+        "reason": "Neither resource increased and at least one decreased",
+        "independent_ram_delta": 0,
+        "final_firmware_commit": "d781a3db5d632b3978958091788c7559f1dffc5e"
+      },
+      "updated_by_run_id": "46377248002"
+    },
+    {
+      "original": {
+        "candidate_sha": "f1e06e825f86ee05818e2301fff78c25dd40e9ae",
+        "candidate_id": "r108-snes-cartridge-title-text",
+        "run_id": "46359837493",
+        "conflict_files": [
+          "Cart_Reader/SharedFlashText.h",
+          "Cart_Reader/ZZ_StandaloneAuto.ino"
+        ],
+        "rebase_onto_firmware": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+        "pending_record": "size-auto-results/round108-46359837493-1-pending.json",
+        "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+        "conflict_onto_sha": "2563388fba010d5b8aab4a66d0659b3ddd5f40dd",
+        "integration_record": "size-auto-results/round108-46359837493-1.json"
+      },
+      "key": "46359837493/r108-snes-cartridge-title-text",
+      "candidate_id": "r108-snes-cartridge-title-text",
+      "created_by_run_id": "46359837493",
+      "status": "resolved",
+      "latest_resubmission": {
+        "decision": "adopted",
+        "accepted_commit": "1e302ed3e991430308f3ee55ef47e3ec06ed595b",
+        "measurement_record": "size-measurements/round108-conflicts-46377248002-1.json",
+        "integration_record": "size-auto-results/round108-conflicts-46377248002-1.json",
+        "request_id": "round108-conflicts",
+        "run_id": "46377248002",
+        "candidate_sha": "0b98ad7c066cd85e39e9340ab46d61eaa032ba0c",
+        "target_base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83"
+      },
+      "result": {
+        "incremental_flash_delta": -32,
+        "accepted_commit": "1e302ed3e991430308f3ee55ef47e3ec06ed595b",
+        "independent_flash_delta": -32,
+        "final_ram": 6021,
+        "incremental_ram_delta": 0,
+        "decision": "adopted",
+        "hardware_validation": "pending",
+        "final_flash": 197768,
+        "reason": "Neither resource increased and at least one decreased",
+        "independent_ram_delta": 0,
+        "final_firmware_commit": "d781a3db5d632b3978958091788c7559f1dffc5e"
+      },
+      "updated_by_run_id": "46377248002"
+    },
+    {
+      "original": {
+        "candidate_sha": "7f28e380b2342eca3e897b475d453fa11802fd90",
+        "candidate_id": "r108-nes-ines-option-text",
+        "run_id": "46359837493",
+        "conflict_files": [
+          "Cart_Reader/SharedFlashText.h",
+          "Cart_Reader/ZZ_StandaloneAuto.ino"
+        ],
+        "rebase_onto_firmware": "2f6566281a61ad43fc1c2220410f2c78c930ad83",
+        "pending_record": "size-auto-results/round108-46359837493-1-pending.json",
+        "base_sha": "dfb89cf0277da78a11cb0f82490a1a33d0446a88",
+        "conflict_onto_sha": "edee6902d3f35b57fa00472740d952bcbfbb9a8e",
+        "integration_record": "size-auto-results/round108-46359837493-1.json"
+      },
+      "key": "46359837493/r108-nes-ines-option-text",
+      "candidate_id": "r108-nes-ines-option-text",
+      "created_by_run_id": "46359837493",
+      "status": "resolved",
+      "latest_resubmission": {
+        "decision": "adopted",
+        "accepted_commit": "41290f7392b70da44efae54863324806cf4c720c",
+        "measurement_record": "size-measurements/round108-conflicts-46377248002-1.json",
+        "integration_record": "size-auto-results/round108-conflicts-46377248002-1.json",
+        "request_id": "round108-conflicts",
+        "run_id": "46377248002",
+        "candidate_sha": "c06aa0bbe997014ce68f4f5a88da23a4de335d54",
+        "target_base_sha": "2f6566281a61ad43fc1c2220410f2c78c930ad83"
+      },
+      "result": {
+        "incremental_flash_delta": -14,
+        "accepted_commit": "41290f7392b70da44efae54863324806cf4c720c",
+        "independent_flash_delta": -14,
+        "final_ram": 6021,
+        "incremental_ram_delta": 0,
+        "decision": "adopted",
+        "hardware_validation": "pending",
+        "final_flash": 197768,
+        "reason": "Neither resource increased and at least one decreased",
+        "independent_ram_delta": 0,
+        "final_firmware_commit": "d781a3db5d632b3978958091788c7559f1dffc5e"
+      },
+      "updated_by_run_id": "46377248002"
+    },
+    {
+      "status": "resolved",
+      "created_by_run_id": "46392149717",
+      "candidate_id": "r110-unit-label-suffixes",
+      "key": "46392149717/r110-unit-label-suffixes",
+      "original": {
+        "integration_record": "size-auto-results/round110-46392149717-1.json",
+        "conflict_files": [
+          "Cart_Reader/SharedFlashText.h"
+        ],
+        "pending_record": "size-auto-results/round110-46392149717-1-pending.json",
+        "candidate_sha": "b84e92f620522b783961e813e00e298b5cd1d6f2",
+        "conflict_onto_sha": "e0485477617b7bb8df58b0cae4e79eace97cc8de",
+        "candidate_id": "r110-unit-label-suffixes",
+        "run_id": "46392149717",
+        "base_sha": "67ffea291bec8c0eae3ba027d1322feb882296a3",
+        "rebase_onto_firmware": "1ce619fd42d9e5c67f0664a9a55ad718f4076d9b"
+      },
+      "latest_resubmission": {
+        "decision": "adopted",
+        "request_id": "round112",
+        "run_id": "46408807540",
+        "candidate_sha": "49aac2b334c44041c74be8955bd2fea0d272ba22",
+        "target_base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+        "accepted_commit": "746661106d011b110d7a22fffe11a4e5bae39662",
+        "integration_record": "size-auto-results/round112-46408807540-1.json",
+        "measurement_record": "size-measurements/round112-46408807540-1.json"
+      },
+      "result": {
+        "final_flash": 196752,
+        "independent_ram_delta": 0,
+        "reason": "Neither resource increased and at least one decreased",
+        "decision": "adopted",
+        "final_ram": 5777,
+        "incremental_ram_delta": 0,
+        "accepted_commit": "746661106d011b110d7a22fffe11a4e5bae39662",
+        "hardware_validation": "pending",
+        "incremental_flash_delta": -20,
+        "final_firmware_commit": "4420946856adb649b9d293e13b57322c443ce318",
+        "independent_flash_delta": -20
+      },
+      "updated_by_run_id": "46408807540"
+    },
+    {
+      "status": "resolved",
+      "created_by_run_id": "46392149717",
+      "candidate_id": "r110-baud-probe-round-loop",
+      "key": "46392149717/r110-baud-probe-round-loop",
+      "original": {
+        "integration_record": "size-auto-results/round110-46392149717-1.json",
+        "conflict_files": [
+          "Cart_Reader/PcStorage.cpp"
+        ],
+        "pending_record": "size-auto-results/round110-46392149717-1-pending.json",
+        "candidate_sha": "54b47c1b0b1a742950f02d480a3f8058dd85c67f",
+        "conflict_onto_sha": "e0485477617b7bb8df58b0cae4e79eace97cc8de",
+        "candidate_id": "r110-baud-probe-round-loop",
+        "run_id": "46392149717",
+        "base_sha": "67ffea291bec8c0eae3ba027d1322feb882296a3",
+        "rebase_onto_firmware": "1ce619fd42d9e5c67f0664a9a55ad718f4076d9b"
+      },
+      "latest_resubmission": {
+        "candidate_sha": "90f7592f610af57ab524b31ebb1e22bc515871b2",
+        "measurement_record": "size-measurements/round128-47006184258-1.json",
+        "request_id": "round128",
+        "integration_record": "size-auto-results/round128-47006184258-1.json",
+        "accepted_commit": "15004074896617724995ccd7cb0cfb97ea9bb117",
+        "run_id": "47006184258",
+        "decision": "adopted",
+        "target_base_sha": "7ff35407df12d2b7700f3ed33578fe9b14a97f48"
+      },
+      "latest_conflict": {
+        "rebase_onto_firmware": "4420946856adb649b9d293e13b57322c443ce318",
+        "candidate_sha": "f832b22af778b53dfbefb3208146b93d5786e015",
+        "files": [
+          "Cart_Reader/PcStorage.cpp"
+        ],
+        "conflict_onto_sha": "de38ea2cd6aa61a74d870f54c867f50c76ba87da"
+      },
+      "updated_by_run_id": "47006184258",
+      "result": {
+        "incremental_ram_delta": 0,
+        "decision": "adopted",
+        "independent_flash_delta": -12,
+        "final_firmware_commit": "92833ad999830699d9f8be10e733fa204c138862",
+        "reason": "Neither resource increased and at least one decreased",
+        "independent_ram_delta": 0,
+        "final_ram": 5008,
+        "final_flash": 188522,
+        "hardware_validation": "pending",
+        "incremental_flash_delta": -16,
+        "accepted_commit": "15004074896617724995ccd7cb0cfb97ea9bb117"
+      }
+    },
+    {
+      "created_by_run_id": "46423412817",
+      "original": {
+        "base_sha": "8d4b453fbcbf33e7fd4d5238c18ce3f634f8f3c4",
+        "conflict_files": [
+          "Cart_Reader/PcStorage.cpp"
+        ],
+        "integration_record": "size-auto-results/round113-46423412817-1.json",
+        "rebase_onto_firmware": "f59f7c4b016e1e7fcc895afebddab02ffeebdbde",
+        "candidate_sha": "479eb54c69a52e026625330c912f540b079fcda6",
+        "candidate_id": "r113-control-trailer",
+        "pending_record": "size-auto-results/round113-46423412817-1-pending.json",
+        "run_id": "46423412817",
+        "conflict_onto_sha": "3d1f1d9ce4dba82a16632c7be20097cc67a32177"
+      },
+      "key": "46423412817/r113-control-trailer",
+      "status": "resolved",
+      "candidate_id": "r113-control-trailer",
+      "latest_resubmission": {
+        "candidate_sha": "8bb61c4413b9028a6ad1e966131c248daa88e22e",
+        "integration_record": "size-auto-results/round113-retry-46429729935-1.json",
+        "measurement_record": "size-measurements/round113-retry-46429729935-1.json",
+        "request_id": "round113-retry",
+        "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+        "accepted_commit": "ce88628a3f3629a02601a7db9e46aecad2e54830",
+        "run_id": "46429729935",
+        "decision": "adopted"
+      },
+      "result": {
+        "hardware_validation": "pending",
+        "independent_ram_delta": 0,
+        "independent_flash_delta": -16,
+        "accepted_commit": "ce88628a3f3629a02601a7db9e46aecad2e54830",
+        "incremental_ram_delta": 0,
+        "final_ram": 5777,
+        "final_firmware_commit": "579114f75260f6d1ac442af74062b7a66c210681",
+        "incremental_flash_delta": -16,
+        "final_flash": 196452,
+        "reason": "Neither resource increased and at least one decreased",
+        "decision": "adopted"
+      },
+      "updated_by_run_id": "46429729935"
+    },
+    {
+      "created_by_run_id": "46423412817",
+      "original": {
+        "base_sha": "8d4b453fbcbf33e7fd4d5238c18ce3f634f8f3c4",
+        "conflict_files": [
+          "Cart_Reader/PcStorage.cpp"
+        ],
+        "integration_record": "size-auto-results/round113-46423412817-1.json",
+        "rebase_onto_firmware": "f59f7c4b016e1e7fcc895afebddab02ffeebdbde",
+        "candidate_sha": "881b60fa724ba66b10985a437e426c95639647aa",
+        "candidate_id": "r113-control-magic",
+        "pending_record": "size-auto-results/round113-46423412817-1-pending.json",
+        "run_id": "46423412817",
+        "conflict_onto_sha": "3d1f1d9ce4dba82a16632c7be20097cc67a32177"
+      },
+      "key": "46423412817/r113-control-magic",
+      "status": "resolved",
+      "candidate_id": "r113-control-magic",
+      "latest_resubmission": {
+        "candidate_sha": "7adf1e55a0ee5701befbd9cb95833d43f8d1059f",
+        "integration_record": "size-auto-results/round113-retry-46429729935-1.json",
+        "measurement_record": "size-measurements/round113-retry-46429729935-1.json",
+        "request_id": "round113-retry",
+        "target_base_sha": "329027dc409a40350b2029e702766f6dee25fd6e",
+        "accepted_commit": "579114f75260f6d1ac442af74062b7a66c210681",
+        "run_id": "46429729935",
+        "decision": "adopted"
+      },
+      "result": {
+        "hardware_validation": "pending",
+        "independent_ram_delta": 0,
+        "independent_flash_delta": -16,
+        "accepted_commit": "579114f75260f6d1ac442af74062b7a66c210681",
+        "incremental_ram_delta": 0,
+        "final_ram": 5777,
+        "final_firmware_commit": "579114f75260f6d1ac442af74062b7a66c210681",
+        "incremental_flash_delta": -18,
+        "final_flash": 196452,
+        "reason": "Neither resource increased and at least one decreased",
+        "decision": "adopted"
+      },
+      "updated_by_run_id": "46429729935"
+    },
+    {
+      "key": "46883873399/r125-md-sram-final-geometry",
+      "created_by_run_id": "46883873399",
+      "status": "pending",
+      "candidate_id": "r125-md-sram-final-geometry",
+      "original": {
+        "rebase_onto_firmware": "a653007d2fbd294c3bcc09d1d4001ae44b1e14ef",
+        "conflict_files": [
+          "Cart_Reader/MD.ino"
+        ],
+        "conflict_onto_sha": "e6fcecad48115f31637a1de9c26abdc1a943a0f6",
+        "integration_record": "size-auto-results/round125-46883873399-1.json",
+        "candidate_id": "r125-md-sram-final-geometry",
+        "candidate_sha": "2f216848dbe6c424f65621292c38c03acc0f01f4",
+        "pending_record": "size-auto-results/round125-46883873399-1-pending.json",
+        "run_id": "46883873399",
+        "base_sha": "dfe5d975b8ebdaad0d226741f02541a78cce1793"
+      }
+    }
+  ],
+  "last_round81_resolution": {
+    "request_id": "round81-final-auto",
+    "run_id": "46147841225",
+    "candidate_id": "r81-final-gb-pair",
+    "candidate_sha": "9e865133b8f3e49d4251da8a9cf14ee90c4d822b",
+    "base": "d12b3fddc26b6413366376a9b7ce55c544832eb1",
+    "firmware_commit": "8f258ff744096b908485c154c4d82a6b94188a3e",
+    "baseline_flash": 201038,
+    "final_flash": 201024,
+    "flash_delta": -14,
+    "baseline_ram": 6059,
+    "final_ram": 6059,
+    "ram_delta": 0,
+    "hardware_validation": "pending",
+    "measurement_record": "size-measurements/round81-final-auto-46147841225-1.json",
+    "integration_record": "size-auto-results/round81-final-auto-46147841225-1.json",
+    "original_pending_count": 2,
+    "resolved_count": 2
+  }
+}

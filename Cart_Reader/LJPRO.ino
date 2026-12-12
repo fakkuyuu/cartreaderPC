@@ -112,7 +112,6 @@ byte ljproflash2size;
 // MENU
 //******************************************
 // Base Menu
-static const char* const menuOptionsLJPRO[] PROGMEM = { FSTRING_READ_ROM, FSTRING_RESET };
 
 // U1_HOLD#(PH4)    - SNES /IRQ
 // U1_CS#           - SNES A8
@@ -126,7 +125,7 @@ static const char* const menuOptionsLJPRO[] PROGMEM = { FSTRING_READ_ROM, FSTRIN
 
 void ljproMenu()
 {
-  uint8_t mainMenu = chooseFlashMenuOption(F("LITTLE JAMMER PRO"), menuOptionsLJPRO, 2);
+  uint8_t mainMenu = chooseFlashMenuOption(F("LITTLE JAMMER PRO"), readRomResetMenu, 2);
 
   switch (mainMenu)
   {

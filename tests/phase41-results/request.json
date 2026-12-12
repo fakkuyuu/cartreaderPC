@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "id": "phase41",
+  "mode": "resume",
+  "base": "edda3dd2f02dbb18540f29c04f4a8d278203f383",
+  "auto_integrate": true,
+  "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+  "expected_base_flash": 193872,
+  "expected_base_ram": 4934,
+  "calibration": {
+    "head": "8e2d3dbe5bd9956bad2edede8d400a0b6de7ea8f",
+    "flash": 193984,
+    "ram": 4934,
+    "historical_environment": "Phase 40 local Portable V15.5 report; historical values retained.",
+    "actions_run_id": "47762941227",
+    "actions_flash": 194022,
+    "actions_ram": 4934,
+    "repeat_count": 3,
+    "review": "Pinned Actions builds at different source/build paths reproduced 194022/4934 three times, with identical protected instruction sequences. The historical +38 Flash difference remains unexplained. Candidate deltas use only the same pinned Actions environment and current edda baseline 193872/4934. The diagnostic -flto-partition=none profile was different and is not used."
+  },
+  "candidates": [
+    {
+      "id": "p41-gb-mapper-direct-labels",
+      "target": "GB: mapper name selection in the cartridge information screen",
+      "functions": [
+        "showCartInfo_GB"
+      ],
+      "description": "Replace the 18 three-byte mapper ranges with a 42-byte direct label-offset table and explicit sparse-ID dispatch. Preserve all mapper strings, unsupported-ID silence, extended mapper IDs and surrounding display order. No ROM/SD/PC data paths change. R105/R108 and phase40-06 compressed or narrowed the range scan; this removes that scan.",
+      "patch_id": "ed088d60bd1782be8c5f2ead23511cc5b2384a20",
+      "head": "d2d37901814c9f751d6e349acebb729ea9bf93b8",
+      "source_tree": "5691799d3ef7afb3b4414c5cf091cdec46fc2d3c",
+      "reviewed": true,
+      "validation": "Compiled actual old/new mapper sections on the host and compared emitted label strings for all 65,536 uint16_t mapper IDs; all matched.",
+      "related_history": [
+        "gb-mapper-label-ranges",
+        "r105-gb-mapper-range-width",
+        "r106-gb-mapper-label-offsets",
+        "r107-gb-mapper-range-three-byte",
+        "r108-gb-mapper-name-high-bit",
+        "phase40-06-gb-mapper-byte-range"
+      ]
+    },
+    {
+      "id": "p41-md-size-byte-match",
+      "target": "MD: size correction table matching",
+      "functions": [
+        "applyMdSizeFixes"
+      ],
+      "description": "Reject non-64-KiB-aligned or larger-than-byte-unit sizes once before scanning, then compare the matching original-size unit as a byte. All original table sizes are byte-sized multiples of 64 KiB; correction keys, order, checksums, unaligned corrected size and keep-size behavior are unchanged. R106 compressed stored units and R119 packed group IDs; this changes the comparison, not those tables.",
+      "patch_id": "d6f5b1f60771639fd81bd2fc8edbcee3ea14fcd9",
+      "head": "443687ea26f0dd6e043b392f9b3231750506423a",
+      "source_tree": "10f454a52a1a2ac222cd75fdf01dcce43d95502a",
+      "reviewed": true,
+      "validation": "Compiled actual old/new correction tables and functions on the host. 4,247,696 checksum/size pairs matched, including every checksum at all original-size classes and boundaries, every 16-bit high-size word for every correction key, and 250,000 deterministic arbitrary 32-bit sizes.",
+      "related_history": [
+        "r105-md-size-fix-groups",
+        "r106-md-corrected-size-units",
+        "r107-md-single-scan-checksum-fixes",
+        "r119-md-packed-size-fix-groups"
+      ]
+    },
+    {
+      "id": "p41-gba-save-flash-write-verify",
+      "target": "GBA: save Flash write then verify menu dispatch",
+      "functions": [
+        "gbaMenu",
+        "writeVerifySaveFlash_GBA"
+      ],
+      "description": "Share the three writeFLASH_GBA followed by verifyFLASH_GBA call pairs through one noinline helper. Preserve browse flags, 32-bit size and position, Atmel flag, verify return value, bank loop exits and all erase/bank-switch ordering. The programming/verification loops, polling, GPIO and file handling are byte-for-byte unchanged. R82 outlined the whole save menu and earlier trials shared inner loops; this only shares the per-bank call pair.",
+      "patch_id": "0c1387914d7819a4ea39803c4f83e5f15b192b5a",
+      "head": "e616c96167b17974c49003607d1b8945c9076023",
+      "source_tree": "121b5756917c3b1204ffdfa3b84459e4d76e88a7",
+      "reviewed": true,
+      "validation": "Compiled actual helper with call-trace mocks. 288 combinations covered flags, sizes 0/1/65408/65536/131072/UINT32_MAX, positions 0/65536/UINT32_MAX, and return values 0/1/65536/UINT32_MAX. Both underlying function bodies are exactly identical to the base.",
+      "related_history": [
+        "r82-gba-write-save",
+        "gba-sram-write-verify",
+        "r124-gba-sram-read-verify-blocks"
+      ]
+    },
+    {
+      "id": "p41-gba-header-error-outline",
+      "target": "GBA: rare cartridge header checksum error display",
+      "functions": [
+        "getCartInfo_GBA",
+        "showHeaderChecksumError_GBA"
+      ],
+      "description": "Move only the checksum-mismatch display and its three-byte temporary string into a noinline helper. Preserve checksum calculation, checksumStr formatting, mismatch condition, diagnostics, button wait and following save-type detection. This aims to reduce the large header routine stack/register burden. R83 outlined DB lookup and R120 shared the bad-logo retry prompt; this is the separate checksum-mismatch block.",
+      "patch_id": "bf4d3a45302d519afcebf6363e059870f4bc154d",
+      "head": "a75105b20aa409d1b065231dfeb1791f61aa9290",
+      "source_tree": "063f2e22e3815bbfe07e631fff934440f91e1542",
+      "reviewed": true,
+      "validation": "Extracted original error-block statements and new helper body and compared after removing indentation/comments; identical. Header reads, CRC arithmetic and underlying Flash loop bodies are unchanged.",
+      "related_history": [
+        "r83-gba-db-lookup",
+        "r120-gb-gba-header-retry-prompt"
+      ]
+    },
+    {
+      "id": "p41-n64-eeprom-page-setup",
+      "target": "N64: EEPROM page-count setup for detected and manual save type",
+      "functions": [
+        "n64CartMenu",
+        "printCartInfo_N64",
+        "updateEepromPages_N64"
+      ],
+      "description": "Share the duplicate EEPROM page assignment using the resulting saveType at the manual menu and cartridge information screen. Preserve saveType 5=>64 pages and 6=>256 pages, and leave the old page count untouched for every other type or invalid menu choice. Existing save-menu and save-label table trials changed dispatch/data; this shares only the final page-state update.",
+      "patch_id": "cdbb3c266882d8d363110a465b0928a6a4ebda49",
+      "head": "e27fe5a77bfcfffb464f16236158f7ad93fd5224",
+      "source_tree": "d39849443722e6a8b1617613a8e6feb240ea9d1a",
+      "reviewed": true,
+      "validation": "Compiled actual helper. All 262,144 combinations of menu byte, previous save type and four prior page counts matched. All 16,777,216 combinations of save-type byte and signed 16-bit prior page count matched the original display-path rule.",
+      "related_history": [
+        "n64-sram-menu",
+        "n64-save-label-table",
+        "r108-n64-save-option-text"
+      ]
+    },
+    {
+      "id": "p41-n64-controller-state-guard",
+      "target": "N64: compile controller-test state only when its feature is enabled",
+      "functions": [
+        "get_button",
+        "controllerTest_Serial",
+        "controllerTest_Display",
+        "n64ControllerMenu"
+      ],
+      "description": "Place N64_status, button, lastbutton, quit and get_button under ENABLE_CONTROLLERTEST, matching their only callers. This prevents the two unused global String constructors from allocating test-only state when the existing feature is disabled. When enabled, preprocessed code is exactly the same. Controller Pak read/write/reset/check and JoyBus routines remain available and unchanged. No configuration defaults or user-visible features are removed.",
+      "patch_id": "c57201f412fd615a40545c3355d6d3fd7550870a",
+      "head": "4011921603a8a5ea38d0ef3ff921ba7d9f4330bb",
+      "source_tree": "10ac1fe6dfb376cf2fdd7c91b2dacc65d78c0ffc",
+      "reviewed": true,
+      "validation": "Whole-repository identifier/caller audit; no uses outside N64 controller test code. Actual N64 source preprocessed with g++ for six feature profiles: ENABLE_CONTROLLERTEST enabled produced byte-for-byte equal old/new output; disabled had no test-state/get_button symbols and retained Controller Pak functions. Stable patch ID is absent from the ledger.",
+      "controller_test_validation": true,
+      "related_history": [
+        "n64-controller-setup",
+        "r100-n64-mpk-progress",
+        "r102-n64-mpk-close"
+      ]
+    },
+    {
+      "id": "p41-snes-header-state-bytes",
+      "target": "SNES: header chip and speed state widths",
+      "functions": [
+        "checkcart_SNES",
+        "getCartInfo_SNES",
+        "romChips",
+        "romSpeed"
+      ],
+      "description": "Narrow only the two SNES globals whose complete assignment inventory is initialization plus an unsigned header byte (romChips) or its upper nibble (romSpeed). Preserve every header value, comparison, display, transfer selection, GPIO operation and FAST kernel. Static RAM should decrease by 2 bytes; Flash must be measured. No other module assigns either variable.",
+      "patch_id": "bbe4572dd89f143b436b314ba96a890ecacf3647",
+      "head": "218391b7a1036d165cfa68cf7ccfac43c4030ebf",
+      "source_tree": "e6c686633e098d571f5165b31dfbf1563cdd3009",
+      "reviewed": true,
+      "validation": [
+        "All repository references inspected: exactly one non-initialization assignment for each, both bounded byte expressions; all 256 header values preserve chip value and speed 0..15",
+        "All FAST assembly kernels and loop source bodies untouched; instruction comparison remains required"
+      ],
+      "related": [
+        "snes-speed-label (0 B) changed only output branches; r127-snes-special-chip-capacity (-10 B) changed chip-specific size arithmetic; neither changed storage widths"
+      ]
+    },
+    {
+      "id": "p41-snes-bank-arithmetic16",
+      "target": "SNES/SFM: normal header bank arithmetic",
+      "functions": [
+        "normalHeaderBankCount",
+        "checkcart_SNES",
+        "checkcart_SFM"
+      ],
+      "description": "Express the observed baseline AVR bank calculation directly as unsigned word doubling: once for HiROM, twice otherwise. Defined original-source sizes 0..2047 retain the mathematical result. For oversized malformed sizes, all 65,536 word inputs match the actual baseline GCC 15.2 linked instructions, not a hypothetical signed-overflow wrap model. Header reads, special-chip overrides, SFM caller and ROM/SD/PC loops are unchanged.",
+      "patch_id": "74b6cf3ff227cefd7a18af421293aa32cfd071b3",
+      "head": "f0d3ca0b89b25a31580ec3cfd6b2d3675d22f8e3",
+      "source_tree": "2b137955f0ccbb2b542de838f1200c28a8ece243",
+      "reviewed": true,
+      "validation": [
+        "Decoded and emulated all 21 instructions of normalHeaderBankCount at 0x1c496 from the phase39 calibration HW3 AVR ELF disassembly. All 65,536 romSize words times HI/non-HI states matched host-compiled actual replacement source: 131,072 cases.",
+        "For every source-defined size 0..2047 both branches also equal the original mathematical expression.",
+        "Prior signed-scaled trial 1662451d was rejected before registration because it disagreed with baseline instructions for malformed sizes; this candidate supersedes that trial."
+      ],
+      "related": [
+        "r119-snes-sfm-bank-count shared the helper; r123-snes-bank-constant-divisors split the final divisor. This removes unneeded wide arithmetic scaffolding while preserving the measured baseline machine behavior."
+      ]
+    },
+    {
+      "id": "p41-snes-db-decimal-loop",
+      "target": "SNES: fixed decimal database fields",
+      "functions": [
+        "readSnesDbDecimalP41",
+        "checkAltConf"
+      ],
+      "description": "Share the exact two- and three-byte decimal reads in alternate SNES configuration. Accumulate modulo 256 into the original byte result; preserve read order and count, all separator seeks, malformed-byte/EOF conversion, match gates and correction display. This reads only two configuration fields, not ROM/SD transfer data.",
+      "patch_id": "ed2dcb187cc092946c7278344ec03f5981090826",
+      "head": "e493953d563e60842f72f5cb1048ac21287722bc",
+      "source_tree": "043762d78641106323d3e9966c1038587fbc09a1",
+      "reviewed": true,
+      "validation": [
+        "Exhaustive all 257 possible read() outcomes (-1 EOF and bytes 0..255) for all two- and three-read sequences, including exact read count/order: 17,040,642 cases"
+      ],
+      "related": [
+        "r119-snes-db-checksum-fields (-10 B) shared ASCII checksum string copies; r127-snes-db-special-size-membership (-4 B) changed size whitelist; neither parsed decimal fields"
+      ]
+    },
+    {
+      "id": "p41-snes-checksum-byte-complement",
+      "target": "SNES: final header checksum validity",
+      "functions": [
+        "checkcart_SNES"
+      ],
+      "description": "Validate the two checksum words using the exact bytewise complement relation and the original nonzero-checksum rule. Retain checksumStr formatting and every earlier string gate, DB lookup, header parse and override. Only the final return predicate changes; no checksum or CRC transfer algorithm changes.",
+      "patch_id": "7f91201e2a7262a53081fd422316898fc8c092a2",
+      "head": "9f31e768d5e366cecd850bffebf0a58f4ba8e022",
+      "source_tree": "e97a7832c655a94ad165da13fe809f93b82d4d7d",
+      "reviewed": true,
+      "validation": [
+        "All 65,536 valid complementary pairs, each of 16 single-bit complement corruptions, and random pairs compared with old 16-bit sum and nonzero predicate",
+        "checkAltConf and called name helpers inspected: checksumStr retains exact formatted header checksum"
+      ],
+      "related": [
+        "r111-snes-header-checksum-gates (+8 B) replaced earlier mapper/DB string gates with a cached numeric checksum; r126-snes-sfm-checksum-keys-progmem (0 B, RAM reduction) moved keys. This changes only the final complement and nonzero predicate."
+      ]
+    },
+    {
+      "id": "p41-nes-use-decoded-selection-header",
+      "target": "NES: selected-record header reuse",
+      "functions": [
+        "printDataLine_NES",
+        "readDataLine_NES",
+        "checkCartSelection"
+      ],
+      "description": "Use the already decoded iNES_HEADER in the NES selection callback, removing the duplicate decode and 16-byte local array. Both normal/on-device and direct-PC paths invoke readDataLine_NES before this callback for the same record. Preserve the original decode in the reader, every global header update, mapper/size parsing, auto-stop rules and ROM header writes.",
+      "patch_id": "dd6946bf41767b11699467ae0242a9bf7889193a",
+      "head": "c1bb634fc82f4b96e1008f6cdf328567a9117911",
+      "source_tree": "04cb241f723321e30556fd3beedfb974bf333268",
+      "reviewed": true,
+      "validation": [
+        "All call sites inspected: printDataLine_NES is passed only to checkCartSelection; both its call paths follow readData(database,data), with no intervening iNES_HEADER writes",
+        "readDataLine_NES continues to decode each complete or malformed record exactly as before; callback reads same 16 bytes as removed decode",
+        "ROM dump loops, EEPROM write order and standalone candidate gating untouched"
+      ],
+      "related": [
+        "r120-nes-local-header-crcs (-92 B) kept running cart CRCs local; r128-core-nes-direct-command-digits (-90 B) shared serial digit acquisition. Neither removed duplicate selected-record header decoding."
+      ]
+    },
+    {
+      "id": "p41-core-selftest-pin-groups",
+      "target": "Core: four-pin groups for cold self-test eligibility",
+      "functions": [
+        "isPin_2t9_14t17_22t37_42t49_54t69",
+        "selfTest"
+      ],
+      "description": "Express the five exact self-test pin ranges as four-pin groups with four excluded groups. Preserve byte wrap for input 0/1, all 256 predicate results, self-test traversal order, pin operations and delays. No inline-control attributes or hot transfer changes. Calibration showed the old predicate already outlined at 50 bytes, so change the predicate arithmetic rather than attempting to prevent nonexistent duplication.",
+      "patch_id": "14930b09e11714d444ff09642033715cb78b4d1b",
+      "head": "f18d67c6c977c51bdf47f87bfa52c8a2801f11b5",
+      "source_tree": "72a088dc4aceb443dbd29241270e6000a44c45f5",
+      "reviewed": true,
+      "validation": [
+        "Actual old/new predicate functions extracted from commits and compared for all 256 input bytes",
+        "Source outside predicate is byte-identical; self-test pin event order and timing operations unchanged"
+      ],
+      "related": [
+        "selftest-pin-label (-52 B) changed pin-label formatting, not eligibility; replaces unmeasured p41-core-selftest-pin-predicate attribute-only draft"
+      ]
+    },
+    {
+      "id": "p41-core-flash-log-prefix",
+      "target": "Core: direct flash log-prefix comparison",
+      "functions": [
+        "println_Msg",
+        "logFlashPrefixMatchesP41"
+      ],
+      "description": "Compare the original 14-byte Press Button and 10-byte Select file prefixes directly between flash strings, eliminating the 15-byte temporary and copy. Keep exact case, bounded-prefix semantics, display/serial/log output order and shouldWriteDisplayLog gate. R114 pooled existing comparison strings but retained the RAM copy; this changes only comparison mechanics. No transfer or CRC code changes.",
+      "patch_id": "50b9b2afdd9029094ce3917380163b44b10775e9",
+      "head": "d8d9f960bdeb8b0fd8f93cd87f175ba1560a096a",
+      "source_tree": "dc37a7d158bf6bff0ab5f0d4fbdb2fec410f3ccc",
+      "reviewed": true
+    },
+    {
+      "id": "p41-pc-metadata-size-copy",
+      "target": "PC storage: fixed four-byte metadata size copy",
+      "functions": [
+        "PcFsFile::metadata"
+      ],
+      "description": "Copy the four little-endian file-size bytes directly into the existing uint32_t metadata field using fixed-size memcpy. Assert the four-byte width and little-endian target at compile time. Preserve status-before-length checks, stop semantics, handle/kind/size order, position/cache resets and handle return. memcpy permits unaligned byte input without aliasing violations. Keep get32 itself and every per-byte/per-block transfer path unchanged. Calibration showed metadata already outlined; removing its get32 call can avoid call-related register saves.",
+      "patch_id": "a23e01e3c3fbc802c8943c1ba49d9b42764338e4",
+      "head": "676bb0b3351bac73fec4d2b811d07db16618b683",
+      "source_tree": "3727cdbc80ac271fe6e9c192538dcc216a1254dd",
+      "reviewed": true,
+      "validation": [
+        "Actual old/new metadata functions and baseline get32 extracted; 364704 cases compare complete state, return value, stop/nonreturn path and wire buffer",
+        "All 65536 message lengths tested with statuses 0/1/255; all status bytes, all handle/type pairs, every byte of size at all 256 values, 100000 seeded random sizes",
+        "Compile-time assertions require four-byte size and little-endian layout; unaligned source uses memcpy without aliasing assumptions"
+      ],
+      "related": [
+        "r117-pc-wire-word-unroll (-76 B integrated) changed get32/put32 themselves; this changes only their cold metadata caller. Replaces unmeasured p41-pc-metadata-single-body attribute-only draft"
+      ]
+    },
+    {
+      "id": "p41-pc-directory-root-operation",
+      "target": "Physical SD: share cold root-directory operations",
+      "functions": [
+        "physicalRootActionP41",
+        "HybridSdFs::mkdir",
+        "HybridSdFs::exists",
+        "HybridSdFs::remove"
+      ],
+      "description": "Share root-path buffer allocation and capacity gate across mkdir, exists and remove. Preserve the exact 260-byte capacity, prefix behavior, originating volume, mkdir parent flag, diagnostics, return values and PC routing. Keep only one local path buffer; no open/read/write/CRC/prefetch changes. R110/R117 shared path formatting and phase40 shared root joining; this shares callers and their stack frame rather than changing path semantics.",
+      "patch_id": "cb3ecc860a10fe25d7dbc16aa8844f9a64d5d8ef",
+      "head": "42068e523cfe0ba2959a60c72b92689a77bb55f0",
+      "source_tree": "f29cb66d5137fd48f0032267b91cc717138637a2",
+      "reviewed": true
+    },
+    {
+      "id": "p41-core-bounded-save-title-cursor",
+      "target": "Core: byte cursor after save-title bounds validation",
+      "functions": [
+        "setDbSaveTitle"
+      ],
+      "description": "Retain size_t strlen, extension matching, capacity clamp and UTF-8 continuation-byte backtracking; narrow only the already bounded copy/trim cursor after length is proven below the 96-byte destination. Assert the cursor width covers the entire buffer. Preserve all character replacements, trimming and termination. Prior R116/R127 altered extension matching, whereas this leaves those checks byte-identical. Cold filename preparation only.",
+      "patch_id": "20e33eca17993de059f8f68799f36ed0d0155b2a",
+      "head": "c645100f17b8fc1a838d3a80b4c390861ad5197d",
+      "source_tree": "9ad0db440b9654a9aef08bbf96b46ef3f6514cf1",
+      "reviewed": true
+    }
+  ],
+  "source_run_id": "47764075258",
+  "source_run_attempt": "1",
+  "source_workflow_commit": "373e7623587351144e019e8fe944f26302922c9f"
+}

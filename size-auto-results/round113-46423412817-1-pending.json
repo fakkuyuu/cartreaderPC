@@ -1,0 +1,32 @@
+[
+  {
+    "original_head": "479eb54c69a52e026625330c912f540b079fcda6",
+    "resubmission": null,
+    "id": "r113-control-trailer",
+    "independent_flash_delta": -20,
+    "paths": [
+      "Cart_Reader/PcStorage.cpp"
+    ],
+    "original_base": "8d4b453fbcbf33e7fd4d5238c18ce3f634f8f3c4",
+    "expected_base_flash": 196486,
+    "expected_base_ram": 5777,
+    "rebase_onto_firmware": "f59f7c4b016e1e7fcc895afebddab02ffeebdbde",
+    "conflict_onto": "3d1f1d9ce4dba82a16632c7be20097cc67a32177",
+    "independent_ram_delta": 0
+  },
+  {
+    "original_head": "881b60fa724ba66b10985a437e426c95639647aa",
+    "resubmission": null,
+    "id": "r113-control-magic",
+    "independent_flash_delta": -32,
+    "paths": [
+      "Cart_Reader/PcStorage.cpp"
+    ],
+    "original_base": "8d4b453fbcbf33e7fd4d5238c18ce3f634f8f3c4",
+    "expected_base_flash": 196486,
+    "expected_base_ram": 5777,
+    "rebase_onto_firmware": "f59f7c4b016e1e7fcc895afebddab02ffeebdbde",
+    "conflict_onto": "3d1f1d9ce4dba82a16632c7be20097cc67a32177",
+    "independent_ram_delta": 0
+  }
+]

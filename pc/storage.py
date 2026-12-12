@@ -10,7 +10,10 @@ import struct
 import time
 import zlib
 from ram_status import decode_ram
+from sd_dump_timer import SdDumpTimer, format_sd_transfer
 from browser_request import TOKEN, response as browser_response
+from transfer_timing import begin_2m, finish_2m, elapsed_transfer
+from indexed_db_host import open_database_body, lookup_rom_title, INDEXED_NAMES
 
 ROM_DATABASES = {
     ".a52": ("5200.txt",),
@@ -53,6 +56,7 @@ class Storage:
         self.last_rom_path = None
         self.host_state = host_state if host_state is not None else {}
         self.console_pending = ""
+        self.sd_dump_timer = SdDumpTimer()
         self.companion_boot = ""
         self.companion_devices = []
         self.companion_card = {}
@@ -75,13 +79,18 @@ class Storage:
         return not stripped.startswith(internal)
 
     def append_console_log(self, text):
+        metrics = []
         self.console_pending += text.replace("\r", "\n")
         while "\n" in self.console_pending:
             line, self.console_pending = self.console_pending.split("\n", 1)
             complete = line + "\n"
             self._remember_companion_line(line)
+            summary = format_sd_transfer(line)
+            if summary is not None:
+                metrics.append(summary)
             if self._companion_log_line(complete):
                 self.console_text = (self.console_text + complete)[-65536:]
+        return metrics
 
     def path(self, raw):
         name = raw.decode("utf-8", errors="strict")
@@ -172,16 +181,11 @@ class Storage:
             database = self.root / database_name
             if not database.is_file():
                 continue
-            previous = ""
-            with database.open("r", encoding="utf-8", errors="replace") as rows:
-                for row in rows:
-                    line = row.strip()
-                    upper = line.upper()
-                    if crc_text in upper.split(","):
-                        match = previous
-                        break
-                    if line:
-                        previous = line
+            try:
+                match = lookup_rom_title(database, crc_text)
+            except (OSError, ValueError) as exc:
+                self.log(f"[PC DB] {database.name}: {exc}\n")
+                continue
             if match:
                 break
         result = f"[VERIFY] CRC32={crc_text}"
@@ -422,8 +426,13 @@ class Storage:
             if not path.exists() and not (flags & 4 and write):
                 raise FileNotFoundError(path)
             mode = "w+b" if write and (flags & 8 or not path.exists()) else ("r+b" if write else "rb")
-            f = path.open(mode)
-            entry = {"path": path, "file": f, "write": write,
+            if not write and path.parent == self.root and path.name.casefold() in INDEXED_NAMES:
+                f, logical_size, indexed = open_database_body(path)
+            else:
+                f = path.open(mode)
+                logical_size = path.stat().st_size
+                indexed = False
+            entry = {"path": path, "file": f, "write": write, "indexed_db": indexed,
                      "transfer_start": None, "transfer_bytes": 0,
                      "transfer_last_time": None, "transfer_last_bytes": 0}
             if write:
@@ -436,7 +445,7 @@ class Storage:
                     raise
         handle = next(i for i in range(1, 256) if i not in self.handles)
         self.handles[handle] = entry
-        size = path.stat().st_size if entry["file"] else 0
+        size = logical_size if entry["file"] else 0
         if size > 0xffffffff:
             self.close_handle(handle)
             raise ValueError("file too large")
@@ -470,7 +479,7 @@ class Storage:
             if path.relative_to(self.root).as_posix() == "__diagnostics__/tx-test.crpctest":
                 self.validate_transmit_test(path)
             if entry["transfer_start"] is not None:
-                elapsed = max(time.monotonic() - entry["transfer_start"], 0.001)
+                elapsed = elapsed_transfer(entry, time.monotonic())
                 average = entry["transfer_bytes"] / elapsed / 1024
                 self.log(f"[Transfer complete]\t{entry['transfer_bytes']}\t{elapsed:.3f}\t{average:.1f}\n")
             if path.relative_to(self.root).as_posix() == "__diagnostics__/tx-test.crpctest":
@@ -521,6 +530,12 @@ class Storage:
                     raise ValueError(f"TX test data mismatch near offset {offset}")
         self.log("[TX test] PASS: size=1048576; all bytes verified\n")
 
+    def begin_2m_transfer(self, handle, started):
+        begin_2m(self.handles[handle], started)
+
+    def finish_2m_transfer(self, handle, length, elapsed):
+        finish_2m(self.handles[handle], length, elapsed)
+
     def track_write(self, entry, count):
         now = time.monotonic()
         if entry["transfer_start"] is None:
@@ -537,6 +552,20 @@ class Storage:
                 self.progress(entry["transfer_bytes"], current, average)
             entry["transfer_last_time"] = now
             entry["transfer_last_bytes"] = entry["transfer_bytes"]
+
+    def commit_2m_window(self, handle, offset, payload):
+        """Host-local write of an already validated mode-33 ROM window."""
+        entry = self.handles[handle]
+        f = entry["file"]
+        if (f is None or not entry["write"] or not 0 <= offset <= 0xffffffff
+                or offset % 256 or not 0 < len(payload) <= 262144 or len(payload) % 256):
+            raise ValueError("invalid validated 2M window")
+        f.seek(offset)
+        count = f.write(payload)
+        if count != len(payload):
+            raise OSError(f"short validated 2M window write: {count}/{len(payload)}")
+        self.track_write(entry, count)
+        return count
 
     def dispatch(self, op, p):
         if op == 10 and p and p[0] in self.handles:
@@ -562,7 +591,6 @@ class Storage:
             self.log("[Connected: CRPC v1 / 250000 baud]\n")
             # Keep checkpoints near 16 KiB for either negotiated frame size.
             checkpoint_blocks = self.checkpoint_kib * 1024 // self.transfer_block
-            self.log(f"[Transfer block] {self.transfer_block} bytes\n")
             return struct.pack("<IIBH", self.preferred_baud, self.dump_baud,
                                checkpoint_blocks, self.transfer_block) + b"\x07" + struct.pack("<I", calendar.timegm(time.localtime()) - 946684800)
         if not self.hello:
@@ -608,14 +636,19 @@ class Storage:
             return b""
         if op == 13:
             text = p.decode("utf-8", errors="replace")
+            elapsed = self.sd_dump_timer.feed(text)
             request=self.host_state.get('browser_request')
             if request:
                 text=text.replace(TOKEN.decode(),request['path'])
                 for marker in ('[SD Browser] list begin\t/','[SD Browser] list complete\t/'):
                     for ending in ('\r\n','\n'):
                         text=text.replace(marker+ending,marker[:-1]+request['path']+ending)
-            self.append_console_log(text)
+            metrics = self.append_console_log(text)
             self.log(text)
+            for summary in metrics:
+                self.log(summary)
+            if elapsed is not None:
+                self.log(f"[SD dump time] {elapsed:.3f} s (progress interval; host clock)\n")
             return b""
         if op == 14:
             if self.pending_input:
@@ -641,9 +674,11 @@ class Storage:
                 self.log(f"[Input] acknowledged by reader: {shown}\n")
             return b""
         if op == 20:
+            self.sd_dump_timer.reset_operation()
             self.log("[Reader] input ready\n")
             return b""
         if op == 23:
+            self.sd_dump_timer.reset_operation()
             self.log("[Reader] press button ready\n")
             return b""
         if op == 21:
@@ -760,6 +795,8 @@ class Storage:
         elif op == 15:
             return entry["path"].name.encode("utf-8")[:260]
         elif op == 16:
+            if entry.get("indexed_db"):
+                raise ValueError("indexed database handle is read-only")
             target = self.path(p[1:])
             if target.exists():
                 raise FileExistsError(target)
@@ -785,6 +822,7 @@ class Storage:
         return b""
 
     def shutdown(self):
+        self.sd_dump_timer.reset_operation()
         had_incomplete = any(entry.get("write") for entry in self.handles.values())
         for handle in list(self.handles):
             try:

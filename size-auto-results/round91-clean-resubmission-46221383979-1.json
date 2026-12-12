@@ -1,0 +1,48 @@
+{
+  "schema": 3,
+  "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+  "id": "round91-clean-resubmission",
+  "run_id": "46221383979",
+  "run_attempt": "1",
+  "base": "1e1be954986ea2a5653fde56f35af4c050c96096",
+  "start": "c76d31cdfd65e13d9356e8a4c705bb7ce4a7fdb3",
+  "dry_run": false,
+  "status": "measured",
+  "candidates": [
+    {
+      "id": "r91-crc32-nibble-table-clean",
+      "head": "38e18a990b9a64d23208a30e9930613e12be6598",
+      "order": 1,
+      "resubmission": null,
+      "independent_flash": 199548,
+      "independent_ram": 6059,
+      "independent_delta": -640,
+      "independent_ram_delta": 0,
+      "decision": "adopted",
+      "reason": "Neither resource increased and at least one decreased",
+      "before_flash": 200188,
+      "before_ram": 6059,
+      "trial_flash": 199548,
+      "trial_ram": 6059,
+      "incremental_delta": -640,
+      "incremental_ram_delta": 0,
+      "accepted_commit": "8acfd7e26b4f49d764f27775a1723b63ade3c81e",
+      "conflict_paths": [],
+      "conflict_onto": null
+    }
+  ],
+  "hardware_validation": "pending",
+  "baseline": {
+    "ram": 6059,
+    "flash": 200188
+  },
+  "final": {
+    "ram": 6059,
+    "flash": 199548
+  },
+  "delta": -640,
+  "ram_delta": 0,
+  "firmware_commit": "8acfd7e26b4f49d764f27775a1723b63ade3c81e",
+  "pending_count": 0,
+  "pending": []
+}

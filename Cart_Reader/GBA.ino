@@ -3,12 +3,45 @@
 //******************************************
 #ifdef ENABLE_GBX
 
+#if OPTION_GBA_SD_CRC_MODE != 0
+#include "GbaSdFastCrc.h"
+bool readROM_GBA(uint32_t& fastRaw);
+#else
+void readROM_GBA();
+#endif
+#if OPTION_GBA_SD_CRC_MODE == 2
+boolean compare_checksum_GBA(bool strict);
+static bool gbaFastCrcSelected = false;
+static const char gbaCrcMode[] PROGMEM = "CRC Mode";
+static const char gbaCrcNormal[] PROGMEM = "NORMAL (readback)";
+static const char gbaCrcFast[] PROGMEM = "FAST (no readback)";
+static const char* const gbaCrcModes[] PROGMEM = { gbaCrcNormal, gbaCrcFast };
+#else
+boolean compare_checksum_GBA();
+#endif
+
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+#include "GbaSdSeqProbe.h"
+#if OPTION_GBA_SD_SEQ_PROBE_INDEXED
+#include "GbaSdSeqIndexedProbe.h"
+#endif
+#if OPTION_GBA_SD_WRITE_PREFETCH
+#include "SdWritePrefetch.h"
+#endif
+#endif
+
 /******************************************
    Menu
  *****************************************/
 // GBA menu items
-static const char GBAMenuItem4[] PROGMEM = "Force Savetype";
-static const char* const menuOptionsGBA[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, GBAMenuItem4, FSTRING_RESET };
+
+static const char gbaRomFolderFormat[] PROGMEM = "GBA/ROM/%s/%d";
+static const char* const menuOptionsGBA[] PROGMEM = {
+  FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceSavetype, FSTRING_RESET
+#if OPTION_GBA_SD_CRC_MODE == 2
+  , gbaCrcMode
+#endif
+};
 
 #if defined(ENABLE_FLASH)
 // 369-in-1 menu items
@@ -20,22 +53,12 @@ static const char* const Options369GBA[] PROGMEM = { Menu369Item1, Menu369Item2,
 #endif
 
 // Rom menu
-static const char GBARomItem1[] PROGMEM = "1 MB";
-static const char GBARomItem2[] PROGMEM = "2 MB";
-static const char GBARomItem3[] PROGMEM = "4 MB";
-static const char GBARomItem4[] PROGMEM = "8 MB";
-static const char GBARomItem5[] PROGMEM = "16 MB";
-static const char GBARomItem6[] PROGMEM = "32 MB";
-static const char* const romOptionsGBA[] PROGMEM = { GBARomItem1, GBARomItem2, GBARomItem3, GBARomItem4, GBARomItem5, GBARomItem6 };
+static const char* const romOptionsGBA[] PROGMEM = { SharedFlashText::text1MB, SharedFlashText::text2MB, SharedFlashText::text4MB, SharedFlashText::text8MB, SharedFlashText::text16MB, SharedFlashText::text32MB };
 
 // Save menu
-static const char GBASaveItem1[] PROGMEM = "4K EEPROM";
-static const char GBASaveItem2[] PROGMEM = "64K EEPROM";
 static const char GBASaveItem3[] PROGMEM = "256K SRAM/FRAM";
 static const char GBASaveItem4[] PROGMEM = "512K SRAM/FRAM";
-static const char GBASaveItem5[] PROGMEM = "512K FLASH";
-static const char GBASaveItem6[] PROGMEM = "1M FLASH";
-static const char* const saveOptionsGBA[] PROGMEM = { GBASaveItem1, GBASaveItem2, GBASaveItem3, GBASaveItem4, GBASaveItem5, GBASaveItem6 };
+static const char* const saveOptionsGBA[] PROGMEM = { SharedFlashText::text4KEEPROM, SharedFlashText::text64KEEPROM, GBASaveItem3, GBASaveItem4, SharedFlashText::text512KFLASH, SharedFlashText::text1MFLASH };
 
 static uint32_t flashBankSizeP30_GBA(bool skip) __attribute__((noinline));
 static uint32_t flashBankSizeP30_GBA(bool skip) {
@@ -50,42 +73,96 @@ void gbaMenu() {
   // create menu with title and 5 options to choose from
   unsigned char mainMenu;
   // Copy menuOptions out of progmem
+#if OPTION_GBA_SD_CRC_MODE == 2
+  mainMenu = chooseFlashMenuOption(FS(SharedFlashText::textGBACartReader), menuOptionsGBA,
+                                   PcLink::usingPcStorage() ? 5 : 6);
+#else
   mainMenu = chooseFlashMenuOption(FS(SharedFlashText::textGBACartReader), menuOptionsGBA, 5);
+#endif
 
   // wait for user choice to come back from the question box menu
   switch (mainMenu) {
     case 0:
       // Read rom
       if (cartSize == 0) {
-        static const byte romOptionsGBASize[] PROGMEM = { 1, 2, 4, 8, 16, 32 };
         // create submenu with title and 4 options to choose from
         unsigned char GBARomMenu;
         // Copy menuOptions out of progmem
-        GBARomMenu = chooseFlashMenuOption(F("Select ROM size"), romOptionsGBA, 6);
+        GBARomMenu = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), romOptionsGBA, 6);
 
         // wait for user choice to come back from the question box menu
-        cartSize = pgm_read_byte(&romOptionsGBASize[GBARomMenu]);
+        cartSize = 1u << GBARomMenu;
       }
       if (cartSize < 128)  // Don't multiply cartSize on second dump
         cartSize *= 0x100000;
-      display_Clear();
-      // Change working dir to root
-      changeToStorageRoot();
+      clearAndRootDirectory();
+      sdHostBegin(1);
+      {
+      const bool fullProfile = OPTION_VERBOSE_PROFILE && PcLink::connected() && !PcLink::usingPcStorage();
+      const uint32_t fullStarted = fullProfile ? micros() : 0;
+#if OPTION_GBA_SD_CRC_MODE != 0
+      uint32_t fastRaw = 0;
+      const bool fastDone = readROM_GBA(fastRaw);
+#else
       readROM_GBA();
+#endif
+      if (fullProfile) {
+        const uint32_t elapsed = micros() - fullStarted;
+        pcPrintSdMetricLine(F("[GBA SD stage] readrom_end_us="), elapsed);
+      }
       changeToStorageRoot();
       if (!PcLink::usingPcStorage()) {
+#if OPTION_GBA_SD_CRC_MODE == 1
+        // A fixed FAST physical dump must never silently use NORMAL.
+        if (!fastDone) print_FatalError(SD_SHARED_FLASH(gbaFastIncomplete));
+        println_Msg(SD_SHARED_FLASH(fastNoReread));
+        const bool headerOk = compare_checksum_GBA();
+#elif OPTION_GBA_SD_CRC_MODE == 2
+        if (fastDone) println_Msg(SD_SHARED_FLASH(fastNoReread));
+        const bool headerOk = compare_checksum_GBA(fastDone);
+#else
         compare_checksum_GBA();
+#endif
+        if (fullProfile) {
+          const uint32_t elapsed = micros() - fullStarted;
+          pcPrintSdMetricLine(F("[GBA SD stage] checksum_end_us="), elapsed);
+        }
+#if OPTION_GBA_SD_CRC_MODE == 1
+        if (headerOk) compareCRCWithSource("gba.txt", fastRaw, 1, 0, true);
+#elif OPTION_GBA_SD_CRC_MODE == 2
+        if (fastDone) {
+          if (headerOk) compareCRCWithSource("gba.txt", fastRaw, 1, 0, true);
+        } else {
+          compareCRC("gba.txt", 0, 1, 0);
+        }
+#else
         compareCRC("gba.txt", 0, 1, 0);
+#endif
       }
 #ifdef ENABLE_GLOBAL_LOG
-      save_log();
+      {
+        const bool profileLog = OPTION_VERBOSE_PROFILE && PcLink::connected() && !PcLink::usingPcStorage();
+        const uint32_t logStarted = profileLog ? micros() : 0;
+        save_log();
+        if (profileLog) {
+          const uint32_t logUs = micros() - logStarted;
+          pcPrintSdMetricLine(F("[GBA SD log us] save="), logUs);
+        }
+      }
 #endif
+      if (fullProfile) {
+        const uint32_t fullUs = micros() - fullStarted;
+        pcPrintSdMetricLine(F("[GBA SD total] elapsed_us="), fullUs);
+      }
+      }
       // Prints string out of the common strings array either with or without newline
+      sdHostFinish();
       promptAndWaitForButton();
       break;
 
     case 1:
       // Read save
+      sdHostBegin(2);
       clearAndRootDirectory();
       {
         const uint32_t startedAt = PcLink::hostTime();
@@ -123,9 +200,8 @@ void gbaMenu() {
         if (detectedSaveType >= 1 && detectedSaveType <= 6)
           finishDbSaveLog(startedAt);
       }
-      printBlankLine();
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
+      sdHostFinish();
+      blankLineAndWaitForButton();
       break;
 
     case 2:
@@ -177,7 +253,7 @@ void gbaMenu() {
             verifyFLASH_GBA(65536, 0);
           } else {
             eraseFLASH_GBA();
-            const uint32_t bankSize = flashBankSizeP30_GBA(strcmp("PEAJ", cartID) == 0);
+            const uint32_t bankSize = flashBankSizeP30_GBA(strcmp_P(cartID, PSTR("PEAJ")) == 0);
             if (blankcheckFLASH_GBA(bankSize)) {
               writeFLASH_GBA(1, bankSize, 0, 0);
               verifyFLASH_GBA(bankSize, 0);
@@ -203,7 +279,7 @@ void gbaMenu() {
             switchBank_GBA(bank);
             setROM_GBA();
             // Card e-Reader+ does not allow access to last 128 bytes of a bank
-            const uint32_t bankSize = flashBankSizeP30_GBA(strcmp("PSAE", cartID) == 0 || strcmp("PSAJ", cartID) == 0);
+            const uint32_t bankSize = flashBankSizeP30_GBA(strncmp_P(cartID, PSTR("PSA"), 3) == 0 && (cartID[3] == 'E' || cartID[3] == 'J') && cartID[4] == 0);
             if (!blankcheckFLASH_GBA(bankSize))
               break;
             writeFLASH_GBA(!bank, bankSize, bank ? 65536 : 0, 0);
@@ -216,9 +292,7 @@ void gbaMenu() {
       }
       }
       setROM_GBA();
-      printBlankLine();
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
       break;
 
     case 3:
@@ -231,6 +305,20 @@ void gbaMenu() {
     case 4:
       resetArduino();
       break;
+#if OPTION_GBA_SD_CRC_MODE == 2
+    case 5:
+      if (!PcLink::usingPcStorage()) {
+        const uint8_t selected = chooseFlashMenuOption(
+            gbaFastCrcSelected ? F("GBA CRC: FAST") : F("GBA CRC: NORMAL"),
+            gbaCrcModes, 2);
+        if (selected < 2) {
+          gbaFastCrcSelected = selected == 1;
+          PcConsole.println(gbaFastCrcSelected ? F("[GBA SD CRC mode] FAST (no readback)") :
+                                               F("[GBA SD CRC mode] NORMAL (readback)"));
+        }
+      }
+      break;
+#endif
   }
 }
 
@@ -240,9 +328,7 @@ void GBAReproMenu() {
   setup_GBA_Repro();
 
   flashRepro_GBA(0);
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
   resetArduino();
 }
 
@@ -303,25 +389,18 @@ void setup_GBA() {
 
   // Get cart info
   getCartInfo_GBA();
-  display_Clear();
-
   // Print start page
-  showRomNameAndSerial();
-  showRomRevision();
-  printRomSizeLabel();
+  showCartIdentityAndSizeLabel();
   if (cartSize == 0)
     println_Msg(FS(SharedFlashText::textUnknown));
   else {
     showReproCartSizeMb();
   }
   print_Msg(FS(SharedFlashText::textSaveType));
-  static const char save64KEeprom[] PROGMEM = "64K EEPROM";
   static const char save256KSram[] PROGMEM = "256K SRAM";
-  static const char save512KFlash[] PROGMEM = "512K FLASH";
-  static const char save1MFlash[] PROGMEM = "1M FLASH";
   static const char* const saveLabels[] PROGMEM = {
     SharedFlashText::textNoneUnknown, SharedFlashText::text4KEEPROM,
-    save64KEeprom, save256KSram, save512KFlash, save1MFlash
+    SharedFlashText::text64KEEPROM, save256KSram, SharedFlashText::text512KFLASH, SharedFlashText::text1MFLASH
   };
   if (saveType < sizeof(saveLabels) / sizeof(saveLabels[0]))
     println_Msg(FS((const char*)pgm_read_ptr(&saveLabels[saveType])));
@@ -365,9 +444,7 @@ static void printFlashTypeAndWait(const __FlashStringHelper* caption) {
   printBlankLine();
   println_Msg(F("FLASH Type: "));
   println_Msg(caption);
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
   clearAndUpdateDisplay();
 }
 
@@ -623,7 +700,12 @@ resetStorageDirectory();
 if (myFile.open("gba.txt", O_READ)) {
   char gamename[100];
   bool entrySelected = false;
+  const uint32_t dataStart = indexedTextStartP55(myFile, true);
   if (myFile.isPc()) myFile.findRecord(1, cartID);
+  else {
+    // Indexed lookup uses only its small local buffers, not the ROM header.
+    seekIndexedTextP55(myFile, true, cartID, nullptr, nullptr, false);
+  }
 
 #ifdef ENABLE_GLOBAL_LOG
   // Disable log to prevent unnecessary logging
@@ -646,7 +728,7 @@ if (myFile.open("gba.txt", O_READ)) {
     // Check if string is a match
     if (strcmp(tempStr, cartID) == 0) {
       // Rewind to start of entry
-      rewind_line(myFile);
+      rewind_line(myFile, 1, dataStart);
 
       // Display database
       while (myFile.available()) {
@@ -702,7 +784,7 @@ if (myFile.open("gba.txt", O_READ)) {
 
           // Previous
           else if (b == 2) {
-            rewind_line(myFile, 6);
+            rewind_line(myFile, 6, dataStart);
             break;
           }
 
@@ -768,10 +850,7 @@ void getCartInfo_GBA() {
     display_Clear();
     print_Error(F("CARTRIDGE ERROR"));
     strcpy(romName, "ERROR");
-    printBlankLine();
-    printBlankLine();
-    printBlankLine();
-    println_Msg(FS(SharedFlashText::textPressButtonTo));
+    showHeaderRetryPrompt();
     println_Msg(FS(SharedFlashText::textIgnoreOrPowercycle));
     println_Msg(FS(SharedFlashText::textToTryAgain));
     updateDisplayAndWait();
@@ -782,17 +861,9 @@ void getCartInfo_GBA() {
     saveType = 0;
 
     // Get cart ID
-    cartID[0] = char(sdBuffer[0xAC]);
-    cartID[1] = char(sdBuffer[0xAD]);
-    cartID[2] = char(sdBuffer[0xAE]);
-    cartID[3] = char(sdBuffer[0xAF]);
-
-    if (strcmp("", cartID) == 0) {
-      cartID[0] = '0';
-      cartID[1] = '0';
-      cartID[2] = '0';
-      cartID[3] = '0';
-    }
+    memcpy(cartID, sdBuffer + 0xAC, 4);
+    if (!cartID[0])
+      memset(cartID, '0', 4);
 
     findGbaSaveInfoR83_GBA(cartID, saveTypeStr);
 
@@ -823,9 +894,7 @@ void getCartInfo_GBA() {
       formatFixedHex(calcChecksumStr, calcChecksum, 2);
       println_Msg(calcChecksumStr);
       print_Error(FS(SharedFlashText::textChecksumError));
-      printBlankLine();
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
     }
 
     /* Convert saveTypeStr to saveType
@@ -861,15 +930,8 @@ void getCartInfo_GBA() {
       // Enable ROM again
       setROM_GBA();
 
-      saveType = 1;
-
-      // Reading 4kbit EEPROM as 64kbit just gives the same 8 bytes repeated
-      for (int currByte = 0; currByte < 512 - 8; currByte++) {
-        if (sdBuffer[currByte] != sdBuffer[currByte + 8]) {
-          saveType = 2;
-          break;
-        }
-      }
+      // A small EEPROM repeats its eight-byte page throughout this sample.
+      saveType = memcmp(sdBuffer, sdBuffer + 8, 512 - 8) == 0 ? 1 : 2;
     } else if (saveTypeStr[0] == 'S') {
       saveType = 3;
     } else if ((saveTypeStr[0] == 'F') && (saveTypeStr[5] == '1')) {
@@ -911,6 +973,143 @@ static void readRomBlock_GBA(uint32_t byteAddress) {
   }
 }
 
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+#if OPTION_GBA_SD_SEQ_PROBE_INDEXED
+// Identical random GPIO transaction to readWord_GBA, but the upper word
+// address bytes are computed only once per aligned 512-byte probe block.
+static inline __attribute__((always_inline)) uint16_t readWordIndexedSd_GBA(
+    uint8_t low, uint8_t mid, uint8_t high) {
+  DDRF=0xFF;
+  DDRK=0xFF;
+  DDRC=0xFF;
+  PORTF=low;
+  PORTK=mid;
+  PORTC=high;
+  PORTH &= ~(1 << 3);
+  PORTF=0;
+  PORTK=0;
+  DDRF=0;
+  DDRK=0;
+  PORTH &= ~(1 << 6);
+  __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+  const uint8_t upper=PINK;
+  const uint8_t lower=PINF;
+  PORTH |= (1 << 6);
+  PORTH |= (1 << 3);
+  return uint16_t(lower) | (uint16_t(upper) << 8);
+}
+#endif
+// Physical SD experiment: latch the aligned word address once per 512 B.
+// Both RD low and RD high retain at least four explicit wait cycles;
+// do not cross a 128 KiB boundary or change the random reader.
+static void readRomBlockSeq_GBA(uint32_t byteAddress, uint8_t* output) {
+  const uint32_t wordAddress = byteAddress >> 1;
+  DDRF=0xFF;
+  DDRK=0xFF;
+  DDRC=0xFF;
+  PORTF=uint8_t(wordAddress);
+  PORTK=uint8_t(wordAddress >> 8);
+  PORTC=uint8_t(wordAddress >> 16);
+  PORTH &= ~(1 << 3);
+  PORTF=0;
+  PORTK=0;
+  DDRF=0;
+  DDRK=0;
+  uint8_t remaining=0;  // unsigned wrap: exactly 256 words
+  do {
+    PORTH &= ~(1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    const uint8_t upper=PINK;
+    const uint8_t lower=PINF;
+    PORTH |= (1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    *output++=lower;
+    *output++=upper;
+  } while (--remaining);
+  PORTH |= (1 << 3);
+}
+#if OPTION_GBA_SD_WRITE_PREFETCH
+// HW3 cartridge bus and hardware SPI use disjoint GPIO. Keep the same
+// address latch and RD delays as the phase 9 reader, never cross 128 KiB.
+struct GbaSdWriteBus {
+  inline __attribute__((always_inline)) void begin(uint32_t byteAddress) {
+    const uint32_t wordAddress = byteAddress >> 1;
+    DDRF=0xFF;
+    DDRK=0xFF;
+    DDRC=0xFF;
+    PORTF=uint8_t(wordAddress);
+    PORTK=uint8_t(wordAddress >> 8);
+    PORTC=uint8_t(wordAddress >> 16);
+    PORTH &= ~(1 << 3);
+    PORTF=0;
+    PORTK=0;
+    DDRF=0;
+    DDRK=0;
+  }
+  inline __attribute__((always_inline)) void start(uint8_t value) { SPDR=value; }
+  inline __attribute__((always_inline)) void wait() {
+    while (!(SPSR & _BV(SPIF))) {}
+    (void)SPDR;
+  }
+  inline __attribute__((always_inline)) uint16_t readWord() {
+    PORTH &= ~(1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    const uint8_t upper=PINK;
+    const uint8_t lower=PINF;
+    PORTH |= (1 << 6);
+    return uint16_t(lower) | (uint16_t(upper) << 8);
+  }
+  inline __attribute__((always_inline)) void highDelay() {
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+  }
+  inline __attribute__((always_inline)) void end() { PORTH |= (1 << 3); }
+};
+#if OPTION_GBA_SD_CRC_MODE != 1
+#if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM && OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR && OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
+// At most 65535 next-block prefetches in a 32 MiB GBA dump.
+static uint16_t gbaSdEarlyPollBlocks = 0;
+#endif
+#endif
+#if OPTION_GBA_SD_CRC_MODE != 0 && defined(__AVR_ATmega2560__)
+// Speculative candidate: only accept if the driver reports exactly one
+// matching send and a full 512-byte write. Never carry it across a rewind.
+static uint32_t gbaFastCrcCandidate;
+static void sendPrefetchFastCrcSd_GBA(const uint8_t* src, uint8_t* dst, uint32_t address) {
+  GbaSdWriteBus bus;
+  bus.begin(address);
+#if OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable())
+    gbaFastCrcCandidate = gbaSdFastCrcRamSend512(src, dst, gbaFastCrcCandidate, table);
+  else
+#endif
+    gbaFastCrcCandidate = gbaSdFastCrcSend512(src, dst, gbaFastCrcCandidate,
+                                            PcLink::crc32FlashTable());
+  bus.end();
+}
+#endif
+#if OPTION_GBA_SD_CRC_MODE != 1
+static void sendPrefetchSd_GBA(const uint8_t* src, uint8_t* dst, uint32_t address) {
+  GbaSdWriteBus bus;
+#if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
+  bus.begin(address);
+#if OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR
+#if OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
+  if (gbaSdWriteBurst512AvrScheduled(src, dst)) ++gbaSdEarlyPollBlocks;
+#else
+  gbaSdWriteBurst512AvrFast(src, dst);
+#endif
+#else
+  gbaSdWriteBurst512Avr(src, dst);
+#endif
+  bus.end();
+#else
+  gbaSdWriteBurst512(src, dst, address, bus);
+#endif
+}
+#endif
+#endif
+#endif
+
 // Cooperative prefetch: one complete transaction, with CS/RD released on return.
 // Only used for PC ROM reads; the original block reader remains the fallback.
 static uint8_t prefetchLowGBA, prefetchMidGBA, prefetchHighGBA;
@@ -920,7 +1119,7 @@ static uint8_t prefetchLowGBA, prefetchMidGBA, prefetchHighGBA;
 static bool retryPaddingGBA = false;
 static bool retryPaddingBlockGBA = false;
 static uint8_t retryPaddingByteGBA = 0;
-static void prefetchWordGBA(uint8_t* output) {
+static inline __attribute__((always_inline)) uint16_t prefetchWordValueGBA() {
   DDRF=0xFF;
   DDRK=0xFF;
   DDRC=0xFF;
@@ -939,13 +1138,26 @@ static void prefetchWordGBA(uint8_t* output) {
   uint8_t lower=PINF;
   PORTH |= (1 << 6);
   PORTH |= (1 << 3);
-  output[0]=lower;
-  output[1]=upper;
   if (retryPaddingBlockGBA && low >= 128) {
     // Low 128..255: replace BOTH bytes, including byte 0x1FFFFFF.
-    output[0]=retryPaddingByteGBA;
-    output[1]=retryPaddingByteGBA;
+    lower=retryPaddingByteGBA;
+    upper=lower;
   }
+  return uint16_t(lower) | (uint16_t(upper) << 8);
+}
+// Keep the existing pointer-output callback for ordinary prefetch and
+// all previously negotiated modes. The random-address GPIO sequence
+// above is shared, including the four RD wait NOPs and padding rule.
+void prefetchWordGBA(uint8_t* output) {
+  const uint16_t value = prefetchWordValueGBA();
+  output[0] = uint8_t(value);
+  output[1] = uint8_t(value >> 8);
+}
+// Mode 38 direct call: return the two bytes in the AVR ABI registers
+// instead of passing a stack address through an indirect call.
+uint16_t readRetryWordValue_GBA() __attribute__((noinline));
+uint16_t readRetryWordValue_GBA() {
+  return prefetchWordValueGBA();
 }
 static void beginRetryBlock_GBA(uint32_t byteAddress) {
   const uint32_t wordAddress = byteAddress >> 1;
@@ -956,29 +1168,204 @@ static void beginRetryBlock_GBA(uint32_t byteAddress) {
   retryPaddingBlockGBA = retryPaddingGBA && byteAddress >= 0x1FFFE00UL;
 }
 
+// Mode 33 repair only: one callback per 256-byte block, instead of 128
+// indirect word calls. The original GPIO sequence and four RD wait NOPs
+// are retained. CRC32 is over exactly the normal sender's corrected data.
+static inline __attribute__((always_inline)) uint32_t repairCrc32Byte_GBA(
+    uint32_t digest, uint8_t value, const uint32_t* table) {
+  return (digest >> 8) ^ table[uint8_t(digest) ^ value];
+}
+static uint32_t __attribute__((noinline)) repairDigestRandom_GBA(uint32_t byteAddress, const uint32_t* table) {
+  uint32_t digest = 0xffffffffUL;
+  // With 256-byte aligned mode-33 blocks the only padded block is
+  // 0x1FFFF00..0x1FFFFFF. Its original sender replaces both word bytes.
+  if (retryPaddingGBA && byteAddress == 0x1FFFF00UL) {
+    const uint8_t value = retryPaddingByteGBA;
+    uint8_t wordsLeft = 128;
+    do {
+      digest = repairCrc32Byte_GBA(digest, value, table);
+      digest = repairCrc32Byte_GBA(digest, value, table);
+    } while (--wordsLeft);
+    return ~digest;
+  }
+  const uint32_t wordAddress = byteAddress >> 1;
+  uint8_t low = uint8_t(wordAddress);
+  const uint8_t mid = uint8_t(wordAddress >> 8), high = uint8_t(wordAddress >> 16);
+  uint8_t wordsLeft = 128;
+  do {
+    DDRF=0xFF;
+    DDRK=0xFF;
+    DDRC=0xFF;
+    PORTF=low++;
+    PORTK=mid;
+    PORTC=high;
+    PORTH &= ~(1 << 3);
+    PORTF=0;
+    PORTK=0;
+    DDRF=0;
+    DDRK=0;
+    PORTH &= ~(1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    const uint8_t upper=PINK;
+    const uint8_t lower=PINF;
+    PORTH |= (1 << 6);
+    PORTH |= (1 << 3);
+    digest = repairCrc32Byte_GBA(digest, lower, table);
+    digest = repairCrc32Byte_GBA(digest, upper, table);
+  } while (--wordsLeft);
+  return ~digest;
+}
+
+// Experimental mode-33 repair only. GBA mask ROM latches the initial
+// address on CS falling and increments its word address on RD rising.
+// Never cross the 128 KiB sequential boundary: every repair block is
+// 256-byte aligned and exactly 128 words. Preserve the four RD wait NOPs.
+// Leave the ordinary payload sender and standalone read path untouched.
+static uint8_t repairSeqProbeGBA;
+static uint16_t repairSeqBlocksGBA;
+static bool repairSeqFallbackGBA;
+
+// CS remains low and AD0..15 remain inputs throughout this helper.
+// Read 64 consecutive words, returning the last word for a random-read
+// cross-check after CS is released. No output pin changes during the burst.
+static inline __attribute__((always_inline)) uint16_t repairSeq64_GBA(
+    uint32_t& digest, const uint32_t* table) {
+  uint8_t remaining = 64;
+  uint8_t upper, lower;
+  do {
+    PORTH &= ~(1 << 6);
+    __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    upper=PINK;
+    lower=PINF;
+    PORTH |= (1 << 6);
+    digest = repairCrc32Byte_GBA(digest, lower, table);
+    digest = repairCrc32Byte_GBA(digest, upper, table);
+  } while (--remaining);
+  return (uint16_t(upper) << 8) | lower;
+}
+
+static uint32_t repairDigestBlock_GBA(uint32_t byteAddress, const uint32_t* table) {
+  // Preserve exact EEPROM-area padding and use random reads for the final
+  // 512 bytes of a padded 32 MiB cartridge. On any incompatibility keep
+  // the conservative random-read implementation for the rest of this dump.
+  if (repairSeqFallbackGBA || (byteAddress & 255) ||
+      (retryPaddingGBA && byteAddress >= 0x1FFFE00UL))
+    return repairDigestRandom_GBA(byteAddress, table);
+
+  const uint32_t wordAddress = byteAddress >> 1;
+  DDRF=0xFF;
+  DDRK=0xFF;
+  DDRC=0xFF;
+  PORTF=uint8_t(wordAddress);
+  PORTK=uint8_t(wordAddress >> 8);
+  PORTC=uint8_t(wordAddress >> 16);
+  PORTH &= ~(1 << 3);
+  PORTF=0;
+  PORTK=0;
+  DDRF=0;
+  DDRK=0;
+
+  uint32_t digest = 0xffffffffUL;
+  const uint16_t middle = repairSeq64_GBA(digest, table);
+  const uint16_t last = repairSeq64_GBA(digest, table);
+  PORTH |= (1 << 3);
+  digest = ~digest;
+
+  // Re-latch the two sample addresses with the known random reader. A
+  // cartridge without reliable auto-increment must not use this path.
+  if (readWord_GBA(byteAddress + 126) != middle ||
+      readWord_GBA(byteAddress + 254) != last) {
+    repairSeqFallbackGBA = true;
+    return repairDigestRandom_GBA(byteAddress, table);
+  }
+
+  // The first four eligible queried blocks also get a complete reference
+  // digest. Always return the reference result on a failed probe.
+  // Subsequent replies still need the original host CRC16 and independent
+  // CRC32 checks; an unconfirmed block falls back to full retransmission.
+  if (repairSeqProbeGBA < 4) {
+    ++repairSeqProbeGBA;
+    const uint32_t reference = repairDigestRandom_GBA(byteAddress, table);
+    if (reference != digest) {
+      repairSeqFallbackGBA = true;
+      return reference;
+    }
+  }
+  if (OPTION_VERBOSE_PROFILE) ++repairSeqBlocksGBA;
+  return digest;
+}
+
 // GBA ROM-only folder handling. Keep the global log timestamp from
 // createFolder(), but stop before opening a ROM if mkdir/chdir fails.
-static void createRomFile_GBA() {
-  snprintf(fileName, FILENAME_LENGTH, "%s.gba", romName);
+static void __attribute__((noinline)) createRomFile_GBA() {
+  const bool connectedSd = PcLink::connected() && !PcLink::usingPcStorage();
+  const bool setupProfile = OPTION_VERBOSE_PROFILE && connectedSd;
+  const uint32_t setupStarted = setupProfile ? micros() : 0;
+  setOutputFileName(romName, "gba");
   EEPROM_readAnything(0, foldern);
   // The fixed directory components stay in flash, not AVR SRAM.
   const int pathLength = snprintf_P(folder, sizeof(folder),
-                                    PSTR("GBA/ROM/%s/%d"), romName, foldern);
+                                    gbaRomFolderFormat, romName, foldern);
   if (pathLength < 0 || pathLength >= (int)sizeof(folder)) {
     print_FatalError(F("GBA ROM path too long"));
   }
 #ifdef ENABLE_GLOBAL_LOG
-  if (loggingEnabled && !PcLink::usingPcStorage() && myLog)
-    PcLink::writeDumpTimestamp(myLog, FS(SharedFlashText::textDumpStarted), PcLink::hostTime());
+  logRomDumpStart();
 #endif
-  // mkdir can fail when an SD directory already exists; allow that case.
-  if (!sd.mkdir(folder, true) && !sd.exists(folder)) {
-    print_FatalError(F("GBA ROM mkdir failed"));
+#if OPTION_VERBOSE_PROFILE && OPTION_GBA_SD_SETUP_DETAIL_PROFILE
+  const uint32_t pathFinished = setupProfile ? micros() : 0;
+#endif
+  bool allowDedicated = false;
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SETUP_DEDICATED
+  allowDedicated = !PcLink::usingPcStorage();
+#endif
+#if OPTION_VERBOSE_PROFILE && OPTION_GBA_SD_SETUP_DETAIL_PROFILE
+  SdDumpDirReport dirReport;
+  const SdDumpDirStatus status = sdPrepareDumpDirectory(sd, folder, allowDedicated,
+      setupProfile, []() -> uint32_t { return micros(); }, dirReport);
+#else
+  const SdDumpDirStatus status = sdPrepareDumpDirectory(sd, folder, allowDedicated);
+#endif
+  if (status != SD_DUMP_DIR_OK) {
+    if (status == SD_DUMP_DIR_RESTORE_FAILED)
+      print_FatalError(F("GBA SD setup SPI restore failed"));
+    else if (status == SD_DUMP_DIR_MKDIR_FAILED)
+      print_FatalError(F("GBA ROM mkdir failed"));
+    else
+      print_FatalError(F("GBA ROM chdir failed"));
+    return;
   }
-  if (!sd.chdir(folder)) {
-    print_FatalError(F("GBA ROM chdir failed"));
-  }
+#if OPTION_VERBOSE_PROFILE && OPTION_GBA_SD_SETUP_DETAIL_PROFILE
+  const uint32_t dirFinished = setupProfile ? micros() : 0;
+#endif
+#if OPTION_GBA_SD_SETUP_FAST_UI
+  printAndIncrementFolder(true, connectedSd);
+#else
   printAndIncrementFolder(true);
+#endif
+  if (setupProfile) {
+    const uint32_t uiFinished = micros();
+    PcConsole.print(F("[GBA SD setup] before_open_us="));
+#if OPTION_VERBOSE_PROFILE && OPTION_GBA_SD_SETUP_DETAIL_PROFILE
+    PcConsole.print(uiFinished - setupStarted);
+    pcPrintSdMetric(F(" path_log_us="), pathFinished - setupStarted);
+    pcPrintSdMetric(F(" mkdir_us="), dirReport.mkdirUs);
+    pcPrintSdMetric(F(" chdir_us="), dirReport.chdirUs);
+    pcPrintSdMetric(F(" ui_us="), uiFinished - dirFinished);
+    pcPrintSdMetric(F(" switch_other_us="), dirFinished - pathFinished - dirReport.mkdirUs - dirReport.chdirUs);
+    pcPrintSdMetricLine(SD_SHARED_FLASH(dedicated), dirReport.dedicated);
+#else
+    PcConsole.println(uiFinished - setupStarted);
+#endif
+  }
+  // The native working directory is known because chdir succeeded above.
+  // Avoid traversing the entire root path again when opening the ROM.
+#if OPTION_GBA_SD_SETUP_RELATIVE_OPEN
+  if (!PcLink::usingPcStorage()) {
+    if (!myFile.openPhysicalDumpFile(folder, fileName)) fatalSdError();
+    return;
+  }
+#endif
   if (!openNamedOutputFile()) {
     fatalSdError();
   }
@@ -986,14 +1373,17 @@ static void createRomFile_GBA() {
 
 static void showRomPadding_GBA(byte value) __attribute__((noinline));
 static void showRomPadding_GBA(byte value) {
-  char message[] = "Fixing ROM padding (0x00)";
-  formatFixedHex(message + sizeof(message) - 4, value, 2);
-  message[sizeof(message) - 2] = ')';
+  char message[sizeof("Fixing ROM padding (0x00)")];
+  sprintf_P(message, PSTR("Fixing ROM padding (0x%02X)"), static_cast<unsigned>(value));
   println_Msg(message);
 }
 
 // Dump ROM
+#if OPTION_GBA_SD_CRC_MODE != 0
+bool readROM_GBA(uint32_t& fastRaw) {
+#else
 void readROM_GBA() {
+#endif
   createRomFile_GBA();
   const bool needsPadding = cartSize == 0x2000000 && (saveType == 1 || saveType == 2);
   if (needsPadding && myFile.isPc()) {
@@ -1005,95 +1395,466 @@ void readROM_GBA() {
     retryPaddingByteGBA=sample[1];
     retryPaddingGBA=true;
   }
-  const bool retrySucceeded=myFile.romRetry2M(cartSize, beginRetryBlock_GBA, prefetchWordGBA);
+  repairSeqProbeGBA = 0;
+  if (OPTION_VERBOSE_PROFILE) repairSeqBlocksGBA = 0;
+  repairSeqFallbackGBA = false;
+  const bool retrySucceeded=myFile.romRetry2M(cartSize, beginRetryBlock_GBA, prefetchWordGBA,
+                                             false, false, repairDigestBlock_GBA);
   retryPaddingGBA=false;
   retryPaddingBlockGBA=false;
   if (retrySucceeded) {
+    if (OPTION_VERBOSE_PROFILE && (repairSeqBlocksGBA || repairSeqFallbackGBA)) {
+      pcPrintSdMetric(F("[GBA 2M CRC32 repair] seq_blocks="), repairSeqBlocksGBA);
+      pcPrintSdMetric(F(" seq_probes="), repairSeqProbeGBA);
+      pcPrintSdMetricLine(F(" seq_fallback="), repairSeqFallbackGBA ? 1 : 0);
+    }
     if (needsPadding) {
       showRomPadding_GBA(retryPaddingByteGBA);
     }
     closeCurrentFile();
+#if OPTION_GBA_SD_CRC_MODE != 0
+    return false;
+#else
     return;
+#endif
   }
   PcLink::profileBegin();
+
+#if OPTION_GBA_SD_CRC_MODE != 0
+#if OPTION_GBA_SD_CRC_MODE == 1
+  const bool fastEnabled = !myFile.isPc() && !PcLink::usingPcStorage();
+  if (fastEnabled && (!cartSize || (cartSize & 511UL)))
+    print_FatalError(F("GBA FASTCRC unsupported size"));
+#else
+  const bool fastEnabled = gbaFastCrcSelected && !myFile.isPc() &&
+      !PcLink::usingPcStorage() && cartSize && !(cartSize & 511UL);
+#endif
+  GbaSdFastCrcState fastCrc;
+  fastCrc.reset();
+  uint32_t fastFusedBlocks = 0;
+  const uint32_t* fastTable = fastEnabled ? PcLink::crc32FlashTable() : nullptr;
+  if (fastEnabled) sdHostCrcTable(false);
+#if OPTION_GBA_SD_CRC_MODE == 2
+  else if (gbaFastCrcSelected && !PcLink::usingPcStorage())
+    PcConsole.println(F("[GBA SD FASTCRC] mode=NORMAL reason=unsupported_size"));
+#endif
+#endif
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
   uint32_t totalProgressBar = (uint32_t)(cartSize);
   startProgressBar(totalProgressBar);
 
-  const bool usePrefetch=PcLink::usingPcStorage() && myFile.isPc()
-                        && PcLink::streamBlockSize()==1024;
-  bool prefetched=false;
-  uint16_t prefetchedBlocks=0;
+#if defined(HW3) && !defined(ENABLE_LCD)
+  // HW3's OLED is I2C. HW4/HW5 use a hardware-SPI LCD and must keep
+  // shared mode while their normal progress display is active.
+  // Only the physical GBA ROM writer is changed in this experiment.
+  bool restoreSharedSpi = false;
+  if (!myFile.isPc() && !PcLink::usingPcStorage()) {
+    const bool alreadyDedicated = sd.physicalDedicatedSpi();
+    if (!alreadyDedicated)
+      restoreSharedSpi = sd.setPhysicalDedicatedSpi(true);
+#if OPTION_VERBOSE_PROFILE
+    pcPrintSdMetricLine(F("[GBA SD SPI] dedicated="), (alreadyDedicated || restoreSharedSpi) ? 1 : 0);
+#endif
+  }
+#endif
+
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+#if OPTION_GBA_SD_CRC_MODE == 1
+  // Fixed FAST: this path is physical SD only and the size was validated.
+  // The PC fallback never enters it, so the normal AVR writer is dead code.
+  bool seqActive = fastEnabled && sd.physicalDedicatedSpi();
+#else
+  bool seqActive = !myFile.isPc() && !PcLink::usingPcStorage() &&
+                   sd.physicalDedicatedSpi() && !(cartSize & 511UL);
+#endif
+  const bool seqAttempted = seqActive;
+  uint32_t seqBlocks = 0;
+  uint16_t seqFullProbes = 0;
+  uint8_t* seqData = sdBuffer;
+#if OPTION_GBA_SD_PREALLOCATE
+  GbaSdPreallocStatus preallocStatus = GBA_SD_PREALLOC_SKIP;
+  uint32_t preallocUs = 0;
+  if (seqActive) {
+    const uint32_t started = OPTION_VERBOSE_PROFILE ? micros() : 0;
+    preallocStatus = myFile.preallocatePhysicalRom(cartSize);
+    if (OPTION_VERBOSE_PROFILE) preallocUs = micros() - started;
+    if (preallocStatus == GBA_SD_PREALLOC_FAILED)
+      print_FatalError(F("GBA SD preallocate failed; disable option"));
+  }
+  const bool preallocated = preallocStatus == GBA_SD_PREALLOC_READY;
+#endif
+#if OPTION_GBA_SD_WRITE_PREFETCH
+  uint8_t* extra = nullptr;
+  if (seqActive) {
+#if OPTION_GBA_SD_CRC_MODE != 0
+    extra = PcLink::acquireSdFastPrefetch(fastEnabled && OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL,
+                                        OPTION_SD_FASTCRC_BORROW_PC_BUFFER);
+    if (fastEnabled) sdHostCrcTable(PcLink::sdFastPrefetchRamTable() != nullptr);
+#else
+    extra = PcLink::acquireSdFastPrefetch(false, false);
+#endif
+  }
+  const bool sdPrefetchEnabled = extra != nullptr;
+  bool sdPrefetched = false;
+  uint32_t sdPrefetchBlocks = 0, sdPrefetchMisses = 0;
+#if OPTION_GBA_SD_CRC_MODE != 1
+#if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM && OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR && OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
+  gbaSdEarlyPollBlocks = 0;
+#endif
+#endif
+#endif
+#endif
 
   // Read rom
-  for (unsigned long myAddress = 0; myAddress < cartSize; myAddress += 512) {
+  for (unsigned long myAddress = 0; myAddress < cartSize;) {
     // Blink led
     if (myAddress % 16384 == 0)
       blinkLED();
 
     uint32_t readStart=PcLink::profileReadStart();
-    if(!prefetched) readRomBlock_GBA(myAddress);
-    prefetched=false;
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+    if (seqActive) {
+#if OPTION_GBA_SD_WRITE_PREFETCH
+      if (!sdPrefetched)
+#endif
+        readRomBlockSeq_GBA(myAddress, seqData);
+      const bool fullProbe = gbaSdSeqFullProbe(myAddress);
+#if OPTION_GBA_SD_SEQ_PROBE_INDEXED
+      const uint32_t wordAddress = myAddress >> 1;
+      const uint8_t mid = uint8_t(wordAddress >> 8), high = uint8_t(wordAddress >> 16);
+      const bool verified = !(myAddress & 511UL) &&
+          gbaSdSeqVerifyIndexed(seqData, fullProbe, [mid, high](uint8_t low) {
+            return readWordIndexedSd_GBA(low, mid, high);
+          });
+#else
+      const bool verified = gbaSdSeqVerify(seqData, myAddress, fullProbe, readWord_GBA);
+#endif
+      if (!verified) {
+        // Never keep earlier sampled blocks after detecting incompatibility.
+        // Rewrite the entire file using only the original random reader.
+        PcLink::profileReadEnd(readStart);
+        seqActive = false;
+#if OPTION_GBA_SD_WRITE_PREFETCH
+        sd.finishPhysicalWritePrefetch(0);
+        PcLink::releaseSdFastPrefetch(extra);
+        extra = nullptr;
+#if OPTION_GBA_SD_CRC_MODE != 0
+        if (fastEnabled) sdHostCrcTable(false);
+#endif
+        sdPrefetched = false;
+#endif
+        seqData = sdBuffer;
+        pcPrintSdMetricLine(F("[GBA SD seq] mismatch_address="), myAddress);
+        if (!myFile.seek(0)) {
+          print_FatalError(F("GBA SD sequential rewind failed"));
+        }
+        myAddress = 0;
+#if OPTION_GBA_SD_CRC_MODE != 0
+        if (fastEnabled) {
+          fastCrc.reset();
+          fastFusedBlocks = 0;
+        }
+#endif
+        processedProgressBar = 0;
+        startProgressBar(totalProgressBar);
+        continue;
+      }
+      if (OPTION_VERBOSE_PROFILE) {
+        ++seqBlocks;
+        if (fullProbe) ++seqFullProbes;
+      }
+    } else
+#endif
+    readRomBlock_GBA(myAddress);
     PcLink::profileReadEnd(readStart);
 
+#if OPTION_GBA_SD_CRC_MODE != 0
+    uint8_t* fastData = sdBuffer;
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+    if (seqActive) fastData = seqData;
+#endif
+    bool fastFused = false;
+    if (fastEnabled && !fastCrc.prepare(fastData, myAddress, cartSize, needsPadding))
+      print_FatalError(F("GBA FASTCRC block order"));
+#endif
+
     // Write to SD
-    // A 1024-byte frame is emitted on every second 512-byte write. Read the
-    // next block while that frame drains; the last write has no next block.
-    bool tryPrefetch=usePrefetch && (myAddress & 512UL) && myAddress+512<cartSize;
-    if(tryPrefetch) {
-      uint32_t nextWord=(myAddress+512)>>1;
-      prefetchLowGBA=0;
-      prefetchMidGBA=(uint8_t)(nextWord>>8);
-      prefetchHighGBA=(uint8_t)(nextWord>>16);
-      PcLink::preparePrefetch(prefetchWordGBA);
-    }
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_WRITE_PREFETCH
+    if (seqActive && extra) {
+      // The driver only arms for the exact source pointer and full sector.
+      // Ping-pong buffers: never write into storage still owned by SdFat.
+      uint8_t* next = seqData == sdBuffer ? extra : sdBuffer;
+      const bool more = myAddress + 512UL < cartSize;
+#if OPTION_GBA_SD_CRC_MODE == 1
+      if (more) {
+        gbaFastCrcCandidate = fastCrc.raw;
+        sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchFastCrcSd_GBA, OPTION_SD_FASTCRC_TIGHT);
+      }
+#elif OPTION_GBA_SD_CRC_MODE == 2
+      if (more) {
+#if defined(__AVR_ATmega2560__)
+        if (fastEnabled) {
+          gbaFastCrcCandidate = fastCrc.raw;
+          sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchFastCrcSd_GBA, OPTION_SD_FASTCRC_TIGHT);
+        } else
+#endif
+          sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchSd_GBA);
+      }
+#else
+      if (more) sd.preparePhysicalWritePrefetch(seqData, next, myAddress + 512UL, sendPrefetchSd_GBA);
+#endif
+      const size_t written = myFile.write(seqData, 512);
+      sdPrefetched = sd.finishPhysicalWritePrefetch(written);
+      if (written != 512) {
+        PcLink::releaseSdFastPrefetch(extra);
+        print_FatalError(F("GBA SD prefetch write failed"));
+      }
+#if OPTION_GBA_SD_CRC_MODE == 1
+      fastFused = more && sdPrefetched;
+#elif OPTION_GBA_SD_CRC_MODE == 2
+#if defined(__AVR_ATmega2560__)
+      fastFused = fastEnabled && more && sdPrefetched;
+#endif
+#endif
+      if (more) {
+        if (OPTION_VERBOSE_PROFILE) {
+          if (sdPrefetched) ++sdPrefetchBlocks;
+          else ++sdPrefetchMisses;
+        }
+        seqData = next;
+      }
+    } else
+#endif
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
+    if (preallocated) {
+      if (myFile.write(sdBuffer, 512) != 512)
+        print_FatalError(F("GBA SD preallocated write failed"));
+    } else
+#endif
+#if OPTION_GBA_SD_CRC_MODE != 0
+    if (fastEnabled) {
+      if (myFile.write(sdBuffer, 512) != 512)
+        print_FatalError(F("GBA FASTCRC write failed"));
+    } else
+#endif
     writeSdBufferBlock();
-    if(tryPrefetch) {
-      // Consume before progress/LED console messages reuse PcLink::data.
-      prefetched=PcLink::finishPrefetch(sdBuffer);
-      if(prefetched) ++prefetchedBlocks;
+#if OPTION_GBA_SD_CRC_MODE != 0
+    if (fastEnabled) {
+      // fastData is still the just-written source, not the next buffer.
+      uint32_t nextRaw;
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_WRITE_PREFETCH && defined(__AVR_ATmega2560__)
+      if (fastFused) {
+        nextRaw = gbaFastCrcCandidate;
+        if (OPTION_VERBOSE_PROFILE) ++fastFusedBlocks;
+      } else
+#endif
+      {
+        nextRaw = sdFastCrcUpdate512(fastData, fastCrc.raw, fastTable);
+      }
+      fastCrc.accept(nextRaw);
     }
+    (void)fastFused;
+#endif
 
     processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_COARSE_PROGRESS
+    if (!seqActive || gbaSdProgressDue(processedProgressBar, totalProgressBar))
+#endif
+#if defined(HW3) && defined(ENABLE_OLED) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_SPARSE_PANEL
+      drawSdRomProgress(processedProgressBar, totalProgressBar);
+#else
+      draw_progressbar(processedProgressBar, totalProgressBar);
+#endif
+    myAddress += 512;
   }
+
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_WRITE_PREFETCH
+  // Disarm before freeing; padding, close and readback use the original buffer.
+  sd.finishPhysicalWritePrefetch(0);
+  PcLink::releaseSdFastPrefetch(extra);
+#endif
+
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
+  if (preallocated && (myFile.curPosition() != cartSize || myFile.fileSize() != cartSize))
+    print_FatalError(F("GBA SD preallocated length mismatch"));
+#endif
 
   // Fix unmapped ROM area of cartridges with 32 MB ROM + EEPROM save type
+#if OPTION_GBA_SD_CRC_MODE != 0
+  // FAST has already fixed the final block, after its original probe.
+  if (fastEnabled && needsPadding) showRomPadding_GBA(fastCrc.paddingByte);
+  if (!fastEnabled && needsPadding) {
+#else
   if ((cartSize == 0x2000000) && ((saveType == 1) || (saveType == 2))) {
-    myFile.seek(0x1FFFEFF);
-    myFile.read(sdBuffer, 1);
+#endif
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
+    if (preallocated) {
+      if (!myFile.seek(0x1FFFEFF) || myFile.read(sdBuffer, 1) != 1)
+        print_FatalError(F("GBA SD padding read failed"));
+    } else {
+#endif
+      myFile.seek(0x1FFFEFF);
+      myFile.read(sdBuffer, 1);
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
+    }
+#endif
     showRomPadding_GBA(sdBuffer[0]);
     memset(sdBuffer + 1, sdBuffer[0], 255);
-    myFile.write(sdBuffer, 256);
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
+    if (preallocated) {
+      if (myFile.write(sdBuffer, 256) != 256 || myFile.curPosition() != cartSize ||
+          myFile.fileSize() != cartSize)
+        print_FatalError(F("GBA SD padding write failed"));
+    } else
+#endif
+      myFile.write(sdBuffer, 256);
   }
 
-  // Close the file:
-  closeCurrentFile();
-  PcLink::profileEnd();
-  if(usePrefetch) {
-    PcConsole.print(F("[Prefetch] GBA blocks=")); PcConsole.println(prefetchedBlocks);
+  // Close/sync the ROM while the same SPI mode is still active.
+#if OPTION_GBA_SD_CRC_MODE != 0
+  bool fastValid = false;
+  if (fastEnabled) {
+    fastValid = fastCrc.closeComplete(myFile, cartSize);
+  } else
+#endif
+    closeCurrentFile();
+#if defined(HW3) && !defined(ENABLE_LCD)
+  if (restoreSharedSpi) {
+    if (!sd.setPhysicalDedicatedSpi(false)) {
+      // Do not silently continue with an unknown bus state or approve a dump.
+      print_FatalError(F("GBA SD SPI restore failed"));
+#if OPTION_GBA_SD_CRC_MODE != 0
+      return false;
+#else
+      return;
+#endif
+    }
+#if OPTION_VERBOSE_PROFILE
+    PcConsole.println(F("[GBA SD SPI] restored shared"));
+#endif
   }
+#endif
+  PcLink::profileEnd();
+#if OPTION_GBA_SD_CRC_MODE != 0
+  if (fastEnabled && !fastValid)
+    print_FatalError(SD_SHARED_FLASH(gbaFastIncomplete));
+#endif
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ
+  if (OPTION_VERBOSE_PROFILE && seqAttempted) {
+#if OPTION_GBA_SD_PREALLOCATE
+    pcPrintSdMetric(F("[GBA SD preallocate] status="), uint8_t(preallocStatus));
+    pcPrintSdMetricLine(SD_SHARED_FLASH(prepUs), preallocUs);
+#endif
+    pcPrintSdMetric(F("[GBA SD seq] blocks="), seqBlocks);
+    pcPrintSdMetric(F(" full_probes="), seqFullProbes);
+    pcPrintSdMetric(F(" fallback="), seqActive ? 0 : 1);
+#if OPTION_GBA_SD_SEQ_PROBE_INDEXED
+    PcConsole.println(F(" probe=INDEX8"));
+#else
+    PcConsole.println(F(" probe=ORIG"));
+#endif
+#if OPTION_GBA_SD_SPARSE_PANEL && defined(ENABLE_OLED)
+    pcPrintSdMetricLine(F("[GBA SD progress] panel_stride="), sdRomSparsePanel() ? 4 : 1);
+#endif
+#if OPTION_GBA_SD_WRITE_PREFETCH
+    pcPrintSdMetric(F("[GBA SD write prefetch] enabled="), sdPrefetchEnabled);
+    pcPrintSdMetric(F(" blocks="), sdPrefetchBlocks);
+    pcPrintSdMetric(SD_SHARED_FLASH(misses), sdPrefetchMisses);
+#if OPTION_GBA_SD_CRC_MODE == 1
+    PcConsole.println(F(" engine=FASTCRC"));
+#else
+#if OPTION_GBA_SD_CRC_MODE == 2
+    if (fastEnabled) PcConsole.println(F(" engine=FASTCRC"));
+    else {
+#endif
+#if OPTION_GBA_SD_WRITE_PREFETCH_AVR_ASM
+#if OPTION_GBA_SD_WRITE_PREFETCH_FAST_AVR
+#if OPTION_GBA_SD_WRITE_PREFETCH_SCHEDULED_AVR
+    pcPrintSdMetricLine(F(" engine=AVR3 early_poll_blocks="), gbaSdEarlyPollBlocks);
+#else
+    PcConsole.println(F(" engine=AVR2"));
+#endif
+#else
+    PcConsole.println(F(" engine=AVR"));
+#endif
+#else
+    PcConsole.println(F(" engine=C"));
+#endif
+#if OPTION_GBA_SD_CRC_MODE == 2
+    }
+#endif
+#endif
+#endif
+  }
+#endif
+#if OPTION_GBA_SD_CRC_MODE != 0
+  if (fastEnabled) {
+    fastRaw = fastCrc.raw;
+#if OPTION_VERBOSE_PROFILE
+    pcPrintSdMetric(F("[GBA SD FASTCRC] mode=FAST readback=0 bytes="), fastCrc.bytes);
+    pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), fastFusedBlocks);
+    pcPrintSdMetricLine(F(" plain_blocks="), fastCrc.bytes / 512UL - fastFusedBlocks);
+#else
+    pcPrintSdMetricLine(F("[GBA SD FASTCRC] mode=FAST readback=0 bytes="), fastCrc.bytes);
+#endif
+    return true;
+  }
+  return false;
+#endif
 }
 
 // Calculate the checksum of the dumped rom
+#if OPTION_GBA_SD_CRC_MODE == 2
+boolean compare_checksum_GBA(bool strict) {
+#else
 boolean compare_checksum_GBA() {
+#endif
   print_Msg(FS(FSTRING_CHECKSUM));
-  display_Update();
+  updateSdVerifyDisplay();
 
-  strcpy(fileName, romName);
-  strcat(fileName, ".gba");
+  setOutputFileName(romName, "gba");
 
   // last used rom folder
   EEPROM_readAnything(0, foldern);
-  sprintf_P(folder, PSTR("GBA/ROM/%s/%d"), romName, foldern - 1);
+  sprintf_P(folder, gbaRomFolderFormat, romName, foldern - 1);
+#if OPTION_GBA_SD_CRC_MODE == 0
   sd.chdir(folder);
+#else
+#if OPTION_GBA_SD_CRC_MODE == 1
+  if (!sd.chdir(folder)) {
+#else
+  if (!sd.chdir(folder) && strict) {
+#endif
+    print_Error(F("GBA FASTCRC header directory"));
+    return 0;
+  }
+#endif
 
   // If file exists
   if (myFile.open(fileName, O_READ)) {
     // Read rom header
-    readSdBufferBlock();
+#if OPTION_GBA_SD_CRC_MODE == 2
+    if (strict) {
+#endif
+#if OPTION_GBA_SD_CRC_MODE != 0
+      // FAST requires a complete header read from the saved file.
+      if (myFile.read(sdBuffer, 512) != 512) {
+        closeCurrentFile();
+        print_Error(F("GBA FASTCRC header read failed"));
+        return 0;
+      }
+#endif
+#if OPTION_GBA_SD_CRC_MODE == 2
+    } else {
+#endif
+#if OPTION_GBA_SD_CRC_MODE != 1
+      readSdBufferBlock();
+#endif
+#if OPTION_GBA_SD_CRC_MODE == 2
+    }
+#endif
     closeCurrentFile();
 
     // Calculate Checksum and turn into string
@@ -1103,7 +1864,7 @@ boolean compare_checksum_GBA() {
 
     if (strcmp(calcChecksumStr, checksumStr) == 0) {
       println_Msg(FS(SharedFlashText::textOK));
-      display_Update();
+      updateSdVerifyDisplay();
       return 1;
     } else {
       showInvalidChecksumTail();
@@ -1146,11 +1907,8 @@ void readSRAM_GBA(boolean browseFile, uint32_t sramSize, uint32_t pos) {
     // Write sdBuffer to file
     writeSdBufferBlock();
   }
-  // Close the file:
-  closeCurrentFile();
-
-  // Signal end of process
-  showDoneAndUpdate();
+  // Close the file and signal end of process
+  closeAndShowDone();
 }
 
 void writeSRAM_GBA(boolean browseFile, uint32_t sramSize, uint32_t pos) {
@@ -1277,11 +2035,8 @@ void readFRAM_GBA(unsigned long framSize) {
     // Write sdBuffer to file
     writeSdBufferBlock();
   }
-  // Close the file:
-  closeCurrentFile();
-
-  // Signal end of process
-  showDoneAndUpdate();
+  // Close the file and signal end of process
+  closeAndShowDone();
 }
 
 // Write file to SRAM
@@ -1534,7 +2289,7 @@ void eraseFLASH_GBA() {
   delay(500);
 }
 
-boolean blankcheckFLASH_GBA(uint32_t flashSize) {
+static void __attribute__((noinline)) setupFlashInputR102_GBA() {
   // Output a HIGH signal on CS_ROM(PH3) WE_FLASH(PH5)
   PORTH |= (1 << 3) | (1 << 5);
 
@@ -1547,6 +2302,10 @@ boolean blankcheckFLASH_GBA(uint32_t flashSize) {
 
   // Set data pins to input
   DDRC = 0x00;
+}
+
+boolean blankcheckFLASH_GBA(uint32_t flashSize) {
+  setupFlashInputR102_GBA();
   // Disable Pullups
   //PORTC = 0x00;
 
@@ -1596,18 +2355,7 @@ void switchBank_GBA(byte bankNum) {
 }
 
 void readFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, bool closeFile) {
-  // Output a HIGH signal on CS_ROM(PH3) WE_FLASH(PH5)
-  PORTH |= (1 << 3) | (1 << 5);
-
-  // Set address ports to output
-  DDRF = 0xFF;
-  DDRK = 0xFF;
-  // Set address to 0
-  PORTF = 0x00;
-  PORTK = 0x00;
-
-  // Set data pins to input
-  DDRC = 0x00;
+  setupFlashInputR102_GBA();
 
   if (browseFile) {
     // Get name, add extension and convert to char array for sd lib
@@ -2563,8 +3311,8 @@ void read369in1(byte blockNumber, byte fileSizeByte) {
     fileSize = (unsigned long)fileSizeByte * 1024 * 1024;
 
   // 64 blocks at 4MB each
-  unsigned long startBank = (((unsigned long)blockNumber * 4) / 32) * 0x2000000;
-  unsigned long startBlock = ((unsigned long)blockNumber * 4 * 1024 * 1024) - startBank;
+  unsigned long startBank = (uint32_t(blockNumber >> 3) << 25);
+  unsigned long startBlock = (uint32_t(blockNumber & 7U) << 22);
   unsigned long lastBlock = 0x2000000;
   if (fileSize < lastBlock)
     lastBlock = startBlock + fileSize;
@@ -2582,7 +3330,7 @@ void read369in1(byte blockNumber, byte fileSizeByte) {
     // 32MB bank
     for (unsigned long currBlock = startBlock; currBlock < lastBlock; currBlock += 0x400000) {
       // Set-up 369-in-1 mapper
-      mapBlock369in1((currBank + currBlock) / 1024 / 1024);
+      mapBlock369in1((currBank + currBlock) >> 20);
       // 4MB Block
       for (unsigned long currBuffer = 0; currBuffer < lastBuffer; currBuffer += 1024) {
         // 1024 byte readBuffer
@@ -2605,8 +3353,8 @@ void read369in1(byte blockNumber, byte fileSizeByte) {
 // Erase 369-in-1 repro
 void erase369in1(byte blockNumber) {
   // 64 blocks at 4MB each
-  unsigned long startBank = (((unsigned long)blockNumber * 4) / 32) * 0x2000000;
-  unsigned long startBlock = ((unsigned long)blockNumber * 4 * 1024 * 1024) - startBank;
+  unsigned long startBank = (uint32_t(blockNumber >> 3) << 25);
+  unsigned long startBlock = (uint32_t(blockNumber & 7U) << 22);
   unsigned long lastBlock = 0x2000000;
   if (fileSize < lastBlock)
     lastBlock = startBlock + fileSize;
@@ -2624,7 +3372,7 @@ void erase369in1(byte blockNumber) {
     // 32MB bank
     for (unsigned long currBlock = startBlock; currBlock < lastBlock; currBlock += 0x400000) {
       // Set-up 369-in-1 mapper
-      mapBlock369in1((currBank + currBlock) / 1024 / 1024);
+      mapBlock369in1((currBank + currBlock) >> 20);
       // 256KB flashrom sector size
       for (unsigned long currSector = 0; currSector < lastSector; currSector += 0x40000) {
         // Unlock Sector
@@ -2654,8 +3402,8 @@ void write369in1(byte blockNumber) {
   byte writeBuffer[1024];
 
   // 64 blocks at 4MB each
-  unsigned long startBank = (((unsigned long)blockNumber * 4) / 32) * 0x2000000;
-  unsigned long startBlock = ((unsigned long)blockNumber * 4 * 1024 * 1024) - startBank;
+  unsigned long startBank = (uint32_t(blockNumber >> 3) << 25);
+  unsigned long startBlock = (uint32_t(blockNumber & 7U) << 22);
   unsigned long lastBlock = 0x2000000;
   if (fileSize < lastBlock)
     lastBlock = startBlock + fileSize;
@@ -2674,7 +3422,7 @@ void write369in1(byte blockNumber) {
     // 4MB minimum repro block size
     for (unsigned long currBlock = startBlock; currBlock < lastBlock; currBlock += 0x400000) {
       // Set-up 369-in-1 mapper
-      mapBlock369in1((currBank + currBlock) / 1024 / 1024);
+      mapBlock369in1((currBank + currBlock) >> 20);
 
       // 256KB flashrom sector size
       for (unsigned long currSector = 0; currSector < lastSector; currSector += 0x40000) {

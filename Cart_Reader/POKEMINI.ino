@@ -79,10 +79,9 @@
 //  Menu
 //******************************************
 // Base Menu
-static const char* const menuOptionsPOKE[] PROGMEM = { FSTRING_READ_ROM, FSTRING_RESET };
 
 void pokeMenu() {
-  uint8_t mainMenu = chooseFlashMenuOption(F("POKEMON MINI MENU"), menuOptionsPOKE, 2);
+  uint8_t mainMenu = chooseFlashMenuOption(F("POKEMON MINI MENU"), readRomResetMenu, 2);
 
   switch (mainMenu) {
     case 0:

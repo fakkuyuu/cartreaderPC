@@ -1,0 +1,32 @@
+[
+  {
+    "id": "r110-unit-label-suffixes",
+    "paths": [
+      "Cart_Reader/SharedFlashText.h"
+    ],
+    "rebase_onto_firmware": "1ce619fd42d9e5c67f0664a9a55ad718f4076d9b",
+    "expected_base_flash": 197280,
+    "original_head": "b84e92f620522b783961e813e00e298b5cd1d6f2",
+    "resubmission": null,
+    "expected_base_ram": 5937,
+    "conflict_onto": "e0485477617b7bb8df58b0cae4e79eace97cc8de",
+    "independent_flash_delta": -18,
+    "independent_ram_delta": 0,
+    "original_base": "67ffea291bec8c0eae3ba027d1322feb882296a3"
+  },
+  {
+    "id": "r110-baud-probe-round-loop",
+    "paths": [
+      "Cart_Reader/PcStorage.cpp"
+    ],
+    "rebase_onto_firmware": "1ce619fd42d9e5c67f0664a9a55ad718f4076d9b",
+    "expected_base_flash": 197280,
+    "original_head": "54b47c1b0b1a742950f02d480a3f8058dd85c67f",
+    "resubmission": null,
+    "expected_base_ram": 5937,
+    "conflict_onto": "e0485477617b7bb8df58b0cae4e79eace97cc8de",
+    "independent_flash_delta": -14,
+    "independent_ram_delta": 0,
+    "original_base": "67ffea291bec8c0eae3ba027d1322feb882296a3"
+  }
+]

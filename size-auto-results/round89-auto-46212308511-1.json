@@ -1,0 +1,69 @@
+{
+  "schema": 3,
+  "acceptance_policy": "flash_and_ram_nonincreasing_at_least_one_decreases",
+  "id": "round89-auto",
+  "run_id": "46212308511",
+  "run_attempt": "1",
+  "base": "8163bd344bc6dcaba032f0f44151b9aa8f53ef3b",
+  "start": "13e19fecf2b418319f95def253d55b6b6628441a",
+  "dry_run": false,
+  "status": "measured",
+  "candidates": [
+    {
+      "id": "r89-msx-shared-bank-read-loop",
+      "head": "48e1d1e40991e4ae6cd6bdbb0c2f764cc9921e23",
+      "order": 1,
+      "resubmission": null,
+      "independent_flash": 200204,
+      "independent_ram": 6059,
+      "independent_delta": -2,
+      "independent_ram_delta": 0,
+      "decision": "adopted",
+      "reason": "Neither resource increased and at least one decreased",
+      "before_flash": 200190,
+      "before_ram": 6059,
+      "trial_flash": 200188,
+      "trial_ram": 6059,
+      "incremental_delta": -2,
+      "incremental_ram_delta": 0,
+      "accepted_commit": "5adc917f1f37191a6c8cf8d1ab47723429c3a023",
+      "conflict_paths": [],
+      "conflict_onto": null
+    },
+    {
+      "id": "r89-sfm-shared-rom-bank-loop",
+      "head": "14f050085e9d2bcdcf39593bb262ca7ae40145e4",
+      "order": 2,
+      "resubmission": null,
+      "independent_flash": 200190,
+      "independent_ram": 6059,
+      "independent_delta": -16,
+      "independent_ram_delta": 0,
+      "decision": "adopted",
+      "reason": "Neither resource increased and at least one decreased",
+      "before_flash": 200206,
+      "before_ram": 6059,
+      "trial_flash": 200190,
+      "trial_ram": 6059,
+      "incremental_delta": -16,
+      "incremental_ram_delta": 0,
+      "accepted_commit": "df9ff6a633a212df7b3022ddca1371b0bc412509",
+      "conflict_paths": [],
+      "conflict_onto": null
+    }
+  ],
+  "hardware_validation": "pending",
+  "baseline": {
+    "ram": 6059,
+    "flash": 200206
+  },
+  "final": {
+    "ram": 6059,
+    "flash": 200188
+  },
+  "delta": -18,
+  "ram_delta": 0,
+  "firmware_commit": "5adc917f1f37191a6c8cf8d1ab47723429c3a023",
+  "pending_count": 0,
+  "pending": []
+}

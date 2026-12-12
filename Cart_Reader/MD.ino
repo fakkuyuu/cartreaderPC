@@ -44,54 +44,61 @@ byte eepType;
 //*********************************************************
 const byte MDSize[] PROGMEM = { 1, 2, 4, 8, 12, 16, 20, 24, 32, 40, 72, 120 };
 
-static const word PROGMEM eepid[] = {
-  // ACCLAIM TYPE 1
-  0x5B9F, 0x101,  // NBA Jam (J)
-  0x694F, 0x101,  // NBA Jam (UE) (Rev 0)
-  0xBFA9, 0x101,  // NBA Jam (UE) (Rev 1)
-  // ACCLAIM TYPE 2
-  0x16B2, 0x102,   // Blockbuster World Videogame Championship II (U)   [NO HEADER SAVE DATA]
-  0xCC3F, 0x102,   // NBA Jam Tournament Edition (W) (Rev 0)            [NO HEADER SAVE DATA]
-  0x8AE1, 0x102,   // NBA Jam Tournament Edition (W) (Rev 1)            [NO HEADER SAVE DATA]
-  0xDB97, 0x102,   // NBA Jam Tournament Edition 32X (W)
-  0x7651, 0x102,   // NFL Quarterback Club (W)
-  0xDFE4, 0x102,   // NFL Quarterback Club 32X (W)
-  0x3DE6, 0x802,   // NFL Quarterback Club '96 (UE)
-  0xCB78, 0x2002,  // Frank Thomas Big Hurt Baseball (UE)
-  0x6DD9, 0x2002,  // College Slam (U)
-  // CAPCOM
-  0xAD23, 0x83,  // Mega Man:  The Wily Wars (E)
-  0xEA80, 0x83,  // Rockman Megaworld (J)
-  // SEGA
-  0x760F, 0x83,  // Evander "Real Deal" Holyfield Boxing (JU)
-  0x95E7, 0x83,  // Greatest Heavyweights of the Ring (E)
-  0x0000, 0x83,  // Greatest Heavyweights of the Ring (J)             [BLANK CHECKSUM 0000]
-  0x7270, 0x83,  // Greatest Heavyweights of the Ring (U)
-  0xBACC, 0x83,  // Honoo no Toukyuuji Dodge Danpei (J)
-  0xB939, 0x83,  // MLBPA Sports Talk Baseball (U)                    [BAD HEADER SAVE DATA]
-  0x487C, 0x83,  // Ninja Burai Densetsu (J)
-  0x740D, 0x83,  // Wonder Boy in Monster World (B)
-  0x0278, 0x83,  // Wonder Boy in Monster World (J)
-  0x9D79, 0x83,  // Wonder Boy in Monster World (UE)
-  // EA
-  0x8512, 0x84,  // Bill Walsh College Football (UE)                  [BAD HEADER SAVE DATA]
-  0xA107, 0x84,  // John Madden Football '93 (UE)                     [NO HEADER SAVE DATA]
-  0x246A, 0x84,  // John Madden Football '93 (U) (EA Sports)          [NO HEADER SAVE DATA]
-  0x5807, 0x84,  // John Madden Football '93 Championship Edition (U) [NO HEADER SAVE DATA]
-  0x2799, 0x84,  // NHLPA Hockey '93 (UE) (Rev 0)                     [NO HEADER SAVE DATA]
-  0xFA57, 0x84,  // NHLPA Hockey '93 (UE) (Rev 1)                     [NO HEADER SAVE DATA]
-  0x8B9F, 0x84,  // Rings of Power (UE)                               [NO HEADER SAVE DATA]
-  // CODEMASTERS
-  0x7E65, 0x405,   // Brian Lara Cricket (E)                            [NO HEADER SAVE DATA]
-  0x9A5C, 0x2005,  // Brian Lara Cricket 96 (E) (Rev 1.0)               [NO HEADER SAVE DATA]
-  0xC4EE, 0x2005,  // Brian Lara Cricket 96 (E) (Rev 1.1)               [NO HEADER SAVE DATA]
-  0x7E50, 0x805,   // Micro Machines 2 (E) (J-Cart)                     [NO HEADER SAVE DATA]
-  0x165E, 0x805,   // Micro Machines '96 (E) (J-Cart) (Rev 1.0/1.1)     [NO HEADER SAVE DATA]
-  0x168B, 0x405,   // Micro Machines Military (E) (J-Cart)              [NO HEADER SAVE DATA]
-  0x12C1, 0x2005,  // Shane Warne Cricket (E)                           [NO HEADER SAVE DATA]
+static const uint16_t eepChecksums[] PROGMEM = {
+  0x5B9F,  // NBA Jam (J)
+  0x694F,  // NBA Jam (UE) (Rev 0)
+  0xBFA9,  // NBA Jam (UE) (Rev 1)
+  0x16B2,  // Blockbuster World Videogame Championship II (U)   [NO HEADER SAVE DATA]
+  0xCC3F,  // NBA Jam Tournament Edition (W) (Rev 0)            [NO HEADER SAVE DATA]
+  0x8AE1,  // NBA Jam Tournament Edition (W) (Rev 1)            [NO HEADER SAVE DATA]
+  0xDB97,  // NBA Jam Tournament Edition 32X (W)
+  0x7651,  // NFL Quarterback Club (W)
+  0xDFE4,  // NFL Quarterback Club 32X (W)
+  0x3DE6,  // NFL Quarterback Club '96 (UE)
+  0xCB78,  // Frank Thomas Big Hurt Baseball (UE)
+  0x6DD9,  // College Slam (U)
+  0xAD23,  // Mega Man:  The Wily Wars (E)
+  0xEA80,  // Rockman Megaworld (J)
+  0x760F,  // Evander "Real Deal" Holyfield Boxing (JU)
+  0x95E7,  // Greatest Heavyweights of the Ring (E)
+  0x0000,  // Greatest Heavyweights of the Ring (J)             [BLANK CHECKSUM 0000]
+  0x7270,  // Greatest Heavyweights of the Ring (U)
+  0xBACC,  // Honoo no Toukyuuji Dodge Danpei (J)
+  0xB939,  // MLBPA Sports Talk Baseball (U)                    [BAD HEADER SAVE DATA]
+  0x487C,  // Ninja Burai Densetsu (J)
+  0x740D,  // Wonder Boy in Monster World (B)
+  0x0278,  // Wonder Boy in Monster World (J)
+  0x9D79,  // Wonder Boy in Monster World (UE)
+  0x8512,  // Bill Walsh College Football (UE)                  [BAD HEADER SAVE DATA]
+  0xA107,  // John Madden Football '93 (UE)                     [NO HEADER SAVE DATA]
+  0x246A,  // John Madden Football '93 (U) (EA Sports)          [NO HEADER SAVE DATA]
+  0x5807,  // John Madden Football '93 Championship Edition (U) [NO HEADER SAVE DATA]
+  0x2799,  // NHLPA Hockey '93 (UE) (Rev 0)                     [NO HEADER SAVE DATA]
+  0xFA57,  // NHLPA Hockey '93 (UE) (Rev 1)                     [NO HEADER SAVE DATA]
+  0x8B9F,  // Rings of Power (UE)                               [NO HEADER SAVE DATA]
+  0x7E65,  // Brian Lara Cricket (E)                            [NO HEADER SAVE DATA]
+  0x9A5C,  // Brian Lara Cricket 96 (E) (Rev 1.0)               [NO HEADER SAVE DATA]
+  0xC4EE,  // Brian Lara Cricket 96 (E) (Rev 1.1)               [NO HEADER SAVE DATA]
+  0x7E50,  // Micro Machines 2 (E) (J-Cart)                     [NO HEADER SAVE DATA]
+  0x165E,  // Micro Machines '96 (E) (J-Cart) (Rev 1.0/1.1)     [NO HEADER SAVE DATA]
+  0x168B,  // Micro Machines Military (E) (J-Cart)              [NO HEADER SAVE DATA]
+  0x12C1,  // Shane Warne Cricket (E)                           [NO HEADER SAVE DATA]
 };
 
-byte eepcount = (sizeof(eepid) / sizeof(eepid[0])) / 2;
+struct MdEepromGroup { uint8_t end; uint16_t settings; };
+static const MdEepromGroup eepGroups[] PROGMEM = {
+  {3, 0x101},
+  {9, 0x102},
+  {10, 0x802},
+  {12, 0x2002},
+  {24, 0x83},
+  {31, 0x84},
+  {32, 0x405},
+  {34, 0x2005},
+  {36, 0x805},
+  {37, 0x405},
+  {38, 0x2005},
+};
 word eepdata;
 
 // CD BACKUP RAM
@@ -190,7 +197,7 @@ void mdLoadConf() {
         //println_Msg(name);
         //print_Msg(F("value: "));
         //println_Msg(value);
-        if (!strcmp("segaSram16bit", name)) {
+        if (!strcmp_P(name, PSTR("segaSram16bit"))) {
           // Retrode compatible setting
           // [segaSram16bit] 1   ; 0=no, 1=yes, 2=y+large
           // 0: Output each byte once. Not supported by most emulators.
@@ -219,15 +226,12 @@ void pulse_clock(int n) {
    Menu
  *****************************************/
 // MD menu items
-static const char MDMenuItem1[] PROGMEM = "Game Cartridge";
 static const char MDMenuItem2[] PROGMEM = "SegaCD RamCart";
-static const char MDMenuItem3[] PROGMEM = "Flash Repro";
 static const char MDMenuItem4[] PROGMEM = "Flash CFI";
-static const char* const menuOptionsMD[] PROGMEM = { MDMenuItem1, MDMenuItem2, MDMenuItem3, MDMenuItem4, FSTRING_RESET };
+static const char* const menuOptionsMD[] PROGMEM = { SharedFlashText::textGameCartridge, MDMenuItem2, SharedFlashText::textFlashRepro, MDMenuItem4, FSTRING_RESET };
 
 // Cart menu items
-static const char MDCartMenuItem4[] PROGMEM = "Force ROM size";
-static const char* const menuOptionsMDCart[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, MDCartMenuItem4, FSTRING_REFRESH_CART, FSTRING_RESET };
+static const char* const menuOptionsMDCart[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceRomSize, FSTRING_REFRESH_CART, FSTRING_RESET };
 
 // Sega CD Ram Backup Cartridge menu items
 static const char SCDMenuItem1[] PROGMEM = "Read Backup RAM";
@@ -349,13 +353,21 @@ void mdCartMenu() {
 
       // common ROM read fail state: no cart inserted - tends to report impossibly large cartSize
       // largest known game so far is supposedly "Paprium" at 10MB, so cap sanity check at 16MB
+      sdHostBegin(1);
       if (cartSize != 0 && cartSize <= 16777216) {
         // Change working dir to root
         changeToStorageRoot();
         if (realtec) {
           readRealtec_MD();
         } else {
+#if OPTION_SD_OTHER_FASTCRC
+          SdRomFastStream stream;
+          readROM_MD(stream);
+          if (stream.total) compareCRCWithSource("md.txt", stream.raw, 1, 0, true);
+          else
+#else
           readROM_MD();
+#endif
           // Calculate and compare CRC32 with database
           if (is32x)
             //database, crcString, renamerom, offset
@@ -369,10 +381,12 @@ void mdCartMenu() {
 #ifdef ENABLE_GLOBAL_LOG
       save_log();
 #endif
+      sdHostFinish();
       break;
 
     case 1:
     case 2:
+      if (mainMenu == 1) sdHostBegin(2);
       if ((saveType == 1) || (saveType == 2) || (saveType == 3)) {
         changeToStorageRoot();
         if (mainMenu == 1) {
@@ -406,6 +420,7 @@ void mdCartMenu() {
       } else {
         print_Error(FS(SharedFlashText::textCartHasNoSave));
       }
+      if (mainMenu == 1) sdHostFinish();
       break;
 
     case 3:
@@ -462,9 +477,7 @@ void segaCDMenu() {
       resetArduino();
       break;
   }
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
 }
 
 /******************************************
@@ -727,93 +740,202 @@ byte copyToRomName_MD(char* output, const byte* input, byte length) {
   return myLength;
 }
 
-static const struct {
-  uint16_t checksum, correctedChecksum;
-  uint8_t original64KiB;
-  uint32_t correctedSize;
-} mdSizeFixes[] PROGMEM = {
-  {0xCE25, 0xCE25, 64, 0x500000},  // Super Street Fighter 2 (J) 40Mbit
-  {0xE41D, 0xE41D, 64, 0x500000},  // Super Street Fighter 2 (E) 40Mbit
-  {0xE017, 0xE017, 64, 0x500000},  // Super Street Fighter 2 (U) 40Mbit
-  {0x0000, 0x0000, 64, 0xEAF2F4},  // Demons of Asteborg v1.0 (W) 120Mbit
-  {0xBCBF, 0xBCBF, 64, 0xEA0000},  // Demons of Asteborg v1.1 (W) 120Mbit
-  {0x6E1E, 0x6E1E, 64, 0xEA0000},  // Demons of Asteborg v1.11 (W) 120Mbit
-  {0xBC5F, 0xBC5F, 48, 0x400000},  // Batman Forever (World)
-  {0x3CDD, 0x3CDD, 48, 0x400000},  // Donald in Maui Mallard (Brazil) (En)
-  {0x44AD, 0x44AD, 48, 0x400000},  // Donald in Maui Mallard (Europe) (Rev A)
-  {0x2D9A, 0x2D9A, 48, 0x400000},  // Foreman for Real (World)
-  {0x5648, 0x5648, 48, 0x400000},  // Justice League Task Force (World)
-  {0x0A29, 0x0A29, 48, 0x400000},  // Mega 6 Vol. 3 (Europe)
-  {0x7651, 0x7651, 48, 0x400000},  // NFL Quarterback Club (World)
-  {0x74CA, 0x74CA, 48, 0x400000},  // WWF RAW (World)
-  {0x2078, 0x9877, 32, 0},  // Dynamite Headdy (USA, Europe)
-  {0xAE95, 0x56A0, 32, 0},  // Winter Olympic Games (USA)
-  {0xFFE2, 0xFFE2, 24, 0x200000},  // Cannon Fodder (Europe)
-  {0xF418, 0xF418, 24, 0x200000},  // Chaos Engine, The (Europe)
-  {0xF71D, 0xF71D, 24, 0x200000},  // Fatal Fury (Europe, Korea) (En)
-  {0xA884, 0xA884, 24, 0x200000},  // Flashback (Europe) (En,Fr)
-  {0x7D68, 0x7D68, 24, 0x200000},  // Flashback - The Quest for Identity (USA) (En,Fr)
-  {0x030D, 0x030D, 24, 0x200000},  // Shining Force (Europe)
-  {0xE975, 0xE975, 24, 0x200000},  // Shining Force (USA)
-  {0xCDF5, 0x603A, 16, 0x400000},  // Life on Mars (Aftermarket)
-  {0xF85F, 0x6965, 16, 0x200000},  // Metal Dragon (Aftermarket)
-  {0x4581, 0x0694, 16, 0x400000},  // True Galactic Mission (Aftermarket)
-  {0x9D79, 0x9D79, 12, 0x100000},  // Wonder Boy in Monster World (USA, Europe)
-  {0x06C1, 0x8473, 8, 0x200000},  // Madden NFL 98 (USA)
-  {0x5B3A, 0x5613, 8, 0x200000},  // NHL 98 (USA)
-  {0xD07D, 0xF204, 8, 0x100000},  // Zero Wing (Japan)
-  {0x95C9, 0x95C9, 8, 0x100000},  // Zero Wing (Europe)
-  {0x9144, 0x9144, 8, 0x100000},  // Zoop (Europe)
-  {0xB8D4, 0xB8D4, 8, 0x100000},  // Zoop (USA)
-  {0xC422, 0xC751, 8, 0},  // Jeopardy! (USA)
-  {0x0C6A, 0xE1AA, 8, 0},  // Monopoly (USA)
-  {0xA760, 0x97CD, 8, 0},  // Gain Ground (USA)
-  {0x1404, 0x53B9, 8, 0},  // Wonder Boy III - Monster Lair (Japan, Europe) (En)
-  {0x8BC6, 0x8BC6, 4, 0x100000},  // Pac-Attack (USA)
-  {0xB344, 0xB344, 4, 0x100000},  // Pac-Panic (Europe)
-  {0x7E50, 0xD074, 2, 0x100000},  // Micro Machines 2 - Turbo Tournament (Europe)
-  {0x168B, 0xCEE0, 2, 0x100000},  // Micro Machines - Military (Europe)
+enum MdSizeGroup : uint8_t {
+  size64To500000,
+  size64ToEAF2F4,
+  size64ToEA0000,
+  size48To400000,
+  size32Keep,
+  size24To200000,
+  size16To400000,
+  size16To200000,
+  size12To100000,
+  size8To200000,
+  size8To100000,
+  size8Keep,
+  size4To100000,
+  size2To100000
 };
+static const struct {
+  uint8_t original64KiB;
+  uint8_t corrected64KiB;  // 0xFF denotes the unaligned 0xEAF2F4-byte image.
+} mdSizeGroups[] PROGMEM = {
+  {64, 80},
+  {64, 0xFF},
+  {64, 234},
+  {48, 64},
+  {32, 0},
+  {24, 32},
+  {16, 64},
+  {16, 32},
+  {12, 16},
+  {8, 32},
+  {8, 16},
+  {8, 0},
+  {4, 16},
+  {2, 16},
+};
+// First entries have a replacement checksum at the same index.
+static const uint16_t mdReplacementChecksums[] PROGMEM = {
+  0x9877, 0x56A0, 0x603A, 0x6965, 0x0694, 0x8473, 0x5613, 0xF204, 0xC751, 0xE1AA, 0x97CD, 0x53B9, 0xD074, 0xCEE0
+};
+static const uint16_t mdFixChecksums[] PROGMEM = {
+  0x2078,  // Dynamite Headdy (USA, Europe)
+  0xAE95,  // Winter Olympic Games (USA)
+  0xCDF5,  // Life on Mars (Aftermarket)
+  0xF85F,  // Metal Dragon (Aftermarket)
+  0x4581,  // True Galactic Mission (Aftermarket)
+  0x06C1,  // Madden NFL 98 (USA)
+  0x5B3A,  // NHL 98 (USA)
+  0xD07D,  // Zero Wing (Japan)
+  0xC422,  // Jeopardy! (USA)
+  0x0C6A,  // Monopoly (USA)
+  0xA760,  // Gain Ground (USA)
+  0x1404,  // Wonder Boy III - Monster Lair (Japan, Europe) (En)
+  0x7E50,  // Micro Machines 2 - Turbo Tournament (Europe)
+  0x168B,  // Micro Machines - Military (Europe)
+  0xCE25,  // Super Street Fighter 2 (J) 40Mbit
+  0xE41D,  // Super Street Fighter 2 (E) 40Mbit
+  0xE017,  // Super Street Fighter 2 (U) 40Mbit
+  0x0000,  // Demons of Asteborg v1.0 (W) 120Mbit
+  0xBCBF,  // Demons of Asteborg v1.1 (W) 120Mbit
+  0x6E1E,  // Demons of Asteborg v1.11 (W) 120Mbit
+  0xBC5F,  // Batman Forever (World)
+  0x3CDD,  // Donald in Maui Mallard (Brazil) (En)
+  0x44AD,  // Donald in Maui Mallard (Europe) (Rev A)
+  0x2D9A,  // Foreman for Real (World)
+  0x5648,  // Justice League Task Force (World)
+  0x0A29,  // Mega 6 Vol. 3 (Europe)
+  0x7651,  // NFL Quarterback Club (World)
+  0x74CA,  // WWF RAW (World)
+  0xFFE2,  // Cannon Fodder (Europe)
+  0xF418,  // Chaos Engine, The (Europe)
+  0xF71D,  // Fatal Fury (Europe, Korea) (En)
+  0xA884,  // Flashback (Europe) (En,Fr)
+  0x7D68,  // Flashback - The Quest for Identity (USA) (En,Fr)
+  0x030D,  // Shining Force (Europe)
+  0xE975,  // Shining Force (USA)
+  0x9D79,  // Wonder Boy in Monster World (USA, Europe)
+  0x95C9,  // Zero Wing (Europe)
+  0x9144,  // Zoop (Europe)
+  0xB8D4,  // Zoop (USA)
+  0x8BC6,  // Pac-Attack (USA)
+  0xB344,  // Pac-Panic (Europe)
+};
+// Low nibble for the even key, high nibble for the odd key.
+static_assert(size2To100000 < 16, "Group indices must fit in a nibble");
+static const byte mdFixGroupPairs[] PROGMEM = {
+  size32Keep | (size32Keep << 4),
+  size16To400000 | (size16To200000 << 4),
+  size16To400000 | (size8To200000 << 4),
+  size8To200000 | (size8To100000 << 4),
+  size8Keep | (size8Keep << 4),
+  size8Keep | (size8Keep << 4),
+  size2To100000 | (size2To100000 << 4),
+  size64To500000 | (size64To500000 << 4),
+  size64To500000 | (size64ToEAF2F4 << 4),
+  size64ToEA0000 | (size64ToEA0000 << 4),
+  size48To400000 | (size48To400000 << 4),
+  size48To400000 | (size48To400000 << 4),
+  size48To400000 | (size48To400000 << 4),
+  size48To400000 | (size48To400000 << 4),
+  size24To200000 | (size24To200000 << 4),
+  size24To200000 | (size24To200000 << 4),
+  size24To200000 | (size24To200000 << 4),
+  size24To200000 | (size12To100000 << 4),
+  size8To100000 | (size8To100000 << 4),
+  size8To100000 | (size4To100000 << 4),
+  size4To100000 | (size32Keep << 4),
+};
+static_assert(sizeof(mdFixGroupPairs) == (sizeof(mdFixChecksums)/sizeof(mdFixChecksums[0]) + 1)/2, "Each key needs a group");
 
 void applyMdSizeFixes() {
-  for (const auto& fix : mdSizeFixes) {
-    if (chksum != pgm_read_word(&fix.checksum)) continue;
-    if (cartSize != ((uint32_t)pgm_read_byte(&fix.original64KiB) << 16)) continue;
-    chksum = pgm_read_word(&fix.correctedChecksum);
-    const uint32_t size = pgm_read_dword(&fix.correctedSize);
+  for (uint8_t i = 0; i < sizeof(mdFixChecksums) / sizeof(mdFixChecksums[0]); ++i) {
+    if (chksum != pgm_read_word(&mdFixChecksums[i])) continue;
+    const byte pair = pgm_read_byte(&mdFixGroupPairs[i / 2]);
+    const auto& sizes = mdSizeGroups[(i & 1) ? pair >> 4 : pair & 15];
+    if (cartSize != ((uint32_t)pgm_read_byte(&sizes.original64KiB) << 16)) continue;
+    if (i < sizeof(mdReplacementChecksums) / sizeof(mdReplacementChecksums[0]))
+      chksum = pgm_read_word(&mdReplacementChecksums[i]);
+    const uint8_t units = pgm_read_byte(&sizes.corrected64KiB);
+    const uint32_t size = units == 0xFF ? 0xEAF2F4UL : (uint32_t(units) << 16);
     if (size) cartSize = size;
     break;
   }
 }
 
+struct MdPrefixPool {
+  char s0[sizeof("SF-001")];
+  char s1[sizeof("SF-002")];
+  char s2[sizeof("GM 10101010")];
+  char s3[sizeof("MU REMUTE01")];
+  char s4[sizeof("GM REMUTE02")];
+  char s5[sizeof("GM HHARVYSG")];
+  char s6[sizeof("GM T-107036")];
+  char s7[sizeof("GM 00000000-43")];
+  char s8[sizeof("GM 00000000-00")];
+  char s9[sizeof("GM 00000005-00")];
+  char s10[sizeof("GM T-574323-00")];
+  char s11[sizeof("GM MK-0000 -00")];
+  char s12[sizeof("GM CSET0001-02")];
+  char s13[sizeof("1774          ")];
+  char s14[sizeof("JN-20160131-03")];
+};
+static_assert(sizeof(MdPrefixPool) <= 256, "Offsets must fit in one byte");
+static const MdPrefixPool mdPrefixes PROGMEM = {
+  "SF-001",
+  "SF-002",
+  "GM 10101010",
+  "MU REMUTE01",
+  "GM REMUTE02",
+  "GM HHARVYSG",
+  "GM T-107036",
+  "GM 00000000-43",
+  "GM 00000000-00",
+  "GM 00000005-00",
+  "GM T-574323-00",
+  "GM MK-0000 -00",
+  "GM CSET0001-02",
+  "1774          ",
+  "JN-20160131-03",
+};
 static const struct {
-  char prefix[15];
+  uint8_t prefixOffset;
   uint16_t checksum, correctedChecksum;
   uint8_t sizeIn64KiB;
 } mdIdFixes[] PROGMEM = {
-  {"SF-001", 0x3E08, 0x3E08, 64},  // Beggar Prince (Rev 1)
-  {"SF-002", 0x12B0, 0x45C6, 0},  // Legend of Wukong
-  {"GM 10101010", 0xC439, 0x21B0, 16},  // YM2612 Instrument Editor
-  {"MU REMUTE01", 0x0000, 0xB55C, 64},  // Technoptimistic
-  {"GM REMUTE02", 0x0000, 0x5426, 64},  // Decoder
-  {"GM HHARVYSG", 0x0000, 0xD9D2, 16},  // Handy Harvy
-  {"GM T-107036", 0x0000, 0xAA28, 0},  // Jim Power - The Lost Dimension in 3D
-  {"GM 00000000-43", 0x0000, 0x921B, 64},  // mikeyeldey95
-  {"GM 00000000-00", 0x1E0C, 0xE7E5, 64},  // Enryuu Seiken Xiao-Mei
-  {"GM 00000000-00", 0x6BD5, 0x1FEA, 64},  // Life on Earth - Reimagined
-  {"GM 00000005-00", 0x9F34, 0xA094, 64},  // Sasha Darko's Sacred Line I
-  {"GM 00000005-00", 0x0E9B, 0x6B4B, 64},  // Sasha Darko's Sacred Line II
-  {"GM T-574323-00", 0xAEDD, 0xAEDD, 64},  // Sasha Darko's Sacred Line (Watermelon Release)
-  {"GM MK-0000 -00", 0xC536, 0xFAB1, 32},  // Kromasphere
-  {"GM CSET0001-02", 0x0000, 0xE3A9, 0},  // YM2017
-  {"1774          ", 0x0000, 0x6E34, 64},  // The Curse of Illmore Bay
-  {"JN-20160131-03", 0x0000, 0x8040, 64},  // Coffee Crisis
+  {offsetof(MdPrefixPool, s0), 0x3E08, 0x3E08, 64},  // Beggar Prince (Rev 1)
+  {offsetof(MdPrefixPool, s1), 0x12B0, 0x45C6, 0},  // Legend of Wukong
+  {offsetof(MdPrefixPool, s2), 0xC439, 0x21B0, 16},  // YM2612 Instrument Editor
+  {offsetof(MdPrefixPool, s3), 0x0000, 0xB55C, 64},  // Technoptimistic
+  {offsetof(MdPrefixPool, s4), 0x0000, 0x5426, 64},  // Decoder
+  {offsetof(MdPrefixPool, s5), 0x0000, 0xD9D2, 16},  // Handy Harvy
+  {offsetof(MdPrefixPool, s6), 0x0000, 0xAA28, 0},  // Jim Power - The Lost Dimension in 3D
+  {offsetof(MdPrefixPool, s7), 0x0000, 0x921B, 64},  // mikeyeldey95
+  {offsetof(MdPrefixPool, s8), 0x1E0C, 0xE7E5, 64},  // Enryuu Seiken Xiao-Mei
+  {offsetof(MdPrefixPool, s8), 0x6BD5, 0x1FEA, 64},  // Life on Earth - Reimagined
+  {offsetof(MdPrefixPool, s9), 0x9F34, 0xA094, 64},  // Sasha Darko's Sacred Line I
+  {offsetof(MdPrefixPool, s9), 0x0E9B, 0x6B4B, 64},  // Sasha Darko's Sacred Line II
+  {offsetof(MdPrefixPool, s10), 0xAEDD, 0xAEDD, 64},  // Sasha Darko's Sacred Line (Watermelon Release)
+  {offsetof(MdPrefixPool, s11), 0xC536, 0xFAB1, 32},  // Kromasphere
+  {offsetof(MdPrefixPool, s12), 0x0000, 0xE3A9, 0},  // YM2017
+  {offsetof(MdPrefixPool, s13), 0x0000, 0x6E34, 64},  // The Curse of Illmore Bay
+  {offsetof(MdPrefixPool, s14), 0x0000, 0x8040, 64},  // Coffee Crisis
 };
+
+static bool mdIdHasPrefix(const char* id, const char* prefix) {
+  for (;;) {
+    const char expected = pgm_read_byte(prefix++);
+    if (!expected) return true;
+    if (*id++ != expected) return false;
+  }
+}
 
 void applyMdIdFixes(const char* id) {
   for (const auto& fix : mdIdFixes) {
     if (chksum != pgm_read_word(&fix.checksum)) continue;
-    if (strncmp_P(id, fix.prefix, strlen_P(fix.prefix)) != 0) continue;
+    const char* prefix = reinterpret_cast<const char*>(&mdPrefixes) + pgm_read_byte(&fix.prefixOffset);
+    if (!mdIdHasPrefix(id, prefix)) continue;
     chksum = pgm_read_word(&fix.correctedChecksum);
     const byte units = pgm_read_byte(&fix.sizeIn64KiB);
     if (units) cartSize = (uint32_t)units << 16;
@@ -822,13 +944,13 @@ void applyMdIdFixes(const char* id) {
 
 static void showUnknownSramBase_MD(word sramType) __attribute__((noinline, noreturn));
 static void showUnknownSramBase_MD(word sramType) {
-  print_Msg(("sramType: "));
+  print_Msg(F("sramType: "));
   print_Msg_PaddedHex16(sramType);
   printBlankLine();
-  print_Msg(("sramBase: "));
+  print_Msg(F("sramBase: "));
   print_Msg_PaddedHex32(sramBase);
   printBlankLine();
-  print_Msg(("sramEnd: "));
+  print_Msg(F("sramEnd: "));
   print_Msg_PaddedHex32(sramEnd);
   printBlankLine();
   print_FatalError(FS(SharedFlashText::textUnknownSramBase));
@@ -871,7 +993,7 @@ void getCartInfo_MD() {
   romName[copyToRomName_MD(romName, sdBuffer, sizeof(romName) - 1)] = 0;
 
   // Identify games using SVP chip
-  if (!strncmp("GM MK-1229 ", id, 11) || !strncmp("GM G-7001  ", id, 11))  // Virtua Racing (E/U/J)
+  if (mdIdHasPrefix(id, PSTR("GM MK-1229 ")) || mdIdHasPrefix(id, PSTR("GM G-7001  ")))  // Virtua Racing (E/U/J)
     isSVP = 1;
   else
     isSVP = 0;
@@ -880,27 +1002,27 @@ void getCartInfo_MD() {
   applyMdSizeFixes();
 
   // Fatman (Japan)
-  if (!strncmp("GM T-44013 ", id, 11) && (chksum == 0xFFFF)) {
+  if (mdIdHasPrefix(id, PSTR("GM T-44013 ")) && (chksum == 0xFFFF)) {
     chksum = 0xC560;
     cartSize = 0xA0000;
   }
 
   // Slaughter Sport (USA)
-  if (!strncmp("GMT5604600jJ", romName, 12) && (chksum == 0xFFFF)) {
-    strcpy(romName, "SLAUGHTERSPORT");
+  if (mdIdHasPrefix(romName, PSTR("GMT5604600jJ")) && (chksum == 0xFFFF)) {
+    strcpy_P(romName, PSTR("SLAUGHTERSPORT"));
     chksum = 0x6BAE;
   }
 
   applyMdIdFixes(id);
   // Romeow & Julicat
-  if (!strncmp("ROMEOWJULICAT", romName, 13) && (chksum == 0x0000)) {
+  if (mdIdHasPrefix(romName, PSTR("ROMEOWJULICAT")) && (chksum == 0x0000)) {
     chksum = 0xB094;
     cartSize = 0x200000;
   }
 
   // Sonic & Knuckles checks
   SnKmode = 0;
-  if (!strcmp("GM MK-1563 -00", id) && (chksum == 0xDFB3)) {
+  if (!strcmp_P(id, PSTR("GM MK-1563 -00")) && (chksum == 0xDFB3)) {
     char labelLockon[17];
     labelLockon[16] = '\0';
 
@@ -920,13 +1042,13 @@ void getCartInfo_MD() {
       // Get IdLockon
       readHeaderWords_MD(0x200180UL / 2, idLockon, 14);
 
-      if (!strncmp("GM 00001009-0", idLockon, 13) || !strncmp("GM 00004049-0", idLockon, 13)) { // Sonic1 ID:GM 00001009-0? or GM 00004049-0?
+      if (mdIdHasPrefix(idLockon, PSTR("GM 00001009-0")) || mdIdHasPrefix(idLockon, PSTR("GM 00004049-0"))) { // Sonic1: the original 13-byte prefixes
         SnKmode = 2;
-      } else if (!strcmp("GM 00001051-00", idLockon) || !strcmp("GM 00001051-01", idLockon) || !strcmp("GM 00001051-02", idLockon)) { // Sonic2 ID:GM 00001051-00 or GM 00001051-01 or GM 00001051-02
+      } else if (!strncmp_P(idLockon, PSTR("GM 00001051-0"), 13) && idLockon[13] >= '0' && idLockon[13] <= '2') { // Sonic2 ID:GM 00001051-00 or GM 00001051-01 or GM 00001051-02
         SnKmode = 3;
         // Prepare Sonic2 Banks
         writeSSF2Map(0x509878, 1);  // 0xA130F1
-      } else if (!strcmp("GM MK-1079 -00", idLockon)) { // Sonic3 ID:GM MK-1079 -00
+      } else if (mdIdHasPrefix(idLockon, PSTR("GM MK-1079 -00"))) { // Sonic3: exact 14 bytes, idLockon[14] is NUL
         SnKmode = 4;
       } else { // Other game
         SnKmode = 5;
@@ -938,11 +1060,12 @@ void getCartInfo_MD() {
   }
 
   // PcConsole EEPROM Check
-  for (int i = 0; i < eepcount; i++) {
-    int index = i * 2;
-    word eepcheck = pgm_read_word(eepid + index);
+  for (byte i = 0; i < sizeof(eepChecksums) / sizeof(eepChecksums[0]); ++i) {
+    word eepcheck = pgm_read_word(&eepChecksums[i]);
     if (eepcheck == chksum) {
-      eepdata = pgm_read_word(eepid + index + 1);
+      byte group = 0;
+      while (i >= pgm_read_byte(&eepGroups[group].end)) ++group;
+      eepdata = pgm_read_word(&eepGroups[group].settings);
       eepType = eepdata & 0x7;
       eepSize = eepdata & 0xFFF8;
       saveType = 4;  // SERIAL EEPROM
@@ -977,9 +1100,9 @@ void getCartInfo_MD() {
   // 4 = 128KB (2045 Blocks) Sega CD Backup RAM Cart
   // 6 = 512KB (8189 Blocks) Ultra CD Backup RAM Cart (Aftermarket)
   word bramCheck = readWord_MD(0x00);
-  if ((((bramCheck & 0xFF) == 0x04) && ((chksum & 0xFF) == 0x04)) || (((bramCheck & 0xFF) == 0x06) && ((chksum & 0xFF) == 0x06))) {
-    unsigned long p = 1 << (bramCheck & 0xFF);
-    bramSize = p * 0x2000L;
+  const byte bramCode = byte(bramCheck);
+  if ((bramCode == 4 || bramCode == 6) && bramCode == byte(chksum)) {
+    bramSize = bramCode == 4 ? 0x20000UL : 0x80000UL;
   }
   if (saveType != 4) {  // NOT SERIAL EEPROM
     // Check if cart has sram
@@ -992,10 +1115,13 @@ void getCartInfo_MD() {
     // 0x5241E020 SRAM (BOTH BYTES)
     if (readWord_MD(0xD8) == 0x5241) {
       word sramType = readWord_MD(0xD9);
-      if ((sramType == 0xF820) || (sramType == 0xF840)) {  // SRAM/FRAM ODD/EVEN BYTES
-        // Get sram start and end
+      const bool singleByteSram = sramType == 0xF820 || sramType == 0xF840;
+      if (singleByteSram || sramType == 0xE020) {
+        // Get sram start and end, only for the original recognized types.
         sramBase = ((long(readWord_MD(0xDA)) << 16) | readWord_MD(0xDB));
         sramEnd = ((long(readWord_MD(0xDC)) << 16) | readWord_MD(0xDD));
+      }
+      if (singleByteSram) {  // SRAM/FRAM ODD/EVEN BYTES
         if (sramBase == 0x20000020 && sramEnd == 0x00010020) {  // Fix for Psy-o-blade
           sramBase = 0x200001;
           sramEnd = 0x203fff;
@@ -1006,31 +1132,17 @@ void getCartInfo_MD() {
         if ((sramBase == 0x200001) || (sramBase == 0x300001) || (sramBase == 0x3C0001)) {
           // low byte
           saveType = 1;  // ODD
-          sramSize = (sramEnd - sramBase + 2) / 2;
-          // Right shift sram base address so [A21] is set to high 0x200000 = 0b001[0]00000000000000000000
-          sramBase = sramBase >> 1;
+
         } else if (sramBase == 0x200000) {
           // high byte
           saveType = 2;  // EVEN
-          sramSize = (sramEnd - sramBase + 1) / 2;
-          // Right shift sram base address so [A21] is set to high 0x200000 = 0b001[0]00000000000000000000
-          sramBase = sramBase / 2;
+
         } else {
           showUnknownSramBase_MD(sramType);
         }
       } else if (sramType == 0xE020) {  // SRAM BOTH BYTES
-        // Get sram start and end
-        sramBase = ((long(readWord_MD(0xDA)) << 16) | readWord_MD(0xDB));
-        sramEnd = ((long(readWord_MD(0xDC)) << 16) | readWord_MD(0xDD));
-
-        if (sramBase == 0x200001) {
+        if (sramBase == 0x200001 || sramBase == 0x200000) {
           saveType = 3;  // BOTH
-          sramSize = sramEnd - sramBase + 2;
-          sramBase = sramBase >> 1;
-        } else if (sramBase == 0x200000) {
-          saveType = 3;  // BOTH
-          sramSize = sramEnd - sramBase + 1;
-          sramBase = sramBase >> 1;
         } else if (sramBase == 0x3FFC00) {
           // Used for some aftermarket carts without sram
           saveType = 0;
@@ -1040,43 +1152,28 @@ void getCartInfo_MD() {
       }
     } else {
       // SRAM CARTS WITH BAD/MISSING HEADER SAVE DATA
-      struct SramOverride { uint16_t checksum; byte type; byte units; };
-      static const SramOverride overrides[] PROGMEM = {
-        {0xC2DB, 1, 1},
-        {0xD7B6, 1, 4},
-        {0xFE3E, 1, 4},
-        {0xFDAD, 1, 4},
-        {0x632E, 1, 4},
-        {0xD2BA, 1, 4},
-        {0x44FE, 1, 4},
-        {0xDB5E, 3, 8},
-        {0x3428, 3, 8},
-        {0x43EE, 3, 8},
-        {0xBF72, 1, 16},
-        {0x72EF, 1, 16},
-        {0xD723, 1, 16},
-        {0x06C1, 1, 16},
-        {0xDB17, 1, 16},
-        {0x5B3A, 1, 16},
-        {0x2CF2, 1, 16},
-        {0xE9B1, 1, 16},
-        {0xEEE8, 1, 16}
+      // Groups of 1, 6, 3 and 9 cartridges have identical SRAM geometry.
+      static const uint16_t overrides[] PROGMEM = {
+        0xC2DB,
+        0xD7B6, 0xFE3E, 0xFDAD, 0x632E, 0xD2BA, 0x44FE,
+        0xDB5E, 0x3428, 0x43EE,
+        0xBF72, 0x72EF, 0xD723, 0x06C1, 0xDB17, 0x5B3A, 0x2CF2, 0xE9B1, 0xEEE8,
       };
       for (byte i = 0; i < sizeof(overrides) / sizeof(overrides[0]); ++i) {
-        if (chksum == pgm_read_word(&overrides[i].checksum)) {
-          saveType = pgm_read_byte(&overrides[i].type);
+        if (chksum == pgm_read_word(&overrides[i])) {
+          const byte attributes = i == 0 ? 0x01 : i < 7 ? 0x04 : i < 10 ? 0x88 : 0x10;
+          saveType = (attributes & 0x80) ? 3 : 1;
           sramBase = 0x200001;
-          sramEnd = 0x200000UL + (uint32_t)pgm_read_byte(&overrides[i].units) * 4096UL - 1;
+          sramEnd = 0x200000UL + (uint32_t)(attributes & 0x7F) * 4096UL - 1;
           break;
         }
       }
-      if (saveType == 1) {
-        sramSize = (sramEnd - sramBase + 2) / 2;
-        sramBase = sramBase >> 1;
-      } else if (saveType == 3) {
-        sramSize = sramEnd - sramBase + 2;
-        sramBase = sramBase >> 1;
-      }
+    }
+    // Normalize only recognized SRAM types, after the shared header reads.
+    if (saveType == 1 || saveType == 2 || saveType == 3) {
+      const unsigned long span = sramEnd - sramBase + (sramBase & 1 ? 2UL : 1UL);
+      sramSize = saveType == 3 ? span : span / 2;
+      sramBase >>= 1;
     }
   }
 
@@ -1090,11 +1187,12 @@ void getCartInfo_MD() {
     readHeaderWords_MD(0x200150UL / 2, sdBuffer, 48);
     romNameLockon[copyToRomName_MD(romNameLockon, sdBuffer, sizeof(romNameLockon) - 1)] = 0;
 
-    switch (SnKmode) {
-      case 2: strcat(romName, "SONIC1"); break;
-      case 3: strcat(romName, "SONIC2"); break;
-      case 4: strcat(romName, "SONIC3"); break;
-      case 5: strcat(romName, romNameLockon); break;
+    char* suffix = romName + sizeof("SnK_") - 1;
+    if (SnKmode >= 2 && SnKmode <= 4) {
+      strcpy_P(suffix, PSTR("SONIC1"));
+      suffix[sizeof("SONIC") - 1] = '1' + (SnKmode - 2);
+    } else if (SnKmode == 5) {
+      strcpy(suffix, romNameLockon);
     }
   }
 
@@ -1135,27 +1233,25 @@ void getCartInfo_MD() {
     println_Msg(bramSize >> 10);
   }
   print_Msg(FS(FSTRING_SIZE));
+  static const char plus[] PROGMEM = "+";
   print_Msg(cartSize * 8 / 1024 / 1024);
   if (SnKmode >= 2 && SnKmode <= 5) {
-    print_Msg(F("+"));
+    print_Msg(FS(plus));
     print_Msg(cartSizeLockon * 8 / 1024 / 1024);
     if (SnKmode == 3) {
-      print_Msg(F("+"));
+      print_Msg(FS(plus));
       print_Msg(cartSizeSonic2 * 8 / 1024 / 1024);
     }
   }
   println_Msg(FS(SharedFlashText::textMBit));
   print_Msg(F("ChkS: "));
-  print_Msg_PaddedHexByte((chksum >> 8));
-  print_Msg_PaddedHexByte((chksum & 0x00ff));
+  print_Msg_PaddedHex16(chksum);
   if (SnKmode >= 2 && SnKmode <= 5) {
-    print_Msg(F("+"));
-    print_Msg_PaddedHexByte((chksumLockon >> 8));
-    print_Msg_PaddedHexByte((chksumLockon & 0x00ff));
+    print_Msg(FS(plus));
+    print_Msg_PaddedHex16(chksumLockon);
     if (SnKmode == 3) {
-      print_Msg(F("+"));
-      print_Msg_PaddedHexByte((chksumSonic2 >> 8));
-      print_Msg_PaddedHexByte((chksumSonic2 & 0x00ff));
+      print_Msg(FS(plus));
+      print_Msg_PaddedHex16(chksumSonic2);
     }
   }
   printBlankLine();
@@ -1236,18 +1332,47 @@ static void __attribute__((noinline)) writeSSF2PairR60_MD(word bank) {
 static uint32_t md2mWordAddress = 0;
 static uint8_t md2mChecksumSlot = 0;
 static uint16_t md2mChecksum = 0;
+static uint16_t md2mBlockSum = 0;
+static bool md2mBlockPending = false;
 static uint16_t md2mBlockChecksums[16];
+// Only the wide PC ROM dump allocates 128 slots. Old mode and low RAM
+// retain the original 16-slot array; no permanent 256-byte SRAM table.
+static uint16_t* md2mWideChecksums = nullptr;
+static uint16_t* md2mChecksums() {
+  return md2mWideChecksums ? md2mWideChecksums : md2mBlockChecksums;
+}
+// Each beginBlock is followed by exactly 256 word reads. Commit the
+// completed block before another begin/round or before the caller frees
+// the table. This removes two global sums and slot indexing per word.
+static void finishMd2mBlock() {
+  if (!md2mBlockPending) return;
+  uint16_t* const sums = md2mChecksums();
+  const uint16_t sum = md2mWordAddress == 256UL ? 0 : md2mBlockSum;
+  md2mChecksum -= sums[md2mChecksumSlot];
+  md2mChecksum += sum;
+  sums[md2mChecksumSlot] = sum;
+  md2mBlockPending = false;
+}
+// Direct mode has advanced through exactly 256 words without touching
+// the legacy callback's address/sum globals. Commit before another block.
+void finishRetryBlock_MD(uint16_t sum) {
+  md2mWordAddress += 256UL;
+  md2mBlockSum = sum;
+  finishMd2mBlock();
+}
 static void beginMd2mBlock(uint32_t byteAddress) {
-  md2mChecksumSlot = (byteAddress >> 9) & 0x0F;
-  // If this 512-byte frame is retried, replace its previous checksum sum.
-  md2mChecksum -= md2mBlockChecksums[md2mChecksumSlot];
-  md2mBlockChecksums[md2mChecksumSlot] = 0;
+  finishMd2mBlock();
+  md2mChecksumSlot = (byteAddress >> 9) & (md2mWideChecksums ? 0x7F : 0x0F);
+  md2mBlockSum = 0;
+  md2mBlockPending = true;
   md2mWordAddress = byteAddress >> 1;
 }
 static void md2mRoundStarted(uint8_t round) {
-  // A new 16-frame window starts at round zero. Keep accepted-frame sums
+  finishMd2mBlock();
+  // A new window starts at round zero. Keep accepted-frame sums
   // during retries so a retransmitted frame replaces only its own sum.
-  if (round == 0) memset(md2mBlockChecksums, 0, sizeof(md2mBlockChecksums));
+  if (round == 0) memset(md2mChecksums(), 0,
+                         md2mWideChecksums ? 128 * sizeof(uint16_t) : sizeof(md2mBlockChecksums));
 }
 static void readMd2mWord(uint8_t* output) {
   const uint32_t address = md2mWordAddress++;
@@ -1271,50 +1396,89 @@ static void readMd2mWord(uint8_t* output) {
   PORTH |= (1 << 6);
   PORTJ |= (1 << 1);
   PORTG |= (1 << 5);
-  // Legacy MD checksum skips the first 256 words (512 header bytes).
-  if (address >= 256UL) {
-    const uint16_t value = ((uint16_t)output[0] << 8) | output[1];
-    md2mBlockChecksums[md2mChecksumSlot] += value;
-    md2mChecksum += value;
-  }
+  // The first/header block is excluded at finishMd2mBlock(), not in
+  // the hot word loop. Preserve the original big-endian sum modulo 65536.
+  md2mBlockSum += ((uint16_t)output[0] << 8) | output[1];
 }
 
 // Read a 256-word block for ordinary standalone MD ROMs.
 // Keep the cartridge control-signal order and access NOPs unchanged.
-template <bool AccumulateChecksum>
-static inline __attribute__((always_inline)) uint16_t readMdSdBlock_MD(uint32_t address, uint16_t checksum, byte* buffer) {
-  for (uint16_t wordIndex = 0; wordIndex < 256; ++wordIndex, ++address) {
-    PORTF = address & 0xFF;
-    PORTK = (address >> 8) & 0xFF;
-    PORTL = (address >> 16) & 0xFF;
+static inline __attribute__((always_inline)) void readMdSdLatchedPair_MD(byte* buffer) {
+  NOP;
+  PORTH &= ~(1 << 3);
+  PORTH &= ~(1 << 6);
+  PORTJ &= ~(1 << 1);
+  PORTG &= ~(1 << 5);
 
-    NOP;
-    PORTH &= ~(1 << 3);
-    PORTH &= ~(1 << 6);
-    PORTJ &= ~(1 << 1);
-    PORTG &= ~(1 << 5);
+  NOP;
+  NOP;
+  NOP;
+  NOP;
+  NOP;
+  NOP;
 
-    NOP;
-    NOP;
-    NOP;
-    NOP;
-    NOP;
-    NOP;
+  *buffer++ = PINA;
+  *buffer++ = PINC;
 
-    *buffer++ = PINA;
-    *buffer++ = PINC;
-
-    PORTH |= (1 << 3);
-    PORTH |= (1 << 6);
-    PORTJ |= (1 << 1);
-    PORTG |= (1 << 5);
-
-    if (AccumulateChecksum) {
-      checksum += ((uint16_t)buffer[-2] << 8) | (uint16_t)buffer[-1];
-    }
+  PORTH |= (1 << 3);
+  PORTH |= (1 << 6);
+  PORTJ |= (1 << 1);
+  PORTG |= (1 << 5);
+}
+static inline __attribute__((always_inline)) void readMdSdPair_MD(uint32_t address, byte* buffer) {
+  PORTF = address & 0xFF;
+  PORTK = (address >> 8) & 0xFF;
+  PORTL = (address >> 16) & 0xFF;
+  readMdSdLatchedPair_MD(buffer);
+}
+static uint16_t __attribute__((noinline)) readMdSdBlock_MD(uint32_t address, uint16_t checksum, byte* buffer) {
+#if OPTION_SD_FASTCRC_PHASE33
+  // Both callers use 256-word-aligned blocks of ordinary MD ROMs.
+  // Keep a guarded legacy path for any future unaligned caller.
+  if (!(address & 255UL)) {
+    PORTK = uint8_t(address >> 8);
+    PORTL = uint8_t(address >> 16);
+    uint8_t low = 0;
+    do {
+      PORTF = low;
+      readMdSdLatchedPair_MD(buffer);
+      checksum += (uint16_t(buffer[0]) << 8) | buffer[1];
+      buffer += 2;
+    } while (++low);
+    return checksum;
+  }
+#endif
+  for (uint16_t wordIndex = 0; wordIndex < 256; ++wordIndex, ++address, buffer += 2) {
+    readMdSdPair_MD(address, buffer);
+    checksum += ((uint16_t)buffer[0] << 8) | (uint16_t)buffer[1];
   }
   return checksum;
 }
+#if SD_OTHER_PREFETCH_ENABLED
+#if OPTION_MD_SD_AVR
+static void sendRomSector_MD(const uint8_t* src, uint8_t* dst, uint32_t address,
+                             SdFastCrcCandidate& candidate) {
+  // The driver only accepts aligned 512-byte offsets; word addresses
+  // therefore fit exactly within one 256-word PORTF sweep.
+  const uint32_t wordAddress = address >> 1;
+  PORTK = uint8_t(wordAddress >> 8);
+  PORTL = uint8_t(wordAddress >> 16);
+#if OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable()) {
+    candidate.raw = mdSdFastCrcRamSend512(src, dst, uint16_t(wordAddress),
+        candidate.raw, table, &candidate.sum);
+    return;
+  }
+#endif
+  candidate.raw = mdSdFastCrcSend512(src, dst, uint16_t(wordAddress),
+      candidate.raw, PcLink::crc32FlashTable(), &candidate.sum);
+}
+#else
+static void readRomPair_MD(uint32_t address, uint8_t* buffer) {
+  readMdSdPair_MD(address >> 1, buffer);
+}
+#endif
+#endif
 
 static void showChecksumMismatch_MD(uint16_t checksum, bool newline) __attribute__((noinline));
 static void showChecksumMismatch_MD(uint16_t checksum, bool newline) {
@@ -1328,6 +1492,11 @@ static void showChecksumMismatch_MD(uint16_t checksum, bool newline) {
   println_Msg(calcsumStr);
   print_Error(FS(FSTRING_EMPTY));
   display_Update();
+}
+
+static void __attribute__((noinline)) reportMdChecksum(uint16_t expected, uint16_t actual, bool newline) {
+  if (expected == actual) showOkAndUpdate();
+  else showChecksumMismatch_MD(actual, newline);
 }
 
 static word advanceLockonBufferR39_MD(word d) __attribute__((noinline));
@@ -1375,7 +1544,11 @@ static void readMdBufferBlockR83_MD(unsigned long addressBase, uint16_t* checksu
   }
 }
 
+#if OPTION_SD_OTHER_FASTCRC
+void readROM_MD(SdRomFastStream& stream) {
+#else
 void readROM_MD() {
+#endif
   // Checksum
   uint16_t calcCKS = 0;
   uint16_t calcCKSLockon = 0;
@@ -1414,9 +1587,22 @@ void readROM_MD() {
                             && cartSize <= 0x400000;
   if (md2mEligible) {
     md2mChecksum = 0;
-    memset(md2mBlockChecksums, 0, sizeof(md2mBlockChecksums));
+    md2mBlockPending = false;
+    // Only offer 64 KiB with enough RAM for independent retry checksums.
+    if (PcLink::sampleRam(PcLink::RAM_TRANSFER) >= 2048) {
+      md2mWideChecksums = static_cast<uint16_t*>(malloc(128 * sizeof(uint16_t)));
+      if (md2mWideChecksums && PcLink::sampleRam(PcLink::RAM_TRANSFER) < 1536) {
+        free(md2mWideChecksums);
+        md2mWideChecksums = nullptr;
+      }
+    }
+    md2mRoundStarted(0);
     md2mTransferred = myFile.romRetry2M(cartSize, beginMd2mBlock, readMd2mWord,
-                                        PcLink::RETRY_PROFILE_MD, md2mRoundStarted);
+                                        md2mWideChecksums ? PcLink::RETRY_PROFILE_MD_WIDE : PcLink::RETRY_PROFILE_MD,
+                                        md2mRoundStarted);
+    finishMd2mBlock();
+    free(md2mWideChecksums);
+    md2mWideChecksums = nullptr;
     if (md2mTransferred) calcCKS = md2mChecksum;
   }
 
@@ -1424,7 +1610,46 @@ void readROM_MD() {
                                       && !is32x && !isSVP && SnKmode == 0
                                       && cartSize <= 0x400000;
 
+#if OPTION_SD_ROM_WRITE_FAST || OPTION_SD_OTHER_FASTCRC
+  SdRomWriteScope scope;
+  if (!md2mTransferred && useMdStandaloneFastPath && !(cartSize & 1023UL)) {
+#if OPTION_SD_OTHER_FASTCRC
+    beginSdFastStream(stream, cartSize);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+    beginSdRomWrite(scope, cartSize);
+#endif
+  }
+#endif
   if (!md2mTransferred && useMdStandaloneFastPath) {
+#if SD_OTHER_PREFETCH_ENABLED
+    SdRomPairPipeline pipeline;
+    beginSdOtherPrefetch(pipeline, stream, scope,
+        OPTION_MD_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_MD_SD_RAM_CRC,
+        OPTION_MD_SD_BORROW_PC_BUFFER);
+    if (pipeline.extra) {
+      pipeline.resetBank(sdBuffer);
+      // Eligible stream is nonzero, sector-aligned, and at most 4 MiB.
+      uint16_t blocksLeft = uint16_t(cartSize >> 9);
+      uint32_t nextAddress = 512;
+      do {
+        if ((nextAddress & 32767UL) == 512) blinkLED();
+        if (!pipeline.ready) readMdSdBlock_MD((nextAddress - 512UL) >> 1, 0, pipeline.data);
+        writeSdOtherPrefetch(pipeline, stream, scope, nextAddress,
+            blocksLeft > 1,
+#if OPTION_MD_SD_AVR
+            nullptr, SD_PAIR_BE16, sendRomSector_MD);
+#else
+            readRomPair_MD, SD_PAIR_BE16);
+#endif
+        if (!(nextAddress & 1023UL))
+          drawSdRomProgress(nextAddress, totalProgressBar);
+        nextAddress += 512UL;
+      } while (--blocksLeft);
+      calcCKS = stream.sum;
+    } else
+#endif
+    {
     // Allocate the 1 KiB batching buffer only for this MD standalone SD dump.
     // If allocation fails, retain the original 512-byte writes using sdBuffer.
     byte* mdBatchBuffer = (byte*)malloc(1024);
@@ -1438,27 +1663,36 @@ void readROM_MD() {
       for (uint8_t half = 0; half < 2; ++half) {
         const uint32_t blockAddress = currBuffer + ((uint32_t)half * 256UL);
         byte* blockBuffer = mdBatchBuffer ? mdBatchBuffer + ((uint16_t)half * 512U) : sdBuffer;
-        if (currBuffer == 0 && half == 0) {
-          // Preserve the legacy rule: omit the first 256 header words.
-          readMdSdBlock_MD<false>(blockAddress, calcCKS, blockBuffer);
-        } else {
-          calcCKS = readMdSdBlock_MD<true>(blockAddress, calcCKS, blockBuffer);
-        }
+        const uint16_t nextChecksum = readMdSdBlock_MD(blockAddress, calcCKS, blockBuffer);
+        // Preserve the legacy rule: omit the first 256 header words.
+        if (currBuffer != 0 || half != 0) calcCKS = nextChecksum;
 
         if (!mdBatchBuffer) {
+#if OPTION_SD_OTHER_FASTCRC
+          writeSdFastStream(stream, scope, sdBuffer, 512, false);
+#else
           writeSdBufferBlock();
+#endif
         }
       }
 
       if (mdBatchBuffer) {
+#if OPTION_SD_OTHER_FASTCRC
+        writeSdFastStream(stream, scope, mdBatchBuffer, 1024, false);
+#else
         myFile.write(mdBatchBuffer, 1024);
+#endif
       }
 
       processedProgressBar += 1024;
-      draw_progressbar(processedProgressBar, totalProgressBar);
+      drawSdRomProgress(processedProgressBar, totalProgressBar);
     }
 
     free(mdBatchBuffer);
+    }
+#if SD_OTHER_PREFETCH_ENABLED
+    finishSdOtherPrefetch(pipeline, stream);
+#endif
   } else if (!md2mTransferred) {
 
   for (unsigned long currBuffer = 0; currBuffer < cartSize / 2; currBuffer += 512) {
@@ -1466,42 +1700,12 @@ void readROM_MD() {
     if (currBuffer % 16384 == 0)
       blinkLED();
 
-    if (currBuffer == 0x200000) {
-      writeSSF2PairR60_MD(8);
-      offsetSSF2Bank = 1;
-    }
-
-    // Demons of Asteborg Additional Banks
-    else if (currBuffer == 0x280000) {
-      writeSSF2PairR60_MD(10);
-      offsetSSF2Bank = 2;
-    } else if (currBuffer == 0x300000) {
-      writeSSF2PairR60_MD(12);
-      offsetSSF2Bank = 3;
-    } else if (currBuffer == 0x380000) {
-      writeSSF2PairR60_MD(14);
-      offsetSSF2Bank = 4;
-    } else if (currBuffer == 0x400000) {
-      writeSSF2PairR60_MD(16);
-      offsetSSF2Bank = 5;
-    } else if (currBuffer == 0x480000) {
-      writeSSF2PairR60_MD(18);
-      offsetSSF2Bank = 6;
-    } else if (currBuffer == 0x500000) {
-      writeSSF2PairR60_MD(20);
-      offsetSSF2Bank = 7;
-    } else if (currBuffer == 0x580000) {
-      writeSSF2PairR60_MD(22);
-      offsetSSF2Bank = 8;
-    } else if (currBuffer == 0x600000) {
-      writeSSF2PairR60_MD(24);
-      offsetSSF2Bank = 9;
-    } else if (currBuffer == 0x680000) {
-      writeSSF2PairR60_MD(26);
-      offsetSSF2Bank = 10;
-    } else if (currBuffer == 0x700000) {
-      writeSSF2PairR60_MD(28);
-      offsetSSF2Bank = 11;
+    // SSF2 and Demons of Asteborg bank switches occur at eleven aligned boundaries.
+    if (currBuffer >= 0x200000UL && currBuffer <= 0x700000UL &&
+        (currBuffer & 0x7FFFFUL) == 0) {
+      const byte bank = currBuffer >> 19;
+      writeSSF2PairR60_MD(bank * 2);
+      offsetSSF2Bank = bank - 3;
     }
 
 
@@ -1509,7 +1713,7 @@ void readROM_MD() {
 
     // update progress bar
     processedProgressBar += 1024;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    drawSdRomProgress(processedProgressBar, totalProgressBar);
   }
   if (SnKmode >= 2) {
     for (unsigned long currBuffer = 0; currBuffer < cartSizeLockon / 2; currBuffer += 512) {
@@ -1522,7 +1726,7 @@ void readROM_MD() {
 
       // update progress bar
       processedProgressBar += 1024;
-      draw_progressbar(processedProgressBar, totalProgressBar);
+      drawSdRomProgress(processedProgressBar, totalProgressBar);
     }
   }
   if (SnKmode == 3) {
@@ -1536,16 +1740,22 @@ void readROM_MD() {
 
       // update progress bar
       processedProgressBar += 1024;
-      draw_progressbar(processedProgressBar, totalProgressBar);
+      drawSdRomProgress(processedProgressBar, totalProgressBar);
     }
   }
   } // End of the original reader path when the MD 2 Mbps profile is unavailable.
   if (md2mTransferred) {
     processedProgressBar = totalProgressBar;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    drawSdRomProgress(processedProgressBar, totalProgressBar);
   }
 
+#if OPTION_SD_OTHER_FASTCRC
+  finishSdFastStream(stream, scope);
+#elif OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
   // Reset SSF2 Banks
   if (cartSize > 0x400000) {
     writeSSF2PairR60_MD(6);
@@ -1554,28 +1764,16 @@ void readROM_MD() {
   // Calculate internal checksum
   print_Msg(F("Internal checksum..."));
   display_Update();
-  if (chksum == calcCKS) {
-    showOkAndUpdate();
-  } else {
-    showChecksumMismatch_MD(calcCKS, true);
-  }
+  reportMdChecksum(chksum, calcCKS, true);
 
   // More checksums
   if (SnKmode >= 2) {
     print_Msg(F("Lock-on checksum..."));
-    if (chksumLockon == calcCKSLockon) {
-      showOkAndUpdate();
-    } else {
-      showChecksumMismatch_MD(calcCKSLockon, false);
-    }
+    reportMdChecksum(chksumLockon, calcCKSLockon, false);
   }
   if (SnKmode == 3) {
     print_Msg(F("Adittional checksum..."));
-    if (chksumSonic2 == calcCKSSonic2) {
-      showOkAndUpdate();
-    } else {
-      showChecksumMismatch_MD(calcCKSSonic2, false);
-    }
+    reportMdChecksum(chksumSonic2, calcCKSSonic2, false);
   }
 }
 
@@ -1620,17 +1818,16 @@ void writeSram_MD() {
   if (openSelectedFileForRead()) {
     if (saveType == 1 || saveType == 2 || saveType == 3) {
       for (unsigned long currByte = sramBase; currByte < sramBase + sramSize; currByte++) {
-        word data;
-        if (saveType == 1) {
-          if (segaSram16bit > 0) myFile.read();  // skip high byte
-          data = myFile.read() & 0xFF;
-        } else if (saveType == 2) {
-          data = (myFile.read() << 8) & 0xFF00;
-          if (segaSram16bit > 0) myFile.read();  // skip low byte
-        } else {
-          data = (myFile.read() << 8) & 0xFF00;
-          data |= (myFile.read() & 0xFF);
-        }
+        word data = 0;
+        // Consume the high byte first, including optional padding.
+        if (saveType != 1)
+          data = word(byte(myFile.read())) << 8;
+        else if (segaSram16bit > 0)
+          myFile.read();
+        if (saveType != 2)
+          data |= byte(myFile.read());
+        else if (segaSram16bit > 0)
+          myFile.read();
         writeWord_MD(currByte, data);
       }
     } else {
@@ -1673,8 +1870,7 @@ void readSram_MD() {
   createFolder("MD", "SAVE", romName, "srm");
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   // Open file on sd card
   if (!openNamedOutputFile()) {
@@ -1700,10 +1896,7 @@ void readSram_MD() {
     }
   }
   // Close the file:
-  closeCurrentFile();
-  showSavedToFolder();
-  println_Msg(FS(SharedFlashText::pathSeparator));
-  display_Update();
+  closeAndShowSaveFolder();
 }
 
 unsigned long verifySram_MD() {
@@ -2298,14 +2491,16 @@ void EepromWriteMode() {
 }
 
 void EepromReadData() {
-  if (eepType == 1 || eepType == 3) {
-    const byte bitShift = eepType == 1 ? 1 : 0;
+  if (eepType == 1 || eepType == 3 || eepType == 4) {
+    const byte bitShift = eepType == 4 ? 7 : (eepType == 1 ? 1 : 0);
+    const byte clockHigh = eepType == 4 ? 0xC0 : 0x03;
+    const byte clockLow = eepType == 4 ? 0x80 : 0x01;
     for (int i = 0; i < 8; i++) {
-      writeWord_MD(0x100000, 0x03);  // sda high, scl high
+      writeWord_MD(0x100000, clockHigh);
       dataIn_MD();
       eepbit[i] = (readWord_MD(0x100000) >> bitShift) & 0x1;
       dataOut_MD();
-      writeWord_MD(0x100000, 0x01);  // sda high, scl low
+      writeWord_MD(0x100000, clockLow);
     }
   } else if (eepType == 2) {  // Acclaim Type 2
     for (int i = 0; i < 8; i++) {
@@ -2316,14 +2511,6 @@ void EepromReadData() {
       dataOut_MD();
       writeWord_SDA(0x100000, 0x01);  // sda high
       writeWord_SCL(0x100000, 0x00);  // scl low
-    }
-  } else if (eepType == 4) {  // EA
-    for (int i = 0; i < 8; i++) {
-      writeWord_MD(0x100000, 0xC0);  // sda high, scl high
-      dataIn_MD();
-      eepbit[i] = ((readWord_MD(0x100000) >> 7) & 0x1);  // Read 0x100000 with Mask (bit 7)
-      dataOut_MD();
-      writeWord_MD(0x100000, 0x80);  // sda high, scl low
     }
   } else if (eepType == 5) {  // Codemasters
     for (int i = 0; i < 8; i++) {
@@ -2470,8 +2657,7 @@ void writeEepromByte(word address) {
 static void openMdBackupOutput() __attribute__((noinline));
 static void openMdBackupOutput() {
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   println_Msg(FS(SharedFlashText::textReading));
   display_Update();
@@ -2672,12 +2858,13 @@ void printRomSize_MD(int index) {
 
 void force_cartSize_MD() {
   cartSize = navigateMenu(0, sizeof(MDSize) - 1, &printRomSize_MD);
-  cartSize = pgm_read_byte(&(MDSize[cartSize])) * 131072;
+  const byte selectedMbit = pgm_read_byte(&(MDSize[cartSize]));
+  cartSize = uint32_t(selectedMbit) << 17;
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   display.setCursor(0, 56);  // Display selection at bottom
 #endif
   printRomSizeLabel();
-  print_Msg(cartSize / 131072);
+  print_Msg(selectedMbit);
   println_Msg(FS(SharedFlashText::textMbit));
   display_Update();
   delay(1000);

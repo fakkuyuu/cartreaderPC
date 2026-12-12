@@ -85,18 +85,12 @@ void setup_VBOY() {
 //  MENU
 //******************************************
 // Base Menu
-static const char* const menuOptionsVBOY[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_SET_SIZE, FSTRING_RESET };
 
 // Manual Rom size selection Menu
-static const char VBRomSizeItem1[] PROGMEM = "64 KB";
-static const char VBRomSizeItem2[] PROGMEM = "512 KB";
-static const char VBRomSizeItem3[] PROGMEM = "1 MB";
-static const char VBRomSizeItem4[] PROGMEM = "2 MB";
-static const char VBRomSizeItem5[] PROGMEM = "4 MB";
-static const char* const VBRomSizeMenu[] PROGMEM = { VBRomSizeItem1, VBRomSizeItem2, VBRomSizeItem3, VBRomSizeItem4, VBRomSizeItem5 };
+static const char* const VBRomSizeMenu[] PROGMEM = { SharedFlashText::text64KB, SharedFlashText::text512KB, SharedFlashText::text1MB, SharedFlashText::text2MB, SharedFlashText::text4MB };
 
 void vboyMenu() {
-  uint8_t mainMenu = chooseFlashMenuOption(F("VIRTUALBOY MENU"), menuOptionsVBOY, 5);
+  uint8_t mainMenu = chooseFlashMenuOption(F("VIRTUALBOY MENU"), saveSizeOperationsMenu, 5);
 
   switch (mainMenu) {
     case 0:
@@ -121,8 +115,7 @@ void vboyMenu() {
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
       // Wait for user input
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
 #endif
       break;
 
@@ -139,10 +132,7 @@ void vboyMenu() {
           println_Msg(FS(SharedFlashText::textSRAMVerifiedOK));
           display_Update();
         } else {
-          print_STR(error_STR, 0);
-          print_Msg(writeErrors);
-          printBytesLine();
-          reportVerificationError();
+          showVerificationErrorCount(writeErrors);
         }
       } else {
         print_Error(FS(SharedFlashText::textCartHasNoSRAM));
@@ -150,8 +140,7 @@ void vboyMenu() {
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
       // Wait for user input
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
 #endif
       break;
 
@@ -302,60 +291,56 @@ void getCartInfo_VB() {
   // Set control
   dataIn_VB();
 
-  for (unsigned long address = 0x10000; address <= 0x400000; address *= 2) {
+  for (byte units64K = 1; units64K <= 64; units64K <<= 1) {
     // Get PcConsole
-    word vbSerial = readWord_VB((address - 0x204) / 2);  // Cart PcConsole
+    word vbSerial = readWord_VB((uint32_t(units64K) << 15) - 0x102);  // Cart PcConsole
 
     // Get Rom/Sram sizes for known serials
-    switch (vbSerial) {
-      case 0x3431:           // 41 = Robonaut
-        cartSize = 0x10000;  // 64KB
-        break;
-
-      case 0x4D54:           // MT = Mario's Tennis
-      case 0x4832:           // H2 = Panic Bomber/Tobidase! Panibomb
-      case 0x5350:           // SP = Space Invaders
-      case 0x5353:           // SS = Space Squash
-      case 0x5452:           // TR = V-Tetris
-        cartSize = 0x80000;  // 512KB
-        break;
-
-      case 0x494D:            // IM = Insmouse no Yakata
-      case 0x4A42:            // JB = Jack Bros.
-      case 0x4D43:            // MC = Mario Clash
-      case 0x5245:            // RE = Red Alarm
-      case 0x4833:            // H3 = Vertical Force
-      case 0x5642:            // VB = Virtual Bowling
-      case 0x4A56:            // JV = Virtual Lab
-      case 0x5650:            // VP = Virtual League Baseball/Virtual Pro Yakyuu '95
-        cartSize = 0x100000;  // 1MB
-        break;
-
-      case 0x5042:            // PB = 3-D Tetris
-      case 0x4750:            // GP = Galactic Pinball
-      case 0x5344:            // SD = SD Gundam Dimension War
-      case 0x5442:            // TB = Teleroboxer
-      case 0x5646:            // VF = Virtual Fishing
-        cartSize = 0x100000;  // 1MB
-        sramSize = 0x2000;    // 8KB
-        break;
-
-      case 0x5647:            // VG = Golf/T&E Virtual Golf
-      case 0x4E46:            // NF = Nester's Funky Bowling
-      case 0x5745:            // WE = Waterworld
-        cartSize = 0x200000;  // 2MB
-        break;
-
-      case 0x5743:            // WC = Virtual Boy Wario Land
-        cartSize = 0x200000;  // 2MB
-        sramSize = 0x2000;    // 8KB
-        break;
-
-      case 0x4644:            // FD = Hyper Fighting
-      case 0x575A:            // WZ = Virtual WarZone
-        cartSize = 0x400000;  // 4MB
-        sramSize = 0x2000;    // 8KB
-        break;
+    static const uint16_t serials[] PROGMEM = {
+      0x3431,  // 41 = Robonaut
+      0x4D54,  // MT = Mario's Tennis
+      0x4832,  // H2 = Panic Bomber/Tobidase! Panibomb
+      0x5350,  // SP = Space Invaders
+      0x5353,  // SS = Space Squash
+      0x5452,  // TR = V-Tetris
+      0x494D,  // IM = Insmouse no Yakata
+      0x4A42,  // JB = Jack Bros.
+      0x4D43,  // MC = Mario Clash
+      0x5245,  // RE = Red Alarm
+      0x4833,  // H3 = Vertical Force
+      0x5642,  // VB = Virtual Bowling
+      0x4A56,  // JV = Virtual Lab
+      0x5650,  // VP = Virtual League Baseball/Virtual Pro Yakyuu '95
+      0x5042,  // PB = 3-D Tetris
+      0x4750,  // GP = Galactic Pinball
+      0x5344,  // SD = SD Gundam Dimension War
+      0x5442,  // TB = Teleroboxer
+      0x5646,  // VF = Virtual Fishing
+      0x5647,  // VG = Golf/T&E Virtual Golf
+      0x4E46,  // NF = Nester's Funky Bowling
+      0x5745,  // WE = Waterworld
+      0x5743,  // WC = Virtual Boy Wario Land
+      0x4644,  // FD = Hyper Fighting
+      0x575A,  // WZ = Virtual WarZone
+    };
+    // End index (exclusive) and capacity flags for each run of serials.
+    static const struct { byte end, flags; } groups[] PROGMEM = {
+      {1, 0x01},
+      {6, 0x08},
+      {14, 0x10},
+      {19, 0x90},
+      {22, 0x20},
+      {23, 0xA0},
+      {25, 0xC0},
+    };
+    for (byte i = 0; i < sizeof(serials) / sizeof(serials[0]); ++i) {
+      if (vbSerial != pgm_read_word(&serials[i])) continue;
+      byte group = 0;
+      while (i >= pgm_read_byte(&groups[group].end)) ++group;
+      const byte flags = pgm_read_byte(&groups[group].flags);
+      cartSize = (uint32_t)(flags & 0x7F) << 16;
+      if (flags & 0x80) sramSize = 0x2000;
+      break;
     }
 
     if (cartSize)
@@ -384,8 +369,7 @@ void getCartInfo_VB() {
   display_Clear();
   println_Msg(FS(SharedFlashText::textCartInfo));
   println_Msg(FS(FSTRING_SPACE));
-  print_Msg(FS(FSTRING_NAME));
-  println_Msg(romName);
+  showRomNameLine();
 
   print_Msg(FS(FSTRING_SIZE));
   if (cartSize == 0) {
@@ -410,8 +394,7 @@ void getCartInfo_VB() {
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   // Wait for user input
   // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 #endif
 }
 
@@ -444,7 +427,7 @@ void readROM_VB() {
       writeSdBufferBlock();
       d = 0;
       progress += 512;
-      draw_progressbar(progress, cartSize);
+      drawSdRomProgress(progress, cartSize);
     }
   } else {
     for (unsigned long currBuffer = 0; currBuffer < cartSize / 2; currBuffer += 256) {
@@ -458,7 +441,7 @@ void readROM_VB() {
       writeSdBufferBlock();
       d = 0;
       progress += 512;
-      draw_progressbar(progress, cartSize);
+      drawSdRomProgress(progress, cartSize);
     }
   }
   closeCurrentFile();
@@ -469,10 +452,7 @@ void readROM_VB() {
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   // Wait for user input
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  blankLineAndWaitForButton();
 #endif
 }
 
@@ -483,19 +463,14 @@ void readROM_VB() {
 void writeSRAM_VB() {
   dataOut_VB();
 
-  sprintf(filePath, "%s/%s", filePath, fileName);
-  println_Msg(FS(SharedFlashText::writingProgress));
-  println_Msg(filePath);
-  display_Update();
+  appendPathAndShowWritingProgress();
 
   if (openSelectedFileForRead()) {
     for (unsigned long currByte = 0; currByte < sramSize; currByte++) {
       //        writeWord_VB(currByte, ((myFile.read() << 8 ) & 0xFF));
       writeByte_VB(currByte, (myFile.read()));
     }
-    closeCurrentFile();
-    printDoneLine();
-    display_Update();
+    closeAndShowDone();
   } else {
     fatalSdError();
   }
@@ -507,8 +482,7 @@ void readSRAM_VB() {
 
   createFolder("VBOY", "SAVE", romName, "srm");
 
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   if (!openNamedOutputFile()) {
     fatalSdError();
@@ -520,11 +494,7 @@ void readSRAM_VB() {
     }
     writeSdBufferBlock();
   }
-  closeCurrentFile();
-  print_Msg(FS(SharedFlashText::textSavedTo));
-  print_Msg(folder);
-  println_Msg(FS(SharedFlashText::pathSeparator));
-  display_Update();
+  closeAndShowSaveFolder();
 }
 
 unsigned long verifySRAM_VB() {
@@ -557,24 +527,10 @@ unsigned long verifySRAM_VB() {
 
 void setRomSize() {
   unsigned char VBRomSize;
-  VBRomSize = chooseFlashMenuOption(F("Select ROM size"), VBRomSizeMenu, 5);
-  switch (VBRomSize) {
-    case 0:
-      cartSize = 0x10000;    // 64KB
-      break;
-    case 1:
-      cartSize = 0x80000;    // 512KB
-      break;
-    case 2:
-      cartSize = 0x100000;   // 1MB
-      break;
-    case 3:
-      cartSize = 0x200000;   // 2MB
-      break;
-    case 4:
-      cartSize = 0x400000;   // 4MB
-      break;
-  }
+  VBRomSize = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), VBRomSizeMenu, 5);
+  static const byte units64K[] PROGMEM = { 1, 8, 16, 32, 64 };
+  if (VBRomSize < sizeof(units64K))
+    cartSize = uint32_t(pgm_read_byte(&units64K[VBRomSize])) << 16;
   getCartInfo_VB();
 }
 #endif

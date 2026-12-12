@@ -441,12 +441,13 @@ void dataIn_LOOPY() {
 bool setRomName_LOOPY(const char* database, char* crcStr, int stripExtensionChars = 4) {
   char gamename[96];
   char crc_search[9];
-  bool found;
+  bool found = false;
 
   resetStorageDirectory();
   if (!myFile.open(database, O_READ)) {
     return false;
   }
+  seekDbRecordFast(myFile, 0, crcStr);
   while (myFile.available()) {
     get_line(gamename, &myFile, sizeof(gamename));
     get_line(crc_search, &myFile, sizeof(crc_search));

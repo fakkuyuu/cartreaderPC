@@ -61,7 +61,54 @@
 #include "OSCR.h"
 #include "StandaloneAuto.h"
 #include "ConnectedReaderDisplay.h"
+#include "SdCrcReadback.h"
+#include "SdCrc32Avr.h"
+#if SD_STREAM_FASTCRC_ENABLED
+#include "SdFastCrcFused.h"
+#endif
+#if defined(ENABLE_SNES) && (OPTION_SNES_SD_FASTCRC || OPTION_SD_ROM_WRITE_FAST)
+#include "SnesSdFastCrc.h"
+#endif
+#if OPTION_SD_ROM_WRITE_FAST || SD_OTHER_FASTCRC_ENABLED
+#include "SdRomWriteScope.h"
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+static void beginSdRomWrite(SdRomWriteScope& scope, uint32_t bytes);
+static void finishSdRomWrite(SdRomWriteScope& scope);
+#endif
+#if SD_OTHER_FASTCRC_ENABLED
+static void beginSdFastStream(SdRomFastStream& stream, uint32_t bytes);
+static void writeSdFastStream(SdRomFastStream& stream, SdRomWriteScope& scope,
+                              const uint8_t* data, uint16_t count, bool sumBytes);
+static void finishSdFastStream(SdRomFastStream& stream, SdRomWriteScope& scope);
+#endif
+#if SD_OTHER_FASTCRC_ENABLED && OPTION_SD_ROM_WRITE_FAST && OPTION_SD_OTHER_PREFETCH && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && defined(__AVR_ATmega2560__)
+#define SD_OTHER_PREFETCH_ENABLED 1
+#else
+#define SD_OTHER_PREFETCH_ENABLED 0
+#endif
+#if SD_N64_STREAM_ENABLED && OPTION_SD_ROM_WRITE_FAST && defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && defined(__AVR_ATmega2560__)
+#define SD_N64_PREFETCH_ENABLED 1
+#else
+#define SD_N64_PREFETCH_ENABLED 0
+#endif
+#if SD_OTHER_PREFETCH_ENABLED || SD_N64_PREFETCH_ENABLED
+#include "SdRomPairPipeline.h"
+typedef void (*SdRomSectorKernel)(const uint8_t*, uint8_t*, uint32_t, SdFastCrcCandidate&);
+static void beginSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastStream& stream,
+                                 const SdRomWriteScope& scope, bool ramCrc = false, bool borrowPc = false);
+static void writeSdOtherPrefetch(SdRomPairPipeline& pipeline, SdRomFastStream& stream,
+                                 SdRomWriteScope& scope, uint32_t nextAddress, bool more,
+                                 SdRomReadPair readPair, SdRomPairSum sumMode,
+                                 SdRomSectorKernel kernel = nullptr);
+static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastStream& stream);
+#endif
+#include "SdCrcAlignedTable.h"
+#include "SdLogBulk.h"
+#include "SdProgressPanel.h"
+#include "SdDumpDirectory.h"
 #include "BootDumpCursor.h"
+#include "IndexedTextDbP55.h"
 
 void getCartInfo_MD() __attribute__((noinline));
 void showCartInfo_GB() __attribute__((noinline));
@@ -74,6 +121,7 @@ void clearAndShowVerifying() __attribute__((noinline));
 void closeAndGreenLed() __attribute__((noinline));
 void showVerificationBytesTail() __attribute__((noinline));
 void formatFixedHex(char* dest, uint32_t value, uint8_t digits) __attribute__((noinline));
+unsigned int checksumSdBlock() __attribute__((noinline));
 void getCartInfo_GBA() __attribute__((noinline));
 void browseRootFileWithPathAndClear(const __FlashStringHelper* label) __attribute__((noinline));
 void appendSelectedFilePath() __attribute__((noinline));
@@ -88,10 +136,12 @@ void showEraseLabelAndUpdate() __attribute__((noinline));
 void showClockGeneratorMissing() __attribute__((noinline, noreturn));
 void setup_GBA() __attribute__((noinline));
 void showNoSramError() __attribute__((noinline));
+void setup_Snes() __attribute__((noinline));
 void blankLineAndUpdate() __attribute__((noinline));
 void showWritingFlashAndUpdate() __attribute__((noinline));
 void showFileNameAndUpdate() __attribute__((noinline));
 void closeAndClearDisplay() __attribute__((noinline));
+void showNpEraseWarningP51() __attribute__((noinline));
 void showEraseReproWarning() __attribute__((noinline));
 void showPathEllipsisAndUpdate() __attribute__((noinline));
 void showReproCartSizeMb() __attribute__((noinline));
@@ -103,7 +153,11 @@ void closeBlankAndClear() __attribute__((noinline));
 void showInvalidChecksumTail() __attribute__((noinline));
 void showUnknownFlashIdAndWait() __attribute__((noinline));
 void showTurnOffPowerAndUpdate() __attribute__((noinline));
+#if defined(ENABLE_MD) && OPTION_SD_OTHER_FASTCRC
+void readROM_MD(SdRomFastStream& stream) __attribute__((noinline));
+#else
 void readROM_MD() __attribute__((noinline));
+#endif
 void showRomNameAndSerial() __attribute__((noinline));
 void closeAndShowSramWritten() __attribute__((noinline));
 void showResettingAndUpdate() __attribute__((noinline));
@@ -128,6 +182,7 @@ void showPressButtonAndUpdate() __attribute__((noinline));
 void showVerifiedAndUpdate() __attribute__((noinline));
 void showBlankCheckAndUpdate() __attribute__((noinline));
 void promptAndResetArduino() __attribute__((noinline, noreturn));
+void writeMPK() __attribute__((noinline));
 void resetFileBrowserToRoot() __attribute__((noinline));
 void showFilePathAndUpdate() __attribute__((noinline));
 
@@ -143,6 +198,9 @@ FsFile myFile;
 // it out of HybridFsFile avoids a second PC file object and preserves RAM for
 // the 512-byte ROM transfer cache.
 PhysicalFsFile myLog;
+#if OPTION_SD_LOG_BULK && OPTION_SD_LOG_INCREMENTAL
+static SdLogLastHeader sdLogScanCache;
+#endif
 bool dont_log = false;
 #endif
 
@@ -222,6 +280,11 @@ void pcVerificationResult(uint8_t code) {
 // Etherkit Clock Generator
 #include <si5351.h>
 Si5351 clockgen;
+static void setFixedClockPlls() __attribute__((noinline));
+static void setFixedClockPlls() {
+  clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
+  clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
+}
 bool i2c_found;
 
 // RTC Library
@@ -281,7 +344,6 @@ template<class T> int EEPROM_readAnything(int ee, T& value) {
 #define press_to_select_STR 16
 
 // This array holds the most often used strings
-constexpr char string_press_button0[] PROGMEM = "Press Button...";
 constexpr char string_sd_error1[] PROGMEM = "SD Error";
 constexpr char string_did_not_verify3[] PROGMEM = "did not verify";
 constexpr char string_bytes4[] PROGMEM = " bytes ";
@@ -290,19 +352,25 @@ constexpr char string_create_file6[] PROGMEM = "Can't create file";
 constexpr char string_open_file7[] PROGMEM = "Can't open file";
 constexpr char string_file_too_big8[] PROGMEM = "File too big";
 constexpr char string_done9[] PROGMEM = "Done";
-constexpr char string_saving_to10[] PROGMEM = "Saving to ";
-constexpr char string_verifying11[] PROGMEM = "Verifying...";
 constexpr char string_flashing_file12[] PROGMEM = "Flashing file ";
 constexpr char string_press_to_change13[] PROGMEM = "Press left to Change";
 constexpr char string_right_to_select14[] PROGMEM = "and right to Select";
 constexpr char string_rotate_to_change15[] PROGMEM = "Rotate to Change";
 constexpr char string_press_to_select16[] PROGMEM = "Press to Select";
 
+#if defined(ENABLE_SMS) || defined(ENABLE_PCE) || defined(ENABLE_POKE) || defined(ENABLE_LJPRO)
+static const char* const readRomResetMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRING_RESET };
+#endif
+
+#if defined(ENABLE_SMS) || defined(ENABLE_VBOY)
+static const char* const saveSizeOperationsMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_SET_SIZE, FSTRING_RESET };
+#endif
+
 static constexpr const char* const string_table[] PROGMEM = {
-  string_press_button0, string_sd_error1, FSTRING_RESET,
+  SharedFlashText::textPressButton, string_sd_error1, FSTRING_RESET,
   string_did_not_verify3, string_bytes4, string_error5, string_create_file6,
-  string_open_file7, string_file_too_big8, string_done9, string_saving_to10,
-  string_verifying11, string_flashing_file12, string_press_to_change13,
+  string_open_file7, string_file_too_big8, string_done9, SharedFlashText::textSavingTo,
+  SharedFlashText::textVerifying, string_flashing_file12, string_press_to_change13,
   string_right_to_select14, string_rotate_to_change15, string_press_to_select16
 };
 
@@ -426,6 +494,19 @@ void __attribute__((noinline)) setupSnesTailR49() {
   DDRJ |= (1 << 0);
 }
 
+// SFM and Satellaview use the same 16-cycle bank read sequence.
+byte readBankR94_SFM_SV(byte myBank, word myAddress) __attribute__((noinline));
+byte readBankR94_SFM_SV(byte myBank, word myAddress) {
+  PORTL = myBank;
+  PORTF = myAddress & 0xFF;
+  PORTK = (myAddress >> 8) & 0xFF;
+  __asm__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t"
+          "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t"
+          "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t"
+          "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+  return PINC;
+}
+
 void __attribute__((noinline)) setupSharedBusR49() {
   DDRF = 0xFF;
   DDRK = 0xFF;
@@ -472,6 +553,8 @@ void resetArduino(void) {
 
 // Progressbar
 void draw_progressbar(uint32_t processedsize, uint32_t totalsize, bool reportToPc);
+void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool sparsePanel);
+static void updateDisplay(bool waitForSerial, bool refreshPanel);
 void blinkLEDLocal();
 
 // used by MD and NES modules
@@ -496,60 +579,23 @@ byte iNES_HEADER[16];
 //******************************************
 // CRC32
 //******************************************
-// CRC32 lookup table // 256 entries
-constexpr uint32_t crc_32_tab[] PROGMEM = { /* CRC polynomial 0xedb88320 */
-  0x00000000, 0x77073096, 0xee0e612c, 0x990951ba, 0x076dc419, 0x706af48f,
-  0xe963a535, 0x9e6495a3, 0x0edb8832, 0x79dcb8a4, 0xe0d5e91e, 0x97d2d988,
-  0x09b64c2b, 0x7eb17cbd, 0xe7b82d07, 0x90bf1d91, 0x1db71064, 0x6ab020f2,
-  0xf3b97148, 0x84be41de, 0x1adad47d, 0x6ddde4eb, 0xf4d4b551, 0x83d385c7,
-  0x136c9856, 0x646ba8c0, 0xfd62f97a, 0x8a65c9ec, 0x14015c4f, 0x63066cd9,
-  0xfa0f3d63, 0x8d080df5, 0x3b6e20c8, 0x4c69105e, 0xd56041e4, 0xa2677172,
-  0x3c03e4d1, 0x4b04d447, 0xd20d85fd, 0xa50ab56b, 0x35b5a8fa, 0x42b2986c,
-  0xdbbbc9d6, 0xacbcf940, 0x32d86ce3, 0x45df5c75, 0xdcd60dcf, 0xabd13d59,
-  0x26d930ac, 0x51de003a, 0xc8d75180, 0xbfd06116, 0x21b4f4b5, 0x56b3c423,
-  0xcfba9599, 0xb8bda50f, 0x2802b89e, 0x5f058808, 0xc60cd9b2, 0xb10be924,
-  0x2f6f7c87, 0x58684c11, 0xc1611dab, 0xb6662d3d, 0x76dc4190, 0x01db7106,
-  0x98d220bc, 0xefd5102a, 0x71b18589, 0x06b6b51f, 0x9fbfe4a5, 0xe8b8d433,
-  0x7807c9a2, 0x0f00f934, 0x9609a88e, 0xe10e9818, 0x7f6a0dbb, 0x086d3d2d,
-  0x91646c97, 0xe6635c01, 0x6b6b51f4, 0x1c6c6162, 0x856530d8, 0xf262004e,
-  0x6c0695ed, 0x1b01a57b, 0x8208f4c1, 0xf50fc457, 0x65b0d9c6, 0x12b7e950,
-  0x8bbeb8ea, 0xfcb9887c, 0x62dd1ddf, 0x15da2d49, 0x8cd37cf3, 0xfbd44c65,
-  0x4db26158, 0x3ab551ce, 0xa3bc0074, 0xd4bb30e2, 0x4adfa541, 0x3dd895d7,
-  0xa4d1c46d, 0xd3d6f4fb, 0x4369e96a, 0x346ed9fc, 0xad678846, 0xda60b8d0,
-  0x44042d73, 0x33031de5, 0xaa0a4c5f, 0xdd0d7cc9, 0x5005713c, 0x270241aa,
-  0xbe0b1010, 0xc90c2086, 0x5768b525, 0x206f85b3, 0xb966d409, 0xce61e49f,
-  0x5edef90e, 0x29d9c998, 0xb0d09822, 0xc7d7a8b4, 0x59b33d17, 0x2eb40d81,
-  0xb7bd5c3b, 0xc0ba6cad, 0xedb88320, 0x9abfb3b6, 0x03b6e20c, 0x74b1d29a,
-  0xead54739, 0x9dd277af, 0x04db2615, 0x73dc1683, 0xe3630b12, 0x94643b84,
-  0x0d6d6a3e, 0x7a6a5aa8, 0xe40ecf0b, 0x9309ff9d, 0x0a00ae27, 0x7d079eb1,
-  0xf00f9344, 0x8708a3d2, 0x1e01f268, 0x6906c2fe, 0xf762575d, 0x806567cb,
-  0x196c3671, 0x6e6b06e7, 0xfed41b76, 0x89d32be0, 0x10da7a5a, 0x67dd4acc,
-  0xf9b9df6f, 0x8ebeeff9, 0x17b7be43, 0x60b08ed5, 0xd6d6a3e8, 0xa1d1937e,
-  0x38d8c2c4, 0x4fdff252, 0xd1bb67f1, 0xa6bc5767, 0x3fb506dd, 0x48b2364b,
-  0xd80d2bda, 0xaf0a1b4c, 0x36034af6, 0x41047a60, 0xdf60efc3, 0xa867df55,
-  0x316e8eef, 0x4669be79, 0xcb61b38c, 0xbc66831a, 0x256fd2a0, 0x5268e236,
-  0xcc0c7795, 0xbb0b4703, 0x220216b9, 0x5505262f, 0xc5ba3bbe, 0xb2bd0b28,
-  0x2bb45a92, 0x5cb36a04, 0xc2d7ffa7, 0xb5d0cf31, 0x2cd99e8b, 0x5bdeae1d,
-  0x9b64c2b0, 0xec63f226, 0x756aa39c, 0x026d930a, 0x9c0906a9, 0xeb0e363f,
-  0x72076785, 0x05005713, 0x95bf4a82, 0xe2b87a14, 0x7bb12bae, 0x0cb61b38,
-  0x92d28e9b, 0xe5d5be0d, 0x7cdcefb7, 0x0bdbdf21, 0x86d3d2d4, 0xf1d4e242,
-  0x68ddb3f8, 0x1fda836e, 0x81be16cd, 0xf6b9265b, 0x6fb077e1, 0x18b74777,
-  0x88085ae6, 0xff0f6a70, 0x66063bca, 0x11010b5c, 0x8f659eff, 0xf862ae69,
-  0x616bffd3, 0x166ccf45, 0xa00ae278, 0xd70dd2ee, 0x4e048354, 0x3903b3c2,
-  0xa7672661, 0xd06016f7, 0x4969474d, 0x3e6e77db, 0xaed16a4a, 0xd9d65adc,
-  0x40df0b66, 0x37d83bf0, 0xa9bcae53, 0xdebb9ec5, 0x47b2cf7f, 0x30b5ffe9,
-  0xbdbdf21c, 0xcabac28a, 0x53b39330, 0x24b4a3a6, 0xbad03605, 0xcdd70693,
-  0x54de5729, 0x23d967bf, 0xb3667a2e, 0xc4614ab8, 0x5d681b02, 0x2a6f2b94,
-  0xb40bbe37, 0xc30c8ea1, 0x5a05df1b, 0x2d02ef8d
+// One 16-entry reflected CRC32 nibble table, used twice for the full byte contribution.
+static const uint32_t crc32Nibble[] PROGMEM = {
+  0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C,
+  0xEDB88320, 0xF00F9344, 0xD6D6A3E8, 0xCB61B38C, 0x9B64C2B0, 0x86D3D2D4, 0xA00AE278, 0xBDBDF21C
 };
+
+static uint32_t __attribute__((noinline)) crc32UpdateByte(uint32_t crc, uint8_t value) {
+  const uint8_t index = uint8_t(crc ^ value);
+  const uint32_t low = pgm_read_dword(crc32Nibble + (index & 15));
+  return (crc >> 8) ^ (low >> 4) ^ pgm_read_dword(crc32Nibble + ((uint8_t(low) ^ (index >> 4)) & 15));
+}
 
 // Defined as a macros, as compiler disregards inlining requests and these are
 // performance-critical functions.
 #define UPDATE_CRC(crc, ch) \
   do { \
-    uint8_t idx = ((crc) ^ (ch)) & 0xff; \
-    uint32_t tab_value = pgm_read_dword(crc_32_tab + idx); \
-    (crc) = tab_value ^ ((crc) >> 8); \
+    (crc) = crc32UpdateByte((crc), (ch)); \
   } while (0)
 
 uint32_t updateCRC(const byte* buffer, size_t length, uint32_t crc) {
@@ -565,14 +611,164 @@ uint32_t calculateCRC(const byte* buffer, size_t length) {
   return ~crc;
 }
 
-uint32_t calculateCRC(FsFile& infile) {
-  int32_t byte_count;
-  uint32_t crc = 0xFFFFFFFF;
+// Keep the small nibble routine for short/header and remote CRC users.
+// Long physical-file CRC passes reuse the full table already in PcStorage.
+// Select RAM/Flash outside the byte loop. Flash fallback is the upstream
+// single-lookup algorithm, even when a 1024-byte RAM copy cannot be allocated.
+template <bool Ram>
+static inline __attribute__((always_inline)) uint32_t crc32TableByte(
+    uint32_t crc, uint8_t value, const uint32_t* table) {
+  const uint8_t index = uint8_t(crc) ^ value;
+  return (crc >> 8) ^ (Ram ? table[index] : pgm_read_dword(table + index));
+}
 
-  while ((byte_count = infile.read(sdBuffer, sizeof(sdBuffer))) > 0) {
-    crc = updateCRC(sdBuffer, byte_count, crc);
+static uint32_t updatePhysicalCRC(const byte* buffer, size_t length, uint32_t crc,
+                                  const uint32_t* ramTable, const uint32_t* flashTable) {
+  const byte* end = buffer + length;
+  if (ramTable) {
+    return sdCrc32RamUpdate(buffer, length, crc, ramTable);
+  } else if (flashTable) {
+    while (buffer != end) crc = crc32TableByte<false>(crc, *buffer++, flashTable);
+  } else {
+    return updateCRC(buffer, length, crc);
   }
-  return ~crc;
+  return crc;
+}
+
+#if SD_STREAM_FASTCRC_ENABLED
+// GBA and SNES share the existing Flash CRC kernel and table; the GBA
+// send/prefetch fusion is deliberately left unchanged.
+static inline uint32_t sdFastCrcUpdate512(const uint8_t* data, uint32_t raw,
+                                         const uint32_t* table) {
+#if defined(__AVR_ATmega2560__)
+  return gbaSdFastCrcFlash512(data, raw, table);
+#else
+  return updatePhysicalCRC(data, 512, raw, nullptr, table);
+#endif
+}
+#if (defined(ENABLE_SNES) && OPTION_SNES_SD_FASTCRC) || ((defined(ENABLE_GBX) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST)) && OPTION_SD_OTHER_FASTCRC)
+static inline uint32_t sdFastCrcSumUpdate512(const uint8_t* data, uint32_t raw,
+                                            uint16_t& sum) {
+  const uint32_t* table = PcLink::crc32FlashTable();
+#if defined(__AVR_ATmega2560__)
+  return sdFastCrcSumFlash512(data, raw, table, &sum);
+#else
+  sum = 0;
+  for (uint16_t i = 0; i < 512; ++i) sum += data[i];
+  return sdFastCrcUpdate512(data, raw, table);
+#endif
+}
+#endif
+#endif
+
+uint32_t calculateCRC(FsFile& infile) {
+  // Preserve the existing remote/short CRC algorithm and PC transport.
+  if (infile.isPc()) {
+    int32_t byte_count;
+    uint32_t crc = 0xFFFFFFFF;
+    while ((byte_count = infile.read(sdBuffer, sizeof(sdBuffer))) > 0)
+      crc = updateCRC(sdBuffer, byte_count, crc);
+    return ~crc;
+  }
+
+  const bool profile = OPTION_VERBOSE_PROFILE && PcLink::connected();
+  const uint32_t passStarted = profile ? micros() : 0;
+  const uint32_t size = infile.fileSize();
+  const uint32_t position = infile.curPosition();
+  if (position > size) {
+    infile.close();
+    print_FatalError(F("SD CRC32 invalid position"));
+  }
+
+  bool restoreSharedSpi = false;
+#if defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_DEDICATED_SPI
+  // The standard HW3 OLED is I2C. No display or other filesystem access
+  // occurs inside the full readback loop. Preserve the original SPI clock.
+  if (!sd.physicalDedicatedSpi())
+    restoreSharedSpi = sd.setPhysicalDedicatedSpi(true);
+#endif
+  const bool dedicated = sd.physicalDedicatedSpi();
+  void* ramAllocation = nullptr;
+  uint32_t* ramTable;
+#if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
+  SdCrcAlignmentReport alignment = {-32768, -32768, 0};
+  if (dedicated) ramTable = PcLink::acquireSdCrc32AlignedRamTable(ramAllocation, alignment);
+  else
+#endif
+  {
+    ramTable = PcLink::acquireSdCrc32RamTable();
+    ramAllocation = ramTable;
+  }
+  const uint32_t* flashTable = ramTable ? nullptr : PcLink::crc32FlashTable();
+  sdHostCrcTable(ramTable != nullptr);
+  const bool usedRam = ramTable != nullptr;
+  sd.beginPhysicalCrcPipeline(ramTable);
+  const SdCrcReadResult result = readSdCrc32(infile, sdBuffer, sizeof(sdBuffer),
+      size - position, profile,
+      [ramTable, flashTable](const uint8_t* data, size_t length, uint32_t crc) {
+#if SPI_DRIVER_SELECT == 3
+        if (sd.takePhysicalCrcPipeline(data, length, crc)) return crc;
+#endif
+        return updatePhysicalCRC(data, length, crc, ramTable, flashTable);
+      },
+      []() -> uint32_t { return micros(); }
+#if SPI_DRIVER_SELECT == 3
+      , [](uint8_t* dst, size_t count, uint32_t crc) {
+        sd.preparePhysicalCrcPipeline(dst, count, crc);
+      }
+#endif
+      );
+  uint32_t alignedBlocks = 0;
+  uint8_t spiCode = 255;
+  const uint32_t fusedBlocks = sd.endPhysicalCrcPipeline(&alignedBlocks, &spiCode);
+#if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
+  const uint16_t tableLow = ramTable ? uint8_t(reinterpret_cast<uintptr_t>(ramTable)) : 256;
+#endif
+  if (ramAllocation) free(ramAllocation);
+
+  // Stop the dedicated read transaction and restore the bus before any
+  // display/log/database operation, even when the file read failed.
+  const bool restored = !restoreSharedSpi || sd.setPhysicalDedicatedSpi(false);
+  if (profile) {
+    const uint32_t elapsed = micros() - passStarted;
+    pcPrintSdMetric(F("[SD CRC32 profile] dedicated="), dedicated);
+    PcConsole.print(F(" table=")); PcConsole.print(usedRam ? SD_SHARED_FLASH(ramName) : SD_SHARED_FLASH(flashName));
+    pcPrintSdMetric(SD_SHARED_FLASH(bytes), result.bytes);
+    pcPrintSdMetric(SD_SHARED_FLASH(readUs), result.readUs);
+    pcPrintSdMetric(F(" crc_us="), result.crcUs);
+    pcPrintSdMetric(SD_SHARED_FLASH(elapsedUs), elapsed);
+    pcPrintSdMetric(F(" complete="), result.complete);
+    pcPrintSdMetric(F(" restored="), restored);
+    PcConsole.print(F(" rx="));
+#if SPI_DRIVER_SELECT == 3
+    PcConsole.print(fusedBlocks ? F("FUSED") : F("EXT-C"));
+#else
+    PcConsole.print(F("SDFAT"));
+#endif
+    pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), fusedBlocks);
+#if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
+    pcPrintSdMetric(F(" aligned_blocks="), alignedBlocks);
+#endif
+    pcPrintSdMetric(F(" fallback_bytes="), result.bytes - fusedBlocks * 512UL);
+#if defined(__AVR__) && defined(__AVR_HAVE_MUL__) && OPTION_SD_CRC32_AVR_ASM
+    PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("AVR4") : SD_SHARED_FLASH(flashName));
+#else
+    PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("C") : SD_SHARED_FLASH(flashName));
+#endif
+#if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
+    pcPrintSdMetric(F("[SD CRC32 alignment] status="), alignment.status);
+    PcConsole.print(F(" gap_before=")); PcConsole.print(alignment.before);
+    PcConsole.print(F(" gap_after=")); PcConsole.print(alignment.after);
+    pcPrintSdMetric(F(" table_lo="), tableLow);
+    pcPrintSdMetricLine(F(" spi_code="), spiCode);
+#endif
+  }
+  if (!restored || !result.complete) {
+    infile.close();
+    // A failed/incomplete read is never passed to the database as a CRC.
+    print_FatalError(restored ? F("SD CRC32 read incomplete") : F("SD CRC32 SPI restore failed"));
+  }
+  return result.crc;
 }
 
 // Calculate rom's CRC32 from SD
@@ -582,7 +778,10 @@ uint32_t calculateCRC(char* fileName, char* folder, unsigned long offset) {
 
   sd.chdir(folder);
   if (infile.open(fileName, O_READ)) {
-    infile.seek(offset);
+    if (!infile.seek(offset) && !infile.isPc()) {
+      infile.close();
+      print_FatalError(F("SD CRC32 seek failed"));
+    }
     result = calculateCRC(infile);
     infile.close();
     return result;
@@ -592,7 +791,7 @@ uint32_t calculateCRC(char* fileName, char* folder, unsigned long offset) {
     //print_Msg(folder);
     //print_Msg(FS(SharedFlashText::pathSeparator));
     //print_Msg(fileName);
-    print_FatalError(F(" not found"));
+    print_FatalError(FS(SharedFlashText::textClockGeneratorNotFound + sizeof("Clock Generator") - 1));
     return 0;
   }
 }
@@ -622,20 +821,12 @@ void printCRC(char* checkFile, uint32_t* crcCopy, unsigned long offset, char* di
 //******************************************
 //Skip line
 void skip_line(FsFile* readfile) {
-  int i = 0;
-  char str_buf;
-
   while (readfile->available()) {
-    //Read 1 byte from file
-    str_buf = readfile->read();
-
-    //if end of file or newline found, execute command
-    if (str_buf == '\r') {
-      readfile->read();  //dispose \n because \r\n
+    if (readfile->read() == '\r') {
+      readfile->read();  // dispose LF following CR
       break;
     }
-    i++;
-  }  //End while
+  }
 }
 
 //Get line from file
@@ -657,15 +848,10 @@ void get_line(char* str_buf, FsFile* readfile, uint8_t maxi) {
   }
   str_buf[maxi - 1] = 0;
   // EOL was not found, keep looking (slower)
-  while (readfile->available()) {
-    if (readfile->read() == '\r') {
-      readfile->read();  // read \n because \r\n
-      break;
-    }
-  }
+  skip_line(readfile);
 }
 
-void rewind_line(FsFile& readfile, byte count = 1) {
+void rewind_line(FsFile& readfile, byte count = 1, uint32_t floor = 0) {
   uint32_t position = readfile.curPosition();
   // To seek one line back, this code must step over the first newline it finds
   // in order to exit the current line and enter the end of the previous one.
@@ -674,7 +860,7 @@ void rewind_line(FsFile& readfile, byte count = 1) {
   count++;
   for (byte count_newline = 0; count_newline < count; count_newline++) {
     // Go to the strictly previous '\n', or file start.
-    while (position) {
+    while (position > floor) {
       // Seek back first (keeping position updated)...
       position--;
       readfile.seekCur(-1);
@@ -687,7 +873,7 @@ void rewind_line(FsFile& readfile, byte count = 1) {
   }
   // If not at file start, the current character is the '\n' just before the
   // desired line, so advance by one.
-  if (position)
+  if (position > floor)
     readfile.seekCur(1);
 }
 
@@ -695,10 +881,10 @@ void rewind_line(FsFile& readfile, byte count = 1) {
 // NES database records store the 16-byte header as 32 ASCII hex digits.
 // Decode pairs directly rather than pulling in scanf's general parser.
 static uint8_t nesHexDigit(char c) {
-  if (c >= '0' && c <= '9') return c - '0';
-  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-  return 0xFF;
+  uint8_t digit = static_cast<uint8_t>(c - '0');
+  if (digit < 10) return digit;
+  digit = static_cast<uint8_t>((static_cast<uint8_t>(c) | 0x20) - 'a');
+  return digit < 6 ? digit + 10 : 0xFF;
 }
 
 static void decodeNesHeader(const char* input, uint8_t* output) __attribute__((noinline));
@@ -712,27 +898,82 @@ static void decodeNesHeader(const char* input, uint8_t* output) {
 }
 #endif
 
+// All physical SD checksum searches require the indexed text format.
+// Plain text remains valid for manual-only cartridge lists and the
+// PC virtual filesystem, which keeps its existing protocol.
+static uint32_t indexedTextStartP55(FsFile& file, bool required = false) {
+  if (file.isPc()) return 0;
+  TextDbIndexP55 index;
+  const TextDbStateP55 state = index.read(file);
+  if (state == TXTDB_BROKEN || (required && state != TXTDB_VALID))
+    print_FatalError(F("DB index invalid"));
+  return state == TXTDB_VALID ? index.start : 0;
+}
+static void __attribute__((noinline)) seekIndexedTextP55(FsFile& file,
+    bool secondary, const char* key, const char* alt, bool* unique, bool replayLast) {
+  TextDbIndexP55 index;
+  if (index.read(file) != TXTDB_VALID ||
+      !index.seek(file, secondary, key, alt, unique, replayLast))
+    print_FatalError(F("DB index invalid"));
+}
+static void seekDbRecordFast(FsFile& file, uint8_t field, const char* key) {
+  if (file.isPc()) {
+    // Preserve the existing host query and fallback protocol.
+    if (!file.findRecord(field, key)) file.seekSet(0);
+  } else {
+    seekIndexedTextP55(file, field != 0, key, nullptr, nullptr, false);
+  }
+}
+
+// Connected SD verification only: console packets are ordered and flushed by
+// PcSerial; display/SD operations remain synchronous. Preserve offline pacing.
+static bool sdVerifyFastDisplay() {
+#if OPTION_SD_VERIFY_NO_SERIAL_DELAY
+  return PcLink::connected() && !PcLink::usingPcStorage();
+#else
+  return false;
+#endif
+}
+static void updateSdVerifyDisplay() {
+  updateDisplay(!sdVerifyFastDisplay(), true);
+}
+
 // Calculate CRC32 if needed and compare it to CRC read from database
+#if SD_STREAM_FASTCRC_ENABLED
+boolean compareCRCWithSource(const char* database, uint32_t crc32sum, boolean renamerom, int offset,
+                             bool supplied) {
+#else
 boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, int offset) {
+#endif
   // The host computes CRC and searches its local database when the completed
   // file is closed. Never read the dumped ROM or database back over USB.
   if (PcLink::usingPcStorage()) return true;
   char crcStr[9];
   print_Msg(F("CRC32... "));
-  display_Update();
+  updateSdVerifyDisplay();
 
+#if SD_STREAM_FASTCRC_ENABLED
+  if (!supplied) {
+#else
   if (crc32sum == 0) {
+#endif
     //go to root
     resetStorageDirectory();
     // Calculate CRC32
+    const uint32_t crcStarted = sdHostPhaseStart();
     formatFixedHex(crcStr, calculateCRC(fileName, folder, offset), 8);
+    sdHostPhaseEnd(crcStarted, false);
   } else {
     // Convert precalculated crc to string
     formatFixedHex(crcStr, ~crc32sum, 8);
   }
+  // Time the post-CRC stages without printing diagnostics until completion.
+  const bool tailProfile = OPTION_VERBOSE_PROFILE && PcLink::connected();
+  const uint32_t tailStart = tailProfile ? micros() : 0;
   // Print checksum
   print_Msg(crcStr);
-  display_Update();
+  updateSdVerifyDisplay();
+  const uint32_t tailDisplay = tailProfile ? micros() : 0;
 
   //Search for CRC32 in file
   char gamename[96];
@@ -740,7 +981,10 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 
   //go to root
   resetStorageDirectory();
+  const uint32_t tailRoot = tailProfile ? micros() : 0;
+  const uint32_t dbStarted = sdHostPhaseStart();
   if (myFile.open(database, O_READ)) {
+    seekDbRecordFast(myFile, 0, crcStr);
     //Search for same CRC in list
     while (myFile.available()) {
       //Read 2 lines (game name and CRC)
@@ -750,6 +994,8 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 
       //if checksum search successful, rename the file and end search
       if (strcmp(crc_search, crcStr) == 0) {
+        sdHostPhaseEnd(dbStarted, true);
+        const uint32_t tailMatch = tailProfile ? micros() : 0;
 
 #ifdef ENABLE_NES
         if ((mode == CORE_NES) && (offset != 0)) {
@@ -778,39 +1024,62 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
           if (!myFile.open(fileName, O_RDWR)) {
             fatalSdError();
           }
-          for (byte z = 0; z < 16; z++) {
-            myFile.write(iNES_HEADER[z]);
-          }
+          if (myFile.write(iNES_HEADER, sizeof(iNES_HEADER)) != sizeof(iNES_HEADER))
+            fatalSdError();
           closeCurrentFile();
         }
 #endif  // ENABLE_NES
+        const uint32_t tailClosed = tailProfile ? micros() : 0;
         print_Msg(F(" -> "));
-        display_Update();
+#ifdef ENABLE_NES
+        // The NES menu renders the title and final prompt together.
+        if (mode == CORE_NES) updateDisplay(false, false);
+        else
+#endif
+          updateSdVerifyDisplay();
+        const uint32_t tailArrow = tailProfile ? micros() : 0;
+        uint32_t tailName = tailArrow;
 
         if (renamerom) {
           println_Msg(gamename);
+          tailName = tailProfile ? micros() : 0;
 
           // Rename file to database name
           sd.chdir(folder);
-          delay(100);
+          if (!sdVerifyFastDisplay()
+#ifdef ENABLE_NES
+              && mode != CORE_NES
+#endif
+              ) delay(100);
           if (myFile.open(fileName, O_READ)) {
-            myFile.rename(gamename);
+            if (!myFile.rename(gamename) && strcasecmp(fileName, gamename) != 0) sdHostError();
             // Close the file:
             closeCurrentFile();
-          }
+          } else sdHostError();
         } else {
           printOkLine();
         }
         standaloneVerified();
+        if (tailProfile) {
+          const uint32_t tailEnd = micros();
+          pcPrintSdMetric(F("[SD CRC tail us] display="), tailDisplay - tailStart);
+          pcPrintSdMetric(F(" root="), tailRoot - tailDisplay);
+          pcPrintSdMetric(F(" lookup="), tailMatch - tailRoot);
+          pcPrintSdMetric(F(" db_close_header="), tailClosed - tailMatch);
+          pcPrintSdMetric(F(" arrow_display="), tailArrow - tailClosed);
+          pcPrintSdMetric(F(" name_emit="), tailName - tailArrow);
+          pcPrintSdMetric(F(" rename_finish="), tailEnd - tailName);
+          pcPrintSdMetricLine(F(" total="), tailEnd - tailStart);
+        }
         return 1;
         break;
       }
     }
-    if (strcmp(crc_search, crcStr) != 0) {
-      print_Error(F(" -> Not found"));
-      return 0;
-    }
+    sdHostPhaseEnd(dbStarted, true);
+    print_Error(F(" -> Not found"));
+    return 0;
   } else {
+    sdHostPhaseEnd(dbStarted, true);
     println_Msg(F(" -> Error"));
     print_Error(F("Database missing"));
     return 0;
@@ -818,11 +1087,23 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
   return 0;
 }
 
+#if SD_STREAM_FASTCRC_ENABLED
+// Legacy callers retain the raw-zero sentinel. FASTCRC uses the explicit
+// source flag, including the valid raw CRC value zero (final FFFFFFFF).
+boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, int offset) {
+  return compareCRCWithSource(database, crc32sum, renamerom, offset, crc32sum != 0);
+}
+#endif
+
 //******************************************
 // Math Functions
 //******************************************
 #if (defined(ENABLE_NES) || defined(ENABLE_MSX) || defined(ENABLE_GBX) || defined(ENABLE_TRS80) || defined(ENABLE_JAGUAR))
-int int_pow(int base, int exp) {  // Power for int
+int __attribute__((noinline)) int_pow(int base, int exp) {  // Power for int
+  // All normal cartridge capacity calls use base two. Keep the generic
+  // path for other bases and negative exponents.
+  if (base == 2 && exp >= 0)
+    return exp < 16 ? int(uint16_t(1) << exp) : 0;
   int result = 1;
   while (exp) {
     if (exp & 1)
@@ -834,6 +1115,20 @@ int int_pow(int base, int exp) {  // Power for int
 }
 #endif
 
+// Header sizes are unsigned words; repeated doubling wraps to zero after 16 steps.
+#if defined(ENABLE_SNES)
+static const char zeroHeaderChecksum[] PROGMEM = "0000";
+static bool __attribute__((noinline)) headerChecksumAllowsDatabase() {
+  return strcmp_P(checksumStr, zeroHeaderChecksum) != 0 && strcmp_P(checksumStr, PSTR("FFFF")) != 0;
+}
+static word __attribute__((noinline)) headerRomSizeFromExponent(byte exponent) {
+  return exponent < 16 ? (word(1) << exponent) : 0;
+}
+#endif
+
+static const char shvcCodePrefix[] PROGMEM = "SHVC-";
+static const char forbiddenFileNameChars[] PROGMEM = "\\/:*?\"<>|";
+
 #if defined(ENABLE_NES) || defined(ENABLE_GBX) || defined(ENABLE_SNES)
 void setDbSaveTitle(const char* input) {
   size_t length = strlen(input);
@@ -844,34 +1139,47 @@ void setDbSaveTitle(const char* input) {
     while ((static_cast<uint8_t>(input[length]) & 0xC0) == 0x80)
       --length;
   }
-  for (size_t i = 0; i < length; ++i) {
+  static_assert(sizeof(dbSaveTitle) <= 256, "Save-title cursor must cover the buffer");
+  uint8_t titleLength = static_cast<uint8_t>(length);
+  for (uint8_t i = 0; i < titleLength; ++i) {
     char c = input[i];
-    dbSaveTitle[i] = (static_cast<uint8_t>(c) < 32 || strchr("\\/:*?\"<>|", c)) ? '_' : c;
+    dbSaveTitle[i] = (static_cast<uint8_t>(c) < 32 || strchr_P(forbiddenFileNameChars, c)) ? '_' : c;
   }
-  while (length && (dbSaveTitle[length - 1] == ' ' || dbSaveTitle[length - 1] == '.'))
-    --length;
-  dbSaveTitle[length] = '\0';
+  while (titleLength && (dbSaveTitle[titleLength - 1] == ' ' || dbSaveTitle[titleLength - 1] == '.'))
+    --titleLength;
+  dbSaveTitle[titleLength] = '\0';
 }
 #endif
+
+#ifdef PC_MENU
+static void reportControlMode(const __FlashStringHelper* mode) {
+  PcConsole.print(F("[Control] "));
+  PcConsole.println(mode);
+}
+#endif
+
+static void setOutputFileName(const char* title, const char* suffix) {
+  snprintf_P(fileName, FILENAME_LENGTH, PSTR("%s.%s"), title, suffix);
+}
 
 #if defined(ENABLE_GBX) || defined(ENABLE_SNES)
 void createDbSaveFolder(const char* system, const char* suffix) {
   const char* title = *dbSaveTitle ? dbSaveTitle : romName;
-  snprintf(fileName, FILENAME_LENGTH, "%s.%s", title, suffix);
+  setOutputFileName(title, suffix);
   changeToStorageRoot();
   EEPROM_readAnything(0, foldern);
   if (foldern < 0)
     foldern = 0;
   for (uint8_t attempt = 0; attempt < 100; ++attempt) {
-    snprintf(filePath, FILEPATH_LENGTH, "%s/SAVE/%s/%d", system, romName, foldern);
-    if (!sd.exists(filePath)) {
-      if (!sd.mkdir(filePath, true) || !sd.chdir(filePath))
-        break;
-      foldern = (foldern == 32767) ? 0 : foldern + 1;
+    snprintf_P(filePath, FILEPATH_LENGTH, PSTR("%s/SAVE/%s/%d"), system, romName, foldern);
+    const bool available = !sd.exists(filePath);
+    if (available && (!sd.mkdir(filePath, true) || !sd.chdir(filePath)))
+      break;
+    foldern = (foldern == 32767) ? 0 : foldern + 1;
+    if (available) {
       EEPROM_writeAnything(0, foldern);
       return;
     }
-    foldern = (foldern == 32767) ? 0 : foldern + 1;
   }
   fatalSdError();
 }
@@ -901,7 +1209,7 @@ static void __attribute__((noinline)) finishDbSaveLog(uint32_t startedAt) {
     return;
   }
   char crcText[9];
-  snprintf_P(crcText, sizeof(crcText), PSTR("%08lX"), ~crc);
+  formatFixedHex(crcText, ~crc, 8);
   print_Msg(FS(SharedFlashText::textSaveCRC32));
   println_Msg(crcText);
   display_Update();
@@ -914,7 +1222,7 @@ static void __attribute__((noinline)) finishDbSaveLog(uint32_t startedAt) {
     print_Error(F("Cannot create save TXT"));
     return;
   }
-  myFile.print(F("Save size: "));
+  myFile.print(FS(SharedFlashText::textSaveSizeLabel));
   myFile.print(size);
   myFile.println(FS(SharedFlashText::textBytes));
   myFile.print(FS(SharedFlashText::textSaveCRC32));
@@ -940,44 +1248,280 @@ void showDbSaveFolder(const __FlashStringHelper* label) {
 }
 #endif
 
+#ifdef ENABLE_GLOBAL_LOG
+static void logRomDumpStart() {
+  if (loggingEnabled && !PcLink::usingPcStorage() && myLog)
+    PcLink::writeDumpTimestamp(myLog, FS(SharedFlashText::textDumpStarted), PcLink::hostTime());
+}
+#endif
+
 void createFolder(const char* system, const char* subfolder, const char* gameName, const char* fileSuffix) {
-  snprintf(fileName, FILENAME_LENGTH, "%s.%s", gameName, fileSuffix);
+  setOutputFileName(gameName, fileSuffix);
 
   // create a new folder for the rom file
   EEPROM_readAnything(0, foldern);
+#if OPTION_SD_ROM_COMMON_SETUP || defined(ENABLE_GLOBAL_LOG)
+  const bool romFolder = subfolder && !strcmp(subfolder, "ROM");
+#endif
   if (subfolder == NULL) {
-    sprintf(folder, "%s/%s/%d", system, gameName, foldern);
+    sprintf_P(folder, PSTR("%s/%s/%d"), system, gameName, foldern);
   } else {
-    sprintf(folder, "%s/%s/%s/%d", system, subfolder, gameName, foldern);
+#if OPTION_SD_ROM_COMMON_SETUP
+    if (!PcLink::usingPcStorage() && romFolder) {
+      const int len = snprintf_P(folder, sizeof(folder), SdSharedFlashText::folderFormat,
+                                 system, subfolder, gameName, foldern);
+      if (len < 0 || len >= (int)sizeof(folder)) fatalSdError();
+    } else
+#endif
+      sprintf_P(folder, SdSharedFlashText::folderFormat, system, subfolder, gameName, foldern);
   }
 #ifdef ENABLE_GLOBAL_LOG
-  if (subfolder && !strcmp(subfolder, "ROM") && loggingEnabled && !PcLink::usingPcStorage() && myLog)
-    PcLink::writeDumpTimestamp(myLog, FS(SharedFlashText::textDumpStarted), PcLink::hostTime());
+  if (romFolder)
+    logRomDumpStart();
+#endif
+#if OPTION_SD_ROM_COMMON_SETUP
+  if (romFolder && !PcLink::usingPcStorage()) {
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3
+    const bool allowDedicated = true;
+#else
+    const bool allowDedicated = false;
+#endif
+    if (sdPrepareDumpDirectory(sd, folder, allowDedicated) != SD_DUMP_DIR_OK)
+      fatalSdError();
+    return;
+  }
 #endif
   sd.mkdir(folder, true);
   sd.chdir(folder);
 }
 
-void printAndIncrementFolder(bool displayClear = false) {
+static void advanceDumpFolderNumber() __attribute__((noinline));
+static void advanceDumpFolderNumber() {
+  ++foldern;
+  EEPROM_writeAnything(0, foldern);
+}
+
+void printAndIncrementFolder(bool displayClear, bool fastSdDisplay) {
   // Save location
   if (displayClear) {
     display_Clear();
   }
   showSavingFolderLine();
-  display_Update();
+  if (fastSdDisplay) updateSdVerifyDisplay();
+  else display_Update();
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
+}
+
+void printAndIncrementFolder(bool displayClear = false) {
+  printAndIncrementFolder(displayClear, false);
+}
+
+// Only call after createFolder(..., "ROM", ...) in the same operation.
+static void showRomOutputFolder(bool clear) {
+#if OPTION_SD_ROM_COMMON_SETUP
+  printAndIncrementFolder(clear, PcLink::connected() && !PcLink::usingPcStorage());
+#else
+  printAndIncrementFolder(clear);
+#endif
+}
+static bool openNamedRomOutputFile() {
+#if OPTION_SD_ROM_COMMON_SETUP
+  if (!PcLink::usingPcStorage()) return myFile.openPhysicalDumpFile(folder, fileName);
+#endif
+  return openNamedOutputFile();
 }
 
 void createFolderAndOpenFile(const char* system, const char* subfolder, const char* gameName, const char* fileSuffix) {
   createFolder(system, subfolder, gameName, fileSuffix);
+#if OPTION_SD_ROM_COMMON_SETUP
+  if (subfolder && !strcmp(subfolder, "ROM") && !PcLink::usingPcStorage()) {
+    showRomOutputFolder(true);
+    if (!openNamedRomOutputFile()) fatalSdError();
+    return;
+  }
+#endif
   printAndIncrementFolder(true);
 
   if (!openNamedOutputFile()) {
     fatalSdError();
   }
 }
+
+#if OPTION_SD_ROM_WRITE_FAST
+// Share the exact-length SD writer setup/teardown; no extra static buffer.
+static void __attribute__((noinline)) beginSdRomWrite(SdRomWriteScope& scope, uint32_t bytes) {
+  if (!bytes || PcLink::usingPcStorage()) return;
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3
+  const bool allowDedicated = true;
+#else
+  const bool allowDedicated = false;
+#endif
+  const uint32_t started = OPTION_VERBOSE_PROFILE ? micros() : 0;
+  const GbaSdPreallocStatus status = scope.begin(myFile, sd, bytes, allowDedicated);
+  if (status == GBA_SD_PREALLOC_FAILED)
+    print_FatalError(F("SD ROM reserve/restore failed"));
+  if (OPTION_VERBOSE_PROFILE && PcLink::connected()) {
+    pcPrintSdMetric(F("[SD ROM write] preallocate="), uint8_t(status));
+    PcConsole.print(SD_SHARED_FLASH(dedicated)); PcConsole.print(sd.physicalDedicatedSpi());
+    PcConsole.print(SD_SHARED_FLASH(prepUs)); PcConsole.println(micros() - started);
+  }
+}
+static void __attribute__((noinline)) finishSdRomWrite(SdRomWriteScope& scope) {
+  if (!scope.finish(myFile, sd))
+    print_FatalError(SD_SHARED_FLASH(romCloseFailed));
+}
+#if (defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST)
+// Always distinguish an eligible hardware pipeline from a plain FASTCRC
+// writer, even in compact builds. Fused/missed block counts remain verbose.
+static void __attribute__((noinline)) reportPceWsSdMode(const SdRomWriteScope& scope, bool prefetch) {
+  if (PcLink::usingPcStorage() || !PcLink::connected()) return;
+  pcPrintSdMetric(F("[SD PCE/WS] reserved="), scope.expected != 0);
+  PcConsole.print(F(" dedicated=")); PcConsole.print(sd.physicalDedicatedSpi());
+  pcPrintSdMetric(F(" prefetch="), prefetch);
+  const bool avrSelected = prefetch && OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT;
+  PcConsole.print(F(" avr_selected="));
+#if OPTION_PCE_WS_SD_PHASE46
+  PcConsole.print(avrSelected);
+  PcConsole.print(F(" scheduled="));
+#endif
+  PcConsole.println(avrSelected);
+}
+#endif
+#endif
+
+#if SD_OTHER_FASTCRC_ENABLED
+static void beginSdFastStream(SdRomFastStream& stream, uint32_t bytes) {
+  if (!PcLink::usingPcStorage() && stream.begin(myFile, bytes))
+    sdHostCrcTable(false);
+}
+// Keep the exact legacy write call when FAST is not eligible. No global
+// observer and no effect on file writes outside these explicit ROM paths.
+static void __attribute__((noinline)) writeSdFastStream(SdRomFastStream& stream,
+    SdRomWriteScope& scope, const uint8_t* data, uint16_t count, bool sumBytes) {
+#if !defined(ENABLE_GBX) && !(defined(ENABLE_WS) && OPTION_WS_ROM_FAST)
+  (void)sumBytes;
+#endif
+  if (!stream.write(myFile, data, count, [sumBytes](const uint8_t* p, uint32_t raw, uint16_t& sum) {
+#if defined(ENABLE_GBX) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST)
+        if (sumBytes) return sdFastCrcSumUpdate512(p, raw, sum);
+#else
+        (void)sumBytes;
+        (void)sum;
+#endif
+        return sdFastCrcUpdate512(p, raw, PcLink::crc32FlashTable());
+      })) {
+    if (scope.expected) scope.finish(myFile, sd);
+    else myFile.closePhysicalDumpChecked();
+    print_FatalError(F("SD FASTCRC write failed"));
+  }
+}
+static void __attribute__((noinline)) finishSdFastStream(SdRomFastStream& stream,
+                                                       SdRomWriteScope& scope) {
+  if (!stream.total) {
+    if (!scope.finish(myFile, sd)) print_FatalError(SD_SHARED_FLASH(romCloseFailed));
+    return;
+  }
+  const bool complete = stream.complete(stream.total);
+  const bool closed = scope.expected ? scope.finish(myFile, sd) :
+                                      stream.closeComplete(myFile, stream.total);
+  if (!complete || !closed) print_FatalError(F("SD FASTCRC incomplete/close failed"));
+  pcPrintSdMetricLine(F("[SD FASTCRC] mode=FAST readback=0 bytes="), stream.bytes);
+  println_Msg(SD_SHARED_FLASH(fastNoReread));
+}
+#endif
+
+#if SD_OTHER_PREFETCH_ENABLED || SD_N64_PREFETCH_ENABLED
+// The SD driver invokes this synchronously only for the armed direct
+// sector send. The cartridge read function retains the original GPIO
+// sequencing, delays and adapter handling; no mapper writes occur here.
+struct SdRomPairSpi {
+  void start(uint8_t value) { SPDR = value; }
+  void wait() { while (!(SPSR & _BV(SPIF))) {} }
+  void end() { (void)SPDR; }
+};
+struct SdRomPairContext {
+  SdRomReadPair readPair;
+  SdFastCrcCandidate* candidate;
+  SdRomPairSum mode;
+  SdRomSectorKernel kernel;
+};
+static SdRomPairContext* sdRomPairContext;
+static void sendSdRomPair512(const uint8_t* src, uint8_t* dst, uint32_t address) {
+  if (sdRomPairContext->kernel) {
+    sdRomPairContext->kernel(src, dst, address, *sdRomPairContext->candidate);
+    return;
+  }
+  SdRomPairSpi bus;
+  const uint32_t* table = PcLink::crc32FlashTable();
+  sdRomSendPair512(src, dst, address, *sdRomPairContext->candidate,
+      sdRomPairContext->mode, bus, sdRomPairContext->readPair,
+      [table](uint32_t raw, uint8_t value) {
+        return crc32TableByte<false>(raw, value, table);
+      });
+}
+static void __attribute__((noinline)) beginSdOtherPrefetch(SdRomPairPipeline& pipeline,
+    const SdRomFastStream& stream, const SdRomWriteScope& scope, bool ramCrc, bool borrowPc) {
+  if (stream.total && scope.expected == stream.total && sd.physicalDedicatedSpi()) {
+    pipeline.extra = PcLink::acquireSdFastPrefetch(ramCrc, borrowPc);
+    if (pipeline.extra) sdHostCrcTable(PcLink::sdFastPrefetchRamTable() != nullptr);
+  }
+}
+static void __attribute__((noinline)) releaseSdOtherPrefetchBuffer(SdRomPairPipeline& pipeline) {
+  PcLink::releaseSdFastPrefetch(pipeline.extra);
+  pipeline.extra = nullptr;
+}
+static void __attribute__((noinline)) writeSdOtherPrefetch(SdRomPairPipeline& pipeline,
+    SdRomFastStream& stream, SdRomWriteScope& scope, uint32_t nextAddress, bool more,
+    SdRomReadPair readPair, SdRomPairSum sumMode, SdRomSectorKernel kernel) {
+  SdRomPairContext context{readPair, nullptr, sumMode, kernel};
+  const bool ok = pipeline.write(myFile, stream, sdBuffer, nextAddress, more, sumMode,
+    [&context](const uint8_t* src, uint8_t* dst, uint32_t address, SdFastCrcCandidate& candidate) {
+      context.candidate = &candidate;
+      sdRomPairContext = &context;
+      sd.preparePhysicalWritePrefetch(src, dst, address, sendSdRomPair512,
+                                      OPTION_SD_FASTCRC_TIGHT && context.kernel != nullptr);
+    },
+    [](size_t written) {
+      const bool hit = sd.finishPhysicalWritePrefetch(written);
+      sdRomPairContext = nullptr;
+      return hit;
+    },
+    [](const uint8_t* data, uint32_t raw, uint16_t& sum, SdRomPairSum mode) {
+      sum = 0;
+#if (defined(ENABLE_GBX) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST)) && OPTION_SD_OTHER_FASTCRC
+      if (mode == SD_PAIR_BYTES) return sdFastCrcSumUpdate512(data, raw, sum);
+#endif
+#if defined(ENABLE_MD)
+      if (mode == SD_PAIR_BE16)
+        for (uint16_t i = 0; i < 512; i += 2)
+          sum += (uint16_t(data[i]) << 8) | data[i + 1];
+#endif
+      return sdFastCrcUpdate512(data, raw, PcLink::crc32FlashTable());
+    });
+  if (!ok) {
+    releaseSdOtherPrefetchBuffer(pipeline);
+    scope.finish(myFile, sd);
+    print_FatalError(F("SD FASTCRC pipeline write failed"));
+  }
+}
+static void __attribute__((noinline)) finishSdOtherPrefetch(SdRomPairPipeline& pipeline,
+                                                           const SdRomFastStream& stream) {
+#if OPTION_VERBOSE_PROFILE
+  const bool enabled = pipeline.extra != nullptr;
+#endif
+  releaseSdOtherPrefetchBuffer(pipeline);
+#if OPTION_VERBOSE_PROFILE
+  if (stream.total && PcLink::connected()) {
+    pcPrintSdMetric(F("[SD ROM pipeline] enabled="), enabled);
+    pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), pipeline.fused);
+    pcPrintSdMetricLine(SD_SHARED_FLASH(misses), pipeline.misses);
+  }
+#else
+  (void)stream;
+#endif
+}
+#endif
 
 static bool pcDirectDatabaseSelection = false;
 static uint32_t pcDirectDatabaseOffset = 0;
@@ -990,9 +1534,13 @@ void seek_first_letter_in_database(FsFile& database, byte myLetter) {
   println_Log(F("Select Mapping from List"));
   dont_log = true;
 #endif
-  database.rewind();
+  const uint32_t dataStart = indexedTextStartP55(database);
+  database.seekSet(dataStart);
   if (pcDirectDatabaseSelection) {
-    database.seekSet(pcDirectDatabaseOffset);
+    // The PC game list uses offsets in the unindexed record body.
+    if (pcDirectDatabaseOffset >= database.fileSize() - dataStart ||
+        !database.seekSet(dataStart + pcDirectDatabaseOffset))
+      print_FatalError(F("DB selection invalid"));
 #ifdef ENABLE_GLOBAL_LOG
     dont_log = false;
 #endif
@@ -1010,7 +1558,7 @@ void seek_first_letter_in_database(FsFile& database, byte myLetter) {
       skip_line(&database);
 
     } while (database.available() && gamename_str[0] != myLetter);
-    rewind_line(database, 3);
+    rewind_line(database, 3, dataStart);
   }
 #ifdef ENABLE_GLOBAL_LOG
   // Enable log again
@@ -1066,6 +1614,7 @@ void readDataLineMapperSize(FsFile& database, void* entry) {
 boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), void* data, void (*printDataLine)(void*) = NULL, void (*setRomName)(const char* input) = NULL) {
   char gamename[128];
   uint8_t fastScrolling = 1;
+  const uint32_t dataStart = indexedTextStartP55(database);
 
   // Display database
   while (database.available()) {
@@ -1128,7 +1677,7 @@ boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v
 #ifdef PC_MENU
     // This database browser is not a numbered question_box, so advertise its
     // four physical-control equivalents explicitly to the PC tool.
-    PcConsole.println(F("[Control] cartridge-select"));
+    reportControlMode(F("cartridge-select"));
     PcLink::menuReady();
 #endif
     uint8_t b = 0;
@@ -1160,10 +1709,7 @@ boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v
       // Previous
       else if (b == 2) {
         // 2: Previous record
-        if (fastScrolling > 1)
-          rewind_line(database, fastScrolling * 3 + 3);
-        else
-          rewind_line(database, 6);
+        rewind_line(database, fastScrolling * 3 + 3, dataStart);
         break;
       }
 
@@ -1200,7 +1746,7 @@ static char pcDirectMenuCode = 0;
 void pcPhysicalControlsReady() {
 #ifdef PC_MENU
   if (!pcCustomControlActive)
-    PcConsole.println(F("[Control] physical-buttons"));
+    reportControlMode(F("physical-buttons"));
   PcLink::menuReady();
 #endif
 }
@@ -1211,7 +1757,7 @@ void pcAlphabetReady(byte index, const char* databaseName) {
 #ifdef ENABLE_NES
   // Capability marker: older firmware must not receive the '!' escape.
   if (mode == CORE_NES)
-    PcConsole.println(F("[Control] nes-reset-supported"));
+    reportControlMode(F("nes-reset-supported"));
 #endif  // ENABLE_NES
   PcConsole.print(F("[Control] alphabet\t"));
   PcConsole.print(index);
@@ -1247,7 +1793,48 @@ void printInstructions() {
 #endif
 }
 
+// Every current caller supplies a NUL-terminated field of at most 8 bytes.
+// Preserve base-16 strtoul value semantics, including ASCII whitespace,
+// sign, optional 0x prefix, embedded NUL and the first non-hex character.
+// Overflow cannot occur in an eight-byte field. No caller uses endptr.
+static uint32_t __attribute__((noinline,noclone)) parseBoundedHexP53(const char* p) {
+  while (*p == ' ' || (uint8_t(*p) >= 9 && uint8_t(*p) <= 13)) ++p;
+  const bool negative = *p == '-';
+  if (negative || *p == '+') ++p;
+  if (*p == '0' && (uint8_t(p[1]) | 0x20) == 'x') p += 2;
+  uint32_t value = 0;
+  for (;;) {
+    uint8_t c = uint8_t(*p++);
+    uint8_t d = c - '0';
+    if (d > 9) {
+      d = (c | 0x20) - 'a';
+      if (d > 5) break;
+      d += 10;
+    }
+    value = (value << 4) | d;
+  }
+  return negative ? 0U - value : value;
+}
+
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
+#ifdef PC_MENU
+static void __attribute__((noinline)) readDirectMenuDigitsR128(char* encoded, uint8_t digits) {
+  for (uint8_t i = 0; i < digits; ++i) {
+    unsigned long deadline = millis() + 3000UL;
+    while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);
+    int value = PcConsole.read();
+    encoded[i] = value < 0 ? '0' : (char)value;
+  }
+  encoded[digits] = 0;
+}
+
+static unsigned long readDirectMenuHex(uint8_t digits) {
+  char encoded[9]; // The two commands carry 2 and 8 hex characters.
+  readDirectMenuDigitsR128(encoded, digits);
+  return parseBoundedHexP53(encoded);
+}
+#endif
+
 int navigateMenu(int min, int max, void (*printSelection)(int)) {
   standaloneError();
   uint8_t b = 0;
@@ -1295,15 +1882,7 @@ int navigateMenu(int min, int max, void (*printSelection)(int)) {
 #ifdef PC_MENU
     if (pcDirectMenuCode && PcConsole.available() && PcConsole.peek() == pcDirectMenuCode) {
       PcConsole.read();
-      char encoded[3];
-      for (uint8_t digit = 0; digit < 2; digit++) {
-        unsigned long deadline = millis() + 3000UL;
-        while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);
-        int value = PcConsole.read();
-        encoded[digit] = value < 0 ? '0' : (char)value;
-      }
-      encoded[2] = 0;
-      int selected = (int)strtoul(encoded, NULL, 16);
+      int selected = (int)readDirectMenuHex(2);
       if (selected >= min && selected <= max) return selected;
       PcLink::menuReady();
     }
@@ -1346,13 +1925,17 @@ int navigateMenu(__attribute__((unused)) int min, __attribute__((unused)) int ma
 #endif /* (ENABLE_OLED | ENABLE_LCD) */
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
-void starting_letter__subDraw(byte selection, byte line, const char* databaseName) {
-  display.setDrawColor(0);
-  for (uint8_t i = 0; i < 4; i++) display.drawLine(0, 10 + i * 16, 128, 10 + i * 16);
+static void __attribute__((noinline)) drawAlphabetHighlightR102(byte selection, byte line, const char* databaseName) {
   display.setDrawColor(1);
   display.drawLine(4 + selection * 16, 10 + line * 16, 9 + selection * 16, 10 + line * 16);
   display_Update();
   pcAlphabetReady(selection + line * 7, databaseName);
+}
+
+void starting_letter__subDraw(byte selection, byte line, const char* databaseName) {
+  display.setDrawColor(0);
+  for (uint8_t i = 0; i < 4; i++) display.drawLine(0, 10 + i * 16, 128, 10 + i * 16);
+  drawAlphabetHighlightR102(selection, line, databaseName);
 }
 #endif /* (ENABLE_OLED | ENABLE_LCD) */
 
@@ -1377,11 +1960,7 @@ byte starting_letter(const char* databaseName) {
   println_Msg(F("[U] [V] [W] [X] [Y] [Z] [?]"));
 
   // Draw selection line
-  display.setDrawColor(1);
-  display.drawLine(4 + selection * 16, 10 + line * 16, 9 + selection * 16, 10 + line * 16);
-  display_Update();
-
-  pcAlphabetReady(selection + line * 7, databaseName);
+  drawAlphabetHighlightR102(selection, line, databaseName);
 
   while (1) {
 #ifdef PC_MENU
@@ -1398,16 +1977,7 @@ byte starting_letter(const char* databaseName) {
 #endif  // ENABLE_NES
       if (direct == '@') {
         PcConsole.read();
-        char encoded[9];
-        for (uint8_t i = 0; i < 8; i++) {
-          unsigned long deadline = millis() + 3000UL;
-          while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);
-          int value = PcConsole.read();
-          if (value < 0) value = '0';
-          encoded[i] = (char)value;
-        }
-        encoded[8] = 0;
-        pcDirectDatabaseOffset = strtoul(encoded, NULL, 16);
+        pcDirectDatabaseOffset = readDirectMenuHex(8);
         pcDirectDatabaseSelection = true;
         display_Clear();
         println_Msg(FS(SharedFlashText::textPleaseWait));
@@ -1423,24 +1993,18 @@ byte starting_letter(const char* databaseName) {
 #endif
     uint8_t b = checkButton();
     if (b == 2) {  // Previous
-      if ((selection == 0) && (line > 0)) {
-        line--;
+      if (selection == 0) {
         selection = 6;
-      } else if ((selection == 0) && (line == 0)) {
-        line = 3;
-        selection = 6;
-      } else if (selection > 0) {
+        line = line == 0 ? 3 : line - 1;
+      } else {
         selection--;
       }
       starting_letter__subDraw(selection, line, databaseName);
     } else if (b == 1) {  // Next
-      if ((selection == 6) && (line < 3)) {
-        line++;
+      if (selection == 6) {
         selection = 0;
-      } else if ((selection == 6) && (line == 3)) {
-        line = 0;
-        selection = 0;
-      } else if (selection < 6) {
+        line = line == 3 ? 0 : line + 1;
+      } else {
         selection++;
       }
       starting_letter__subDraw(selection, line, databaseName);
@@ -1876,7 +2440,7 @@ static_assert((sizeof(systemMenuActionsR51) / sizeof(systemMenuActionsR51[0])) =
               "systemMenuActionsR51 must follow SYSTEM_MENU");
 
 void mainMenu() {
-  const uint8_t selected = pageMenu(F("OPEN SOURCE CART READER"), modeOptions, SYSTEM_MENU_TOTAL);
+  const uint8_t selected = pageMenu(FS(SharedFlashText::textOpenSourceCartReader), modeOptions, SYSTEM_MENU_TOTAL);
   if (selected >= SYSTEM_MENU_TOTAL) {
     print_MissingModule();
     return;
@@ -1891,10 +2455,24 @@ void mainMenu() {
 /******************************************
   Self Test
 *****************************************/
+#if defined(ENABLE_SELFTEST) || defined(OPTION_CLOCKGEN_CALIBRATION)
+static void __attribute__((noinline,noclone)) configureDiagnosticClock() {
+  setFixedClockPlls();
+  clockgen.set_freq(400000000ULL, SI5351_CLK0);
+  clockgen.set_freq(100000000ULL, SI5351_CLK1);
+  clockgen.set_freq(307200000ULL, SI5351_CLK2);
+  clockgen.output_enable(SI5351_CLK1, 1);
+  clockgen.output_enable(SI5351_CLK2, 1);
+  clockgen.output_enable(SI5351_CLK0, 1);
+}
+#endif
+
 #ifdef ENABLE_SELFTEST
 // Check if given pin number is one of pins 2-9, 14-17, 22-37, 42-49, 54-69
 bool isPin_2t9_14t17_22t37_42t49_54t69(byte pinNumber) {
-  return ((2 <= pinNumber) && (pinNumber <= 9)) || ((14 <= pinNumber) && (pinNumber <= 17)) || ((22 <= pinNumber) && (pinNumber <= 37)) || ((42 <= pinNumber) && (pinNumber <= 49)) || ((54 <= pinNumber) && (pinNumber <= 69));
+  // The eligible ranges are four-pin groups, except groups 2, 4, 9 and 12.
+  const byte group = byte(pinNumber - 2) >> 2;
+  return group < 17 && group != 2 && group != 4 && group != 9 && group != 12;
 }
 
 static void showPinLabelR42(byte pin, bool newline) __attribute__((noinline));
@@ -1995,20 +2573,11 @@ void selfTest() {
     rgbLed(red_color);
     errorLvl = 1;
     println_Msg(F("Error: Clock Generator"));
-    println_Msg(F("not found"));
+    println_Msg(FS(SharedFlashText::textClockGeneratorNotFound + sizeof("Clock Generator ") - 1));
     promptAndResetArduino();
   } else {
     //clockgen.set_correction(cal_factor, SI5351_PLL_INPUT_XO);
-    clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
-    clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
-    //clockgen.pll_reset(SI5351_PLLA);
-    //clockgen.pll_reset(SI5351_PLLB);
-    clockgen.set_freq(400000000ULL, SI5351_CLK0);
-    clockgen.set_freq(100000000ULL, SI5351_CLK1);
-    clockgen.set_freq(307200000ULL, SI5351_CLK2);
-    clockgen.output_enable(SI5351_CLK1, 1);
-    clockgen.output_enable(SI5351_CLK2, 1);
-    clockgen.output_enable(SI5351_CLK0, 1);
+    configureDiagnosticClock();
   }
 
   printBlankLine();
@@ -2034,7 +2603,7 @@ void aboutScreen() {
   // Prints string out of the common strings array either with or without newline
   showPressButtonAndUpdate();
 #ifdef PC_MENU
-  PcConsole.println(F("[Control] about"));
+  reportControlMode(F("about"));
   PcLink::menuReady();
 #endif
 
@@ -2079,13 +2648,11 @@ void aboutScreen() {
 /******************************************
   Progressbar
 *****************************************/
-static void updateDisplay(bool waitForSerial);
-
-static void updateProgressDisplay() {
+static void updateProgressDisplay(bool refreshPanel) {
 #ifdef PC_MENU
   if (PcLink::usingPcStorage()) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
-    display.updateDisplay();
+    if (refreshPanel) display.updateDisplay();
 #endif
 #ifdef ENABLE_SERIAL
     PcConsole.flush();
@@ -2093,7 +2660,7 @@ static void updateProgressDisplay() {
     return;
   }
 #endif
-  updateDisplay(false);
+  updateDisplay(false, refreshPanel);
 }
 
 // Refresh only the reader's physical display. Do not flush PcConsole while
@@ -2121,30 +2688,56 @@ void draw_progressbar(uint32_t processed, uint32_t total) {
 }
 
 void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc) {
+  draw_progressbar(processed, total, reportToPc, false);
+}
+
+// The same cached thresholds serve the legacy and SD fast progress paths.
+static uint8_t progressPrevious;
+static uint32_t progressCachedTotal, progressUnit, progressNextThreshold;
+
+#if OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD) && ((defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST))
+// Physical PCE/WS ROM progress only. Other cores, PC storage and HW5
+// retain the original cadence. The display buffer and log still receive
+// every progress character, including skipped panel refreshes.
+static bool pceWsPhysicalSdProgress() {
+  if (PcLink::usingPcStorage()) return false;
+#if defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST
+  if (mode == CORE_PCE) return true;
+#endif
+#if defined(ENABLE_WS) && OPTION_WS_ROM_FAST
+  if (mode == CORE_WS) return true;
+#endif
+  return false;
+}
+#endif
+
+void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc, bool sparsePanel) {
   uint8_t current, i;
-  static uint8_t previous;
-  static uint32_t cachedTotal, unit, nextThreshold;
+  uint8_t& previous = progressPrevious;
+  uint32_t& cachedTotal = progressCachedTotal;
+  uint32_t& unit = progressUnit;
+  uint32_t& nextThreshold = progressNextThreshold;
   uint8_t steps = 20;
 
-  //Find progressbar length and draw if processed size is not 0
-  if (processed == 0) {
-    previous = 0;
+  // Reset and changed-size paths share the cached threshold calculation.
+  if (processed == 0) previous = 0;
+  if (processed == 0 || cachedTotal != total) {
     cachedTotal = total;
     unit = total / steps;
     if (!unit) unit = 1;
-    nextThreshold = unit;
-    progressbarMessage(F("["), false, reportToPc);
-    if (reportToPc) updateProgressDisplay();
-    else updateProgressDisplayLocal();
-    return;
+    nextThreshold = previous ? unit * (previous + 1UL) : unit;
   }
-
-  // Progress bar
-  if (cachedTotal != total) {
-    cachedTotal = total;
-    unit = total / steps;
-    if (!unit) unit = 1;
-    nextThreshold = unit * (previous + 1UL);
+  if (processed == 0) {
+    progressbarMessage(F("["), false, reportToPc);
+    if (reportToPc) {
+#if OPTION_PCE_WS_SD_PHASE46 && OPTION_PCE_WS_SD_PHASE45 && OPTION_SD_ROM_SPARSE_PROGRESS && defined(HW3) && !defined(ENABLE_LCD) && defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST
+      updateProgressDisplay(!sdProgressDeferShortPceEdge(processed, total,
+          mode == CORE_PCE && !PcLink::usingPcStorage(), sparsePanel));
+#else
+      updateProgressDisplay(true);
+#endif
+    } else updateProgressDisplayLocal();
+    return;
   }
   current = previous;
   if (processed >= total) {
@@ -2167,12 +2760,55 @@ void draw_progressbar(uint32_t processed, uint32_t total, bool reportToPc) {
         progressbarMessage(F("*"), false, reportToPc);
       }
     }
+    // Keep every PC/log progress update; defer only the panel transfer.
+    bool refreshPanel =
+#if OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD) && ((defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST))
+        sparsePanel && total <= 524288UL && pceWsPhysicalSdProgress()
+            ? sdProgressShortPanelDue(previous, current, steps, true)
+            :
+#endif
+        sdProgressPanelDue(previous, current, steps, sparsePanel);
+#if OPTION_PCE_WS_SD_PHASE46 && OPTION_PCE_WS_SD_PHASE45 && OPTION_SD_ROM_SPARSE_PROGRESS && defined(HW3) && !defined(ENABLE_LCD) && defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST
+    // The final bracket is still emitted and logged. The following
+    // compareCRCWithSource/compareCRC draws it with the CRC32 screen.
+    if (sdProgressDeferShortPceEdge(processed, total,
+          mode == CORE_PCE && !PcLink::usingPcStorage(), sparsePanel))
+      refreshPanel = false;
+#endif
     //update previous "*" status
     previous = current;
     //Update display
-    if (reportToPc) updateProgressDisplay();
+    if (reportToPc) updateProgressDisplay(refreshPanel);
     else updateProgressDisplayLocal();
   }
+}
+
+// Physical HW3 OLED ROM dumps share the four-step panel cadence.
+// Preserve the earlier connected-SD policy on other boards; PC storage
+// still renders each reported step. Short PCE/WS exceptions remain below.
+static bool sdRomSparsePanel() {
+#if OPTION_SD_ROM_SPARSE_PROGRESS
+#if defined(HW3) && defined(ENABLE_OLED) && !defined(ENABLE_LCD)
+  return !PcLink::usingPcStorage();
+#else
+  return sdVerifyFastDisplay()
+#if OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD) && ((defined(ENABLE_PCE) && OPTION_PCE_ROM_FAST) || (defined(ENABLE_WS) && OPTION_WS_ROM_FAST))
+      || pceWsPhysicalSdProgress()
+#endif
+      ;
+#endif
+#else
+  return false;
+#endif
+}
+
+// Keep all console/log progress marks; only defer OLED/LCD refresh.
+static void __attribute__((noinline)) drawSdRomProgress(uint32_t processed, uint32_t total) {
+  // Most sectors do not emit a new star. Avoid checking PC/display mode
+  // and calling the full progress renderer on those sectors.
+  if (!sdProgressUpdateDue(processed, total, progressCachedTotal,
+                           progressPrevious, progressNextThreshold)) return;
+  draw_progressbar(processed, total, true, sdRomSparsePanel());
 }
 
 /******************************************
@@ -2260,16 +2896,7 @@ void clkcal() {
   }
 
   //clockgen.set_correction(cal_factor, SI5351_PLL_INPUT_XO);
-  clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
-  clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
-  //clockgen.pll_reset(SI5351_PLLA);
-  //clockgen.pll_reset(SI5351_PLLB);
-  clockgen.set_freq(400000000ULL, SI5351_CLK0);
-  clockgen.set_freq(100000000ULL, SI5351_CLK1);
-  clockgen.set_freq(307200000ULL, SI5351_CLK2);
-  clockgen.output_enable(SI5351_CLK1, 1);
-  clockgen.output_enable(SI5351_CLK2, 1);
-  clockgen.output_enable(SI5351_CLK0, 1);
+  configureDiagnosticClock();
 
   // Frequency Counter
   delay(500);
@@ -2287,8 +2914,7 @@ void clkcal() {
       dont_log = false;
 #endif
       clockgen.set_correction(cal_factor, SI5351_PLL_INPUT_XO);
-      clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
-      clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
+      setFixedClockPlls();
       clockgen.pll_reset(SI5351_PLLA);
       clockgen.pll_reset(SI5351_PLLB);
       clockgen.set_freq(400000000ULL, SI5351_CLK0);
@@ -2628,11 +3254,13 @@ void setup() {
     // Start new log if file is too big
     EEPROM_readAnything(0, foldern);
     if ((myLog.fileSize() > 262144) && (foldern < 9999) && (foldern > 0)) {
-      sprintf(folder, "%s%d%s", "OSCR_LOG_", foldern, ".txt");
-      foldern = foldern + 1;
-      EEPROM_writeAnything(0, foldern);
+      sprintf_P(folder, PSTR("OSCR_LOG_%d.txt"), foldern);
+      advanceDumpFolderNumber();
       myLog.rename(folder);
       myLog.close();
+#if OPTION_SD_LOG_BULK && OPTION_SD_LOG_INCREMENTAL
+      sdLogScanCache = SdLogLastHeader();
+#endif
       if (!myLog.open("OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
         fatalSdError();
       }
@@ -2739,7 +3367,7 @@ byte buildRomName(char* output, const byte* input, byte length) {
   byte output_len = 0;
   for (byte i = 0; i < length; i++) {
     input_char = input[i];
-    if (isprint(input_char) && input_char != '<' && input_char != '>' && input_char != ':' && input_char != '"' && input_char != '/' && input_char != '\\' && input_char != '|' && input_char != '?' && input_char != '*') {
+    if (isprint(input_char) && !strchr_P(forbiddenFileNameChars, input_char)) {
       output[output_len++] = input_char;
     } else {
       if (output_len == 0 || output[output_len - 1] != '_') {
@@ -2813,9 +3441,64 @@ void wait() {
 
 #ifdef ENABLE_GLOBAL_LOG
 // Copies the last part of the current log file to the dump folder
+#if OPTION_SD_LOG_BULK
+static void restoreSdLogPositionP49(uint32_t length, const __FlashStringHelper* error) __attribute__((noinline,noclone));
+static void restoreSdLogPositionP49(uint32_t length, const __FlashStringHelper* error) {
+  myLog.seekSet(length);
+  print_Error(error);
+}
+#endif
+
 void save_log() {
   if (PcLink::usingPcStorage() || !loggingEnabled || !myLog) return;
   PcLink::writeDumpTimestamp(myLog, FS(SharedFlashText::textDumpFinished), PcLink::hostTime());
+#if OPTION_SD_LOG_BULK
+  const bool profileLog = OPTION_VERBOSE_PROFILE && PcLink::connected();
+  const uint32_t scanStarted = profileLog ? micros() : 0;
+  if (!myLog.sync()) {
+#if OPTION_SD_LOG_INCREMENTAL
+    sdLogScanCache = SdLogLastHeader();
+#endif
+    print_Error(F("SD log sync failed"));
+    return;
+  }
+  const uint32_t logLength = myLog.fileSize();
+  uint32_t copyStart = 0, scanBytes = logLength;
+#if OPTION_SD_LOG_INCREMENTAL
+  const bool scanned = sdLogFindStartCached(myLog, sdBuffer, logLength, copyStart,
+                                           sdLogScanCache, scanBytes);
+#else
+  const bool scanned = sdLogFindStart(myLog, sdBuffer, logLength, copyStart);
+#endif
+  if (!scanned) {
+    restoreSdLogPositionP49(logLength, F("SD log scan failed"));
+    return;
+  }
+  const uint32_t scanUs = profileLog ? micros() - scanStarted : 0;
+  const uint32_t copyStarted = profileLog ? micros() : 0;
+  if (!sd.chdir(folder)) {
+    restoreSdLogPositionP49(logLength, F("SD log directory failed"));
+    return;
+  }
+  setOutputFileName(romName, "txt");
+  if (!openNamedOutputFile()) {
+    fatalSdError();
+    return;
+  }
+  const bool copied = sdLogCopy(myLog, myFile, sdBuffer, copyStart, logLength);
+  closeCurrentFile();
+  if (!copied) {
+    restoreSdLogPositionP49(logLength, F("SD log copy failed"));
+    return;
+  }
+  if (profileLog) {
+    const uint32_t copyUs = micros() - copyStarted;
+    pcPrintSdMetric(F("[SD log bulk] scan_bytes="), scanBytes);
+    pcPrintSdMetric(F(" copy_bytes="), logLength - copyStart);
+    pcPrintSdMetric(F(" scan_us="), scanUs);
+    pcPrintSdMetricLine(F(" copy_us="), copyUs);
+  }
+#else
   myLog.flush();
   // Last found position
   uint64_t lastPosition = 0;
@@ -2866,8 +3549,7 @@ void save_log() {
 
   // Copy log from there to dump dir
   sd.chdir(folder);
-  strcpy(fileName, romName);
-  strcat(fileName, ".txt");
+  setOutputFileName(romName, "txt");
   if (!openNamedOutputFile()) {
     fatalSdError();
   }
@@ -2887,6 +3569,7 @@ void save_log() {
   }
   // Close the file:
   closeCurrentFile();
+#endif
 }
 #endif
 
@@ -2940,40 +3623,16 @@ void print_Msg(const char myString[]) {
 #endif
 }
 
+void print_Msg(unsigned long message, int outputFormat);
 void print_Msg(long unsigned int message) {
-#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
-  display.print(message);
-#endif
-#ifdef ENABLE_SERIAL
-  PcConsole.print(message);
-#endif
-#ifdef ENABLE_GLOBAL_LOG
-  if (shouldWriteDisplayLog()) myLog.print(message);
-#endif
+  print_Msg(message, DEC);
 }
-
 void print_Msg(byte message, int outputFormat) {
-#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
-  display.print(message, outputFormat);
-#endif
-#ifdef ENABLE_SERIAL
-  PcConsole.print(message, outputFormat);
-#endif
-#ifdef ENABLE_GLOBAL_LOG
-  if (shouldWriteDisplayLog()) myLog.print(message, outputFormat);
-#endif
+  print_Msg(static_cast<unsigned long>(message), outputFormat);
 }
 
 void print_Msg(word message, int outputFormat) {
-#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
-  display.print(message, outputFormat);
-#endif
-#ifdef ENABLE_SERIAL
-  PcConsole.print(message, outputFormat);
-#endif
-#ifdef ENABLE_GLOBAL_LOG
-  if (shouldWriteDisplayLog()) myLog.print(message, outputFormat);
-#endif
+  print_Msg(static_cast<unsigned long>(message), outputFormat);
 }
 
 void print_Msg(int message, int outputFormat) {
@@ -3013,7 +3672,7 @@ void print_Msg(String string) {
 }
 
 void print_Msg_PaddedHexByte(byte message) {
-  if (message < 16) print_Msg(0, HEX);
+  if (message < 16) print_Msg(byte(0), HEX);
   print_Msg(message, HEX);
 }
 
@@ -3023,10 +3682,8 @@ void print_Msg_PaddedHex16(word message) {
 }
 
 void print_Msg_PaddedHex32(unsigned long message) {
-  print_Msg_PaddedHexByte((message >> 24) & 0xFF);
-  print_Msg_PaddedHexByte((message >> 16) & 0xFF);
-  print_Msg_PaddedHexByte((message >> 8) & 0xFF);
-  print_Msg_PaddedHexByte((message >> 0) & 0xFF);
+  print_Msg_PaddedHex16((word)(message >> 16));
+  print_Msg_PaddedHex16((word)message);
 }
 void println_Msg(String string) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
@@ -3078,7 +3735,7 @@ void println_Msg(const __FlashStringHelper* string) {
 #ifdef ENABLE_GLOBAL_LOG
   char myBuffer[15];
   strlcpy_P(myBuffer, (char*)string, 15);
-  if ((strncmp(myBuffer, "Press Button...", 14) != 0) && (strncmp(myBuffer, "Select file", 10) != 0)) {
+  if ((strncmp_P(myBuffer, SharedFlashText::textPressButton, 14) != 0) && (strncmp_P(myBuffer, FSTRING_SELECT_FILE, 10) != 0)) {
     if (shouldWriteDisplayLog()) myLog.println(string);
   }
 #endif
@@ -3182,6 +3839,14 @@ void readSdBufferBlock() {
   myFile.read(sdBuffer, 512);
 }
 
+// Sum one complete existing SD buffer block, with native unsigned-word wrap.
+unsigned int __attribute__((noinline)) checksumSdBlock() {
+  readSdBufferBlock();
+  unsigned int sum = 0;
+  for (unsigned int c = 0; c < 512; c++) sum += sdBuffer[c];
+  return sum;
+}
+
 void writeSdBufferBlock() {
   myFile.write(sdBuffer, 512);
 }
@@ -3231,7 +3896,7 @@ void __attribute__((noinline)) closeAndGreenLed() {
 }
 
 void __attribute__((noinline)) showVerificationBytesTail() {
-  print_Msg(F(" bytes "));
+  print_Msg(FS(string_bytes4));
   reportVerificationError();
 }
 
@@ -3262,9 +3927,25 @@ void __attribute__((noinline)) clearAndRootDirectory() {
   changeToStorageRoot();
 }
 
+static void showHeaderRetryPrompt() __attribute__((noinline));
+static void showHeaderRetryPrompt() {
+  printBlankLine();
+  printBlankLine();
+  printBlankLine();
+  println_Msg(FS(SharedFlashText::textPressButtonTo));
+}
+
 void __attribute__((noinline)) showRomRevision() {
   print_Msg(FS(FSTRING_REVISION));
   println_Msg(romVersion);
+}
+
+static void showCartIdentityAndSizeLabel() __attribute__((noinline));
+static void showCartIdentityAndSizeLabel() {
+  display_Clear();
+  showRomNameAndSerial();
+  showRomRevision();
+  printRomSizeLabel();
 }
 
 void __attribute__((noinline)) showSavedToFolder() {
@@ -3322,9 +4003,24 @@ void __attribute__((noinline)) showFileNameAndUpdate() {
   display_Update();
 }
 
+static void closeAndShowSaveFolder() __attribute__((noinline));
+static void closeAndShowSaveFolder() {
+  closeCurrentFile();
+  showSavedToFolder();
+  println_Msg(FS(SharedFlashText::pathSeparator));
+  display_Update();
+}
+
 void __attribute__((noinline)) closeAndClearDisplay() {
   closeCurrentFile();
   display_Clear();
+}
+
+void showNpEraseWarningP51() {
+  println_Msg(FS(SharedFlashText::textAttention));
+  println_Msg(FS(SharedFlashText::textThisWillEraseYour));
+  println_Msg(FS(SharedFlashText::textNPCartridge));
+  println_Msg("");
 }
 
 void __attribute__((noinline)) showEraseReproWarning() {
@@ -3435,20 +4131,25 @@ void __attribute__((noinline)) browseRootFileAndClear() {
 
 void __attribute__((noinline)) closeAndShowDone() {
   closeCurrentFile();
-  printDoneLine();
-  display_Update();
+  showDoneAndUpdate();
+}
+
+static void showSelectedWriteFile() __attribute__((noinline));
+static void showSelectedWriteFile() {
+  display_Clear();
+  println_Msg(FS(SharedFlashText::textWritingFile));
+  println_Msg(filePath);
+  showFileNameAndUpdate();
 }
 
 void __attribute__((noinline)) showWritingFilePath() {
   print_Msg(FS(SharedFlashText::textWriting));
-  println_Msg(filePath);
-  display_Update();
+  showFilePathAndUpdate();
 }
 
 void __attribute__((noinline)) showWritingProgressFilePath() {
   println_Msg(FS(SharedFlashText::writingProgress));
-  println_Msg(filePath);
-  display_Update();
+  showFilePathAndUpdate();
 }
 
 void __attribute__((noinline)) clearAndUpdateDisplay() {
@@ -3496,6 +4197,12 @@ void __attribute__((noinline)) showVerifiedAndUpdate() {
   display_Update();
 }
 
+static void reportSaveVerification(unsigned long errors) __attribute__((noinline));
+static void reportSaveVerification(unsigned long errors) {
+  if (errors) showVerificationErrorCount(errors);
+  else showVerifiedAndUpdate();
+}
+
 void __attribute__((noinline)) showBlankCheckAndUpdate() {
   println_Msg(FS(SharedFlashText::blankCheckProgress));
   display_Update();
@@ -3522,9 +4229,11 @@ void readerConnectionDisplayRefresh() {
 #endif
 }
 
-static void updateDisplay(bool waitForSerial) {
+static void updateDisplay(bool waitForSerial, bool refreshPanel) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
-  display.updateDisplay();
+  if (refreshPanel) display.updateDisplay();
+#else
+  (void)refreshPanel;
 #endif
 #ifdef ENABLE_SERIAL
   // Progress bars use short, non-newline writes. Push them immediately so the
@@ -3548,7 +4257,7 @@ void promptAndWaitForButton() {
 }
 
 void display_Update() {
-  updateDisplay(true);
+  updateDisplay(true, true);
 }
 
 void display_Clear() {
@@ -3576,48 +4285,24 @@ void display_Clear_Slow() {
   RGB LED
 *****************************************/
 void rgbLed(byte Color) {
-  switch (Color) {
-    case blue_color:
-      setColor_RGB(0, 0, 255);
-      break;
-    case red_color:
-      setColor_RGB(255, 0, 0);
-      break;
-    case purple_color:
-      setColor_RGB(255, 0, 255);
-      break;
-    case green_color:
-      setColor_RGB(0, 255, 0);
-      break;
-    case turquoise_color:
-      setColor_RGB(0, 255, 255);
-      break;
-    case yellow_color:
-      setColor_RGB(255, 255, 0);
-      break;
-    case white_color:
-      setColor_RGB(255, 255, 255);
-      break;
-    case black_color:
-      setColor_RGB(0, 0, 0);
-      break;
+  static const byte rgbChannels[] PROGMEM = { 0x04, 0x01, 0x05, 0x02, 0x06, 0x03, 0x07, 0x00 };
+  if (Color < sizeof(rgbChannels)) {
+    byte channels = pgm_read_byte(&rgbChannels[Color]);
+    setColor_RGB((channels & 0x01) ? 255 : 0,
+                 (channels & 0x02) ? 255 : 0,
+                 (channels & 0x04) ? 255 : 0);
   }
 #ifdef PC_MENU
   static byte lastReportedColor = 255;
   if (PcLink::connected() && lastReportedColor != Color) {
     lastReportedColor = Color;
     PcConsole.print(F("[LED]\t"));
-    switch (Color) {
-      case blue_color: PcConsole.println(F("blue")); break;
-      case red_color: PcConsole.println(F("red")); break;
-      case purple_color: PcConsole.println(F("purple")); break;
-      case green_color: PcConsole.println(F("green")); break;
-      case turquoise_color: PcConsole.println(F("turquoise")); break;
-      case yellow_color: PcConsole.println(F("yellow")); break;
-      case white_color: PcConsole.println(F("white")); break;
-      case black_color: PcConsole.println(F("off")); break;
-      default: PcConsole.println(F("unknown")); break;
-    }
+    static const char ledLabels[] PROGMEM = "blue\0red\0purple\0green\0turquoise\0yellow\0white\0off";
+    static const byte ledOffsets[] PROGMEM = { 0, 5, 9, 16, 22, 32, 39, 45 };
+    if (Color < sizeof(ledOffsets))
+      PcConsole.println((const __FlashStringHelper*)(ledLabels + pgm_read_byte(&ledOffsets[Color])));
+    else
+      PcConsole.println(F("unknown"));
   }
 #endif
 }
@@ -3678,16 +4363,22 @@ unsigned char question_box(const __FlashStringHelper* question, char answers[7][
 #endif
 }
 
-#if defined(ENABLE_SERIAL)
-// PcConsole Monitor
-byte questionBox_Serial(const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers, uint8_t default_choice __attribute__((unused))) {
-  // Print menu to serial monitor
+#if defined(ENABLE_SERIAL) || defined(PC_MENU)
+static void __attribute__((noinline,noclone)) printPcMenuOptions(
+    const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers) {
   PcConsole.println(question);
   for (byte i = 0; i < num_answers; i++) {
     PcConsole.print(i);
     PcConsole.print(F(")"));
     PcConsole.println(answers[i]);
   }
+}
+#endif
+#if defined(ENABLE_SERIAL)
+// PcConsole Monitor
+byte questionBox_Serial(const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers, uint8_t default_choice __attribute__((unused))) {
+  // Print menu to serial monitor
+  printPcMenuOptions(question, answers, num_answers);
   // Wait for user input
   PcConsole.println(FS(FSTRING_EMPTY));
   PcConsole.println(F("Please browse pages with 'u'(up) and 'd'(down)"));
@@ -3742,15 +4433,10 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
     __attribute__((noinline));
 static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
                                     bool &bootHeaderSelected, uint8_t &pcButtonEvent) {
-      if (incomingByte == 'T' || incomingByte == 'Y' || incomingByte == 'W') {
-        PcLink::transmitTest(incomingByte == 'Y', incomingByte == 'W');
-        PcLink::menuReady();
-    return 1;
-      }
       if (incomingByte == 'H') {
         sd.copyPhysicalToPc(SS);
         PcLink::menuReady();
-    return 1;
+        return 1;
       }
       if (incomingByte == 'K') {
         unsigned long deadline = millis() + 3000UL;
@@ -3777,6 +4463,10 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
       if (incomingByte == 'I') {
         if (sd.selectPhysical(SS)) {
 #ifdef ENABLE_GLOBAL_LOG
+#if OPTION_SD_LOG_BULK && OPTION_SD_LOG_INCREMENTAL
+          // Storage selection may change the physical file identity.
+          sdLogScanCache = SdLogLastHeader();
+#endif
           if (loggingEnabled && !myLog) {
             if (myLog.open("/OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
               myLog.print(F("OSCR ")); myLog.println(FS(FSTRING_VERSION));
@@ -3799,49 +4489,18 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
         PcLink::menuReady();
     return 1;
       }
-      if (incomingByte >= 'A' && incomingByte <= 'G') {
-        uint32_t testedBaud = 0;
-        bool passed = PcLink::benchmarkOne(incomingByte - 'A', testedBaud);
-        if (passed) {
-          PcConsole.print(F("[Benchmark] passed baud="));
-        } else {
-          PcConsole.print(F("[Benchmark] failed baud="));
-        }
-        PcConsole.println(testedBaud);
-        delay(300);
-        standaloneSuppressNextBoot();
-        wdt_enable(WDTO_15MS);
-        while (1) {}
-      }
-      if (incomingByte == 'b' || incomingByte == 'B') {
-        PcConsole.println(F("[Benchmark] command received"));
-        uint32_t selectedBaud = PcLink::benchmark();
-        PcConsole.print(F("[Benchmark] stable baud="));
-        PcConsole.println(selectedBaud);
-        delay(750);
-        standaloneSuppressNextBoot();
-        wdt_enable(WDTO_15MS);
-        while (1) {}
-      }
       // The GUI page buttons must change pages immediately.  Lower-case
       // u/d deliberately remain physical-button gestures for cursor motion.
-      if (incomingByte == '[' && numPages > 1) {
-        if (currPage > 1) {
+      if ((incomingByte == '[' || incomingByte == ']') && numPages > 1) {
+        const bool previous = incomingByte == '[';
+        if (previous ? currPage > 1 : numPages > currPage) {
           lastPage = currPage;
-          currPage--;
-    return 2;
+          if (previous) --currPage;
+          else ++currPage;
+          return 2;
         }
         PcLink::menuReady();
-    return 1;
-      }
-      if (incomingByte == ']' && numPages > 1) {
-        if (numPages > currPage) {
-          lastPage = currPage;
-          currPage++;
-    return 2;
-        }
-        PcLink::menuReady();
-    return 1;
+        return 1;
       }
       // Persistent PC controls emulate the physical HW3 button even in an
       // ordinary numbered menu.  This preserves cursor movement within a
@@ -3869,12 +4528,7 @@ unsigned char questionBox_Display(const __FlashStringHelper* question, char answ
 #ifdef PC_MENU
   // Mirror the same menu to the PC. Input remains active on both the HW3
   // button and the PC keyboard/clickable menu.
-  PcConsole.println(question);
-  for (byte i = 0; i < num_answers; i++) {
-    PcConsole.print(i);
-    PcConsole.print(F(")"));
-    PcConsole.println(answers[i]);
-  }
+  printPcMenuOptions(question, answers, num_answers);
   if (numPages > 1) {
     PcConsole.println(F("u) Previous page"));
     PcConsole.println(F("d) Next page"));
@@ -4045,7 +4699,7 @@ redraw:
         currPage++;
         break;
       } else {
-        choice = (choice + 1) % num_answers;
+        if (++choice >= num_answers) choice = 0;
       }
 
       display.drawBox(1, 8 * choice + 11, 3, 3);
@@ -4428,7 +5082,7 @@ void wait_encoder() {
 /******************************************
   Filebrowser Module
 *****************************************/
-static uint32_t browserNameId(const char* name, bool directory) {
+static uint32_t __attribute__((noinline,noclone)) browserNameId(const char* name, bool directory) {
   uint32_t id = 2166136261UL ^ directory;
   while (*name)
     id = (id ^ static_cast<uint8_t>(*name++)) * 16777619UL;
@@ -4560,7 +5214,7 @@ page:
   if (filled == 0) {
     // Prevent SD error on empty folder
     count = 1;
-    snprintf(answers[0], FILEOPTS_LENGTH, "%s", "Empty folder");
+    strcpy_P(answers[0], PSTR("Empty folder"));
   } else
     count = filled;
 

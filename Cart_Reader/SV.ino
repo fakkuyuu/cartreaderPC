@@ -69,15 +69,7 @@ void svMenu() {
       writeSRAM_SV();
       unsigned long wrErrors;
       wrErrors = verifySRAM_SV();
-      if (wrErrors == 0) {
-        println_Msg(FS(SharedFlashText::textVerifiedOK));
-        display_Update();
-      } else {
-        print_STR(error_STR, 0);
-        print_Msg(wrErrors);
-        printBytesLine();
-        reportVerificationError();
-      }
+      reportSaveVerification(wrErrors);
       wait();
       break;
 
@@ -105,8 +97,7 @@ void setup_SV() {
   // Adafruit Clock Generator
   i2c_found = clockgen.init(SI5351_CRYSTAL_LOAD_8PF, 0, 0);
   if (i2c_found) {
-    clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
-    clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLB);
+    setFixedClockPlls();
     clockgen.set_freq(2147727200ULL, SI5351_CLK0);
     clockgen.set_freq(307200000ULL, SI5351_CLK2);
     clockgen.output_enable(SI5351_CLK0, 1);
@@ -115,8 +106,7 @@ void setup_SV() {
   }
 #ifdef ENABLE_CLOCKGEN
   else {
-    display_Clear();
-    print_FatalError(FS(SharedFlashText::textClockGeneratorNotFound));
+    showClockGeneratorMissing();
   }
 #endif
 
@@ -208,36 +198,29 @@ void writeBank_SV(byte myBank, word myAddress, byte myData) {
 
 // Read one byte of data from a location specified by bank and address, 00:0000
 byte readBank_SV(byte myBank, word myAddress) {
-  PORTL = myBank;
-  PORTF = myAddress & 0xFF;
-  PORTK = (myAddress >> 8) & 0xFF;
-
-  // Arduino running at 16Mhz -> one nop = 62.5ns -> 1000ns total
-  __asm__("nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t"
-          "nop\n\t");
-
-  // Read
-  byte tempByte = PINC;
-  return tempByte;
+  return readBankR94_SFM_SV(myBank, myAddress);
 }
 
 /******************************************
    SatellaView BS-X Sram functions
  *****************************************/
+static void __attribute__((noinline)) readOrVerifySram_SV(bool verify) {
+  for (byte bank = 0x10; bank < 0x18; ++bank) {
+    for (long address = 0x5000; address < 0x6000; address += 512) {
+      if (verify) readSdBufferBlock();
+      for (unsigned long c = 0; c < 512; ++c) {
+        const byte value = readBank_SV(bank, address + c);
+        if (verify) {
+          if (value != sdBuffer[c]) ++writeErrors;
+        } else {
+          sdBuffer[c] = value;
+        }
+      }
+      if (!verify) writeSdBufferBlock();
+    }
+  }
+}
+
 void readSRAM_SV() {
   // set control
   controlIn_SNES();
@@ -246,8 +229,7 @@ void readSRAM_SV() {
   createFolder("SNES", "SAVE", "BSX", "srm");
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open file on sd card
   if (!openNamedOutputFile()) {
@@ -257,32 +239,22 @@ void readSRAM_SV() {
   readBank_SV(0x10, 0);  // Preconfigure to fix corrupt 1st byte
 
   //startBank = 0x10; endBank = 0x17; CS low
-  for (byte BSBank = 0x10; BSBank < 0x18; BSBank++) {
-    //startAddr = 0x5000
-    for (long currByte = 0x5000; currByte < 0x6000; currByte += 512) {
-      for (unsigned long c = 0; c < 512; c++) {
-        sdBuffer[c] = readBank_SV(BSBank, currByte + c);
-      }
-      writeSdBufferBlock();
-    }
-  }
+  readOrVerifySram_SV(false);
   // Close the file:
   closeCurrentFile();
 
   // Signal end of process
   display_Clear();
-  print_Msg(FS(SharedFlashText::textSavedTo));
-  print_Msg(folder);
+  showSavedToFolder();
   println_Msg(FS(SharedFlashText::pathEllipsis));
   updateDisplayAndWait();
 }
 
 void writeSRAM_SV() {
-  filePath[0] = '\0';
-  changeToStorageRoot();
+  resetFileBrowserToRoot();
   fileBrowser(FS(SharedFlashText::textSelectSrmFile));
   // Create filepath
-  sprintf(filePath, "%s/%s", filePath, fileName);
+  appendSelectedFilePath();
   //clear the screen
   display_Clear();
 
@@ -336,18 +308,7 @@ unsigned long verifySRAM_SV() {
     controlIn_SNES();
 
     //startBank = 0x10; endBank = 0x17; CS low
-    for (byte BSBank = 0x10; BSBank < 0x18; BSBank++) {
-      //startAddr = 0x5000
-      for (long currByte = 0x5000; currByte < 0x6000; currByte += 512) {
-        //fill sdBuffer
-        readSdBufferBlock();
-        for (unsigned long c = 0; c < 512; c++) {
-          if ((readBank_SV(BSBank, currByte + c)) != sdBuffer[c]) {
-            writeErrors++;
-          }
-        }
-      }
-    }
+    readOrVerifySram_SV(true);
     // Close the file:
     closeCurrentFile();
     return writeErrors;
@@ -360,6 +321,10 @@ unsigned long verifySRAM_SV() {
 /******************************************
    SatellaView 8M Memory Pack functions
  *****************************************/
+static void __attribute__((noinline,noclone)) finishPackProgressP53_SV() {
+  draw_progressbar(0x100000, 0x100000);
+}
+
 // Read memory pack to SD card
 void readROM_SV() {
   // Set control
@@ -373,14 +338,14 @@ void readROM_SV() {
   for (int currBank = 0x40; currBank < 0x50; currBank++) {
     // Dump the bytes to SD 512B at a time
     for (long currByte = 0; currByte < 65536; currByte += 512) {
-      draw_progressbar((currBank - 0x40) * 0x10000 + currByte, 0x100000);
+      drawSdRomProgress((currBank - 0x40) * 0x10000 + currByte, 0x100000);
       for (int c = 0; c < 512; c++) {
         sdBuffer[c] = readBank_SV(currBank, currByte + c);
       }
       writeSdBufferBlock();
     }
   }
-  draw_progressbar(0x100000, 0x100000);  //Finish drawing progress bar
+  finishPackProgressP53_SV();  //Finish drawing progress bar
 
   // Close the file:
   closeCurrentFile();
@@ -395,17 +360,16 @@ void writeROM_SV(void) {
   sprintf(checksumStr, "%02X%02X", readBank_SV(0, 65503), readBank_SV(0, 65502));
 
   //if CRC is not 8B86, BS-X cart is not inserted. Display error and reset
-  if (strcmp("8B86", checksumStr) != 0) {
+  if (strcmp_P(checksumStr, PSTR("8B86")) != 0) {
     display_Clear();
     print_FatalError(F("Error: Must use BS-X cart"));
   }
 
   //Display file Browser and wait user to select a file. Size must be 1MB.
-  filePath[0] = '\0';
-  changeToStorageRoot();
+  resetFileBrowserToRoot();
   fileBrowser(F("Select BS file"));
   // Create filepath
-  sprintf(filePath, "%s/%s", filePath, fileName);
+  appendSelectedFilePath();
   display_Clear();
 
   //open file on sd card
@@ -450,7 +414,7 @@ void writeROM_SV(void) {
         }
       }
     }
-    draw_progressbar(0x100000, 0x100000);
+    finishPackProgressP53_SV();
 
     //Write memory pack
     dataOut();
@@ -471,7 +435,7 @@ void writeROM_SV(void) {
     writeBank_SV(0xC0, 0x0000, 0x70);  //Status Mode
     writeCheck_SV();
     writeBank_SV(0xC0, 0x0000, 0xFF);  //Terminate write
-    draw_progressbar(0x100000, 0x100000);
+    finishPackProgressP53_SV();
 
 
     //Verify
@@ -496,7 +460,7 @@ void writeROM_SV(void) {
 
     // Close the file:
     closeCurrentFile();
-    draw_progressbar(0x100000, 0x100000);
+    finishPackProgressP53_SV();
     println_Msg(F("Finished successfully"));
     updateDisplayAndWait();
 

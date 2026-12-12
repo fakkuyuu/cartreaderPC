@@ -1,0 +1,22 @@
+[
+  {
+    "independent_ram_delta": 0,
+    "original_base": "6ac43503906766910f1bcd678c7f46885124a974",
+    "id": "r112-baud-probe-round-loop",
+    "conflict_onto": "de38ea2cd6aa61a74d870f54c867f50c76ba87da",
+    "original_head": "f832b22af778b53dfbefb3208146b93d5786e015",
+    "rebase_onto_firmware": "4420946856adb649b9d293e13b57322c443ce318",
+    "expected_base_flash": 196752,
+    "resubmission": {
+      "original_run_id": "46392149717",
+      "original_candidate_sha": "54b47c1b0b1a742950f02d480a3f8058dd85c67f",
+      "target_base_sha": "6ac43503906766910f1bcd678c7f46885124a974",
+      "candidate_sha": "f832b22af778b53dfbefb3208146b93d5786e015"
+    },
+    "expected_base_ram": 5777,
+    "paths": [
+      "Cart_Reader/PcStorage.cpp"
+    ],
+    "independent_flash_delta": -8
+  }
+]

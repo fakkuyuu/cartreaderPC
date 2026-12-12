@@ -49,7 +49,7 @@
  * String Constants
  **/
 // Firmware Version
-constexpr char PROGMEM FSTRING_VERSION[] = "V15.5-PC135";
+constexpr char PROGMEM FSTRING_VERSION[] = "V15.5-PC136";
 
 // Universal
 constexpr char PROGMEM FSTRING_RESET[] = "Reset";

@@ -2,6 +2,12 @@
 // BANDAI WONDERSWAN & BENESSE POCKET CHALLENGE V2 MODULE
 //*********************************************************
 #ifdef ENABLE_WS
+#if OPTION_WS_ROM_FAST
+#include "PceWsRomFast.h"
+#if OPTION_PCE_WS_PC_2M
+#include "WsPcRom.h"
+#endif
+#endif
 // Cartridge pinout
 // 48P 1.25mm pitch connector
 // C1, C48     : GND
@@ -40,6 +46,8 @@ static uint8_t wsGameHasRTC = 0;
 static uint16_t wsGameChecksum = 0;
 static uint8_t wsEepromShiftReg[2];
 static boolean wsWitch = false;
+static uint16_t readROM_WS(char* outPathBuf, size_t bufferSize, uint32_t& rawCrc, bool& supplied);
+static boolean compareChecksum_WS(uint16_t checksum, uint32_t rawCrc, bool supplied);
 
 bool setup_WS() {
   // Request 3.3V
@@ -135,7 +143,16 @@ void wsMenu() {
     case 0:
       {
         // Read Rom
-        compareChecksum_WS(readROM_WS(filePath, FILEPATH_LENGTH));
+#if OPTION_WS_ROM_FAST
+        sdHostBegin(1);
+#endif
+        uint32_t rawCrc = 0;
+        bool supplied = false;
+        const uint16_t checksum = readROM_WS(filePath, FILEPATH_LENGTH, rawCrc, supplied);
+        compareChecksum_WS(checksum, rawCrc, supplied);
+#if OPTION_WS_ROM_FAST
+        sdHostFinish();
+#endif
         changeToStorageRoot();
         break;
       }
@@ -174,11 +191,7 @@ void wsMenu() {
       }
   }
 
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-
-  updateDisplayAndWait();
+  blankLineAndWaitForButton();
 }
 
 static void unlockWordFlash_WS() __attribute__((noinline));
@@ -193,6 +206,10 @@ static void driveAndUnlockFlash_WS() {
   unlockWordFlash_WS();
 }
 
+static bool hasServiceSignature_WS(uint32_t address) {
+  return readWord_WS(address) == 0x006c && readWord_WS(address + 2) == 0x5b1b;
+}
+
 static uint8_t getCartInfo_WS() {
   dataIn_WS();
 
@@ -204,26 +221,20 @@ static uint8_t getCartInfo_WS() {
 
   // some game has wrong info in header
   // patch here
-  switch (wsGameChecksum) {
-    // games with wrong save type/size
-    // 256kbits sram
-    case 0xe600:  // BAN007
-    case 0x8eed:  // BANC16
-    case 0xee90:  // WIZC01
-      {
+  // Header overrides: first three checksums set SRAM size, remaining five set COLOR.
+  static const uint16_t headerOverridesR103[] PROGMEM = {
+    0xe600, 0x8eed, 0xee90, 0x26db, 0xbfdf, 0x50ca, 0x9238, 0x04F1
+  };
+  for (byte i = 0; i < sizeof(headerOverridesR103) / sizeof(headerOverridesR103[0]); ++i) {
+    if (wsGameChecksum == pgm_read_word(&headerOverridesR103[i])) {
+      if (i < 3)
         sdBuffer[11] = 0x02;
-        break;
-      }
-    // games missing 'COLOR' flag
-    case 0x26db:  // SQRC01
-    case 0xbfdf:  // SUMC07
-    case 0x50ca:  // BANC09
-    case 0x9238:  // BANC0E
-    case 0x04F1:  // BANC1A
-      {
+      else
         sdBuffer[7] |= 0x01;
-        break;
-      }
+      break;
+    }
+  }
+  switch (wsGameChecksum) {
     case 0x7f73:  // BAN030
       {
         // missing developerId and cartId
@@ -245,7 +256,7 @@ static uint8_t getCartInfo_WS() {
         dataIn_WS();
         if (readWord_WS(0xf0000) == 0x4c45 && readWord_WS(0xf0002) == 0x5349 && readWord_WS(0xf0004) == 0x0041) {
           // check witch BIOS
-          if (readWord_WS(0xfff5e) == 0x006c && readWord_WS(0xfff60) == 0x5b1b) {
+          if (hasServiceSignature_WS(0xfff5e)) {
             // check flashchip
             // should be a MBM29DL400TC
             driveAndUnlockFlash_WS();
@@ -264,7 +275,7 @@ static uint8_t getCartInfo_WS() {
             sdBuffer[8] = 0x03;
           }
           // check service menu
-          else if (readWord_WS(0xfff22) == 0x006c && readWord_WS(0xfff24) == 0x5b1b) {
+          else if (hasServiceSignature_WS(0xfff22)) {
             if (readWord_WS(0x93246) == 0x4a2f && readWord_WS(0x93248) == 0x5353 && readWord_WS(0x9324a) == 0x2e32) {
               // jss2
               sdBuffer[6] = 0xff;   // WWGP
@@ -305,18 +316,24 @@ static uint8_t getCartInfo_WS() {
   wsGameOrientation = (sdBuffer[12] & 0x01);
   wsGameHasRTC = (sdBuffer[13] & 0x01);
 
-  getDeveloperName_WS(sdBuffer[6], vendorID, 5);
-  snprintf(cartID, 5, "%c%02X", (romType ? 'C' : '0'), sdBuffer[8]);
-  snprintf(checksumStr, 5, "%04X", wsGameChecksum);
-  snprintf(romName, 17, "%s%s", vendorID, cartID);
+  getDeveloperName_WS(sdBuffer[6]);
+  cartID[0] = romType ? 'C' : '0';
+  formatFixedHex(cartID + 1, sdBuffer[8], 2);
+  formatFixedHex(checksumStr, wsGameChecksum, 4);
+  // The decoder emits at most four vendor characters; cartID has three plus NUL.
+  char* nameEnd = romName;
+  const char* vendor = vendorID;
+  while (*vendor)
+    *nameEnd++ = *vendor++;
+  memcpy(nameEnd, cartID, 4);
 
   static const uint8_t romSizeUnits[] PROGMEM = { 0, 2, 4, 8, 16, 0, 32, 0, 64, 128 };
   cartSize = romSize < sizeof(romSizeUnits) ? (uint32_t)pgm_read_byte(&romSizeUnits[romSize]) * 131072UL : 0;
 
-  static const uint16_t sramSizes[] PROGMEM = { 0, 64, 256, 1024, 2048, 4096 };
+  static const uint8_t sramSizesIn64s[] PROGMEM = { 0, 1, 4, 16, 32, 64 };
   if (sramSize <= 5) {
     saveType = sramSize != 0;
-    sramSize = pgm_read_word(&sramSizes[sramSize]);
+    sramSize = uint16_t(pgm_read_byte(&sramSizesIn64s[sramSize])) << 6;
   } else if (sramSize == 0x10 || sramSize == 0x20 || sramSize == 0x50) {
     saveType = 2;
     sramSize = sramSize == 0x10 ? 1 : (sramSize == 0x20 ? 16 : 8);
@@ -366,96 +383,260 @@ static void showCartInfo_WS() {
   println_Msg(checksumStr);
 
   // Prints string out of the common strings array either with or without newline
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  promptAndWaitForButton();
 }
 
-static void getDeveloperName_WS(uint8_t id, char *buf, size_t length) {
-  if (buf == NULL)
-    return;
+static constexpr uint16_t packDeveloper_WS(char a, char b, char c);
+static constexpr uint16_t packDeveloper_WS(char a, char b, char c) {
+  return uint16_t(a - 'A' + 1) | (uint16_t(b - 'A' + 1) << 5) | (uint16_t(c - 'A' + 1) << 10);
+}
 
-  struct DeveloperCode { uint8_t id; char name[5]; };
-  static const DeveloperCode codes[] PROGMEM = {
-    {0x01, "BAN"},
-    {0x02, "TAT"},
-    {0x03, "TMY"},
-    {0x04, "KEX"},
-    {0x05, "DTE"},
-    {0x06, "AAE"},
-    {0x07, "MDE"},
-    {0x08, "NHB"},
-    {0x0a, "CCJ"},
-    {0x0b, "SUM"},
-    {0x0c, "SUN"},
-    {0x0d, "PAW"},
-    {0x0e, "BPR"},
-    {0x10, "JLC"},
-    {0x11, "MGA"},
-    {0x12, "KNM"},
-    {0x16, "KBS"},
-    {0x17, "BTM"},
-    {0x18, "KGT"},
-    {0x19, "SRV"},
-    {0x1a, "CFT"},
-    {0x1b, "MGH"},
-    {0x1d, "BEC"},
-    {0x1e, "NAP"},
-    {0x1f, "BVL"},
-    {0x20, "ATN"},
-    {0x21, "KDX"},
-    {0x22, "HAL"},
-    {0x23, "YKE"},
-    {0x24, "OMM"},
-    {0x25, "LAY"},
-    {0x26, "KDK"},
-    {0x27, "SHL"},
-    {0x28, "SQR"},
-    {0x2a, "SCC"},
-    {0x2b, "TMC"},
-    {0x2d, "NMC"},
-    {0x2e, "SES"},
-    {0x2f, "HTR"},
-    {0x31, "VGD"},
-    {0x33, "WIZ"},
-    {0x36, "CPC"},
-    {0x7a, "7AC"},
-    {0xff, "WWGP"}
+static void getDeveloperName_WS(uint8_t id) {
+
+  static const uint16_t names[] PROGMEM = {
+    packDeveloper_WS('B', 'A', 'N'), packDeveloper_WS('T', 'A', 'T'), packDeveloper_WS('T', 'M', 'Y'),
+    packDeveloper_WS('K', 'E', 'X'), packDeveloper_WS('D', 'T', 'E'), packDeveloper_WS('A', 'A', 'E'),
+    packDeveloper_WS('M', 'D', 'E'), packDeveloper_WS('N', 'H', 'B'), 0,
+    packDeveloper_WS('C', 'C', 'J'), packDeveloper_WS('S', 'U', 'M'), packDeveloper_WS('S', 'U', 'N'),
+    packDeveloper_WS('P', 'A', 'W'), packDeveloper_WS('B', 'P', 'R'), 0,
+    packDeveloper_WS('J', 'L', 'C'), packDeveloper_WS('M', 'G', 'A'), packDeveloper_WS('K', 'N', 'M'),
+    0, 0, 0,
+    packDeveloper_WS('K', 'B', 'S'), packDeveloper_WS('B', 'T', 'M'), packDeveloper_WS('K', 'G', 'T'),
+    packDeveloper_WS('S', 'R', 'V'), packDeveloper_WS('C', 'F', 'T'), packDeveloper_WS('M', 'G', 'H'),
+    0, packDeveloper_WS('B', 'E', 'C'), packDeveloper_WS('N', 'A', 'P'),
+    packDeveloper_WS('B', 'V', 'L'), packDeveloper_WS('A', 'T', 'N'), packDeveloper_WS('K', 'D', 'X'),
+    packDeveloper_WS('H', 'A', 'L'), packDeveloper_WS('Y', 'K', 'E'), packDeveloper_WS('O', 'M', 'M'),
+    packDeveloper_WS('L', 'A', 'Y'), packDeveloper_WS('K', 'D', 'K'), packDeveloper_WS('S', 'H', 'L'),
+    packDeveloper_WS('S', 'Q', 'R'), 0, packDeveloper_WS('S', 'C', 'C'),
+    packDeveloper_WS('T', 'M', 'C'), 0, packDeveloper_WS('N', 'M', 'C'),
+    packDeveloper_WS('S', 'E', 'S'), packDeveloper_WS('H', 'T', 'R'), 0,
+    packDeveloper_WS('V', 'G', 'D'), 0, packDeveloper_WS('W', 'I', 'Z'),
+    0, 0, packDeveloper_WS('C', 'P', 'C'),
   };
-  for (byte i = 0; i < sizeof(codes) / sizeof(codes[0]); ++i) {
-    if (id == pgm_read_byte(&codes[i].id)) {
-      strlcpy_P(buf, codes[i].name, length);
+  if (id >= 1 && id <= 0x36) {
+    uint16_t name = pgm_read_word(&names[id - 1]);
+    if (name) {
+      for (uint8_t i = 0; i < 3; ++i) {
+        vendorID[i] = 'A' - 1 + (name & 31);
+        name >>= 5;
+      }
+      vendorID[3] = '\0';
       return;
     }
+  } else if (id == 0x7A || id == 0xFF) {
+    strcpy_P(vendorID, id == 0x7A ? PSTR("7AC") : PSTR("WWGP"));
+    return;
   }
-  snprintf(buf, length, "%02X", id);
+  formatFixedHex(vendorID, id, 2);
 }
 
-static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
+#if OPTION_WS_ROM_FAST
+// The ROM window is always segment 2, with a 64 KiB mapper bank.
+// Keep the original CART/OE strobe and all three access NOPs.
+#if OPTION_PCE_WS_PC_2M
+// Eliminate the per-word helper call without changing the bus interval.
+static inline void readRomWordFast_WS(uint8_t low, uint8_t* out) __attribute__((always_inline));
+#endif
+static inline void readRomWordFast_WS(uint8_t low, uint8_t* out) {
+  PORTF = low;
+  PORTH &= ~((1 << 3) | (1 << 6));
+  NOP;
+  NOP;
+  NOP;
+  const uint8_t hi = PINA;
+  const uint8_t lo = PINC;
+  PORTH |= (1 << 3) | (1 << 6);
+  out[0] = lo;
+  out[1] = hi;
+}
+
+static void readFastRomBlock_WS(uint16_t address, uint8_t* out) {
+  PORTL = 2;
+  uint8_t high = uint8_t(address >> 8);
+  for (uint8_t page = 0; page < 2; ++page) {
+    PORTK = high++;
+    uint8_t low = 0;
+    do {
+      readRomWordFast_WS(low, out);
+      out += 2;
+      low += 2;
+    } while (low);
+  }
+}
+
+#if OPTION_PCE_WS_PC_2M
+// The raw retry protocol owns UART0 and its private CRPC buffer. Borrow the
+// otherwise idle SD sector buffer for 128 replacement sums, then return it
+// before ordinary file/console work. No extra heap or permanent sum table.
+static WsPcRomChecksum wsPcChecksum;
+static uint16_t wsPcBank = 256;
+static uint8_t wsPcLow;
+
+static void beginWsPcRetryBlock(uint32_t offset) {
+  wsPcChecksum.begin(offset, cartSize, wsWitch);
+  const uint8_t bank = wsPcRomBankForOffset(cartSize, offset);
+  if (wsPcBank != bank) {
+    dataOut_WS();
+    writeByte_WSPort(0xc2, bank);
+    if (wsGameChecksum == 0xeafd) writeByte_WSPort(0xcd, bank & 3);
+    dataIn_WS();
+    wsPcBank = bank;
+  }
+  // Every frame starts from its absolute file offset, including selective
+  // retries that move backwards across a mapper or 256-byte page boundary.
+  PORTL = 2;
+  PORTK = uint8_t(offset >> 8);
+  wsPcLow = uint8_t(offset);
+}
+
+static void readWsPcRetryWord(uint8_t* output) {
+  readRomWordFast_WS(wsPcLow, output);
+  wsPcLow += 2;
+  if (!wsPcLow) ++PORTK;
+  wsPcChecksum.addWord(output[0], output[1]);
+}
+
+static void wsPcRetryRoundStarted(uint8_t round) {
+  wsPcChecksum.roundStarted(round);
+}
+
+static void wsPcRetryProgress(uint32_t) {
+  // The host reports raw-transfer progress. Avoid CRPC messages or panel
+  // flushes while UART0 is carrying retry frames and acknowledgements.
+  blinkLEDLocal();
+}
+#endif
+
+#if SD_OTHER_PREFETCH_ENABLED
+#if OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT
+static void sendRomSector_WS(const uint8_t* src, uint8_t* dst, uint32_t address,
+                             SdFastCrcCandidate& candidate) {
+  PORTL = 2;
+#if OPTION_SD_FASTCRC_RAM_ALL
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable()) {
+    candidate.raw = wsSdFastCrcRamSend512(src, dst, uint16_t(address),
+        candidate.raw, table, &candidate.sum);
+    return;
+  }
+#endif
+  candidate.raw = wsSdFastCrcSend512(src, dst, uint16_t(address),
+      candidate.raw, PcLink::crc32FlashTable(), &candidate.sum);
+}
+// WonderWitch's earlier banks are included in CRC32 but not the internal
+// checksum. The final stored checksum is still subtracted by the caller.
+static void sendRomSectorNoSum_WS(const uint8_t* src, uint8_t* dst, uint32_t address,
+                                  SdFastCrcCandidate& candidate) {
+  sendRomSector_WS(src, dst, address, candidate);
+  candidate.sum = 0;
+}
+#else
+static void readRomPair_WS(uint32_t address, uint8_t* out) {
+  PORTL = 2;
+  PORTK = uint8_t(address >> 8);
+  readRomWordFast_WS(uint8_t(address), out);
+}
+#endif
+#endif
+#endif
+
+static void finishRomLed_WS() {
+  if (wsGameChecksum == 0xeafd) {
+    dataOut_WS();
+    writeByte_WSPort(0xcd, 0x00);
+  }
+}
+
+static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc, bool& supplied) {
+  rawCrc = 0;
+  supplied = false;
+#if OPTION_WS_ROM_FAST
+  createFolder("WS", "ROM", romName, (romType & 1) ? "wsc" : "ws");
+#else
   // generate fullname of rom file
-  snprintf(fileName, FILENAME_LENGTH, "%s.ws%c", romName, ((romType & 1) ? 'c' : '\0'));
+  snprintf_P(fileName, FILENAME_LENGTH, PSTR("%s.ws%c"), romName, ((romType & 1) ? 'c' : '\0'));
 
   // create a new folder for storing rom file
   EEPROM_readAnything(0, foldern);
-  snprintf(folder, sizeof(folder), "WS/ROM/%s/%d", romName, foldern);
+  snprintf_P(folder, sizeof(folder), PSTR("WS/ROM/%s/%d"), romName, foldern);
   sd.mkdir(folder, true);
   sd.chdir(folder);
+#endif
 
   // filling output file path to buffer
   if (outPathBuf != NULL && bufferSize > 0)
     snprintf(outPathBuf, bufferSize, "%s/%s", folder, fileName);
 
+#if OPTION_WS_ROM_FAST
+  showRomOutputFolder(true);
+  if (!openNamedRomOutputFile())
+    fatalCreateFileError();
+#if OPTION_PCE_WS_PC_2M
+  const bool pcRetry = PcLink::usingPcStorage() && myFile.isPc()
+                       && wsPcRomSizeSupported(cartSize);
+  if (pcRetry) {
+    static_assert(sizeof(sdBuffer) >= WsPcRomChecksum::storageBytes,
+                  "WS retry sums fit the idle sector buffer");
+    startProgressBar(cartSize);
+    wsPcChecksum.reset(sdBuffer);
+    wsPcBank = 256;
+    const bool transferred = myFile.romRetry2M(
+        cartSize, beginWsPcRetryBlock, readWsPcRetryWord,
+        PcLink::RETRY_PROFILE_WS, wsPcRetryRoundStarted, false, wsPcRetryProgress);
+    wsPcChecksum.finish();
+    if (transferred) {
+      const uint16_t checksum = wsPcChecksum.value();
+      draw_progressbar(cartSize, cartSize);
+      closeCurrentFile();
+      finishRomLed_WS();
+      return checksum;
+    }
+    // An explicit pre-payload refusal leaves the file empty. The ordinary
+    // ROM path below restores every bank and owns sdBuffer again.
+  }
+#endif
+#if OPTION_SD_ROM_WRITE_FAST || OPTION_SD_OTHER_FASTCRC
+  SdRomWriteScope scope;
+#endif
+#if OPTION_SD_OTHER_FASTCRC
+  SdRomFastStream stream;
+  uint16_t excludedSum = 0;
+#endif
+#if OPTION_SD_OTHER_FASTCRC
+  beginSdFastStream(stream, cartSize);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+  beginSdRomWrite(scope, cartSize);
+#endif
+#if SD_OTHER_PREFETCH_ENABLED
+  SdRomPairPipeline pipeline;
+  beginSdOtherPrefetch(pipeline, stream, scope,
+      OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL,
+      OPTION_SD_FASTCRC_BORROW_PC_BUFFER);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+  reportPceWsSdMode(scope,
+#if SD_OTHER_PREFETCH_ENABLED
+                    pipeline.extra != nullptr
+#else
+                    false
+#endif
+                    );
+#endif
+#else
   printAndIncrementFolder(true);
-
-  // open file on sdcard
   if (!openNamedOutputFile())
     fatalCreateFileError();
+#endif
 
   // get correct starting rom bank
   uint16_t bank = (256 - (cartSize >> 16));
   uint32_t progress = 0;
   uint16_t checksum = 0;
 
-  startProgressBar(cartSize);
+#if OPTION_WS_ROM_FAST && OPTION_PCE_WS_PC_2M
+  if (!pcRetry)
+#endif
+    startProgressBar(cartSize);
 
   // start reading rom
   for (; bank <= 0xff; bank++) {
@@ -468,40 +649,93 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize) {
       writeByte_WSPort(0xcd, (bank & 0x03));
 
     dataIn_WS();
+#if OPTION_WS_ROM_FAST && SD_OTHER_PREFETCH_ENABLED
+    pipeline.resetBank(sdBuffer);
+#endif
     for (uint32_t addr = 0; addr < 0x10000; addr += 512) {
       // blink LED
       if ((addr & ((1 << 14) - 1)) == 0)
         blinkLED();
 
-      for (uint16_t w = 0; w < 512; w += 2) {
+#if OPTION_WS_ROM_FAST
+      uint8_t* block = sdBuffer;
+#if SD_OTHER_PREFETCH_ENABLED
+      if (pipeline.extra) {
+        block = pipeline.data;
+        if (!pipeline.ready) readFastRomBlock_WS(uint16_t(addr), block);
+      } else
+#endif
+        readFastRomBlock_WS(uint16_t(addr), block);
+
+      const uint16_t count = wsRomChecksumCount(wsWitch, bank, progress, cartSize);
+#if OPTION_SD_OTHER_FASTCRC
+      if (stream.total) {
+        // The combined sum kernel includes all 512 bytes. Correct the
+        // final sector for the stored checksum, but CRC all ROM bytes.
+        if (count == 510)
+          excludedSum = uint16_t(block[510]) + block[511];
+      } else
+#endif
+        for (uint16_t i = 0; i < count; ++i) checksum += block[i];
+
+#if SD_OTHER_PREFETCH_ENABLED
+      if (pipeline.extra) {
+        writeSdOtherPrefetch(pipeline, stream, scope, 0x20000UL + addr + 512UL,
+                            addr + 1024UL <= 0x10000UL,
+#if OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT
+                            nullptr, count ? SD_PAIR_BYTES : SD_PAIR_NONE,
+                            count ? sendRomSector_WS : sendRomSectorNoSum_WS);
+#else
+                            readRomPair_WS, count ? SD_PAIR_BYTES : SD_PAIR_NONE);
+#endif
+      } else
+#endif
+#if OPTION_SD_OTHER_FASTCRC
+        writeSdFastStream(stream, scope, block, 512, count != 0);
+#else
+        writeSdBufferBlock();
+#endif
+#else
+      for (uint16_t w = 0; w < 512; w += 2)
         *((uint16_t *)(sdBuffer + w)) = readWord_WS(0x20000 + addr + w);
 
-        // only calculate last two banks of checksum (os and bios region)
-        if (wsWitch && bank < 0xfe)
-          continue;
-
-        // skip last two bytes of rom (checksum value)
-        if (w == 510 && progress == cartSize - 512)
-          continue;
-
-        checksum += sdBuffer[w];
-        checksum += sdBuffer[w + 1];
+      // Witch carts checksum only the OS/BIOS banks. Exclude the stored checksum.
+      if (!wsWitch || bank >= 0xfe) {
+        const uint16_t count = progress == cartSize - 512 ? 510 : 512;
+        for (uint16_t i = 0; i < count; ++i)
+          checksum += sdBuffer[i];
       }
 
       writeSdBufferBlock();
+#endif
       progress += 512;
     }
 
-    draw_progressbar(progress, cartSize);
+#if OPTION_WS_ROM_FAST && OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD)
+    if (!PcLink::usingPcStorage()) drawSdRomProgress(progress, cartSize);
+    else
+#endif
+      draw_progressbar(progress, cartSize);
   }
 
+#if OPTION_WS_ROM_FAST && SD_OTHER_PREFETCH_ENABLED
+  finishSdOtherPrefetch(pipeline, stream);
+#endif
+#if OPTION_WS_ROM_FAST && OPTION_SD_OTHER_FASTCRC
+  finishSdFastStream(stream, scope);
+  if (stream.total) {
+    rawCrc = stream.raw;
+    supplied = true;
+    checksum = uint16_t(stream.sum - excludedSum);
+  }
+#elif OPTION_WS_ROM_FAST && OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
 
   // turn off LEDs (only for BANC33)
-  if (wsGameChecksum == 0xeafd) {
-    dataOut_WS();
-    writeByte_WSPort(0xcd, 0x00);
-  }
+  finishRomLed_WS();
 
   return checksum;
 }
@@ -553,10 +787,7 @@ static void readSRAM_WS() {
     }
   } while (++bank < end_bank);
 
-  closeCurrentFile();
-
-  printDoneLine();
-  display_Update();
+  closeAndShowDone();
 }
 
 static void showVerifyStartP17_WS() __attribute__((noinline));
@@ -593,10 +824,7 @@ static void verifySRAM_WS() {
       println_Msg(FS(SharedFlashText::textPassed));
     } else {
       println_Msg(FS(SharedFlashText::textFailed));
-      print_STR(error_STR, 0);
-      print_Msg(write_errors);
-      printBytesLine();
-      reportVerificationError();
+      showVerificationErrorCount(write_errors);
     }
   } else {
     reportMissingFile();
@@ -681,8 +909,8 @@ static void issueEepromRead_WS(uint16_t address) {
   dataIn_WS();
 }
 
-static uint32_t eepromGeometry_WS(uint32_t& eepromSize) __attribute__((noinline));
-static uint32_t eepromGeometry_WS(uint32_t& eepromSize) {
+static uint16_t eepromGeometry_WS(uint32_t& eepromSize) __attribute__((noinline));
+static uint16_t eepromGeometry_WS(uint32_t& eepromSize) {
   eepromSize = (sramSize << 7);
   return eepromSize < 512 ? eepromSize : 512;
 }
@@ -692,7 +920,7 @@ static void readEEPROM_WS() {
   createFolderAndOpenFile("WS", "SAVE", romName, "eep");
 
   uint32_t eepromSize;
-  uint32_t bufSize = eepromGeometry_WS(eepromSize);
+  uint16_t bufSize = eepromGeometry_WS(eepromSize);
 
   for (uint32_t i = 0; i < eepromSize; i += bufSize) {
     for (uint16_t j = 0; j < bufSize; j += 2) {
@@ -719,7 +947,7 @@ static void verifyEEPROM_WS() {
   if (openSelectedFileForRead()) {
     uint32_t write_errors = 0;
     uint32_t eepromSize;
-    uint32_t bufSize = eepromGeometry_WS(eepromSize);
+    uint16_t bufSize = eepromGeometry_WS(eepromSize);
 
     for (uint32_t i = 0; i < eepromSize; i += bufSize) {
       myFile.read(sdBuffer, bufSize);
@@ -744,10 +972,7 @@ static void verifyEEPROM_WS() {
       println_Msg(FS(SharedFlashText::textPassed));
     } else {
       println_Msg(FS(SharedFlashText::textFailed));
-      print_STR(error_STR, 0);
-      print_Msg(write_errors);
-      printBytesLine();
-      reportVerificationError();
+      showVerificationErrorCount(write_errors);
     }
   } else {
     reportMissingFile();
@@ -759,7 +984,7 @@ static void writeEEPROM_WS() {
 
   if (openSelectedFileForRead()) {
     uint32_t eepromSize;
-    uint32_t bufSize = eepromGeometry_WS(eepromSize);
+    uint16_t bufSize = eepromGeometry_WS(eepromSize);
 
     for (uint32_t i = 0; i < eepromSize; i += bufSize) {
       myFile.read(sdBuffer, bufSize);
@@ -903,9 +1128,13 @@ static void eraseWitchFlashSector_WS(uint32_t sector_addr) {
     ;
 }
 
-static boolean compareChecksum_WS(uint16_t checksum) {
+static boolean compareChecksum_WS(uint16_t checksum, uint32_t rawCrc, bool supplied) {
   char result[11];
-  snprintf(result, 11, "%04X(%04X)", wsGameChecksum, checksum);
+  formatFixedHex(result, wsGameChecksum, 4);
+  result[4] = '(';
+  formatFixedHex(result + 5, checksum, 4);
+  result[9] = ')';
+  result[10] = '\0';
   print_Msg(FS(SharedFlashText::textResult));
   print_Msg(result);
 
@@ -914,7 +1143,14 @@ static boolean compareChecksum_WS(uint16_t checksum) {
 
     // Compare CRC32 to database and rename ROM if found
     // Arguments: database name, precalculated crc string or 0 to calculate, rename rom or not, starting offset
-    compareCRC("ws.txt", 0, 1, 0);
+#if OPTION_WS_ROM_FAST && OPTION_SD_OTHER_FASTCRC
+    if (supplied) compareCRCWithSource("ws.txt", rawCrc, 1, 0, true);
+    else
+#else
+    (void)rawCrc;
+    (void)supplied;
+#endif
+      compareCRC("ws.txt", 0, 1, 0);
 
     return 1;
   } else {
@@ -1057,25 +1293,18 @@ static void unprotectEEPROM_WS() {
 // generate data for port 0xc6 to 0xc7
 // number of CLK pulses needed for each instruction is 1 + (16 or 32) + 3
 static void generateEepromInstruction_WS(uint8_t *instruction, uint8_t opcode, uint16_t addr) {
-  uint8_t addr_bits = (sramSize > 1 ? 10 : 6);
-  uint16_t *ptr = (uint16_t *)instruction;
-  *ptr = 0x0001;  // initial with a start bit
-
+  const bool large = sramSize > 1;
+  uint16_t bits;
   if (opcode == 0) {
-    // 2bits opcode = 0x00
-    *ptr <<= 2;
-    // 2bits ext cmd (from addr)
-    *ptr <<= 2;
-    *ptr |= (addr & 0x0003);
-    *ptr <<= (addr_bits - 2);
+    const uint8_t command = 16 | (addr & 3);
+    bits = large ? (uint16_t)command << 8 : (uint16_t)command << 4;
   } else {
-    // 2bits opcode
-    *ptr <<= 2;
-    *ptr |= (opcode & 0x03);
-    // address bits
-    *ptr <<= addr_bits;
-    *ptr |= (addr & ((1 << addr_bits) - 1));
+    const uint16_t prefix = 4 | (opcode & 3);
+    bits = large ? (prefix << 10) | (addr & 0x3ff)
+                 : (prefix << 6) | (addr & 0x3f);
   }
+  instruction[0] = (uint8_t)bits;
+  instruction[1] = (uint8_t)(bits >> 8);
 }
 
 // 2003 MMC need to be unlock,

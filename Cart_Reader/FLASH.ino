@@ -2,13 +2,90 @@
 // FLASHROM MODULE
 // (also includes SNES repro functions)
 //******************************************
+// These helpers are shared by the standalone programmer and cartridge
+// repro writers. ENABLE_FLASH must not depend on ENABLE_FLASH8.
+#if defined(ENABLE_FLASH) || defined(ENABLE_FLASH8)
+// Flash size and write caption are also used by cartridge repro modules.
+// Reuse the existing MD/N64 definition when one of those modules owns it.
+#if defined(ENABLE_FLASH8) || (!defined(ENABLE_MD) && !defined(ENABLE_N64))
+unsigned long flashSize;
+#else
+extern unsigned long flashSize;
+#endif
+static const char flashMenuItemWrite[] PROGMEM = "Write";
+
+bool openFileOnSD() {
+  // Open file on sd card
+  if (openSelectedFileForRead()) {
+    // Get rom size from file
+    fileSize = myFile.fileSize();
+    if (fileSize > flashSize) {
+      display_Clear();
+      println_Msg(filePath);
+      printBlankLine();
+      print_Msg(F("File:"));
+      print_Msg(FS(FSTRING_SPACE));
+      print_Msg(FS(FSTRING_SPACE));
+      print_Msg(FS(FSTRING_SPACE));
+      print_Msg(FS(FSTRING_SPACE));
+      print_Msg(fileSize);
+      printBytesLine();
+      print_Msg(F("Flash:"));
+      print_Msg(FS(FSTRING_SPACE));
+      print_Msg(flashSize);
+      printBytesLine();
+      print_FatalError(file_too_big_STR);
+    }
+    return true;
+  }
+  print_STR(open_file_STR, 1);
+  display_Update();
+  return false;
+}
+
+bool openFlashFile() {
+  // Create filepath
+  sprintf(filePath, "%s/%s", filePath, fileName);
+  print_STR(flashing_file_STR, 0);
+  print_Msg(filePath);
+  println_Msg(FS(SharedFlashText::ellipsis));
+  display_Update();
+
+  return openFileOnSD();
+}
+
+// Shared CFI query-mode classification for GB and standalone Flash.
+static bool applyCFIQueryMode(const char* cfiQRYx8, const char* cfiQRYx16) __attribute__((noinline));
+static bool applyCFIQueryMode(const char* cfiQRYx8, const char* cfiQRYx16) {
+  if (strcmp(cfiQRYx8, "515259") == 0) {
+    println_Msg(FS(SharedFlashText::textNormalCFIX8Mode));
+    flashX16Mode = false;
+    flashSwitchLastBits = false;
+  } else if (strcmp(cfiQRYx8, "52515A") == 0) {
+    println_Msg(FS(SharedFlashText::textSwitchedCFIX8Mode));
+    flashX16Mode = false;
+    flashSwitchLastBits = true;
+  } else if (strcmp(cfiQRYx16, "515259") == 0) {
+    println_Msg(FS(SharedFlashText::textNormalCFIX16Mode));
+    flashX16Mode = true;
+    flashSwitchLastBits = false;
+  } else if (strcmp(cfiQRYx16, "52515A") == 0) {
+    println_Msg(FS(SharedFlashText::textSwitchedCFIX16Mode));
+    flashX16Mode = true;
+    flashSwitchLastBits = true;
+  } else {
+    return false;
+  }
+  return true;
+}
+#endif
+
 #ifdef ENABLE_FLASH8
 
 /******************************************
    Variables
  *****************************************/
 // Flashrom
-unsigned long flashSize;
 byte flashromType;
 byte secondID = 1;
 unsigned long time;
@@ -25,7 +102,6 @@ boolean byteCtrl = 0;
 static const char flashMenuItemBlankcheck[] PROGMEM = "Blankcheck";
 static const char flashMenuItemID[] PROGMEM = "ID";
 static const char flashMenuItemRead[] PROGMEM = "Read";
-static const char flashMenuItemWrite[] PROGMEM = "Write";
 static const char flashMenuItemErase[] PROGMEM = "Erase";
 static const char flashMenuItemPrint[] PROGMEM = "Print";
 
@@ -1437,46 +1513,6 @@ word readWord_Flash(unsigned long myAddress) {
 /******************************************
   write helper functions
 *****************************************/
-bool openFileOnSD() {
-  // Open file on sd card
-  if (openSelectedFileForRead()) {
-    // Get rom size from file
-    fileSize = myFile.fileSize();
-    if (fileSize > flashSize) {
-      display_Clear();
-      println_Msg(filePath);
-      printBlankLine();
-      print_Msg(F("File:"));
-      print_Msg(FS(FSTRING_SPACE));
-      print_Msg(FS(FSTRING_SPACE));
-      print_Msg(FS(FSTRING_SPACE));
-      print_Msg(FS(FSTRING_SPACE));
-      print_Msg(fileSize);
-      printBytesLine();
-      print_Msg(F("Flash:"));
-      print_Msg(FS(FSTRING_SPACE));
-      print_Msg(flashSize);
-      printBytesLine();
-      print_FatalError(file_too_big_STR);
-    }
-    return true;
-  }
-  print_STR(open_file_STR, 1);
-  display_Update();
-  return false;
-}
-
-bool openFlashFile() {
-  // Create filepath
-  sprintf(filePath, "%s/%s", filePath, fileName);
-  print_STR(flashing_file_STR, 0);
-  print_Msg(filePath);
-  println_Msg(FS(SharedFlashText::ellipsis));
-  display_Update();
-
-  return openFileOnSD();
-}
-
 bool openVerifyFlashFile() {
   print_STR(verifying_STR, 1);
   display_Update();
@@ -1560,6 +1596,16 @@ void idFlash29F032() {
   flashid |= readByte_Flash(1);
   sprintf(flashid_str, "%04X", flashid);
 }
+static void waitFlashEraseD7P52() __attribute__((noinline));
+static void waitFlashEraseD7P52() {
+  byte statusReg = readByte_Flash(0);
+  while ((statusReg & 0x80) != 0x80) {
+    blinkLED();
+    delay(100);
+    statusReg = readByte_Flash(0);
+  }
+}
+
 
 void eraseFlash29F032() {
   // Set data pins to output
@@ -1572,17 +1618,7 @@ void eraseFlash29F032() {
   // Set data pins to input again
   dataIn8();
 
-  // Read the status register
-  byte statusReg = readByte_Flash(0);
-
-  // After a completed erase D7 will output 1
-  while ((statusReg & 0x80) != 0x80) {
-    // Blink led
-    blinkLED();
-    delay(100);
-    // Update Status
-    statusReg = readByte_Flash(0);
-  }
+  waitFlashEraseD7P52();
 }
 
 void writeFlash29F032() {
@@ -1725,12 +1761,12 @@ void resetFlash29F1610() {
   delay(500);
 }
 
-void writeFlash29F1610() {
+void writeFlash29F1610Common(boolean repeatLastByte) {
   if (openFlashFile()) {
     // Set data pins to output
     dataOut();
 
-    //Initialize progress bar
+    // Initialize progress bar
     uint32_t processedProgressBar = 0;
     uint32_t totalProgressBar = (uint32_t)fileSize;
     startProgressBar(totalProgressBar);
@@ -1754,7 +1790,12 @@ void writeFlash29F1610() {
       for (byte c = 0; c < 128; c++) {
         writeByte_Flash(currByte + c, sdBuffer[c]);
       }
-      // update progress bar
+      if (repeatLastByte) {
+        // The 29F1601 requires the last byte of each page to be written twice.
+        writeByte_Flash(currByte + 127, sdBuffer[127]);
+      }
+
+      // Update progress bar
       processedProgressBar += 128;
       draw_progressbar(processedProgressBar, totalProgressBar);
     }
@@ -1765,60 +1806,17 @@ void writeFlash29F1610() {
     // Set data pins to input again
     dataIn8();
 
-    // Close the file:
+    // Close the file
     closeCurrentFile();
   }
 }
 
+void writeFlash29F1610() {
+  writeFlash29F1610Common(false);
+}
+
 void writeFlash29F1601() {
-  if (openFlashFile()) {
-
-    // Set data pins to output
-    dataOut();
-
-    //Initialize progress bar
-    uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)fileSize;
-    startProgressBar(totalProgressBar);
-
-    for (unsigned long currByte = 0; currByte < fileSize; currByte += 128) {
-      // Fill sdBuffer with 1 page at a time then write it repeat until all bytes are written
-      readSdBuffer128();
-
-      // Blink led
-      if (currByte % 3072 == 0)
-        blinkLED();
-
-      // Check if write is complete
-      delayMicroseconds(100);
-      busyCheck29F1610();
-
-      // Write command sequence
-      writeByteCommandShift_Flash(0xa0);
-
-      // Write one full page at a time
-      for (byte c = 0; c < 128; c++) {
-        writeByte_Flash(currByte + c, sdBuffer[c]);
-
-        if (c == 127) {
-          // Write the last byte twice or else it won't write at all
-          writeByte_Flash(currByte + c, sdBuffer[c]);
-        }
-      }
-      // update progress bar
-      processedProgressBar += 128;
-      draw_progressbar(processedProgressBar, totalProgressBar);
-    }
-
-    // Check if write is complete
-    busyCheck29F1610();
-
-    // Set data pins to input again
-    dataIn8();
-
-    // Close the file:
-    closeCurrentFile();
-  }
+  writeFlash29F1610Common(true);
 }
 
 void idFlash29F1610() {
@@ -2362,49 +2360,7 @@ void resetFlash16() {
   delay(500);
 }
 
-void writeFlash16() {
-  if (openFlashFile()) {
-
-    // Set data pins to output
-    dataOut16();
-
-    // Fill sdBuffer with 1 page at a time then write it repeat until all bytes are written
-    int d = 0;
-    for (unsigned long currByte = 0; currByte < fileSize / 2; currByte += 64) {
-      readSdBuffer128();
-
-      // Blink led
-      if (currByte % 2048 == 0)
-        blinkLED();
-
-      // Check if write is complete
-      delayMicroseconds(100);
-      busyCheck16();
-
-      // Write command sequence
-      writeWordCommand_Flash(0xa0);
-
-      // Write one full page at a time
-      for (byte c = 0; c < 64; c++) {
-        word currWord = ((sdBuffer[d + 1] & 0xFF) << 8) | (sdBuffer[d] & 0xFF);
-        writeWord_Flash(currByte + c, currWord);
-        d += 2;
-      }
-      d = 0;
-    }
-
-    // Check if write is complete
-    busyCheck16();
-
-    // Set data pins to input again
-    dataIn16();
-
-    // Close the file:
-    closeCurrentFile();
-  }
-}
-
-void writeFlash16_29F1601() {
+void writeFlash16Common(boolean repeatLastWord) {
   if (openFlashFile()) {
     // Set data pins to output
     dataOut16();
@@ -2430,8 +2386,8 @@ void writeFlash16_29F1601() {
         word currWord = ((sdBuffer[d + 1] & 0xFF) << 8) | (sdBuffer[d] & 0xFF);
         writeWord_Flash(currByte + c, currWord);
 
-        if (c == 63) {
-          // Write the last byte twice or else it won't write at all
+        if (repeatLastWord && c == 63) {
+          // Preserve the 29F1601-specific final-word write.
           writeWord_Flash(currByte + c, sdBuffer[d + 1]);
         }
         d += 2;
@@ -2448,6 +2404,14 @@ void writeFlash16_29F1601() {
     // Close the file:
     closeCurrentFile();
   }
+}
+
+void writeFlash16() {
+  writeFlash16Common(false);
+}
+
+void writeFlash16_29F1601() {
+  writeFlash16Common(true);
 }
 
 void idFlash16() {
@@ -2495,16 +2459,25 @@ void eraseFlash16() {
   busyCheck16();
 }
 
-void blankcheck16() {
+static void blankcheckWordP52(bool eprom) {
 
   println_Msg(FS(SharedFlashText::textPleaseWait));
   display_Update();
 
   blank = 1;
-  for (unsigned long currByte = 0; currByte < flashSize / 2; currByte++) {
-    if (readWord_Flash(currByte) != 0xFFFF) {
-      currByte = flashSize / 2;
-      blank = 0;
+  if (eprom) {
+    for (unsigned long currWord = 0; currWord < flashSize / 2; currWord++) {
+      if (readWord_Eprom(currWord) != 0xFFFF) {
+        currWord = flashSize / 2;
+        blank = 0;
+      }
+    }
+  } else {
+    for (unsigned long currByte = 0; currByte < flashSize / 2; currByte++) {
+      if (readWord_Flash(currByte) != 0xFFFF) {
+        currByte = flashSize / 2;
+        blank = 0;
+      }
     }
   }
   if (blank) {
@@ -2513,6 +2486,10 @@ void blankcheck16() {
   } else {
     print_Error(FS(SharedFlashText::textErrorNotBlank));
   }
+}
+
+void blankcheck16() {
+  blankcheckWordP52(false);
 }
 
 void verifyFlash16() {
@@ -2781,24 +2758,8 @@ word readWord_Eprom(unsigned long myAddress) {
 
   return tempWord;
 }
-
 void blankcheck_Eprom() {
-  println_Msg(FS(SharedFlashText::textPleaseWait));
-  display_Update();
-
-  blank = 1;
-  for (unsigned long currWord = 0; currWord < flashSize / 2; currWord++) {
-    if (readWord_Eprom(currWord) != 0xFFFF) {
-      currWord = flashSize / 2;
-      blank = 0;
-    }
-  }
-  if (blank) {
-    println_Msg(FS(SharedFlashText::textFlashromIsEmpty));
-    display_Update();
-  } else {
-    print_Error(FS(SharedFlashText::textErrorNotBlank));
-  }
+  blankcheckWordP52(true);
 }
 
 void read_Eprom() {
@@ -2991,35 +2952,11 @@ void identifyCFI_Flash() {
   sprintf(cfiQRYx8, "%02X%02X%02X", readByte_Flash(0x20), readByte_Flash(0x22), readByte_Flash(0x24));
   sprintf(cfiQRYx16, "%02X%02X%02X", readByte_Flash(0x10), readByte_Flash(0x11), readByte_Flash(0x12));
 
-  if (strcmp(cfiQRYx8, "515259") == 0) {
-    println_Msg(FS(SharedFlashText::textNormalCFIX8Mode));
-    flashX16Mode = false;
-    flashSwitchLastBits = false;
-  } else if (strcmp(cfiQRYx8, "52515A") == 0) {  // QRY in x8 mode with switched last bit
-    println_Msg(FS(SharedFlashText::textSwitchedCFIX8Mode));
-    flashX16Mode = false;
-    flashSwitchLastBits = true;
-  } else if (strcmp(cfiQRYx16, "515259") == 0) {  // QRY in x16 mode
-    println_Msg(FS(SharedFlashText::textNormalCFIX16Mode));
-    flashX16Mode = true;
-    flashSwitchLastBits = false;
-  } else if (strcmp(cfiQRYx16, "52515A") == 0) {  // QRY in x16 mode with switched last bit
-    println_Msg(FS(SharedFlashText::textSwitchedCFIX16Mode));
-    flashX16Mode = true;
-    flashSwitchLastBits = true;
-  } else {
+  if (!applyCFIQueryMode(cfiQRYx8, cfiQRYx16)) {
     // Try x16 mode next
     startCFIMode_Flash(true);
     sprintf(cfiQRYx16, "%02X%02X%02X", readByte_Flash(0x10), readByte_Flash(0x11), readByte_Flash(0x12));
-    if (strcmp(cfiQRYx16, "515259") == 0) {  // QRY in x16 mode
-      println_Msg(FS(SharedFlashText::textNormalCFIX16Mode));
-      flashX16Mode = true;
-      flashSwitchLastBits = false;
-    } else if (strcmp(cfiQRYx16, "52515A") == 0) {  // QRY in x16 mode with switched last bit
-      println_Msg(FS(SharedFlashText::textSwitchedCFIX16Mode));
-      flashX16Mode = true;
-      flashSwitchLastBits = true;
-    } else {
+    if (!applyCFIQueryMode("", cfiQRYx16)) {
       println_Msg(FS(SharedFlashText::textCFIQueryFailed));
       print_STR(press_button_STR, 0);
       updateDisplayAndWait();
@@ -3161,17 +3098,7 @@ void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {
     sendCFICommand_Flash(0x10);
     dataIn8();
 
-    // Read the status register
-    byte statusReg = readByte_Flash(0);
-
-    // After a completed erase D7 will output 1
-    while ((statusReg & 0x80) != 0x80) {
-      // Blink led
-      blinkLED();
-      delay(100);
-      // Update Status
-      statusReg = readByte_Flash(0);
-    }
+    waitFlashEraseD7P52();
 
     // Adjust filesize to fit flashchip
     adjustFileSizeOffset(currChip, totalChips, reversed);

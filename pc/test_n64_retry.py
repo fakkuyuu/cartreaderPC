@@ -1,5 +1,7 @@
 import binascii
+import re
 import struct
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -164,6 +166,39 @@ class N64RetryTests(unittest.TestCase):
         self.assertIn("retransmitted 1 blocks", "".join(messages))
         self.assertGreaterEqual(elapsed, 0)
 
+    def test_2m_timing_uses_raw_interval_with_real_storage(self):
+        from storage import Storage
+        blocks = [bytes([i]) * 512 for i in range(4)]
+        round_zero = b"".join(retry_frame(i, 0, False, block)
+                              for i, block in enumerate(blocks))
+        round_zero += retry_frame(0, 0, True)
+        wire = ScriptedWire(retry_frame(0xffffffff, 0xff, True),
+                            round_zero, b"")
+        messages = []
+        tick = [0.0]
+
+        def monotonic():
+            tick[0] += 0.05
+            return tick[0]
+
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "dump.raw"
+            store = Storage(root, messages.append)
+            store.hello = True
+            handle = store.allocate(path, 2 | 4 | 8)[0]
+            with patch("gba_retry.time.monotonic", monotonic), patch("gba_retry.time.sleep", lambda _s: None):
+                elapsed, retransmitted = receive_dump(
+                    wire, store, handle, 2048, messages.append, FakeEvent(), None,
+                    block_size=512, window=4, label="N64",
+                )
+            self.assertEqual(retransmitted, 0)
+            self.assertEqual(store.handles[handle]["transfer_2m_elapsed"], max(elapsed, 0.001))
+            self.assertEqual(store.handles[handle]["transfer_bytes"], 2048)
+            store.close_handle(handle)
+            self.assertEqual(path.read_bytes(), b"".join(blocks))
+            self.assertIn(f"[Transfer complete]\t2048\t{max(elapsed, 0.001):.3f}\t{2 / max(elapsed, 0.001):.1f}\n",
+                          "".join(messages))
+
     def test_n64_final_handoff_is_acknowledged_before_validated(self):
         blocks = [bytes([i]) * 512 for i in range(4)]
         round_zero = bytearray()
@@ -252,9 +287,36 @@ class N64RetryTests(unittest.TestCase):
         local_blink = reader.rsplit("void blinkLEDLocal()", 1)[1].split("}", 1)[0]
         self.assertNotIn("PcLink::activityBlinking()", local_blink)
         storage = (Path(__file__).resolve().parents[1] / "Cart_Reader" / "PcStorage.cpp").read_text(encoding="utf-8")
-        self.assertIn("if (mode == PcLink::RETRY_PROFILE_N64) gbaN64Handoff();", storage)
+        # Wide direct-RX windows must restore interrupt receive before the
+        # six-byte N64 handoff. Verify both operations stay inside the N64
+        # guard, and that the handoff precedes the final baud restoration.
+        transfer = storage.split("static bool gbaRetryTransfer(", 1)[1].split("\nbool enterDumpBaud()", 1)[0]
+        gated = re.search(r"if\s*\(mode\s*==\s*PcLink::RETRY_PROFILE_N64\)\s*\{([^{}]*)\}", transfer)
+        self.assertIsNotNone(gated)
+        gated_body = re.sub(r"//[^\n]*", "", gated.group(1))
+        self.assertRegex(gated_body, r"^\s*if\s*\(directRx\)\s*UCSR0B\s*\|=\s*_BV\(RXCIE0\);"
+                                    r"\s*gbaN64Handoff\(\);\s*$")
+        self.assertEqual(transfer.count("gbaN64Handoff();"), 1)
+        self.assertLess(gated.end(), transfer.index("delay(150);"))
+        self.assertLess(transfer.index("delay(150);"), transfer.rindex("Serial.begin(safeBaud);"))
         self.assertIn("static void gbaN64Handoff()", storage)
-        self.assertIn("const uint8_t marker[] = {'N', '6', '4', 'D'};", storage)
+        # The fixed handoff packets include the same CRC16 bytes the host
+        # validates and sends. Verify the bytes, not the old array spelling.
+        handoff = storage.split("static void gbaN64Handoff() {", 1)[1].split("\n}", 1)[0]
+        for name, payload in (("marker", b"N64D"), ("expected", b"N64A")):
+            with self.subTest(packet=name):
+                match = re.search(r"\b" + name + r"\[\]\s+PROGMEM\s*=\s*\{([^}]+)\};", handoff)
+                self.assertIsNotNone(match)
+                packet = bytes(int(value.strip(), 0) for value in match.group(1).split(","))
+                self.assertEqual(packet, payload + struct.pack(
+                    "<H", binascii.crc_hqx(payload, 0xffff)))
+        self.assertIn("for (uint8_t i = 0; i < sizeof(marker); ++i)", handoff)
+        self.assertIn("gbaWriteByte(pgm_read_byte(marker + i));", handoff)
+        self.assertLess(handoff.index("gbaWriteByte(pgm_read_byte(marker + i));"),
+                        handoff.index("gbaFlushTx();"))
+        self.assertIn("uint8_t reply[6];", handoff)
+        self.assertIn("if (received != sizeof(reply))\n    stop();", handoff)
+        self.assertIn("if (memcmp_P(reply, expected, sizeof(reply)) != 0) stop();", handoff)
 
 
 if __name__ == "__main__":

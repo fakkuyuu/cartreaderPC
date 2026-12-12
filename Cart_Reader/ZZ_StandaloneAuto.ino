@@ -13,6 +13,89 @@ static bool standaloneNesCandidate = false;
 static const uint8_t SA_FILE = 1, SA_VERIFIED = 2;
 static const int SA_EEPROM = E2END - 3;
 
+// Only the primary writable myFile is measured. The read-only DB, global
+// log, and companion TXT must never approve an SD dump.
+static struct {
+  uint32_t started, written, size, elapsed, writeUs, crcUs, dbUs;
+  uint8_t kind, crcTable;
+  bool opened, closed, verified, failed;
+} sdHost;
+static const __FlashStringHelper* sdHostKind() {
+  return sdHost.kind == 1 ? F("ROM") : F("SAVE");
+}
+void sdHostBegin(uint8_t kind) {
+  if (!PcLink::connected() || PcLink::usingPcStorage()) return;
+  memset(&sdHost, 0, sizeof(sdHost));
+  sdHost.kind = kind;
+  PcConsole.print(F("\n[SD measure] "));
+  PcConsole.println(sdHostKind());
+}
+void sdHostError() {
+  if (sdHost.kind) sdHost.failed = true;
+}
+void sdHostCrcTable(bool ram) {
+  if (sdHost.kind == 1) sdHost.crcTable = ram ? 2 : 1;
+}
+void sdHostFileOpened(const void* file, const char* path) {
+  if (!sdHost.kind || file != &myFile || !path) return;
+  const size_t length = strlen(path);
+  if (length > 4 && !strcasecmp(path + length - 4, ".txt")) return;
+  if (sdHost.opened) {
+    sdHost.failed = true; // Ambiguous additional payload; never auto-approve.
+    return;
+  }
+  sdHost.opened = true;
+  sdHost.started = micros();
+}
+bool sdHostFileActive(const void* file) {
+  return sdHost.kind && sdHost.opened && !sdHost.closed && file == &myFile;
+}
+void sdHostWriteDone(uint32_t started, size_t requested, size_t actual) {
+  sdHost.writeUs += (uint32_t)(micros() - started);
+  sdHost.written += actual;
+  if (requested != actual) sdHost.failed = true;
+}
+void sdHostFileClosed(uint32_t started, uint32_t size, bool ok) {
+  const uint32_t now = micros();
+  sdHost.writeUs += now - started;
+  sdHost.elapsed = now - sdHost.started;
+  sdHost.size = size;
+  sdHost.closed = true;
+  if (!ok || !size || sdHost.written < size ||
+      (sdHost.kind == 2 && sdHost.written != size)) sdHost.failed = true;
+  PcConsole.print(F("\n[SD transfer]\t"));
+  PcConsole.print(sdHostKind());
+  PcConsole.print('\t'); PcConsole.print(sdHost.size);
+  PcConsole.print('\t'); PcConsole.print(sdHost.elapsed);
+  PcConsole.print('\t'); PcConsole.println(sdHost.writeUs);
+}
+uint32_t sdHostPhaseStart() {
+  return sdHost.kind == 1 ? micros() : 0;
+}
+void sdHostPhaseEnd(uint32_t started, bool database) {
+  if (sdHost.kind != 1) return;
+  if (database) sdHost.dbUs += micros() - started;
+  else sdHost.crcUs += micros() - started;
+}
+void sdHostFinish() {
+  if (!sdHost.kind) return;
+  const bool ok = sdHost.closed && !sdHost.failed &&
+      (sdHost.kind == 2 || sdHost.verified);
+  PcConsole.print(F("\n[SD result] "));
+  PcConsole.print(sdHostKind());
+  PcConsole.print(ok ? F(" OK bytes=") : F(" FAIL bytes="));
+  PcConsole.println(sdHost.size);
+  if (sdHost.kind == 1) {
+    pcPrintSdMetric(F("[SD verify us] crc_post="), sdHost.crcUs);
+    pcPrintSdMetricLine(F(" db_lookup="), sdHost.dbUs);
+    if (sdHost.crcTable) {
+      PcConsole.print(F("[SD CRC32] table="));
+      PcConsole.println(sdHost.crcTable == 2 ? SD_SHARED_FLASH(ramName) : SD_SHARED_FLASH(flashName));
+    }
+  }
+  sdHost.kind = 0;
+}
+
 bool standaloneRightDown() {
 #if defined(ENABLE_BUTTON2) || defined(ENABLE_ROTARY)
   return !(PING & _BV(2));
@@ -25,19 +108,22 @@ static bool standaloneIs(const __FlashStringHelper* value, const __FlashStringHe
   const char* b = reinterpret_cast<const char*>(expected);
   while (true) { char x=pgm_read_byte(a++), y=pgm_read_byte(b++); if(x!=y) return false; if(!x) return true; }
 }
-static const __FlashStringHelper* standaloneName(uint8_t target) {
-  switch(target) {
-    case 1: return FS(SharedFlashText::textGameBoyColor);
-    case 2: return FS(SharedFlashText::textGBAdvance3V);
-    case 3: return F("NES/Famicom");
-    case 4: return F("Super Nintendo/SFC");
-    case 5: return F("Nintendo 64 (3V)");
-    case 6: return F("Mega Drive/Genesis");
-    case 7: return F("PCE swapped");
-    case 8: return F("PCE not swapped");
-    case 9: return F("WonderSwan (3V)");
-    default: return F("OFF");
-  }
+static const __FlashStringHelper* standaloneLabel(uint8_t target, bool compact) {
+  static const char swapped[] PROGMEM = "PCE swapped";
+  static const char unswapped[] PROGMEM = "PCE not swapped";
+  static const char snes[] PROGMEM = "SNES/SFC";
+  static const char n64[] PROGMEM = "N64 (3V)";
+  static const char md[] PROGMEM = "MD/Genesis";
+  static const char ws[] PROGMEM = "WS (3V)";
+  static const char* const labels[] PROGMEM = {
+    SdSharedFlashText::offName, SharedFlashText::textGameBoyColor, SharedFlashText::textGBAdvance3V,
+    modeItem2, modeItem3, modeItem4, modeItem5, swapped, unswapped, modeItem8,
+    snes, n64, md, ws
+  };
+  byte index = target <= 9 ? target : 0;
+  if (compact && index >= 4 && index <= 6) index += 6;
+  else if (compact && index == 9) index = 13;
+  return FS((const char*)pgm_read_word(&labels[index]));
 }
 static void standaloneRelease() {
   while(standaloneRightDown()) { delay(5); }
@@ -58,9 +144,13 @@ void standaloneBootCapture() {
   if(EEPROM.read(SA_EEPROM)==0xA7 && EEPROM.read(SA_EEPROM+3)==1
       && target<=9 && EEPROM.read(SA_EEPROM+2)==uint8_t(target^0x5A)) standalonePreset=target;
 }
+static void beginStandaloneRun(byte target) __attribute__((noinline));
+static void beginStandaloneRun(byte target) {
+  standaloneRun=target; standaloneStage=1; standaloneFlags=0;
+}
 void standaloneBootReady() {
   if(!standaloneSkip && standalonePreset && !PcLink::connected()) {
-    standaloneRun=standalonePreset; standaloneStage=1; standaloneFlags=0;
+    beginStandaloneRun(standalonePreset);
   }
 }
 static void standaloneSetPreset(uint8_t target) {
@@ -75,12 +165,16 @@ static void standaloneSetPreset(uint8_t target) {
   standalonePreset=target;
 }
 void standaloneError() {
+  sdHostError();
   if(standaloneStage) {
     standaloneStage=0; standaloneRun=0; standaloneFlags=0;
     PcConsole.println(F("[Auto] stopped; manual input required"));
   }
 }
-void standaloneVerified() { if(standaloneStage==2) standaloneFlags|=SA_VERIFIED; }
+void standaloneVerified() {
+  if(standaloneStage==2) standaloneFlags|=SA_VERIFIED;
+  if (sdHost.kind == 1 && sdHost.closed) sdHost.verified = true;
+}
 void standaloneFileClosed(uint32_t size) {
   if(standaloneStage==2 || standaloneStage==3) {
     if (standaloneStage == 3 && standaloneRun == 9 && size != (uint32_t(sramSize) << 7)) {
@@ -98,10 +192,11 @@ bool standaloneCandidate(uint8_t target) {
       && (target!=3 || standaloneNesCandidate) && !PcLink::connected();
 }
 static int8_t standaloneHasSave() {
+  uint8_t maxType;
   switch(standaloneRun) {
 #ifdef ENABLE_GBX
     case 1: return lastByte>0;
-    case 2: return saveType>=1 && saveType<=6 ? 1 : (saveType==0 ? 0 : -1);
+    case 2: maxType=6; break;
 #endif
 #ifdef ENABLE_NES
     case 3: return ram>0;
@@ -110,17 +205,19 @@ static int8_t standaloneHasSave() {
     case 4: return sramSize>0;
 #endif
 #ifdef ENABLE_N64
-    case 5: return saveType==0 ? 0 : (saveType==1 || saveType==2 || saveType==4 || saveType==5 || saveType==6 ? 1 : -1);
+    case 5: if (saveType==3) return -1;
+            maxType=6; break;
 #endif
 #ifdef ENABLE_MD
-    case 6: return saveType==0 ? 0 : (saveType<=4 ? 1 : -1);
+    case 6: maxType=4; break;
 #endif
     case 7: case 8: return 0;
 #ifdef ENABLE_WS
-    case 9: return saveType == 0 ? 0 : ((saveType == 1 || saveType == 2) ? 1 : -1);
+    case 9: maxType=2; break;
 #endif
+    default: return -1;
   }
-  return -1;
+  return saveType>maxType ? -1 : (saveType!=0);
 }
 static void standaloneComplete() {
   standaloneStage=0; standaloneRun=0; standaloneFlags=0;
@@ -128,8 +225,7 @@ static void standaloneComplete() {
 }
 bool standaloneWait() {
   if(!standaloneStage) return false;
-  if(PcLink::connected()) { standaloneError(); return false; }
-  if(errorLvl) { standaloneError(); return false; }
+  if(PcLink::connected() || errorLvl) { standaloneError(); return false; }
   if(standaloneStage==1) return true;
   if(standaloneStage==2) {
     if((standaloneFlags&(SA_FILE|SA_VERIFIED))!=(SA_FILE|SA_VERIFIED)) {
@@ -137,55 +233,58 @@ bool standaloneWait() {
     }
     int8_t save=standaloneHasSave();
     if(save==1) { standaloneStage=4; return true; }
-    if(save==0) standaloneComplete(); else standaloneError();
+    if(save!=0) { standaloneError(); return false; }
   } else if(standaloneStage==3) {
-    if(standaloneFlags&SA_FILE) standaloneComplete(); else standaloneError();
-  }
+    if(!(standaloneFlags&SA_FILE)) { standaloneError(); return false; }
+  } else return false;
+  standaloneComplete();
   return false; // Keep the final result until the user acknowledges it.
 }
-static const char standaloneMainTitle[] PROGMEM = "OPEN SOURCE CART READER";
-static const char standaloneGameBoyTitle[] PROGMEM = "Select Game Boy";
-static const char standaloneDeviceTitle[] PROGMEM = "Select device";
 static const char standaloneBootLabel[] PROGMEM = "BootDump: ";
 
 uint8_t standaloneTarget(const __FlashStringHelper* title, const char* answer, bool resolving) {
-  if(standaloneIs(title,FS(standaloneMainTitle))) {
+  if(standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))) {
     if(!strcmp_P(answer,modeItem1)) return resolving && standalonePreset<=2 ? standalonePreset : 0;
-    if(!strcmp_P(answer,modeItem2)) return 3;
-    if(!strcmp_P(answer,modeItem3)) return 4;
-    if(!strcmp_P(answer,modeItem4)) return 5;
-    if(!strcmp_P(answer,modeItem5)) return 6;
+    for (uint8_t target=3; target<=6; ++target) {
+      if (!strcmp_P(answer,reinterpret_cast<const char*>(standaloneLabel(target, false)))) return target;
+    }
     if(!strcmp_P(answer,modeItem7)) return resolving && (standalonePreset==7 || standalonePreset==8) ? standalonePreset : 0;
     if(!strcmp_P(answer,modeItem8)) return 9;
   }
-  if(standaloneIs(title,FS(standaloneGameBoyTitle))) {
-    if(!strcmp_P(answer,SharedFlashText::textGameBoyColor)) return 1;
-    if(!strcmp_P(answer,SharedFlashText::textGBAdvance3V)) return 2;
-  }
-  if(standaloneIs(title,FS(standaloneDeviceTitle))) {
-    if(!strcmp_P(answer,PSTR("HuCARD(swapped)"))) return 7;
-    if(!strcmp_P(answer,PSTR("HuCARD(not swapped)"))) return 8;
+  uint8_t first = 0;
+  if(standaloneIs(title,FS(SharedFlashText::textSelectGameBoy))) first = 1;
+  else if(standaloneIs(title,FS(SharedFlashText::textSelectDevice))) first = 7;
+  if(first) {
+    static const char* const pairs[] PROGMEM = {
+      SharedFlashText::textGameBoyColor, SharedFlashText::textGBAdvance3V,
+      SharedFlashText::textHuCardSwapped, SharedFlashText::textHuCardUnswapped
+    };
+    const uint8_t offset = first == 1 ? 0 : 2;
+    for(uint8_t i=0; i<2; ++i)
+      if(!strcmp_P(answer,(const char*)pgm_read_word(&pairs[offset+i]))) return first+i;
   }
   return 0;
 }
 static bool standaloneReadMenu(const __FlashStringHelper* title) {
-  switch(standaloneRun) {
-    case 1:return standaloneIs(title,FS(SharedFlashText::textGBCartReader));
-    case 2:return standaloneIs(title,FS(SharedFlashText::textGBACartReader));
-    case 3:return standaloneIs(title,FS(SharedFlashText::textNESCARTREADER));
-    case 4:return standaloneIs(title,FS(SharedFlashText::textSNESCartReader));
-    case 5:return standaloneIs(title,FS(SharedFlashText::textN64CartReader));
-    case 6:return standaloneIs(title,FS(SharedFlashText::textMEGADRIVEReader));
-    case 7:case 8:return standaloneIs(title,FS(SharedFlashText::textPCEHuCARDMenu));
-    case 9:return standaloneIs(title,FS(SharedFlashText::textWSMenu));
-  }
-  return false;
+  static const char* const titles[] PROGMEM = {
+    SharedFlashText::textGBCartReader,
+    SharedFlashText::textGBACartReader,
+    SharedFlashText::textNESCARTREADER,
+    SharedFlashText::textSNESCartReader,
+    SharedFlashText::textN64CartReader,
+    SharedFlashText::textMEGADRIVEReader,
+    SharedFlashText::textPCEHuCARDMenu,
+    SharedFlashText::textPCEHuCARDMenu,
+    SharedFlashText::textWSMenu
+  };
+  if (standaloneRun<1 || standaloneRun>9) return false;
+  return standaloneIs(title,FS((const char*)pgm_read_word(&titles[standaloneRun-1])));
 }
 int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uint8_t count) {
   if(!standaloneStage) return -1;
   if(PcLink::connected()) { standaloneError(); return -1; }
   if(standaloneReadMenu(title)) {
-    const char* wanted=standaloneStage==4 ? FSTRING_READ_SAVE : (standaloneRun==3 ? PSTR("Read iNES Rom") : FSTRING_READ_ROM);
+    const char* wanted=standaloneStage==4 ? FSTRING_READ_SAVE : (standaloneRun==3 ? SharedFlashText::textReadInesRom : FSTRING_READ_ROM);
     if(standaloneStage!=1 && standaloneStage!=4) { standaloneError(); return -1; }
     for(uint8_t i=0;i<count;i++) if(!strcmp_P(answers[i],wanted)) {
       standaloneStage=standaloneStage==4 ? 3 : 2; standaloneFlags=0; return i;
@@ -193,21 +292,22 @@ int8_t standaloneMenu(const __FlashStringHelper* title, char answers[7][20], uin
     standaloneError();return -1;
   }
   if(standaloneStage!=1) { standaloneError();return -1; }
+  const bool rootMenu=standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader));
   for(uint8_t i=0;i<count;i++) {
     uint8_t target=standaloneTarget(title,answers[i],false);
-    if(standaloneIs(title,FS(standaloneMainTitle))) {
+    if(rootMenu) {
       if((standaloneRun<=2 && !strcmp_P(answers[i],modeItem1))
          || ((standaloneRun==7 || standaloneRun==8) && !strcmp_P(answers[i],modeItem7))
          || target==standaloneRun) return i;
     } else if(target==standaloneRun) return i;
     if((standaloneRun==6 && standaloneIs(title,FS(SharedFlashText::textSelectMDDevice)))
         || (standaloneRun==5 && standaloneIs(title,FS(SharedFlashText::textSelectN64Device)))) {
-      if(!strcmp_P(answers[i],PSTR("Game Cartridge"))) return i;
+      if(!strcmp_P(answers[i],SharedFlashText::textGameCartridge)) return i;
     }
     if(standaloneRun==4 && standaloneIs(title,FS(FSTRING_SELECT_CART_TYPE))
-        && !strcmp_P(answers[i],PSTR("SNES/SFC cartridge"))) return i;
+        && !strcmp_P(answers[i],SharedFlashText::textSnesCartridgeTitle)) return i;
   }
-  if(standaloneIs(title,FS(standaloneMainTitle)) && currPage<numPages) {
+  if(rootMenu && currPage<numPages) {
     lastPage=currPage;currPage++;return -2;
   }
   standaloneError();return -1;
@@ -222,15 +322,6 @@ bool standaloneInputBlocked() {
   return true; // Discard the release edge as well.
 }
 void standaloneSuppressNextBoot() { standaloneResetMarker=SA_RESET_MARKER; }
-static const __FlashStringHelper* standaloneDisplayName(uint8_t target) {
-  switch(target) {
-    case 4: return F("SNES/SFC");
-    case 5: return F("N64 (3V)");
-    case 6: return F("MD/Genesis");
-    case 9: return F("WS (3V)");
-    default: return standaloneName(target);
-  }
-}
 bool standaloneHold(uint8_t target, bool& presetChanged, bool allowAuto) {
   presetChanged=false;
   if(!target || !standaloneRightDown()) return false;
@@ -243,10 +334,10 @@ bool standaloneHold(uint8_t target, bool& presetChanged, bool allowAuto) {
       display.setDrawColor(0);display.drawBox(0,0,128,9);display.setDrawColor(1);
       display.setCursor(0,8);
       if(state==1 && allowAuto) {
-        display.print(F("Auto: ")); display.print(standaloneDisplayName(target));
+        display.print(F("Auto: ")); display.print(standaloneLabel(target, true));
       } else if(state==1 || state==2) {
         display.print(FS(standaloneBootLabel));
-        display.print(target==standalonePreset ? F("OFF") : standaloneDisplayName(target));
+        display.print(target==standalonePreset ? SD_SHARED_FLASH(offName) : standaloneLabel(target, true));
       }
       display.updateDisplay();
     }
@@ -257,18 +348,23 @@ bool standaloneHold(uint8_t target, bool& presetChanged, bool allowAuto) {
   if(elapsed>=3000) { standaloneSetPreset(target);presetChanged=true;return false; }
   if(elapsed>=1000 && !allowAuto) return false;
   if(elapsed>=1000) {
-    standaloneRun=target;standaloneStage=1;standaloneFlags=0;standaloneNesCandidate=false;
+    beginStandaloneRun(target);standaloneNesCandidate=false;
     errorLvl=0;return true;
   }
   return true; // Ordinary right-click: caller selects without enabling Auto.
 }
 
+bool standaloneHeaderSelectable(const __FlashStringHelper* title) {
+  return standalonePreset && (
+      standaloneIs(title,FS(SharedFlashText::textOpenSourceCartReader))
+      || standaloneIs(title,FS(SharedFlashText::textSelectGameBoy)) || standaloneIs(title,FS(SharedFlashText::textSelectDevice)));
+}
+
 void standaloneTitle(const __FlashStringHelper* title) {
 #if defined(ENABLE_LCD) || defined(ENABLE_OLED)
-  if(standalonePreset && (standaloneIs(title,FS(standaloneMainTitle))
-      || standaloneIs(title,FS(standaloneGameBoyTitle)) || standaloneIs(title,FS(standaloneDeviceTitle)))) {
+  if(standaloneHeaderSelectable(title)) {
     display.setCursor(6,8);
-    display.print(FS(standaloneBootLabel)); display.println(standaloneDisplayName(standalonePreset));
+    display.print(FS(standaloneBootLabel)); display.println(standaloneLabel(standalonePreset, true));
   } else display.println(title);
 #endif
 }
@@ -276,11 +372,6 @@ void standaloneTitle(const __FlashStringHelper* title) {
 
 bool standaloneFileTracking() { return standaloneStage==2 || standaloneStage==3; }
 
-bool standaloneHeaderSelectable(const __FlashStringHelper* title) {
-  return standalonePreset && (
-      standaloneIs(title,FS(standaloneMainTitle))
-      || standaloneIs(title,FS(standaloneGameBoyTitle)) || standaloneIs(title,FS(standaloneDeviceTitle)));
-}
 void standaloneDisablePreset() {
   if(standalonePreset) standaloneSetPreset(standalonePreset);
 }

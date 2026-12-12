@@ -3,6 +3,12 @@
 //******************************************
 #ifdef ENABLE_SNES
 
+#if OPTION_SNES_SD_FASTCRC
+#include "SnesSdFastCrc.h"
+static bool tryFastROM_SNES(SnesSdFastCrcState& state);
+static boolean compareChecksumValue_SNES(uint16_t value, bool supplied);
+#endif
+
 /******************************************
   Defines
  *****************************************/
@@ -16,8 +22,8 @@
    Variables
  *****************************************/
 // Define SNES Cart Reader Variables
-int romSpeed = 0;  // 0 = SlowROM, 3 = FastROM
-int romChips = 0;  // 0 = ROM only, 1 = ROM & RAM, 2 = ROM & Save RAM,  3 = ROM & DSP1, 4 = ROM & RAM & DSP1, 5 = ROM & Save RAM & DSP1, 19 = ROM & SFX
+byte romSpeed = 0;  // Header upper nibble: 0 = SlowROM, 3 = FastROM
+byte romChips = 0;  // Header byte: 0 = ROM only, 1 = ROM & RAM, 2 = ROM & Save RAM,  3 = ROM & DSP1, 4 = ROM & RAM & DSP1, 5 = ROM & Save RAM & DSP1, 19 = ROM & SFX
 // 227 = ROM & RAM & GameBoy data, 243 = CX4, 246 = ROM & DSP2
 byte romSizeExp = 0;  // ROM-Size Exponent
 boolean NP = false;
@@ -28,17 +34,15 @@ byte cx4Map = 0;
   Menu
 *****************************************/
 // SNES/Nintendo Power SF Memory start menu
-static const char snsMenuItem1[] PROGMEM = "SNES/SFC cartridge";
 static const char snsMenuItem2[] PROGMEM = "SF Memory Cassette";
 static const char snsMenuItem3[] PROGMEM = "Satellaview BS-X";
-static const char snsMenuItem4[] PROGMEM = "Sufami Turbo";
 static const char snsMenuItem5[] PROGMEM = "Game Processor RAM";
 static const char snsMenuItem6[] PROGMEM = "Flash repro";
 #ifdef OPTION_CLOCKGEN_CALIBRATION
 static const char snsMenuItem7[] PROGMEM = "Calibrate Clock";
-static const char* const menuOptionsSNS[] PROGMEM = { snsMenuItem1, snsMenuItem2, snsMenuItem3, snsMenuItem4, snsMenuItem5, snsMenuItem6, snsMenuItem7 };
+static const char* const menuOptionsSNS[] PROGMEM = { SharedFlashText::textSnesCartridgeTitle, snsMenuItem2, snsMenuItem3, SharedFlashText::textSufamiTitle, snsMenuItem5, snsMenuItem6, snsMenuItem7 };
 #else
-static const char* const menuOptionsSNS[] PROGMEM = { snsMenuItem1, snsMenuItem2, snsMenuItem3, snsMenuItem4, snsMenuItem5, snsMenuItem6, FSTRING_RESET };
+static const char* const menuOptionsSNS[] PROGMEM = { SharedFlashText::textSnesCartridgeTitle, snsMenuItem2, snsMenuItem3, SharedFlashText::textSufamiTitle, snsMenuItem5, snsMenuItem6, FSTRING_RESET };
 #endif
 
 // SNES menu items
@@ -391,14 +395,39 @@ void snesMenu() {
           // Change working dir to root
           changeToStorageRoot();
           // start reading from cart
-          readROM_SNES();
+          sdHostBegin(1);
+          const bool fullProfile = OPTION_VERBOSE_PROFILE && PcLink::connected() && !PcLink::usingPcStorage();
+          const uint32_t fullStarted = fullProfile ? micros() : 0;
+#if OPTION_SNES_SD_FASTCRC
+          SnesSdFastCrcState fastCrc;
+          const bool fastDone = tryFastROM_SNES(fastCrc);
+          if (!fastDone)
+#endif
+            readROM_SNES();
           if (!PcLink::usingPcStorage()) {
-            compare_checksum();
-            compareCRC("snes.txt", 0, 1, 0);
+#if OPTION_SNES_SD_FASTCRC
+            if (fastDone) {
+              println_Msg(SD_SHARED_FLASH(fastNoReread));
+              // Preserve the legacy policy: report an internal checksum
+              // error, but still perform DB lookup. print_Error marks the
+              // SD result as failed and stops offline Auto.
+              compareChecksumValue_SNES(fastCrc.checksum(), true);
+              compareCRCWithSource("snes.txt", fastCrc.raw, 1, 0, true);
+            } else
+#endif
+            {
+              compare_checksum();
+              compareCRC("snes.txt", 0, 1, 0);
+            }
           }
 #ifdef ENABLE_GLOBAL_LOG
           save_log();
 #endif
+          if (fullProfile) {
+            const uint32_t elapsed = micros() - fullStarted;
+            pcPrintSdMetricLine(F("[SNES SD total] elapsed_us="), elapsed);
+          }
+          sdHostFinish();
           display_Update();
         } else {
           print_Error(F("Does not have ROM"));
@@ -424,7 +453,9 @@ void snesMenu() {
         }
         changeToStorageRoot();
         if (mainMenu == 1) {
+          sdHostBegin(2);
           readSRAM();
+          sdHostFinish();
         } else {
           if (mainMenu == 3) {
             readSRAM();
@@ -512,6 +543,13 @@ void confMenuManual() {
       resetArduino();
       break;
   }
+}
+
+static uint32_t headerSramSize(byte exponent) __attribute__((noinline));
+static uint32_t headerSramSize(byte exponent) {
+  const byte shift = byte(exponent + 3);
+  if (!exponent || shift >= 32) return 0;
+  return 1UL << shift;
 }
 
 void stopSnesClocks_resetCic_resetCart() {
@@ -706,10 +744,11 @@ static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi
   uint16_t c = 0;
   uint16_t currByte = initialAddress;
 
-  //Initialize progress bar
-  uint32_t processedProgressBar = 0;
+  //Initialize progress bar; the completed bank count fits in an unsigned word.
+  uint16_t processedBanks = 0;
   uint32_t totalProgressBar = (uint32_t)(total - start) * 1024;
   startProgressBar(totalProgressBar);
+  const bool physicalSd = !file->isPc() && !PcLink::usingPcStorage();
 
   for (word currBank = start; currBank < total; currBank++) {
     PORTL = currBank;
@@ -740,15 +779,16 @@ static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi
         currByte++;
       }
       file->write(sdBuffer, 512);
-      blinkLED();
+      // The bank start already toggles LED; only interior 16 KiB boundaries
+      // need further toggles on SD. Preserve PC-storage cadence.
+      if (!physicalSd || (currByte && !(currByte & 0x3FFF))) blinkLED();
 
       // exit while(1) loop once the uint16_t currByte overflows from 0xffff to 0 (current bank is done)
       if (currByte == 0) break;
     }
 
     // update progress bar
-    processedProgressBar += 1024;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    drawSdRomProgress((uint32_t)(++processedBanks) * 1024, totalProgressBar);
   }
 }
 
@@ -767,6 +807,14 @@ static void showChecksumP17_SNES() __attribute__((noinline));
 static void showChecksumP17_SNES() {
   print_Msg(FS(FSTRING_CHECKSUM));
   showChecksumAndUpdate();
+}
+
+static void showCorruptSnesHeader() __attribute__((noinline));
+static void showCorruptSnesHeader() {
+  display_Clear();
+  println_Msg(FS(SharedFlashText::textERROR));
+  println_Msg(FS(SharedFlashText::textRomHeaderCorrupt));
+  println_Msg(FS(SharedFlashText::textOrMissing));
 }
 
 void getCartInfo_SNES() {
@@ -797,10 +845,7 @@ void getCartInfo_SNES() {
     errorLvl = 1;
     rgbLed(red_color);
 
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textERROR));
-    println_Msg(FS(SharedFlashText::textRomHeaderCorrupt));
-    println_Msg(FS(SharedFlashText::textOrMissing));
+    showCorruptSnesHeader();
     printBlankLine();
     printBlankLine();
     println_Msg(FS(SharedFlashText::textPressButtonFor));
@@ -836,52 +881,70 @@ void getCartInfo_SNES() {
     println_Msg(romSpeed);
 
   print_Msg(F("ICs: ROM "));
-  static const char chipLabel0[] PROGMEM = "ONLY";
-  static const char chipLabel1[] PROGMEM = "RAM";
-  static const char chipLabel2[] PROGMEM = "SAVE";
-  static const char chipLabel3[] PROGMEM = "DSP1";
-  static const char chipLabel4[] PROGMEM = "DSP1 RAM";
-  static const char chipLabel5[] PROGMEM = "DSP1 SAVE";
-  static const char chipLabel6[] PROGMEM = "SuperFX";
-  static const char chipLabel7[] PROGMEM = "SA1 RAM";
-  static const char chipLabel8[] PROGMEM = "SA1 RAM BATT";
-  static const char chipLabel9[] PROGMEM = "SDD1";
-  static const char chipLabel10[] PROGMEM = "SDD1 BATT";
-  static const char chipLabel11[] PROGMEM = "SRTC RAM BATT";
-  static const char chipLabel12[] PROGMEM = "RAM GBoy";
-  static const char chipLabel13[] PROGMEM = "CX4";
-  static const char chipLabel14[] PROGMEM = "DSP2";
-  static const char chipLabel15[] PROGMEM = "SPC RAM BATT";
-  static const char chipLabel16[] PROGMEM = "SPC RAM RTC";
-  struct ChipLabel { byte id; const char* label; };
+  struct SnesChipText {
+    char s0[sizeof("ONLY")];
+    char s3[sizeof("DSP1")];
+    char s4[sizeof("DSP1 RAM")];
+    char s5[sizeof("DSP1 SAVE")];
+    char s6[sizeof("SuperFX")];
+    char s7[sizeof("SA1 RAM")];
+    char s8[sizeof("SA1 RAM BATT")];
+    char s9[sizeof("SDD1")];
+    char s10[sizeof("SDD1 BATT")];
+    char s11[sizeof("SRTC RAM BATT")];
+    char s12[sizeof("RAM GBoy")];
+    char s13[sizeof("CX4")];
+    char s14[sizeof("DSP2")];
+    char s15[sizeof("SPC RAM BATT")];
+    char s16[sizeof("SPC RAM RTC")];
+  };
+  static_assert(sizeof(SnesChipText) <= 256, "Offsets must fit in one byte");
+  static const SnesChipText chipText PROGMEM = {
+    "ONLY",
+    "DSP1",
+    "DSP1 RAM",
+    "DSP1 SAVE",
+    "SuperFX",
+    "SA1 RAM",
+    "SA1 RAM BATT",
+    "SDD1",
+    "SDD1 BATT",
+    "SRTC RAM BATT",
+    "RAM GBoy",
+    "CX4",
+    "DSP2",
+    "SPC RAM BATT",
+    "SPC RAM RTC",
+  };
+  struct ChipLabel { byte id; byte offset; };
   static const ChipLabel chipLabels[] PROGMEM = {
-    {0, chipLabel0},
-    {1, chipLabel1},
-    {2, chipLabel2},
-    {3, chipLabel3},
-    {4, chipLabel4},
-    {5, chipLabel5},
-    {19, chipLabel6},
-    {20, chipLabel6},
-    {21, chipLabel6},
-    {26, chipLabel6},
-    {52, chipLabel7},
-    {53, chipLabel8},
-    {67, chipLabel9},
-    {69, chipLabel10},
-    {85, chipLabel11},
-    {227, chipLabel12},
-    {243, chipLabel13},
-    {246, chipLabel14},
-    {245, chipLabel15},
-    {249, chipLabel16}
+    {0, offsetof(SnesChipText, s0)},
+    {1, offsetof(SnesChipText, s4) + sizeof("DSP1 ") - 1},
+    {2, offsetof(SnesChipText, s5) + sizeof("DSP1 ") - 1},
+    {3, offsetof(SnesChipText, s3)},
+    {4, offsetof(SnesChipText, s4)},
+    {5, offsetof(SnesChipText, s5)},
+    {19, offsetof(SnesChipText, s6)},
+    {20, offsetof(SnesChipText, s6)},
+    {21, offsetof(SnesChipText, s6)},
+    {26, offsetof(SnesChipText, s6)},
+    {52, offsetof(SnesChipText, s7)},
+    {53, offsetof(SnesChipText, s8)},
+    {67, offsetof(SnesChipText, s9)},
+    {69, offsetof(SnesChipText, s10)},
+    {85, offsetof(SnesChipText, s11)},
+    {227, offsetof(SnesChipText, s12)},
+    {243, offsetof(SnesChipText, s13)},
+    {246, offsetof(SnesChipText, s14)},
+    {245, offsetof(SnesChipText, s15)},
+    {249, offsetof(SnesChipText, s16)}
   };
   byte chipIndex = 0;
   for (; chipIndex < sizeof(chipLabels) / sizeof(chipLabels[0]); ++chipIndex) {
     if (romChips == pgm_read_byte(&chipLabels[chipIndex].id)) break;
   }
   if (chipIndex < sizeof(chipLabels) / sizeof(chipLabels[0])) {
-    println_Msg(FS((const char*)pgm_read_ptr(&chipLabels[chipIndex].label)));
+    println_Msg(FS(reinterpret_cast<const char*>(&chipText) + pgm_read_byte(&chipLabels[chipIndex].offset)));
     if (romChips == 52 || romChips == 53) romType = SA;
   } else {
     printBlankLine();
@@ -926,7 +989,7 @@ void getCartInfo_SNES() {
 
 static bool snesSaveTitleIsUnique(const char* headerCrc) {
   char key[16];
-  snprintf(key, sizeof(key), ",%s,%s,", checksumStr, headerCrc);
+  snprintf_P(key, sizeof(key), PSTR(",%s,%s,"), checksumStr, headerCrc);
   uint8_t line = 0;
   uint8_t column = 0;
   bool match = true;
@@ -937,7 +1000,7 @@ static bool snesSaveTitleIsUnique(const char* headerCrc) {
     for (int i = 0; i < count; ++i) {
       const byte c = sdBuffer[i];
       if (c == '\n') {
-        line = (line + 1) % 3;
+        if (++line == 3) line = 0;
         column = 0;
         match = true;
       } else if (line == 1 && column < 23) {
@@ -951,7 +1014,23 @@ static bool snesSaveTitleIsUnique(const char* headerCrc) {
   return true;
 }
 
+static void readSnesDbField(char* dest, byte count) __attribute__((noinline));
+static void readSnesDbField(char* dest, byte count) {
+  while (count--) *dest++ = char(myFile.read());
+  *dest = 0;
+}
+
+static byte readSnesDbDecimalP41(byte count) __attribute__((noinline));
+static byte readSnesDbDecimalP41(byte count) {
+  byte value = 0;
+  do {
+    value = value * 10 + (myFile.read() - '0');
+  } while (--count);
+  return value;
+}
+
 void checkAltConf(char crcStr[9]) {
+  static const char correctionArrow[] PROGMEM = " -> ";
   char tempStr2[5];
   char tempStr3[9];
 
@@ -961,11 +1040,17 @@ void checkAltConf(char crcStr[9]) {
     showChecksumP17_SNES();
 
     bool unique = true;
-    const bool hostLookup = myFile.isPc() && PcLink::hasHostSnesLookup();
+    bool indexedLookup = myFile.isPc() && PcLink::hasHostSnesLookup();
     if (myFile.isPc()) {
       char pcQuery[14];
-      snprintf(pcQuery, sizeof(pcQuery), "%s,%s", checksumStr, crcStr);
+      snprintf_P(pcQuery, sizeof(pcQuery), PSTR("%s,%s"), checksumStr, crcStr);
       myFile.findRecord(255, pcQuery, nullptr, &unique);
+    } else {
+      char query[13];
+      memcpy(query, checksumStr, 4);
+      memcpy(query + 4, crcStr, 9);
+      seekIndexedTextP55(myFile, true, query, nullptr, &unique, false);
+      indexedLookup = true;
     }
     while (myFile.available()) {
       const uint32_t titlePosition = myFile.curPosition();
@@ -976,10 +1061,7 @@ void checkAltConf(char crcStr[9]) {
       myFile.seekCur(9);
 
       // Get internal ROM checksum as string
-      for (byte j = 0; j < 4; j++) {
-        tempStr2[j] = char(myFile.read());
-      }
-      tempStr2[4] = '\0';
+      readSnesDbField(tempStr2, 4);
 
       // Check if checksum string is a match else go to next entry in database
       if (strcmp(tempStr2, checksumStr) == 0) {
@@ -987,10 +1069,7 @@ void checkAltConf(char crcStr[9]) {
         myFile.seekCur(1);
 
         // Read the CRC32 of the SNES header out of database
-        for (byte k = 0; k < 8; k++) {
-          tempStr3[k] = char(myFile.read());
-        }
-        tempStr3[8] = '\0';
+        readSnesDbField(tempStr3, 8);
 
         print_Msg(F("Header CRC32: "));
         println_Msg(tempStr3);
@@ -1000,13 +1079,13 @@ void checkAltConf(char crcStr[9]) {
         myFile.seekCur(1);
 
         // Read file size
-        byte romSize2 = (myFile.read() - 48) * 10 + (myFile.read() - 48);
+        byte romSize2 = readSnesDbDecimalP41(2);
 
         // Skip the , in the file
         myFile.seekCur(1);
 
         // Read number of banks
-        byte numBanks2 = (myFile.read() - 48) * 100 + (myFile.read() - 48) * 10 + (myFile.read() - 48);
+        byte numBanks2 = readSnesDbDecimalP41(3);
 
         // skip CRLF
         myFile.seekCur(2);
@@ -1015,24 +1094,24 @@ void checkAltConf(char crcStr[9]) {
 
         // Some games have the same checksum, so compare CRC32 of header area with database too
         if (strcmp(tempStr3, crcStr) == 0) {
-          if ((hostLookup ? unique : snesSaveTitleIsUnique(crcStr)) && myFile.seekSet(titlePosition)) {
+          if ((indexedLookup ? unique : snesSaveTitleIsUnique(crcStr)) && myFile.seekSet(titlePosition)) {
             get_line(fileName, &myFile, FILENAME_LENGTH);
             setDbSaveTitle(fileName);
           }
           println_Msg(F("Found"));
           display_Update();
           // Game found, check if ROM sizes differ but only change ROM size if non- standard size found in database, else trust the header to be right and the database to be wrong
-          if (((romSize != romSize2) || (numBanks != numBanks2)) && ((romSize2 == 10) || (romSize2 == 12) || (romSize2 == 20) || (romSize2 == 24) || (romSize2 == 40) || (romSize2 == 48))) {
+          if (((romSize != romSize2) || (numBanks != numBanks2)) && (romSize2 && strchr_P(PSTR("\x0a\x0c\x14\x18\x28\x30"), romSize2))) {
             // Correct size
             println_Msg(F("Correcting size"));
             print_Msg(FS(FSTRING_SIZE));
             print_Msg(romSize);
-            print_Msg(F(" -> "));
+            print_Msg(FS(correctionArrow));
             print_Msg(romSize2);
-            println_Msg(F("Mbit"));
+            println_Msg(FS(SharedFlashText::textMbit + 1));
             print_Msg(FS(SharedFlashText::textBanks));
             print_Msg(numBanks);
-            print_Msg(F(" -> "));
+            print_Msg(FS(correctionArrow));
             println_Msg(numBanks2);
             display_Update();
             delay(1000);
@@ -1056,6 +1135,15 @@ void checkAltConf(char crcStr[9]) {
 }
 
 // Read header
+static word normalHeaderBankCount() __attribute__((noinline));
+static word normalHeaderBankCount() {
+  // Match the baseline AVR code: double the word, then double again for LoROM.
+  // Keep unsigned 16-bit wrap for every value supplied by a malformed header.
+  word banks = word(romSize * 2U);
+  if (romType != HI) banks = word(banks * 2U);
+  return banks;
+}
+
 boolean checkcart_SNES() {
   dbSaveTitle[0] = '\0';
   // set control to read
@@ -1098,7 +1186,7 @@ boolean checkcart_SNES() {
     romType = EX;  // Check if ExHiROM
   } else if (romType == 0x3A) {
     romType = HI;                                 // Check if SPC7110
-  } else if (strcmp("3BB0", checksumStr) == 0) {  // invalid romType due to too long ROM name (Yuyu no Quiz de GO!GO!)
+  } else if (strcmp_P(checksumStr, PSTR("3BB0")) == 0) {  // invalid romType due to too long ROM name (Yuyu no Quiz de GO!GO!)
     romType = LO;
   } else {
     romType &= 1;  // Must be LoROM or HiROM
@@ -1110,45 +1198,36 @@ boolean checkcart_SNES() {
   // Check RomChips
   romChips = snesHeader[0xFFD6 - headerStart];
 
-  if (romChips == 69) {
-    romSize = 48;
-    numBanks = 96;
-    romType = HI;
-  } else if (romChips == 67) {
-    romSize = 32;
-    numBanks = 64;
+  if (romChips == 69 || romChips == 67) {
+    const byte size = romChips == 69 ? 48 : 32;
+    romSize = size;
+    numBanks = size * 2;
     romType = HI;
   } else if (romChips == 243) {
     cx4Type = snesHeader[0xFFC9 - headerStart] & 0xF;
-    if (cx4Type == 2) {  // X2
-      romSize = 12;
-      numBanks = 48;
-    } else if (cx4Type == 3) {  // X3
-      romSize = 16;
-      numBanks = 64;
+    if (cx4Type == 2 || cx4Type == 3) {
+      const byte size = 4 * (cx4Type + 1);
+      romSize = size;
+      numBanks = size * 4;
     }
-  } else if ((romChips == 245) && (romType == HI)) {
-    romSize = 24;
-    numBanks = 48;
-  } else if ((romChips == 249) && (romType == HI)) {
-    romSize = 40;
-    numBanks = 80;
+  } else if (romType == HI && (romChips == 245 || romChips == 249)) {
+    const byte size = romChips == 245 ? 24 : 40;
+    romSize = size;
+    numBanks = size * 2;
   } else {
     // Check RomSize
     byte romSizeExp = snesHeader[0xFFD7 - headerStart] - 7;
-    romSize = 1;
-    while (romSizeExp--)
-      romSize *= 2;
+    romSize = headerRomSizeFromExponent(romSizeExp);
 
     if ((romType == EX) || (romType == SA)) {
       numBanks = long(romSize) * 2;
     } else {
-      numBanks = (long(romSize) * 1024 * 1024 / 8) / (32768 + (long(romType) * 32768));
+      numBanks = normalHeaderBankCount();
     }
   }
 
   //Check SD card for alt config, pass CRC32 of snesHeader but filter out 0000 and FFFF checksums
-  if (!(strcmp(checksumStr, "0000") == 0) && !(strcmp(checksumStr, "FFFF") == 0)) {
+  if (headerChecksumAllowsDatabase()) {
     checkAltConf(crcStr);
   }
 
@@ -1158,23 +1237,18 @@ boolean checkcart_SNES() {
   // If name consists out of all japanese characters use game code
   if (myLength == 0) {
     // Get rom code
-    romName[0] = 'S';
-    romName[1] = 'H';
-    romName[2] = 'V';
-    romName[3] = 'C';
-    romName[4] = '-';
-    for (unsigned int i = 0; i < 4; i++) {
-      byte myByte;
-      myByte = snesHeader[0xFFB2 + i - headerStart];
-      if (((myByte >= '0' && myByte <= '9') || (myByte >= 'A' && myByte <= 'z')) && myLength < 4) {
-        romName[myLength + 5] = myByte;
-        myLength++;
-      }
+    char* out = romName + 5;
+    for (byte i = 0; i < 4; ++i) {
+      byte code = snesHeader[0xFFB2 + i - headerStart];
+      if ((code >= '0' && code <= '9') || (code >= 'A' && code <= 'z'))
+        *out++ = code;
     }
-    if (myLength == 0) {
-      strcpy(romName, "UNKNOWN");
+    if (out == romName + 5) {
+      setUnknownPrefixR49(romName);
+      romName[7] = 0;
     } else {
-      romName[myLength + 5] = 0;
+      memcpy_P(romName, shvcCodePrefix, 5);
+      *out = 0;
     }
   }
 
@@ -1185,7 +1259,7 @@ boolean checkcart_SNES() {
     if (snesHeader[0xFFDA - headerStart] == 0x33) {
       sramSizeExp = snesHeader[0xFFBD - headerStart];
     } else {
-      if (strncmp(romName, "STARFOX2", 8) == 0) {
+      if (strncmp_P(romName, PSTR("STARFOX2"), 8) == 0) {
         sramSizeExp = 6;
       } else {
         sramSizeExp = 5;
@@ -1198,14 +1272,7 @@ boolean checkcart_SNES() {
 
   // Calculate sramSize
   // Fail states usually have sramSizeExp at 255 (no cart inserted, SA-1 failure, etc)
-  if (sramSizeExp != 0 && sramSizeExp != 255) {
-    sramSizeExp = sramSizeExp + 3;
-    sramSize = 1;
-    while (sramSizeExp--)
-      sramSize *= 2;
-  } else {
-    sramSize = 0;
-  }
+  sramSize = sramSizeExp == 255 ? 0 : headerSramSize(sramSizeExp);
 
   // Check Cart Country
   //int cartCountry = snesHeader[0xFFD9 - headerStart];
@@ -1213,29 +1280,11 @@ boolean checkcart_SNES() {
   // ROM Version
   romVersion = snesHeader[0xFFDB - headerStart];
 
-  // Test if checksum is equal to reverse checksum
-  if (((word(snesHeader[0xFFDC - headerStart]) + (word(snesHeader[0xFFDD - headerStart]) * 256)) + (word(snesHeader[0xFFDE - headerStart]) + (word(snesHeader[0xFFDF - headerStart]) * 256))) == 65535) {
-    if (strcmp("0000", checksumStr) == 0) {
-      return 0;
-    } else {
-      return 1;
-    }
-  }
-  // Either rom checksum is wrong or no cart is inserted
-  else {
-    return 0;
-  }
-}
-
-// One block sum, with the original 16-bit wraparound and file-read behavior.
-static unsigned int checksumBlock_SNES() __attribute__((noinline));
-static unsigned int checksumBlock_SNES() {
-  readSdBufferBlock();
-  unsigned int sum = 0;
-  for (unsigned int c = 0; c < 512; c++) {
-    sum += sdBuffer[c];
-  }
-  return sum;
+  // The two checksum words must be bitwise complements, and checksum
+  // itself must be nonzero. checksumStr was formatted from these same bytes.
+  return (byte(snesHeader[0xFFDC - headerStart] ^ snesHeader[0xFFDE - headerStart]) == 0xFF) &&
+         (byte(snesHeader[0xFFDD - headerStart] ^ snesHeader[0xFFDF - headerStart]) == 0xFF) &&
+         (snesHeader[0xFFDE - headerStart] | snesHeader[0xFFDF - headerStart]);
 }
 
 unsigned int calc_checksum(char* fileName, char* folder) {
@@ -1255,10 +1304,10 @@ unsigned int calc_checksum(char* fileName, char* folder) {
     // Nintendo Power (SF Memory Cassette)
     // Read up to 0x60000 then add FFs to 0x80000
     if (NP == true) {
-      for (i = 0; i < (0x60000 / 512); i++) {
-        calcChecksumChunk += checksumBlock_SNES();
-        calcChecksum = calcChecksumChunk;
+      for (uint16_t block = 0; block < (0x60000 / 512); ++block) {
+        calcChecksumChunk += checksumSdBlock();
       }
+      calcChecksum = calcChecksumChunk;
       calcChecksum += 0xF47C;  // FFs from 0x60000-0x80000
     } else if ((calcFilesize == 10) || (calcFilesize == 12) || (calcFilesize == 20) || (calcFilesize == 24)) {
       unsigned long calcBase = 0;
@@ -1274,32 +1323,32 @@ unsigned int calc_checksum(char* fileName, char* folder) {
       // Momotarou Dentetsu Happy Fix 3MB (24Mbit)
       if ((calcFilesize == 24) && (romChips == 245)) {
         for (i = 0; i < (myFile.fileSize() / 512); i++) {
-          calcChecksumChunk += checksumBlock_SNES();
+          calcChecksumChunk += checksumSdBlock();
         }
         calcChecksum = 2 * calcChecksumChunk;
       } else {
         // Base 8/16 Mbit chunk
         for (j = 0; j < (calcBase / 512); j++) {
-          calcChecksumChunk += checksumBlock_SNES();
+          calcChecksumChunk += checksumSdBlock();
         }
         calcChecksum = calcChecksumChunk;
         calcChecksumChunk = 0;
         // Add the mirrored chunk
         for (j = 0; j < (calcMirror / 512); j++) {
-          calcChecksumChunk += checksumBlock_SNES();
+          calcChecksumChunk += checksumSdBlock();
         }
         calcChecksum += calcMirrorCount * calcChecksumChunk;
       }
     } else if (((calcFilesize == 40) && (romChips == 85)) || calcFilesize == 48) {
       // Daikaijuu Monogatari 2 (5MB), Star Ocean/Tales of Phantasia (6MB)
-      for (j = 0; j < (4194304 / 512); j++) {
-        calcChecksumChunk += checksumBlock_SNES();
-        calcChecksum = calcChecksumChunk;
+      for (uint16_t block = 0; block < (4194304 / 512); ++block) {
+        calcChecksumChunk += checksumSdBlock();
       }
+      calcChecksum = calcChecksumChunk;
       calcChecksumChunk = 0;
-      const unsigned long mirrorBlocks = calcFilesize == 40 ? (1048576UL / 512) : (2097152UL / 512);
-      for (j = 0; j < mirrorBlocks; j++) {
-        calcChecksumChunk += checksumBlock_SNES();
+      const uint16_t mirrorBlocks = calcFilesize == 40 ? (1048576UL / 512) : (2097152UL / 512);
+      for (uint16_t block = 0; block < mirrorBlocks; ++block) {
+        calcChecksumChunk += checksumSdBlock();
       }
       if (calcFilesize == 40)
         calcChecksum += 4 * calcChecksumChunk;
@@ -1308,7 +1357,7 @@ unsigned int calc_checksum(char* fileName, char* folder) {
     } else {
       //calcFilesize == 2 || 4 || 8 || 16 || 32 || 40 || etc
       for (i = 0; i < (myFile.fileSize() / 512); i++) {
-        calcChecksumChunk += checksumBlock_SNES();
+        calcChecksumChunk += checksumSdBlock();
         calcChecksum = calcChecksumChunk;
       }
     }
@@ -1322,12 +1371,20 @@ unsigned int calc_checksum(char* fileName, char* folder) {
   }
 }
 
+#if OPTION_SNES_SD_FASTCRC
+static boolean compareChecksumValue_SNES(uint16_t value, bool supplied) {
+#else
 boolean compare_checksum() {
+#endif
   print_Msg(F("Checksum... "));
   display_Update();
 
   char calcsumStr[5];
+#if OPTION_SNES_SD_FASTCRC
+  formatFixedHex(calcsumStr, supplied ? value : calc_checksum(fileName, folder), 4);
+#else
   formatFixedHex(calcsumStr, calc_checksum(fileName, folder), 4);
+#endif
   print_Msg(calcsumStr);
 
   if (strcmp(calcsumStr, checksumStr) == 0) {
@@ -1340,6 +1397,12 @@ boolean compare_checksum() {
     return 0;
   }
 }
+
+#if OPTION_SNES_SD_FASTCRC
+boolean compare_checksum() {
+  return compareChecksumValue_SNES(0, false);
+}
+#endif
 
 // Read rom to SD card
 static uint16_t sharedRetryAddressR40_SNES;
@@ -1482,12 +1545,191 @@ static void prepareCx4Mapping_SNES() {
   }
 }
 
+static bool isSplitLoRomChecksum() {
+  if (checksumStr[0]=='C') return strcmp_P(checksumStr+1,PSTR("C86"))==0;
+  return strcmp_P(checksumStr,PSTR("A77B"))==0;
+}
+
+#if OPTION_SNES_SD_FASTCRC || OPTION_SD_ROM_WRITE_FAST
+static bool planLinearSdROM_SNES(SnesSdFastRomPlan& plan);
+static bool planLinearSdROM_SNES(SnesSdFastRomPlan& plan) {
+  return snesSdFastRomPlan(romType == LO, romType == HI, NP, romChips,
+                         numBanks, romSize,
+                         romType == LO && numBanks == 96 && isSplitLoRomChecksum(),
+                         plan, romType == SA);
+}
+#endif
+#if OPTION_SNES_SD_FASTCRC
+#if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && defined(__AVR_ATmega2560__) && OPTION_SNES_SD_PREFETCH
+#define SNES_SD_FUSED_PREFETCH 1
+// Synchronous driver callback; the pointed-to candidate lives on the
+// calling stack until finishPhysicalWritePrefetch clears the hook.
+static SdFastCrcCandidate* snesSdCandidate;
+static void sendPrefetchFastSd_SNES(const uint8_t* src, uint8_t* dst, uint32_t address) {
+#if OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable()) {
+    snesSdCandidate->raw = snesSdFastCrcRamSend512(src, dst, uint16_t(address),
+        snesSdCandidate->raw, table, &snesSdCandidate->sum);
+    return;
+  }
+#endif
+  snesSdCandidate->raw = snesSdFastCrcSend512(src, dst, uint16_t(address),
+      snesSdCandidate->raw, PcLink::crc32FlashTable(), &snesSdCandidate->sum);
+}
+#else
+#define SNES_SD_FUSED_PREFETCH 0
+#endif
+
+static bool readFastRomBanks_SNES(const SnesSdFastRomPlan& plan, SnesSdFastCrcState& state,
+                                  bool preallocated) {
+#if SNES_SD_FUSED_PREFETCH
+  uint8_t* extra = preallocated && sd.physicalDedicatedSpi() ?
+      PcLink::acquireSdFastPrefetch(OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL,
+                                   OPTION_SD_FASTCRC_BORROW_PC_BUFFER) : nullptr;
+  if (extra) sdHostCrcTable(PcLink::sdFastPrefetchRamTable() != nullptr);
+  uint32_t fused = 0, misses = 0;
+#else
+  (void)preallocated;
+#endif
+  const uint32_t progressTotal = uint32_t(plan.endBank - plan.firstBank) * 1024UL;
+  uint16_t processedBanks = 0;
+  startProgressBar(progressTotal);
+  bool ok = true;
+  for (uint16_t bank = plan.firstBank; ok && bank < plan.endBank; ++bank) {
+    PORTL = uint8_t(bank);
+    blinkLED();
+    uint16_t address = plan.firstAddress;
+    uint8_t* data = sdBuffer;
+#if SNES_SD_FUSED_PREFETCH
+    bool ready = false;
+#endif
+    do {
+#if SNES_SD_FUSED_PREFETCH
+      if (!ready)
+#endif
+      {
+        uint16_t a = address;
+        for (uint16_t c = 0; c < 512; ++c, ++a) {
+          PORTF = uint8_t(a);
+          PORTK = uint8_t(a >> 8);
+          NOP; NOP; NOP; NOP; NOP; NOP;
+          data[c] = PINC;
+        }
+      }
+      const uint16_t nextAddress = uint16_t(address + 512U);
+      if (!state.canAccept512(state.bytes, plan.size)) { ok = false; break; }
+      SdFastCrcCandidate candidate{state.raw, 0};
+#if SNES_SD_FUSED_PREFETCH
+      // Never prefetch across a bank boundary or beyond the file.
+      const bool arm = extra && nextAddress != 0 && state.bytes + 512UL < plan.size;
+      uint8_t* next = data == sdBuffer ? extra : sdBuffer;
+      if (arm) {
+        snesSdCandidate = &candidate;
+        sd.preparePhysicalWritePrefetch(data, next, nextAddress, sendPrefetchFastSd_SNES, OPTION_SD_FASTCRC_TIGHT);
+      }
+#endif
+      const size_t written = myFile.write(data, 512);
+#if SNES_SD_FUSED_PREFETCH
+      ready = arm && sd.finishPhysicalWritePrefetch(written);
+      snesSdCandidate = nullptr;
+#endif
+      if (written != 512) { ok = false; break; }
+#if SNES_SD_FUSED_PREFETCH
+      if (ready) {
+        if (OPTION_VERBOSE_PROFILE) ++fused;
+      } else {
+        if (OPTION_VERBOSE_PROFILE && arm) ++misses;
+#else
+      {
+#endif
+        candidate.raw = sdFastCrcSumUpdate512(data, state.raw, candidate.sum);
+      }
+      state.acceptSector(candidate.raw, candidate.sum);
+#if SNES_SD_FUSED_PREFETCH
+      if (ready) data = next;
+#endif
+      // Physical SD: one toggle per 16 KiB, including the bank start above.
+      if (nextAddress && !(nextAddress & 0x3FFF)) blinkLED();
+      address = nextAddress;
+    } while (address != 0);
+    if (ok) drawSdRomProgress(uint32_t(++processedBanks) * 1024UL, progressTotal);
+  }
+#if SNES_SD_FUSED_PREFETCH
+  const bool enabled = extra != nullptr;
+  sd.finishPhysicalWritePrefetch(0);
+  PcLink::releaseSdFastPrefetch(extra);
+  if (OPTION_VERBOSE_PROFILE) {
+    pcPrintSdMetric(F("[SNES SD pipeline] enabled="), enabled);
+    pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), fused);
+    pcPrintSdMetricLine(SD_SHARED_FLASH(misses), misses);
+  }
+#endif
+  return ok;
+}
+
+static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
+  if (PcLink::usingPcStorage()) return false;
+  SnesSdFastRomPlan plan;
+  if (!planLinearSdROM_SNES(plan)) {
+    PcConsole.println(F("[SNES SD FASTCRC] mode=NORMAL reason=unsupported_layout"));
+    return false;
+  }
+
+  // Do not fall back after opening/writing a file. Validate a new empty
+  // physical destination and the original volume-root directory first.
+  setBusInput_SNES();
+  createFolder("SNES", "ROM", romName, "sfc");
+#if !OPTION_SD_ROM_COMMON_SETUP
+  if (!sd.chdir(folder)) fatalSdError();
+#endif
+  showRomOutputFolder(true);
+  if (!openNamedRomOutputFile() || myFile.isPc() ||
+      myFile.curPosition() != 0 || myFile.fileSize() != 0)
+    print_FatalError(F("SNES FASTCRC invalid output"));
+
+#if OPTION_SD_ROM_WRITE_FAST
+  SdRomWriteScope scope;
+  beginSdRomWrite(scope, plan.size);
+#endif
+  state.begin(plan.size);
+  sdHostCrcTable(false);
+  if (romType == HI || romType == SA) {
+    println_Msg(FS(SharedFlashText::textDumpingHiRom));
+    display_Update();
+  }
+  // The fused callback retains the same bank/address order and uses
+  // CRC work for the six-NOP minimum settling interval.
+#if OPTION_SD_ROM_WRITE_FAST
+  const bool wrote = readFastRomBanks_SNES(plan, state, scope.expected != 0);
+#else
+  const bool wrote = readFastRomBanks_SNES(plan, state, false);
+#endif
+  const bool complete = state.complete(plan.size);
+#if OPTION_SD_ROM_WRITE_FAST
+  const bool closed = scope.expected ? scope.finish(myFile, sd) :
+                                      state.closeComplete(myFile, plan.size);
+#else
+  const bool closed = state.closeComplete(myFile, plan.size);
+#endif
+  if (!wrote || !complete || !closed)
+    print_FatalError(F("SNES FASTCRC incomplete/close failed"));
+  pcPrintSdMetricLine(F("[SNES SD FASTCRC] mode=FAST readback=0 bytes="), state.bytes);
+  return true;
+}
+#endif
+
 void readROM_SNES() {
   // Set control
   setBusInput_SNES();
 
   // Get name, add extension and convert to char array for sd lib
   createFolderAndOpenFile("SNES", "ROM", romName, "sfc");
+#if OPTION_SD_ROM_WRITE_FAST
+  SdRomWriteScope scope;
+  SnesSdFastRomPlan plan;
+  if (!PcLink::usingPcStorage() && planLinearSdROM_SNES(plan))
+    beginSdRomWrite(scope, plan.size);
+#endif
 
   // SA-1 ROM is read linearly from banks C0-FF (64 KiB per bank).
   // The retry callback restores the exact bank/address for each 512-byte
@@ -1513,8 +1755,7 @@ void readROM_SNES() {
     }
 
     if (numBanks == 96 &&
-        ((strcmp("CC86", checksumStr) == 0) ||
-         (strcmp("A77B", checksumStr) == 0))) {
+        isSplitLoRomChecksum()) {
       loRomRetryLayout = 2;
     } else if (romSize > 24) {
       loRomRetryLayout = 1;
@@ -1548,7 +1789,7 @@ void readROM_SNES() {
   }
 
   //Dump Derby Stallion '96 (Japan) and Sound Novel Tsukuru (Japan) - Actual Size is 24Mb
-  if ((romType == LO) && (numBanks == 96) && ((strcmp("CC86", checksumStr) == 0) || (strcmp("A77B", checksumStr) == 0))) {
+  if ((romType == LO) && (numBanks == 96) && isSplitLoRomChecksum()) {
     // First 2 MiB: banks 0x00-0x3F; last 1 MiB: banks 0x80-0x9F.
     for (uint8_t bank = 0; bank < 96; bank++) {
       uint8_t currBank = bank < 64 ? bank : bank + 64;
@@ -1725,7 +1966,11 @@ void readROM_SNES() {
   }
 
   // Close the file:
+#if OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
 }
 
 /******************************************
@@ -1780,34 +2025,21 @@ static void visitSramMapping_SNES(void (*visit)(byte, long, long, byte), byte va
     if ((romChips == 19) || (romChips == 20) || (romChips == 21) || (romChips == 26)) {  // SuperFX
       visitSramBanks_SNES(0x70, 0x0000, 0x10000L, lastByte, visit, value);
     } else visitSramBanks_SNES(0x70, 0x0000, 0x8000L, lastByte, visit, value);
-  } else if (romType == HI) {
-    if ((romChips == 245) || (romChips == 249)) {  // SPC7110 SRAM
-      // Configure SPC7110 SRAM Register
-      if (writing) writeBank_SNES(0, 0x4830, 0x80);
-      else setSpc7110SramAccess_SNES(0x80);
-      // Sram size
-      long lastByte = (long(sramSize) * 128) + 0x6000;
-      visit(0x30, 0x6000, lastByte, value);
-      setSpc7110SramAccess_SNES(0);
-    } else {
-      // Dumping SRAM on HiRom needs CS(PH3) to be high
-      PORTH |= (1 << 3);
-      // Sram size
-      long lastByte = (long(sramSize) * 128);
-      visitSramBanks_SNES(0x30, 0x6000, 0x2000L, lastByte, visit, value);
-    }
-  } else if (romType == EX) {
-    // Dumping SRAM on HiRom needs CS(PH3) to be high
+  } else if (romType == HI && (romChips == 245 || romChips == 249)) {
+    // Configure SPC7110 SRAM Register.
+    if (writing) writeBank_SNES(0, 0x4830, 0x80);
+    else setSpc7110SramAccess_SNES(0x80);
+    long lastByte = (long(sramSize) * 128) + 0x6000;
+    visit(0x30, 0x6000, lastByte, value);
+    setSpc7110SramAccess_SNES(0);
+  } else if (romType == HI || romType == EX || (romType == SA && !writing)) {
+    // All three mappings require CS(PH3) high.
     PORTH |= (1 << 3);
-    // Sram size
     long lastByte = (long(sramSize) * 128);
-    visitSramBanks_SNES(0xB0, 0x6000, 0x2000L, lastByte, visit, value);
-  } else if (romType == SA && !writing) {
-    // Dumping SRAM on HiRom needs CS(PH3) to be high
-    PORTH |= (1 << 3);
-    // Sram size
-    long lastByte = (long(sramSize) * 128);
-    visitSramBanks_SNES(0x40, 0, 0x10000L, lastByte, visit, value);
+    if (romType == SA)
+      visitSramBanks_SNES(0x40, 0, 0x10000L, lastByte, visit, value);
+    else
+      visitSramBanks_SNES(romType == EX ? 0xB0 : 0x30, 0x6000, 0x2000L, lastByte, visit, value);
   }
 }
 
@@ -1819,7 +2051,8 @@ static void enableSa1BlockZeroP16_SNES() {
 }
 
 static void writeSa1SramBlocks_SNES(bool fromFile, byte value) {
-  long lastByte = (long(sramSize) * 128);
+  // SRAM size is in Kbits; the 0x2000-byte block count is size/64.
+  const byte lastBlock = byte(sramSize >> 6);
   if (i2c_found) {
     // Enable CPU Clock
     clockgen.output_enable(SI5351_CLK1, 1);
@@ -1828,8 +2061,6 @@ static void writeSa1SramBlocks_SNES(bool fromFile, byte value) {
 
   // Direct writes to BW-RAM (SRAM) in banks 0x40-0x43 don't work
   // Break BW-RAM (SRAM) into 0x2000 blocks
-  byte lastBlock = 0;
-  lastBlock = lastByte / 0x2000;
 
   // Writing SRAM on SA1 needs CS(PH3) to be high
   // PORTH |=  (1 << 3);

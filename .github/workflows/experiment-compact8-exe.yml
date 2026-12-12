@@ -1,0 +1,87 @@
+name: Compact8 Windows EXE
+
+on:
+  push:
+    branches:
+      - experiment/speed-r128-gba-compact8
+      - experiment/speed-r128-gba-crc32-repair
+    paths:
+      - 'pc/**'
+      - 'Cart_Reader/PcStorage.cpp'
+      - '.github/workflows/experiment-compact8-exe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repair-hw3:
+    if: github.ref == 'refs/heads/experiment/speed-r128-gba-crc32-repair'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the HW3 test HEX with the pinned Portable V15.5 tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $temp = $env:RUNNER_TEMP
+          $archive = Join-Path $temp 'portable.zip'
+          curl.exe --fail --location --retry 3 --output $archive 'https://github.com/sanni/cartreader/releases/download/V15.5/V15.5_Portable.zip'
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne 'e39b323226cb4dc668e69a3e678926f3a9ad4ec7d2c5e48301bc55b5b293eab4') { throw 'Archive hash mismatch' }
+          & "$env:ProgramFiles/7-Zip/7z.exe" x $archive "-o$temp" -y | Out-Null
+          $ide = Join-Path $temp 'V15.5_Portable/Arduino IDE'
+          $cfg = (Resolve-Path Cart_Reader/Config.h).Path
+          $config = [IO.File]::ReadAllText($cfg)
+          foreach ($name in 'HW3','ENABLE_NGP','ENABLE_MSX','ENABLE_PCE','ENABLE_POKE','ENABLE_SFM','ENABLE_SV','ENABLE_ST','ENABLE_VBOY','ENABLE_WS') {
+            $config = $config -replace "(?m)^//#define $name\b", "#define $name"
+            if ($config -notmatch "(?m)^#define $name\b") { throw "Missing $name" }
+          }
+          if ($config -match '(?m)^#define (?:HW[1245]|ENABLE_FLASH(?:8|16)?)\b') { throw 'Unexpected HW3 profile' }
+          [IO.File]::WriteAllText($cfg, $config)
+          $out = Join-Path $temp 'hw3-build'
+          New-Item -ItemType Directory $out | Out-Null
+          & "$ide/arduino-builder.exe" -compile -hardware "$ide/hardware" -tools "$ide/tools-builder" -tools "$ide/hardware/tools/avr" -built-in-libraries "$ide/libraries" -libraries "$ide/portable/sketchbook/libraries" -fqbn 'arduino:avr:mega:cpu=atmega2560' -ide-version 10600 -prefs 'compiler.c.elf.extra_flags=-Wl,--relax -flto-partition=none' -build-path $out (Resolve-Path Cart_Reader/Cart_Reader.ino).Path
+          python .github/scripts/check-gba-repair-table.py "$ide/hardware/tools/avr/bin" "$out/Cart_Reader.ino.elf"
+          Copy-Item -LiteralPath "$out/Cart_Reader.ino.hex" -Destination 'CartReaderPC-HW3.hex'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CartReaderPC-crc32-repair-HW3
+          path: CartReaderPC-HW3.hex
+          if-no-files-found: error
+          retention-days: 30
+
+  windows-exe:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact experiment revision
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install dependencies
+        run: |
+          python -m pip install -r pc/requirements.txt
+          python -m pip install pyinstaller==6.11.1
+      - name: Check GBA protocol regression tests
+        run: python -m unittest discover -s pc -p 'test_*.py' -v
+      - name: Build standalone Windows EXE
+        run: python -m PyInstaller --clean --noconfirm --onefile --windowed --name CartReaderPC --hidden-import gba_retry --hidden-import gba_rx_trace pc/cartreader_pc.py
+      - name: Verify packaged executable
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath (Resolve-Path 'dist/CartReaderPC.exe').Path -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content dist/exe-selftest.txt -ErrorAction SilentlyContinue; throw "EXE self-test failed" }
+          if ((Get-Content dist/exe-selftest.txt -Raw).Trim() -ne 'PASS') { throw "Missing PASS result" }
+          Get-FileHash dist/CartReaderPC.exe -Algorithm SHA256 | Format-List
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: CartReaderPC-compact8-Windows-x64
+          path: dist/CartReaderPC.exe
+          if-no-files-found: error
+          retention-days: 30

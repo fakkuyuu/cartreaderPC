@@ -20,6 +20,7 @@
 // Received N64 Eeprom data bits, 1 page
 int eepPages;
 
+#if defined(ENABLE_CONTROLLERTEST)
 // N64 Controller
 struct {
   char stick_x;
@@ -28,6 +29,7 @@ struct {
 //stings that hold the buttons
 String button = "N/A";
 String lastbutton = "N/A";
+#endif
 
 // Rom base address
 unsigned long romBase = 0x10000000;
@@ -40,8 +42,10 @@ static bool n64SpecialDeviceMode = false;
 byte flashramType = 1;
 boolean MN63F81MPN = false;
 
+#if defined(ENABLE_CONTROLLERTEST)
 //ControllerTest
 bool quit = 1;
+#endif
 
 #ifdef OPTION_N64_SAVESUMMARY
 String CRC1 = "";
@@ -56,12 +60,10 @@ unsigned long flashSize;
   Menu
 *****************************************/
 // N64 start menu
-static const char n64MenuItem1[] PROGMEM = "Game Cartridge";
 static const char n64MenuItem2[] PROGMEM = "Controller";
-static const char n64MenuItem3[] PROGMEM = "Flash Repro";
 static const char n64MenuItem4[] PROGMEM = "Flash Gameshark";
 static const char n64MenuItem5[] PROGMEM = "Flash Xplorer 64";
-static const char* const menuOptionsN64[] PROGMEM = { n64MenuItem1, n64MenuItem2, n64MenuItem3, n64MenuItem4, n64MenuItem5, FSTRING_RESET };
+static const char* const menuOptionsN64[] PROGMEM = { SharedFlashText::textGameCartridge, n64MenuItem2, SharedFlashText::textFlashRepro, n64MenuItem4, n64MenuItem5, FSTRING_RESET };
 
 // N64 controller menu items
 static const char N64ContMenuItem1[] PROGMEM = "Test Controller";
@@ -70,19 +72,13 @@ static const char N64ContMenuItem3[] PROGMEM = "Write ControllerPak";
 static const char* const menuOptionsN64Controller[] PROGMEM = { N64ContMenuItem1, N64ContMenuItem2, N64ContMenuItem3, FSTRING_RESET };
 
 // N64 cart menu items
-static const char N64CartMenuItem4[] PROGMEM = "Force Savetype";
-static const char N64CartMenuItem5[] PROGMEM = "Force ROM size";
-static const char* const menuOptionsN64Cart[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, N64CartMenuItem4, N64CartMenuItem5, FSTRING_RESET };
+static const char* const menuOptionsN64Cart[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceSavetype, SharedFlashText::textForceRomSize, FSTRING_RESET };
 
 // Rom menu
-static const char N64RomItem1[] PROGMEM = "4 MB";
-static const char N64RomItem2[] PROGMEM = "8 MB";
 static const char N64RomItem3[] PROGMEM = "12 MB";
-static const char N64RomItem4[] PROGMEM = "16 MB";
-static const char N64RomItem5[] PROGMEM = "32 MB";
 static const char N64RomItem6[] PROGMEM = "64 MB";
 static const char N64RomItem7[] PROGMEM = "128 MB";
-static const char* const romOptionsN64[] PROGMEM = { N64RomItem1, N64RomItem2, N64RomItem3, N64RomItem4, N64RomItem5, N64RomItem6, N64RomItem7 };
+static const char* const romOptionsN64[] PROGMEM = { SharedFlashText::text4MB, SharedFlashText::text8MB, N64RomItem3, SharedFlashText::text16MB, SharedFlashText::text32MB, N64RomItem6, N64RomItem7 };
 
 // Both ROM and repro flash menus use the same size choices in MiB.
 static const uint8_t n64ManualSizes[] PROGMEM = { 4, 8, 12, 16, 32, 64, 128 };
@@ -94,12 +90,7 @@ static void setManualSize_N64(uint8_t choice) {
 }
 
 // Save menu
-static const char N64SaveItem1[] PROGMEM = "None";
-static const char N64SaveItem2[] PROGMEM = "4K EEPROM";
-static const char N64SaveItem3[] PROGMEM = "16K EEPROM";
-static const char N64SaveItem4[] PROGMEM = "SRAM";
-static const char N64SaveItem5[] PROGMEM = "FLASH";
-static const char* const saveOptionsN64[] PROGMEM = { N64SaveItem1, N64SaveItem2, N64SaveItem3, N64SaveItem4, N64SaveItem5 };
+static const char* const saveOptionsN64[] PROGMEM = { SharedFlashText::textNone, SharedFlashText::text4KEEPROM, SharedFlashText::text16KEEPROM, SharedFlashText::textSRAM, SharedFlashText::textFLASH };
 
 #if defined(ENABLE_FLASH)
 // N64 erase selection items
@@ -223,9 +214,7 @@ void n64ControllerMenu() {
       readMPK();
       verifyCRC();
       validateMPK();
-      printBlankLine();
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
       break;
 
     case 2:
@@ -238,9 +227,7 @@ void n64ControllerMenu() {
       writeMPK();
       delay(500);
       verifyMPK();
-      printBlankLine();
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
       break;
 
     case 3:
@@ -259,6 +246,16 @@ static void showSaveReadP27_N64(const __FlashStringHelper* label) {
   display_Update();
 }
 
+static void __attribute__((noinline)) fatalSaveTypeN64() {
+  print_FatalError(FS(SharedFlashText::textSavetypeError));
+}
+
+static void updateEepromPages_N64() __attribute__((noinline));
+static void updateEepromPages_N64() {
+  if (saveType == 5 || saveType == 6)
+    eepPages = saveType == 6 ? 256 : 64;
+}
+
 void n64CartMenu() {
   // create menu with title and 6 options to choose from
   unsigned char mainMenu;
@@ -269,6 +266,7 @@ void n64CartMenu() {
   switch (mainMenu) {
     case 0:
       clearAndRootDirectory();
+      sdHostBegin(1);
 #ifndef OPTION_N64_FASTCRC
       // Dumping ROM slow
       readRom_N64();
@@ -284,10 +282,12 @@ void n64CartMenu() {
 #endif
 
       // Prints string out of the common strings array either with or without newline
+      sdHostFinish();
       promptAndWaitForButton();
       break;
 
     case 1:
+      sdHostBegin(2);
       changeToStorageRoot();
       display_Clear();
 
@@ -306,9 +306,8 @@ void n64CartMenu() {
       } else {
         print_Error(FS(SharedFlashText::textSavetypeError));
       }
-      printBlankLine();
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
+      sdHostFinish();
+      blankLineAndWaitForButton();
       break;
 
     case 2:
@@ -371,8 +370,7 @@ void n64CartMenu() {
       static const byte saveTypesP32[] PROGMEM = {0, 5, 6, 1, 4};
       if (N64SaveMenu < 5) {
         saveType = pgm_read_byte(&saveTypesP32[N64SaveMenu]);
-        if (N64SaveMenu == 1 || N64SaveMenu == 2)
-          eepPages = N64SaveMenu == 1 ? 64 : 256;
+        updateEepromPages_N64();
       }
       break;
 
@@ -380,7 +378,7 @@ void n64CartMenu() {
       // Set cartsize manually
       unsigned char N64RomMenu;
       // Copy menuOptions out of progmem
-      N64RomMenu = chooseFlashMenuOption(F("Select ROM size"), romOptionsN64, 7);
+      N64RomMenu = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), romOptionsN64, 7);
 
       setManualSize_N64(N64RomMenu);
       break;
@@ -640,18 +638,13 @@ static word addrCRC(word address) {
 }
 
 static uint8_t dataCRC(uint8_t* data) {
+  // XOR each byte into the state before its eight polynomial steps.
+  // This includes the original final eight zero-input steps algebraically.
   uint8_t ret = 0;
-  for (uint8_t i = 0; i <= 32; i++) {
-    for (uint8_t mask = 0x80; mask; mask >>= 1) {
-      uint8_t tmp = ret & 0x80 ? 0x85 : 0;
-      ret <<= 1;
-      if (i < 32) {
-        if (data[i] & mask) {
-          ret |= 0x1;
-        }
-      }
-      ret ^= tmp;
-    }
+  for (uint8_t i = 0; i < 32; ++i) {
+    ret ^= data[i];
+    for (uint8_t bits = 8; bits; --bits)
+      ret = (ret << 1) ^ (ret & 0x80 ? 0x85 : 0);
   }
   return ret;
 }
@@ -954,6 +947,7 @@ word recvJoyBus(byte* output, byte byte_count) {
 /******************************************
    N64 Controller Functions
  *****************************************/
+#if defined(ENABLE_CONTROLLERTEST)
 void get_button() {
   // Command to send to the gamecube
   // The last bit is rumble, flip it to rumble
@@ -1012,7 +1006,6 @@ void get_button() {
 /******************************************
   N64 Controller Test
  *****************************************/
-#if defined(ENABLE_CONTROLLERTEST)
 
 #ifdef ENABLE_SERIAL
 void controllerTest_Serial() {
@@ -1272,7 +1265,8 @@ void controllerTest_Display() {
               {
                 switch (results) {
                   case 0:
-                    {
+                  case 1: {
+                    if (results == 0) {
                       anastick = "Your Stick";
                       upx = bupx;
                       upy = bupy;
@@ -1290,42 +1284,7 @@ void controllerTest_Display() {
                       lefty = blefty;
                       upleftx = bupleftx;
                       uplefty = buplefty;
-
-                      if (button == "Press a button" && lastbutton == "A") {
-                        // reset button
-                        lastbutton = "N/A";
-                        results = 1;
-                        display.clearDisplay();
-                        break;
-                      }
-                      printSTR(anastick, 22 + 50, 15);
-
-                      display.drawStr(22 + 50, 25, "U:");
-                      printSTR(String(upy), 100, 25);
-                      display.drawStr(22 + 50, 35, "D:");
-                      printSTR(String(downy), 100, 35);
-                      display.drawStr(22 + 50, 45, "L:");
-                      printSTR(String(leftx), 100, 45);
-                      display.drawStr(22 + 50, 55, "R:");
-                      printSTR(String(rightx), 100, 55);
-
-                      display.drawLine(xax + upx / 4, yax - upy / 4, xax + uprightx / 4, yax - uprighty / 4);
-                      display.drawLine(xax + uprightx / 4, yax - uprighty / 4, xax + rightx / 4, yax - righty / 4);
-                      display.drawLine(xax + rightx / 4, yax - righty / 4, xax + downrightx / 4, yax - downrighty / 4);
-                      display.drawLine(xax + downrightx / 4, yax - downrighty / 4, xax + downx / 4, yax - downy / 4);
-                      display.drawLine(xax + downx / 4, yax - downy / 4, xax + downleftx / 4, yax - downlefty / 4);
-                      display.drawLine(xax + downleftx / 4, yax - downlefty / 4, xax + leftx / 4, yax - lefty / 4);
-                      display.drawLine(xax + leftx / 4, yax - lefty / 4, xax + upleftx / 4, yax - uplefty / 4);
-                      display.drawLine(xax + upleftx / 4, yax - uplefty / 4, xax + upx / 4, yax - upy / 4);
-
-                      display.drawPixel(xax, yax);
-
-                      //Update LCD
-                      display.updateDisplay();
-                      break;
-                    }
-                  case 1:
-                    {
+                    } else {
                       anastick = "Original";
                       upx = 1;
                       upy = 84;
@@ -1343,41 +1302,38 @@ void controllerTest_Display() {
                       lefty = 0;
                       upleftx = -68;
                       uplefty = 68;
-
-                      if (button == "Press a button" && lastbutton == "A") {
-                        // reset button
-                        lastbutton = "N/A";
-                        results = 0;
-                        display.clearDisplay();
-                        break;
-                      }
-                      printSTR(anastick, 22 + 50, 15);
-
-                      display.drawStr(22 + 50, 25, "U:");
-                      printSTR(String(upy), 100, 25);
-                      display.drawStr(22 + 50, 35, "D:");
-                      printSTR(String(downy), 100, 35);
-                      display.drawStr(22 + 50, 45, "L:");
-                      printSTR(String(leftx), 100, 45);
-                      display.drawStr(22 + 50, 55, "R:");
-                      printSTR(String(rightx), 100, 55);
-
-                      display.drawLine(xax + upx / 4, yax - upy / 4, xax + uprightx / 4, yax - uprighty / 4);
-                      display.drawLine(xax + uprightx / 4, yax - uprighty / 4, xax + rightx / 4, yax - righty / 4);
-                      display.drawLine(xax + rightx / 4, yax - righty / 4, xax + downrightx / 4, yax - downrighty / 4);
-                      display.drawLine(xax + downrightx / 4, yax - downrighty / 4, xax + downx / 4, yax - downy / 4);
-                      display.drawLine(xax + downx / 4, yax - downy / 4, xax + downleftx / 4, yax - downlefty / 4);
-                      display.drawLine(xax + downleftx / 4, yax - downlefty / 4, xax + leftx / 4, yax - lefty / 4);
-                      display.drawLine(xax + leftx / 4, yax - lefty / 4, xax + upleftx / 4, yax - uplefty / 4);
-                      display.drawLine(xax + upleftx / 4, yax - uplefty / 4, xax + upx / 4, yax - upy / 4);
-
-                      display.drawPixel(xax, yax);
-
-                      //Update LCD
-                      display.updateDisplay();
+                    }
+                    if (button == "Press a button" && lastbutton == "A") {
+                      lastbutton = "N/A";
+                      results ^= 1;
+                      display.clearDisplay();
                       break;
                     }
+                    printSTR(anastick, 22 + 50, 15);
 
+                    display.drawStr(22 + 50, 25, "U:");
+                    printSTR(String(upy), 100, 25);
+                    display.drawStr(22 + 50, 35, "D:");
+                    printSTR(String(downy), 100, 35);
+                    display.drawStr(22 + 50, 45, "L:");
+                    printSTR(String(leftx), 100, 45);
+                    display.drawStr(22 + 50, 55, "R:");
+                    printSTR(String(rightx), 100, 55);
+
+                    display.drawLine(xax + upx / 4, yax - upy / 4, xax + uprightx / 4, yax - uprighty / 4);
+                    display.drawLine(xax + uprightx / 4, yax - uprighty / 4, xax + rightx / 4, yax - righty / 4);
+                    display.drawLine(xax + rightx / 4, yax - righty / 4, xax + downrightx / 4, yax - downrighty / 4);
+                    display.drawLine(xax + downrightx / 4, yax - downrighty / 4, xax + downx / 4, yax - downy / 4);
+                    display.drawLine(xax + downx / 4, yax - downy / 4, xax + downleftx / 4, yax - downlefty / 4);
+                    display.drawLine(xax + downleftx / 4, yax - downlefty / 4, xax + leftx / 4, yax - lefty / 4);
+                    display.drawLine(xax + leftx / 4, yax - lefty / 4, xax + upleftx / 4, yax - uplefty / 4);
+                    display.drawLine(xax + upleftx / 4, yax - uplefty / 4, xax + upx / 4, yax - upy / 4);
+
+                    display.drawPixel(xax, yax);
+                    //Update LCD
+                    display.updateDisplay();
+                    break;
+                  }
                 }  //results
                 break;
               }  //display results
@@ -1622,16 +1578,13 @@ void readMPK() {
 
   // Get name, add extension and convert to char array for sd lib
   EEPROM_readAnything(0, foldern);
-  sprintf(fileName, "%d", foldern);
-  strcat(fileName, ".mpk");
+  sprintf_P(fileName, PSTR("%d.mpk"), foldern);
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open crc file on sd card
-  sprintf(filePath, "%d", foldern - 1);
-  strcat(filePath, ".crc");
+  sprintf_P(filePath, PSTR("%d.crc"), foldern - 1);
   FsFile crcFile;
   if (!crcFile.open(filePath, O_RDWR | O_CREAT)) {
     fatalOpenFileError();
@@ -1766,14 +1719,10 @@ void validateMPK() {
 
   //Check all four header copies
   writeErrors = 0;
-  if (!checkHeader(&sdBuffer[0x20]))
-    writeErrors++;
-  if (!checkHeader(&sdBuffer[0x60]))
-    writeErrors++;
-  if (!checkHeader(&sdBuffer[0x80]))
-    writeErrors++;
-  if (!checkHeader(&sdBuffer[0xC0]))
-    writeErrors++;
+  static const byte headerOffsets[] PROGMEM = { 0x20, 0x60, 0x80, 0xC0 };
+  for (byte i = 0; i < sizeof(headerOffsets); ++i)
+    if (!checkHeader(&sdBuffer[pgm_read_byte(headerOffsets + i)]))
+      writeErrors++;
   if (writeErrors)
     failed = true;
 
@@ -1932,10 +1881,7 @@ void printCartInfo_N64() {
 
   // Print start page
   if (cartSize != 0) {
-    display_Clear();
-    showRomNameAndSerial();
-    showRomRevision();
-    printRomSizeLabel();
+    showCartIdentityAndSizeLabel();
     showReproCartSizeMb();
     print_Msg(FS(SharedFlashText::textSaveType));
     static const char sram768Label[] PROGMEM = "SRAM 768";
@@ -1946,8 +1892,7 @@ void printCartInfo_N64() {
     };
     const byte labelIndex = saveType < sizeof(saveLabels) / sizeof(saveLabels[0]) ? saveType : 0;
     println_Msg(FS((const char*)pgm_read_ptr(&saveLabels[labelIndex])));
-    if (saveType == 5 || saveType == 6)
-      eepPages = saveType == 6 ? 256 : 64;
+    updateEepromPages_N64();
 
     print_Msg(FS(SharedFlashText::textCRC1));
     println_Msg(checksumStr);
@@ -2031,9 +1976,13 @@ void printCartInfo_N64() {
   }*/
 
 // look-up cart id in file n64.txt on sd card
+static void readTerminatedN64DbFieldP49(char* out, byte count) __attribute__((noinline,noclone));
+static void readTerminatedN64DbFieldP49(char* out, byte count) {
+  const int read_bytes = myFile.read(out, count);
+  out[read_bytes == -1 ? 0 : read_bytes] = 0;
+}
 void getCartInfo_N64() {
   char tempStr[9];
-  int read_bytes;
 
   // cart not in list
   cartSize = 0;
@@ -2050,6 +1999,7 @@ void getCartInfo_N64() {
 #endif
 
   if (myFile.open("n64.txt", O_READ)) {
+    seekDbRecordFast(myFile, 1, checksumStr);
     // Loop through file
     while (myFile.available()) {
       // Skip first line with name
@@ -2059,16 +2009,14 @@ void getCartInfo_N64() {
       myFile.seekCur(9);
 
       // Read 8 bytes into String
-      read_bytes = myFile.read(tempStr, 8);
-      tempStr[read_bytes == -1 ? 0 : read_bytes] = 0;
+      readTerminatedN64DbFieldP49(tempStr, 8);
 
       // Check if string is a match
       if (strcmp(tempStr, checksumStr) == 0) {
         // Skip the , in the file
         myFile.seekCur(1);
 
-        read_bytes = myFile.read(tempStr, 2);
-        tempStr[read_bytes == -1 ? 0 : read_bytes] = 0;
+        readTerminatedN64DbFieldP49(tempStr, 2);
         cartSize = atoi(tempStr);
 
         // Skip the , in the file
@@ -2096,8 +2044,8 @@ void getCartInfo_N64() {
   }
 }
 
-void printSlotNumber(int index) {
-  display_Clear();
+static void showSlotChoiceR86_N64(int index) __attribute__((noinline));
+static void showSlotChoiceR86_N64(int index) {
   print_Msg(FS(SharedFlashText::textSlotNumber));
   if (index == 0)
     println_Msg(FS(SharedFlashText::textMenu));
@@ -2107,19 +2055,18 @@ void printSlotNumber(int index) {
     println_Msg(index);
 }
 
+void printSlotNumber(int index) {
+  display_Clear();
+  showSlotChoiceR86_N64(index);
+}
+
 byte selectSlotNumber() {
   byte slotNumber;
   slotNumber = navigateMenu(0, 21, &printSlotNumber);
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   display.setCursor(0, 56);  // Display selection at bottom
 #endif
-  print_Msg(FS(SharedFlashText::textSlotNumber));
-  if (slotNumber == 0)
-    println_Msg(FS(SharedFlashText::textMenu));
-  else if (slotNumber == 21)
-    println_Msg(FS(SharedFlashText::text2ndHalf));
-  else
-    println_Msg(slotNumber);
+  showSlotChoiceR86_N64(slotNumber);
   display_Update();
 #if defined(SERIAL_MONITOR)
   printBlankLine();
@@ -2151,10 +2098,7 @@ static void readN64HeaderAndIdentity() {
   formatFixedHex(checksumStr, (uint32_t(sdBuffer[0x10]) << 24) | (uint32_t(sdBuffer[0x11]) << 16) | (uint32_t(sdBuffer[0x12]) << 8) | sdBuffer[0x13], 8);
 
   // Get cart id
-  cartID[0] = sdBuffer[0x3B];
-  cartID[1] = sdBuffer[0x3C];
-  cartID[2] = sdBuffer[0x3D];
-  cartID[3] = sdBuffer[0x3E];
+  memcpy(cartID, sdBuffer + 0x3B, 4);
 
   // Get rom version
   romVersion = sdBuffer[0x3F];
@@ -2169,7 +2113,7 @@ void idCart() {
   readN64HeaderAndIdentity();
 
   // 18-in-1 repro
-  if (strcmp("CZN Production!", romName) == 0) {
+  if (strcmp_P(romName, PSTR("CZN Production!")) == 0) {
     word cmdOne;
     word cmdTwo;
     byte slotNum = selectSlotNumber();
@@ -2258,7 +2202,7 @@ void writeEeprom_N64() {
       fatalSdError();
     }
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
 }
 
@@ -2321,7 +2265,7 @@ void readEeprom_N64() {
     // Close the file:
     closeCurrentFile();
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
 }
 
@@ -2357,7 +2301,7 @@ unsigned long verifyEeprom_N64() {
     // Return 0 if verified ok, or number of errors
     return writeErrors;
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
     return 1;
   }
 }
@@ -2396,7 +2340,7 @@ void writeSram(unsigned long sramSize) {
     }
 
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
 }
 
@@ -2415,11 +2359,12 @@ void readSram(unsigned long sramSize, byte flashramType) {
   } else if (saveType == 2) {
     suffix = "768";
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
   createFolderAndOpenFile("N64", "SAVE", romName, suffix);
 
-  const unsigned long endAddress = sramBase + (sramSize / flashramType);
+  // All read/verify/blankcheck callers pass type 1 or 2.
+  const unsigned long endAddress = sramBase + (sramSize >> (flashramType == 2));
   for (unsigned long currByte = sramBase; currByte < endAddress; currByte += offset) {
     // Set the address
     setAddress_N64(currByte);
@@ -2437,7 +2382,8 @@ static void compareSram_N64(unsigned long sramSize, byte flashramType, bool blan
 static void compareSram_N64(unsigned long sramSize, byte flashramType, bool blank) {
   const int offset = flashramType == 2 ? 64 : 512;
   const int bufferSize = flashramType == 2 ? 128 : 512;
-  const unsigned long endAddress = sramBase + (sramSize / flashramType);
+  // All read/verify/blankcheck callers pass type 1 or 2.
+  const unsigned long endAddress = sramBase + (sramSize >> (flashramType == 2));
   for (unsigned long currByte = sramBase; currByte < endAddress; currByte += offset) {
     setAddress_N64(currByte);
     readN64WordsToBuffer(bufferSize);
@@ -2574,7 +2520,7 @@ void writeFram(byte flashramType) {
       fatalSdError();
     }
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
 }
 
@@ -2601,7 +2547,7 @@ void eraseFram() {
       }
     }
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
 }
 
@@ -2614,7 +2560,7 @@ void readFram(byte flashramType) {
     // Read Flashram
     readSram(131072, flashramType);
   } else {
-    print_FatalError(FS(SharedFlashText::textSavetypeError));
+    fatalSaveTypeN64();
   }
 }
 
@@ -2641,9 +2587,11 @@ unsigned long blankcheck_N64(byte flashramType) {
 // Wait until current operation is done
 byte waitForFram(byte flashramType) {
   byte framStatus = 0;
-  byte statusMXL1100[] = { 0x11, 0x11, 0x80, 0x01, 0x00, 0xC2, 0x00, 0x1E };
-  byte statusMXL1101[] = { 0x11, 0x11, 0x80, 0x01, 0x00, 0xC2, 0x00, 0x1D };
-  byte statusMN63F81[] = { 0x11, 0x11, 0x80, 0x01, 0x00, 0x32, 0x00, 0xF1 };
+  static const byte expected[][8] PROGMEM = {
+    { 0x11, 0x11, 0x80, 0x01, 0x00, 0xC2, 0x00, 0x1D },
+    { 0x11, 0x11, 0x80, 0x01, 0x00, 0xC2, 0x00, 0x1E },
+    { 0x11, 0x11, 0x80, 0x01, 0x00, 0x32, 0x00, 0xF1 }
+  };
 
   // FRAM_STATUS_MODE_CMD
   sendFramCmd(0xE1000000);
@@ -2655,16 +2603,9 @@ byte waitForFram(byte flashramType) {
   // Read Status
   readN64WordsToBuffer(8);
 
-  const byte* status = nullptr;
-  if (flashramType == 2) {
-    status = statusMXL1100;
-  } else if (flashramType == 1) {
-    status = MN63F81MPN ? statusMN63F81 : statusMXL1101;
-  }
-  if (status) {
-    for (byte c = 0; c < 8; c++) {
-      if (status[c] != sdBuffer[c]) framStatus = 1;
-    }
+  if (flashramType == 1 || flashramType == 2) {
+    const byte pattern = flashramType == 2 ? 1 : (MN63F81MPN ? 2 : 0);
+    framStatus = memcmp_P(sdBuffer, expected[pattern], sizeof(expected[0])) != 0;
   }
   // Pull ale_H(PC1) high
   PORTC |= (1 << 1);
@@ -2717,9 +2658,8 @@ void getFramType() {
       print_Msg(sdBuffer[c], HEX);
       if (c < 7)
         print_Msg(F(", "));
-      if (c == 7)
-        printBlankLine();
     }
+    printBlankLine();
     print_FatalError(F("Flashram unknown"));
   }
   // Pull ale_H(PC1) high
@@ -2738,10 +2678,10 @@ void readRom_N64() {
 
   // clear the screen
   // display_Clear();
-  printAndIncrementFolder();
+  showRomOutputFolder(false);
 
   // Open file on sd card
-  if (!openNamedOutputFile()) {
+  if (!openNamedRomOutputFile()) {
     fatalCreateFileError();
   }
 
@@ -2756,12 +2696,17 @@ void readRom_N64() {
       myFile.romRetry2M(totalBytes, beginN64RetryBlock, readN64RetryWord,
                         PcLink::RETRY_PROFILE_N64, nullptr, true, n64RetryProgress)) {
     // The retry transport returns only after the N64-specific 2 Mbps handoff is acknowledged.
-    PcConsole.println(F("[Reader] N64 2M close request"));
+    if (OPTION_VERBOSE_PROFILE) PcConsole.println(F("[Reader] N64 2M close request"));
     closeCurrentFile();
-    PcConsole.println(F("[Reader] N64 2M close response received"));
+    if (OPTION_VERBOSE_PROFILE) PcConsole.println(F("[Reader] N64 2M close response received"));
     return;
   }
 
+#if OPTION_SD_ROM_WRITE_FAST
+  SdRomWriteScope scope;
+  if (totalBytes && romBase <= 0xffffffffUL - totalBytes)
+    beginSdRomWrite(scope, totalBytes);
+#endif
   for (unsigned long currByte = romBase; currByte < (romBase + (cartSize * 1024 * 1024)); currByte += 512) {
     // Blink led
     if ((currByte & 0x3FFF) == 0)
@@ -2778,17 +2723,26 @@ void readRom_N64() {
     writeSdBufferBlock();
 
     processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    drawSdRomProgress(processedProgressBar, totalProgressBar);
 
     // Pull ale_H(PC1) high
     PORTC |= (1 << 1);
   }
   // Close the file:
+#if OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
 }
 #else
-static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) __attribute__((noinline));
-static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {
+template <bool Ram>
+static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader,
+                                const uint32_t* table) __attribute__((noinline));
+template <bool Ram>
+static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader,
+                                const uint32_t* table) {
+  uint32_t crc = oldcrc32;
   for (int c = 0; c < 512; c += 2) {
     // Pull read(PH6) low
     PORTH &= ~(1 << 6);
@@ -2807,12 +2761,40 @@ static void readRomBlockR38_N64(uint32_t &oldcrc32, bool calculateOnReader) {
     PORTH |= (1 << 6);
 
     // crc32 update
-    if (calculateOnReader) {
-      UPDATE_CRC(oldcrc32, sdBuffer[c]);
-      UPDATE_CRC(oldcrc32, sdBuffer[c + 1]);
+    if (Ram || calculateOnReader) {
+      crc = crc32TableByte<Ram>(crc, sdBuffer[c], table);
+      crc = crc32TableByte<Ram>(crc, sdBuffer[c + 1], table);
     }
   }
+  if (Ram || calculateOnReader) oldcrc32 = crc;
 }
+
+#if SD_N64_PREFETCH_ENABLED
+static void sendRomSector_N64(const uint8_t* src, uint8_t* dst, uint32_t address,
+                              SdFastCrcCandidate& candidate) {
+  // Preserve both ALE transitions and the original sector latch.
+  setAddress_N64(address);
+  NOP;
+#if OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable()) {
+    candidate.raw = n64SdFastCrcRamSend512(src, dst, 0,
+        candidate.raw, table, &candidate.sum);
+    return;
+  }
+#endif
+  candidate.raw = n64SdFastCrcSend512(src, dst, 0,
+      candidate.raw, PcLink::crc32FlashTable(), &candidate.sum);
+}
+static void readSdRomSector_N64(uint32_t address, uint8_t* dst) {
+  setAddress_N64(address);
+  NOP;
+  for (uint16_t i = 0; i < 512; i += 2) {
+    const uint16_t word = readWord_N64();
+    dst[i] = uint8_t(word >> 8);
+    dst[i + 1] = uint8_t(word);
+  }
+}
+#endif
 
 // dumping rom fast
 uint32_t readRom_N64() {
@@ -2821,10 +2803,10 @@ uint32_t readRom_N64() {
 
   // clear the screen
   // display_Clear();
-  printAndIncrementFolder();
+  showRomOutputFolder(false);
 
   // Open file on sd card
-  if (!openNamedOutputFile()) {
+  if (!openNamedRomOutputFile()) {
     fatalCreateFileError();
   }
 
@@ -2847,48 +2829,93 @@ uint32_t readRom_N64() {
       myFile.romRetry2M(totalBytes, beginN64RetryBlock, readN64RetryWord,
                         PcLink::RETRY_PROFILE_N64, nullptr, true, n64RetryProgress)) {
     // The retry transport returns only after the N64-specific 2 Mbps handoff is acknowledged.
-    PcConsole.println(F("[Reader] N64 2M close request"));
+    if (OPTION_VERBOSE_PROFILE) PcConsole.println(F("[Reader] N64 2M close request"));
     closeCurrentFile();
     PcLink::profileEnd();
-    PcConsole.println(F("[Reader] N64 2M close response received"));
+    if (OPTION_VERBOSE_PROFILE) PcConsole.println(F("[Reader] N64 2M close response received"));
     return oldcrc32;
   }
 
-  // run combined dumper + crc32 routine for better performance, as N64 ROMs are quite large for an 8bit micro
-  // currently dumps + checksums a 32MB cart in 170 seconds (down from 347 seconds)
+#if SD_N64_PREFETCH_ENABLED
+  SdRomFastStream stream;
+  // Initialize before reservation, which may change physical file length.
+  // Keep exact length, alignment and absolute-address overflow guards.
+  if (calculateOnReader && totalBytes && !(romBase & 511UL) &&
+      !(totalBytes & 1023UL) && romBase <= 0xffffffffUL - totalBytes)
+    stream.begin(myFile, totalBytes);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+  SdRomWriteScope scope;
+  if (totalBytes && romBase <= 0xffffffffUL - totalBytes)
+    beginSdRomWrite(scope, totalBytes);
+#endif
+#if SD_N64_PREFETCH_ENABLED
+  SdRomPairPipeline pipeline;
+  beginSdOtherPrefetch(pipeline, stream, scope,
+      OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL,
+      OPTION_SD_FASTCRC_BORROW_PC_BUFFER);
+  if (pipeline.extra) {
+    pipeline.resetBank(sdBuffer);
+    for (uint32_t offset = 0; offset < totalBytes; offset += 512UL) {
+      const uint32_t address = romBase + offset;
+      if (!(address & 16383UL)) blinkLED();
+      if (!pipeline.ready) readSdRomSector_N64(address, pipeline.data);
+      const bool more = totalBytes - offset > 512UL;
+      // The next absolute address is latched inside the synchronous
+      // driver callback, never for cached/metadata sends.
+      writeSdOtherPrefetch(pipeline, stream, scope, address + 512UL,
+          more, nullptr, SD_PAIR_NONE, sendRomSector_N64);
+      if (!((offset + 512UL) & 1023UL))
+        drawSdRomProgress(offset + 512UL, totalProgressBar);
+    }
+    finishSdOtherPrefetch(pipeline, stream);
+    const bool complete = stream.complete(totalBytes);
+    const bool closed = scope.finish(myFile, sd);
+    if (!complete || !closed)
+      print_FatalError(F("N64 SD FASTCRC incomplete/close failed"));
+    PcLink::profileEnd();
+    return stream.raw;
+  }
+  // If prefetch RAM is unavailable, use the original RAM-table reader.
+  finishSdOtherPrefetch(pipeline, stream);
+#endif
+  // Allocate only after the PC retry path has returned or been refused.
+  // Local CRC uses the full RAM table; if unavailable, the same Flash
+  // byte table is used. Keep address setup, reads, NOPs and writes intact.
+  uint32_t* ramTable = calculateOnReader ? PcLink::acquireSdCrc32RamTable() : nullptr;
+  const uint32_t* flashTable = calculateOnReader && !ramTable ? PcLink::crc32FlashTable() : nullptr;
+  if (calculateOnReader) sdHostCrcTable(ramTable != nullptr);
+
+  // run combined dumper + crc32 routine for better performance
   for (unsigned long currByte = romBase; currByte < (romBase + (cartSize * 1024 * 1024)); currByte += 1024) {
     // Blink led
     if (currByte % 16384 == 0)
       blinkLED();
 
-    uint32_t readStart=PcLink::profileReadStart();
-    // Set the address for the first 512 bytes to dump
-    setAddress_N64(currByte);
-    // Wait 62.5ns (safety)
-    NOP;
-
-    readRomBlockR38_N64(oldcrc32, calculateOnReader);
-
-    PcLink::profileReadEnd(readStart);
-    writeSdBufferBlock();
-
-    // Set the address for the next 512 bytes to dump
-    readStart=PcLink::profileReadStart();
-    setAddress_N64(currByte + 512);
-    // Wait 62.5ns (safety)
-    NOP;
-
-    readRomBlockR38_N64(oldcrc32, calculateOnReader);
-
-    PcLink::profileReadEnd(readStart);
-    writeSdBufferBlock();
+    // Keep both 512-byte transfers, their safety NOPs and profiling order.
+    for (uint16_t offset = 0; offset < 1024; offset += 512) {
+      uint32_t readStart=PcLink::profileReadStart();
+      setAddress_N64(currByte + offset);
+      NOP;
+      if (ramTable)
+        readRomBlockR38_N64<true>(oldcrc32, true, ramTable);
+      else
+        readRomBlockR38_N64<false>(oldcrc32, calculateOnReader, flashTable);
+      PcLink::profileReadEnd(readStart);
+      writeSdBufferBlock();
+    }
 
     processedProgressBar += 1024;
-    draw_progressbar(processedProgressBar, totalProgressBar);
+    drawSdRomProgress(processedProgressBar, totalProgressBar);
   }
 
+  if (ramTable) free(ramTable);
   // Close the file:
+#if OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
 
   // Return checksum
   PcLink::profileEnd();
@@ -4086,22 +4113,21 @@ void backupGameshark_N64() {
   closeCurrentFile();
 }
 
+static void readWordAtAddress_N64(unsigned long address) __attribute__((noinline));
+static void readWordAtAddress_N64(unsigned long address) {
+  setAddress_N64(address);
+  (void)readWord_N64();
+}
+
 static void setGamesharkFlashProtection_N64(unsigned long lastAddress) __attribute__((noinline));
 static void setGamesharkFlashProtection_N64(unsigned long lastAddress) {
-  setAddress_N64(0x1EF03044);
-  readWord_N64();
-  setAddress_N64(0x1EE03040);
-  readWord_N64();
-  setAddress_N64(0x1EE03044);
-  readWord_N64();
-  setAddress_N64(0x1EE00830);
-  readWord_N64();
-  setAddress_N64(0x1EF00834);
-  readWord_N64();
-  setAddress_N64(0x1EF00830);
-  readWord_N64();
-  setAddress_N64(lastAddress);
-  readWord_N64();
+  readWordAtAddress_N64(0x1EF03044);
+  readWordAtAddress_N64(0x1EE03040);
+  readWordAtAddress_N64(0x1EE03044);
+  readWordAtAddress_N64(0x1EE00830);
+  readWordAtAddress_N64(0x1EF00834);
+  readWordAtAddress_N64(0x1EF00830);
+  readWordAtAddress_N64(lastAddress);
   delay(1000);
 }
 

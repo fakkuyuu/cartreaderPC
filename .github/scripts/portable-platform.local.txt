@@ -1,6 +1,6 @@
-compiler.c.extra_flags=-mcall-prologues -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion
-compiler.cpp.extra_flags=-mcall-prologues -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion
-compiler.S.extra_flags=
+compiler.c.extra_flags=-mcall-prologues -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion -DSPI_DRIVER_SELECT=3
+compiler.cpp.extra_flags=-mcall-prologues -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion -DSPI_DRIVER_SELECT=3
+compiler.S.extra_flags=-DSPI_DRIVER_SELECT=3
 compiler.ar.extra_flags=
 compiler.objcopy.eep.extra_flags=
 compiler.elf2hex.extra_flags=

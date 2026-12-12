@@ -90,38 +90,42 @@ static const char* const msxMapperLabels[] PROGMEM = {
   SharedFlashText::textHUDSONSOFTBEEPACK
 };
 
-static const byte PROGMEM msxmapsize[] = {
-  0, 1, 4, 0, 0,   // No Mapper
-  1, 4, 7, 0, 2,   // ASCII8                                 [sram r/w] 2K (Dires), 8K (Xanadu/Wizardry)
-  2, 4, 8, 0, 2,   // ASCII16                                [sram r/w] 2K (Daisenryaku/Hydlide 2), 8K (A-Train)
-  3, 4, 4, 0, 0,   // Cross Blaim (db-Soft) 64K
-  4, 5, 5, 2, 2,   // Game Master 2 128K                     [sram r/w] 8K
-  5, 8, 8, 3, 3,   // Halnote (HAL) 1024K                    [sram r/w] 16K
-  6, 4, 4, 0, 0,   // Harry Fox (Micro Cabin) 64K
-  7, 6, 8, 2, 4,   // Koei                                   [sram r/w] 8K (Nobunaga no Yabou - Zenkoku Ban), 32K (Sangokushi II)
-  8, 4, 8, 0, 0,   // Konami without SCC "Konami4"
-  9, 5, 8, 0, 0,   // Konami with SCC "Konami5"
-  10, 4, 4, 0, 0,  // MSX-DOS2 64K
-  11, 0, 4, 2, 2,  // PAC 0K/FM-PAC 64K                     [sram r/w] 8K
-  12, 7, 7, 0, 0,  // R-Type 384K
-  13, 5, 5, 0, 0,  // Super Lode Runner (Irem) 128K
-  14, 2, 3, 0, 0,  // Hudson Soft Bee Pack
+static const byte PROGMEM msxmapsize[][2] = {
+  {0x41, 0x00},   // No Mapper
+  {0x74, 0x20},   // ASCII8                                 [sram r/w] 2K (Dires), 8K (Xanadu/Wizardry)
+  {0x84, 0x20},   // ASCII16                                [sram r/w] 2K (Daisenryaku/Hydlide 2), 8K (A-Train)
+  {0x44, 0x00},   // Cross Blaim (db-Soft) 64K
+  {0x55, 0x22},   // Game Master 2 128K                     [sram r/w] 8K
+  {0x88, 0x33},   // Halnote (HAL) 1024K                    [sram r/w] 16K
+  {0x44, 0x00},   // Harry Fox (Micro Cabin) 64K
+  {0x86, 0x42},   // Koei                                   [sram r/w] 8K (Nobunaga no Yabou - Zenkoku Ban), 32K (Sangokushi II)
+  {0x84, 0x00},   // Konami without SCC "Konami4"
+  {0x85, 0x00},   // Konami with SCC "Konami5"
+  {0x44, 0x00},  // MSX-DOS2 64K
+  {0x40, 0x22},  // PAC 0K/FM-PAC 64K                     [sram r/w] 8K
+  {0x77, 0x00},  // R-Type 384K
+  {0x55, 0x00},  // Super Lode Runner (Irem) 128K
+  {0x32, 0x00},  // Hudson Soft Bee Pack
 };
 
 // MSX1 = 8,16,32,128,256
 // MSX2 = 32,64,128,256,512,1024
-int MSX[] = { 0, 8, 16, 32, 64, 128, 256, 512, 1024 };
+static int romCapacityKiB_MSX(byte index) {
+  return index ? int(4u << index) : 0;
+}
 byte msxlo = 0;  // Lowest Entry
 byte msxhi = 8;  // Highest Entry
 
-byte MSXRAM[] = { 0, 2, 8, 16, 32 };
+static byte ramCapacityKiB_MSX(byte index) {
+  static const byte sizes[] PROGMEM = { 0, 2, 8, 16, 32 };
+  return pgm_read_byte(&sizes[index]);
+}
 byte msxramlo = 0;  // Lowest Entry
 byte msxramhi = 4;  // Highest Entry
 
-byte msxmapcount = 15;  // (sizeof(mapsize)/sizeof(mapsize[0])) / 5;
+constexpr byte msxmapcount = sizeof(msxmapsize) / sizeof(msxmapsize[0]);
 boolean msxmapfound = false;
 byte msxmapselect;
-int msxindex;
 
 byte msxmapper;
 byte msxsize;
@@ -139,6 +143,9 @@ static bool pcMSXReadOption(char code, byte low, byte high, byte skip, byte* sel
   if (!PcConsole.available() || PcConsole.peek() != code) return false;
   PcConsole.read();
   char encoded[3];
+#if defined(ENABLE_OLED) || defined(ENABLE_LCD)
+  readDirectMenuDigitsR128(encoded, 2);
+#else
   for (byte digit = 0; digit < 2; digit++) {
     unsigned long deadline = millis() + 3000UL;
     while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);
@@ -146,7 +153,8 @@ static bool pcMSXReadOption(char code, byte low, byte high, byte skip, byte* sel
     encoded[digit] = value < 0 ? '0' : (char)value;
   }
   encoded[2] = 0;
-  byte value = (byte)strtoul(encoded, NULL, 16);
+#endif
+  byte value = (byte)parseBoundedHexP53(encoded);
   if (value >= low && value <= high && value != skip) {
     *selected = value;
     return true;
@@ -171,10 +179,10 @@ static void finishPcOptionsP32_MSX() {
 static void pcMSXMapperReady() {
   PcConsole.print(F("[Control] msx-options\tX\tMSX Mapper"));
   for (byte i = 0; i < msxmapcount; i++) {
-    byte mapper = pgm_read_byte(msxmapsize + i * 5);
+    byte mapper = i;
     printOptionPrefixP31_MSX(i);
     PcConsole.print(mapper);
-    PcConsole.print(F("  "));
+    PcConsole.print(FS(SharedFlashText::textMapperLabel + sizeof(SharedFlashText::textMapperLabel) - 3));
     if (mapper < sizeof(msxMapperLabels) / sizeof(msxMapperLabels[0]))
       PcConsole.print(FS((const char*)pgm_read_ptr(&msxMapperLabels[mapper])));
   }
@@ -190,7 +198,7 @@ static void pcMSXSizeReady(char code, const __FlashStringHelper* title,
   for (byte i = low; i <= high; i++) {
     if (endpointsOnly && i != low && i != high) continue;
     printOptionPrefixP31_MSX(i);
-    PcConsole.print(ramValues ? MSXRAM[i] : MSX[i]);
+    PcConsole.print(ramValues ? ramCapacityKiB_MSX(i) : romCapacityKiB_MSX(i));
     PcConsole.print(FS(SharedFlashText::unitKBWithSpace));
   }
   finishPcOptionsP32_MSX();
@@ -242,8 +250,7 @@ void msxMenu() {
       writeRAM_MSX();
       printBlankLine();
       // Prints string out of the common strings array either with or without newline
-      printPressButtonPrompt();
-      updateDisplayAndWait();
+      promptAndWaitForButton();
       break;
 
     case 4:
@@ -378,6 +385,17 @@ void writeData_MSX(uint16_t addr, uint8_t data) {
   DDRC = 0x00;  // Reset to Input
 }
 
+static void readMappedBanksR89_MSX(uint16_t registerAddress, uint8_t firstBank,
+                                    uint8_t bankCount, uint16_t windowStart) __attribute__((noinline));
+static void readMappedBanksR89_MSX(uint16_t registerAddress, uint8_t firstBank,
+                                    uint8_t bankCount, uint16_t windowStart) {
+  const uint16_t windowEnd = windowStart + 0x4000U;
+  for (uint8_t bankOffset = 0; bankOffset < bankCount; ++bankOffset) {
+    writeData_MSX(registerAddress, (uint8_t)(firstBank + bankOffset));
+    readSegment_MSX(windowStart, windowEnd);
+  }
+}
+
 //******************************************
 // CS CODE
 //******************************************
@@ -429,9 +447,7 @@ static void finishReadP28_MSX() __attribute__((noinline));
 static void finishReadP28_MSX() {
   closeCurrentFile();
   printCRC(fileName, NULL, 0);
-  printBlankLine();
-  printPressButtonPrompt();
-  updateDisplayAndWait();
+  blankLineAndWaitForButton();
 }
 
 static void readPairedRomR40_MSX(int banks) __attribute__((noinline));
@@ -472,15 +488,21 @@ void readROM_MSX() {
 
       case 1:  // ASCII8 (64K/128K/256K/512K)
       case 7:  // Koei (256K/512K/1024K)
+      case 9:  // Konami MegaROM with SCC
+      {
+        const word regBase = msxmapper == 9 ? 0x5000U : 0x6000U;
+        const word regStep = msxmapper == 9 ? 0x2000U : 0x800U;
         msxbanks = int_pow(2, msxsize - 1);
         for (int x = 0; x < msxbanks; x += 4) {
-          for (byte j = 0; j < 4; ++j) {
+          word reg = regBase;
+          for (byte j = 0; j < 4; ++j, reg += regStep) {
             word start = 0x4000U + j * 0x2000U;
-            writeData_MSX(0x6000U + j * 0x800U, x + j);
+            writeData_MSX(reg, x + j);
             readSegment_MSX(start, start + 0x2000U);
           }
         }
         break;
+      }
 
       case 2:  // ASCII16 (64K/128K/256K/512K)
         msxbanks = int_pow(2, msxsize - 1) / 2;
@@ -498,10 +520,7 @@ void readROM_MSX() {
         readSegment_MSX(0x4000, 0x8000);  // 16K Fixed Bank 0
         CS1_DISABLE;
         CS2_ENABLE;
-        for (uint8_t x = 1; x < 4; x++) {
-          writeData_MSX(0x4045, x);
-          readSegment_MSX(0x8000, 0xC000);  // 16K Init Bank 1
-        }
+        readMappedBanksR89_MSX(0x4045, 1, 3, 0x8000U);
         CS2_DISABLE;
         break;
 
@@ -529,25 +548,17 @@ void readROM_MSX() {
         break;
 
       case 6:  // Harry Fox (64K)
-        CS1_ENABLE;
-        writeMSXRegister6000( 0);
-        readSegment_MSX(0x4000, 0x8000);  // 16K Init Bank 0
-        CS1_DISABLE;
+        for (byte bank = 0; bank < 2; ++bank) {
+          CS1_ENABLE;
+          writeMSXRegister6000(bank);
+          readSegment_MSX(0x4000, 0x8000);
+          CS1_DISABLE;
 
-        CS2_ENABLE;
-        writeMSXRegister7000(0);
-        readSegment_MSX(0x8000, 0xC000);  // 16K Init Bank 1
-        CS2_DISABLE;
-
-        CS1_ENABLE;
-        writeMSXRegister6000( 1);
-        readSegment_MSX(0x4000, 0x8000);  // 16K
-        CS1_DISABLE;
-
-        CS2_ENABLE;
-        writeMSXRegister7000(1);
-        readSegment_MSX(0x8000, 0xC000);  // 16K
-        CS2_DISABLE;
+          CS2_ENABLE;
+          writeMSXRegister7000(bank);
+          readSegment_MSX(0x8000, 0xC000);
+          CS2_DISABLE;
+        }
         break;
 
       case 8:  // Konami MegaROM without SCC
@@ -557,52 +568,29 @@ void readROM_MSX() {
         readPairedRomR40_MSX(msxbanks);
         break;
 
-      case 9:  // Konami MegaROM with SCC
-        msxbanks = int_pow(2, msxsize - 1);
-        for (int x = 0; x < msxbanks; x += 4) {
-          for (byte j = 0; j < 4; ++j) {
-            word start = 0x4000U + j * 0x2000U;
-            writeData_MSX(0x5000U + j * 0x2000U, x + j);
-            readSegment_MSX(start, start + 0x2000U);
-          }
-        }
-        break;
-
       case 10:  // MSX-DOS2 (64K)
         MERQ_ENABLE;
         CS1_ENABLE;
-        for (uint8_t x = 0; x < 4; x++) {
-          writeData_MSX(0x7FFE, x);         // Official v2.20
-          readSegment_MSX(0x4000, 0x8000);  // 16K Init Bank 0
-        }
+        readMappedBanksR89_MSX(0x7FFE, 0, 4, 0x4000U);
         CS1_DISABLE;
         MERQ_DISABLE;
         break;
 
       case 11:  // FM-PAC (64K)
         CS1_ENABLE;
-        for (uint8_t x = 0; x < 4; x++) {
-          writeData_MSX(0x7FF7, x);
-          readSegment_MSX(0x4000, 0x8000);  // 16K
-        }
+        readMappedBanksR89_MSX(0x7FF7, 0, 4, 0x4000U);
         CS1_DISABLE;
         break;
 
       case 12:  // R-TYPE (384K)
-        for (int x = 0; x < 23; x++) {
-          writeMSXRegister7000(x);
-          readSegment_MSX(0x8000, 0xC000);  // 16K Init Bank 0
-        }
+        readMappedBanksR89_MSX(0x7000, 0, 23, 0x8000U);
         readSegment_MSX(0x4000, 0x8000);  // 16K Init Bank 0F
         break;
 
       case 13:  // Super Lode Runner (128K)
         MERQ_ENABLE;
         CS2_ENABLE;
-        for (int x = 0; x < 8; x++) {
-          writeData_MSX(0x0000, x);
-          readSegment_MSX(0x8000, 0xC000);  // 16K Init Bank 0
-        }
+        readMappedBanksR89_MSX(0x0000, 0, 8, 0x8000U);
         CS2_DISABLE;
         MERQ_DISABLE;
         break;
@@ -669,8 +657,7 @@ void readRAM_MSX() {
     println_Msg(FS(SharedFlashText::textRAMSIZE0K));
     display_Update();
   } else {
-    strcpy(fileName, romName);
-    strcat(fileName, ".srm");
+    setOutputFileName(romName, "srm");
 
     if (msxsize == 0) {
       // create a new folder for storing ram file
@@ -680,10 +667,7 @@ void readRAM_MSX() {
       sd.chdir(folder);
     }
 
-    display_Clear();
-    print_STR(saving_to_STR, 0);
-    print_Msg(folder);
-    println_Msg(FS(SharedFlashText::pathEllipsis));
+    clearAndShowSavingFolder();
     display_Update();
 
     // open file on sdcard
@@ -692,8 +676,7 @@ void readRAM_MSX() {
 
     if (msxsize == 0) {
       // write new folder number back to EEPROM
-      foldern++;
-      EEPROM_writeAnything(0, foldern);
+      advanceDumpFolderNumber();
     }
 
     switch (msxmapper) {
@@ -778,13 +761,8 @@ void writeRAM_MSX() {
     print_Error(FS(SharedFlashText::textRAMSIZE0K));
   } else {
     fileBrowser(FS(SharedFlashText::textSelectRAMFile));
-    resetStorageDirectory();
-    sprintf(filePath, "%s/%s", filePath, fileName);
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textWritingFile));
-    println_Msg(filePath);
-    println_Msg(fileName);
-    display_Update();
+    resetStorageAndAppendPath();
+    showSelectedWriteFile();
 
     //open file on sd card
     if (openSelectedFileForRead()) {
@@ -867,8 +845,7 @@ void writeRAM_MSX() {
 void printMapperSelection_MSX(int index) {
   display_Clear();
   print_Msg(FS(FSTRING_MAPPER));
-  msxindex = index * 5;
-  msxmapselect = pgm_read_byte(msxmapsize + msxindex);
+  msxmapselect = index;
   println_Msg(msxmapselect);
   printMapper(msxmapselect);
 }
@@ -883,7 +860,7 @@ void setMapper_MSX() {
   pcMSXMapperReady();
 #endif
   int selectedIndex = navigateMenu(0, msxmapcount - 1, &printMapperSelection_MSX);
-  newmsxmapper = pgm_read_byte(msxmapsize + selectedIndex * 5);
+  newmsxmapper = selectedIndex;
 #ifdef PC_MENU
   pcDirectMenuCode = 0;
   pcCustomControlActive = false;
@@ -906,8 +883,7 @@ setmapper:
   PcConsole.println(newmap);
   newmsxmapper = newmap.toInt();
   for (int i = 0; i < msxmapcount; i++) {
-    msxindex = i * 5;
-    msxmapselect = pgm_read_byte(msxmapsize + msxindex);
+    msxmapselect = i;
     if (newmsxmapper == msxmapselect)
       msxmapfound = true;
   }
@@ -925,17 +901,13 @@ setmapper:
 }
 
 void checkMapperSize_MSX() {
-  const uint8_t *entry = msxmapsize;
-  for (int i = 0; i < msxmapcount; i++, entry += 5) {
-    msxindex = i * 5;
-    if (pgm_read_byte(entry) == msxmapper) {
-      msxlo = pgm_read_byte(entry + 1);
-      msxhi = pgm_read_byte(entry + 2);
-      msxramlo = pgm_read_byte(entry + 3);
-      msxramhi = pgm_read_byte(entry + 4);
-      break;
-    }
-  }
+  if (msxmapper >= msxmapcount) return;
+  const byte rom = pgm_read_byte(&msxmapsize[msxmapper][0]);
+  const byte ram = pgm_read_byte(&msxmapsize[msxmapper][1]);
+  msxlo = rom & 15;
+  msxhi = rom >> 4;
+  msxramlo = ram & 15;
+  msxramhi = ram >> 4;
 }
 
 //******************************************
@@ -946,7 +918,7 @@ void checkMapperSize_MSX() {
 void printRomSize_MSX(uint8_t index) {
   display_Clear();
   printRomSizeLabel();
-  println_Msg(MSX[index]);
+  println_Msg(romCapacityKiB_MSX(index));
 }
 #endif
 
@@ -957,6 +929,56 @@ static void finishSizeDisplayP19_MSX() {
   delay(1000);
 }
 
+#if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
+void printRamSize_MSX(uint8_t index);
+static byte selectDisplaySizeR85_MSX(bool ram) __attribute__((noinline));
+static byte selectDisplaySizeR85_MSX(bool ram) {
+  const byte lo = ram ? msxramlo : msxlo;
+  const byte hi = ram ? msxramhi : msxhi;
+  const bool endpoints = msxmapper == (ram ? 7 : 11);
+  int i = lo;
+  if (ram) printRamSize_MSX(i); else printRomSize_MSX(i);
+#ifdef PC_MENU
+  const char command = ram ? 'Z' : 'Y';
+  pcCustomControlActive = true;
+  if (ram) pcMSXSizeReady(command, F("MSX RAMサイズ"), lo, hi, endpoints, true);
+  else pcMSXSizeReady(command, F("MSX ROMサイズ"), lo, hi, endpoints, false);
+#endif
+  printInstructions();
+  byte selection;
+  while (1) {
+#ifdef PC_MENU
+    byte directSelection;
+    byte skip = endpoints ? (ram ? 3 : 1) : 255;
+    if (pcMSXReadOption(command, lo, hi, skip, &directSelection)) {
+      if (ram || !endpoints || directSelection == lo || directSelection == hi) {
+        selection = directSelection;
+        break;
+      }
+      PcLink::menuReady();
+    }
+#endif
+    uint8_t b = checkButton();
+    if (b == 1 || b == 2) {
+      if (endpoints) i = i == lo ? hi : lo;
+      else if (b == 2) i = i == lo ? hi : i - 1;
+      else i = i == hi ? lo : i + 1;
+      if (ram) printRamSize_MSX(i); else printRomSize_MSX(i);
+      printInstructions();
+    }
+    if (b == 3) { selection = i; break; }
+  }
+#ifdef PC_MENU
+  pcCustomControlActive = false;
+#endif
+  return selection;
+}
+#endif
+
+static int displayRomCapacityKiB_MSX(byte index) {
+  return msxmapper == 12 ? 384 : romCapacityKiB_MSX(index);
+}
+
 void setROMSize_MSX() {
   byte newmsxsize;
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
@@ -964,59 +986,11 @@ void setROMSize_MSX() {
   if (msxlo == msxhi)
     newmsxsize = msxlo;
   else {
-    uint8_t b = 0;
-    int i = msxlo;
-
-    printRomSize_MSX(i);
-#ifdef PC_MENU
-    pcCustomControlActive = true;
-    pcMSXSizeReady('Y', F("MSX ROMサイズ"), msxlo, msxhi,
-                   msxmapper == 11, false);
-#endif
-    printInstructions();
-
-    while (1) {
-#ifdef PC_MENU
-      byte directSelection;
-      byte skip = msxmapper == 11 ? 1 : 255;
-      if (pcMSXReadOption('Y', msxlo, msxhi, skip, &directSelection)) {
-        // PAC/FM-PAC only permits the two endpoints (0K and 64K).
-        if (msxmapper != 11 || directSelection == msxlo || directSelection == msxhi) {
-          newmsxsize = directSelection;
-          break;
-        }
-        PcLink::menuReady();
-      }
-#endif
-      b = checkButton();
-      if (b == 1 || b == 2) {
-        if (msxmapper == 11) {
-          i = (i == msxlo) ? msxhi : msxlo;
-        } else if (b == 2) {
-          if (i == msxlo) i = msxhi;
-          else i--;
-        } else {
-          if (i == msxhi) i = msxlo;
-          else i++;
-        }
-        printRomSize_MSX(i);
-        printInstructions();
-      }
-      if (b == 3) {  // Long Press - Execute (hold)
-        newmsxsize = i;
-        break;
-      }
-    }
-#ifdef PC_MENU
-    pcCustomControlActive = false;
-#endif
+    newmsxsize = selectDisplaySizeR85_MSX(false);
     display.setCursor(0, 56);  // Display selection at bottom
   }
   printRomSizeLabel();
-  if (msxmapper == 12)  // R-Type
-    print_Msg(F("384"));
-  else
-    print_Msg(MSX[newmsxsize]);
+  print_Msg(displayRomCapacityKiB_MSX(newmsxsize));
   finishSizeDisplayP19_MSX();
 #else
   if (msxlo == msxhi)
@@ -1028,10 +1002,7 @@ setrom:
       PcConsole.print(FS(SharedFlashText::textSelectROMSize));
       PcConsole.print(i);
       PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
-      if (msxmapper == 12)  // R-Type
-        PcConsole.print(F("384"));
-      else
-        PcConsole.print(MSX[i + msxlo]);
+      PcConsole.print(displayRomCapacityKiB_MSX(i + msxlo));
       PcConsole.println(FS(SharedFlashText::unitK));
     }
     PcConsole.print(FS(SharedFlashText::textEnterROMSize));
@@ -1053,10 +1024,7 @@ setrom:
     }
   }
   PcConsole.print(FS(SharedFlashText::textROMSize));
-  if (msxmapper == 12)  // R-Type
-    PcConsole.print(F("384"));
-  else
-    PcConsole.print(MSX[newmsxsize]);
+  PcConsole.print(displayRomCapacityKiB_MSX(newmsxsize));
   PcConsole.println(FS(SharedFlashText::unitK));
 #endif
   EEPROM_writeAnything(8, newmsxsize);
@@ -1070,8 +1038,8 @@ setrom:
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
 void printRamSize_MSX(uint8_t index) {
   display_Clear();
-  print_Msg(F("RAM Size: "));
-  println_Msg(MSXRAM[index]);
+  print_Msg(FS(SharedFlashText::textRamSizeLabel));
+  println_Msg(ramCapacityKiB_MSX(index));
 }
 #endif
 
@@ -1082,52 +1050,11 @@ void setRAMSize_MSX() {
   if (msxramlo == msxramhi)
     newmsxramsize = msxramlo;
   else {
-    uint8_t b = 0;
-    int i = msxramlo;
-
-    printRamSize_MSX(i);
-#ifdef PC_MENU
-    pcCustomControlActive = true;
-    pcMSXSizeReady('Z', F("MSX RAMサイズ"), msxramlo, msxramhi,
-                   msxmapper == 7, true);
-#endif
-    printInstructions();
-
-    while (1) {
-#ifdef PC_MENU
-      byte directSelection;
-      byte skip = msxmapper == 7 ? 3 : 255;
-      if (pcMSXReadOption('Z', msxramlo, msxramhi, skip, &directSelection)) {
-        newmsxramsize = directSelection;
-        break;
-      }
-#endif
-      b = checkButton();
-      if (b == 1 || b == 2) {
-        if (msxmapper == 7) {
-          i = (i == msxramlo) ? msxramhi : msxramlo;
-        } else if (b == 2) {
-          if (i == msxramlo) i = msxramhi;
-          else i--;
-        } else {
-          if (i == msxramhi) i = msxramlo;
-          else i++;
-        }
-        printRamSize_MSX(i);
-        printInstructions();
-      }
-      if (b == 3) {  // Long Press - Execute (hold)
-        newmsxramsize = i;
-        break;
-      }
-    }
-#ifdef PC_MENU
-    pcCustomControlActive = false;
-#endif
+    newmsxramsize = selectDisplaySizeR85_MSX(true);
     display.setCursor(0, 56);  // Display selection at bottom
   }
   print_Msg(FS(SharedFlashText::textRAMSIZE));
-  print_Msg(MSXRAM[newmsxramsize]);
+  print_Msg(ramCapacityKiB_MSX(newmsxramsize));
   finishSizeDisplayP19_MSX();
 #else
   if (msxramlo == msxramhi)
@@ -1139,7 +1066,7 @@ setram:
       PcConsole.print(FS(SharedFlashText::textSelectRAMSize));
       PcConsole.print(i);
       PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
-      PcConsole.print(MSXRAM[i + msxramlo]);
+      PcConsole.print(ramCapacityKiB_MSX(i + msxramlo));
       PcConsole.println(FS(SharedFlashText::unitK));
     }
     PcConsole.print(FS(SharedFlashText::textEnterRAMSize));
@@ -1161,7 +1088,7 @@ setram:
     }
   }
   PcConsole.print(FS(SharedFlashText::textRAMSize));
-  PcConsole.print(MSXRAM[newmsxramsize]);
+  PcConsole.print(ramCapacityKiB_MSX(newmsxramsize));
   PcConsole.println(FS(SharedFlashText::unitK));
 #endif
   EEPROM_writeAnything(10, newmsxramsize);
@@ -1171,52 +1098,44 @@ setram:
 //******************************************
 // CHECK STATUS
 //******************************************
+static void validateMsxSettingP49(byte address, byte& value, byte maximum) __attribute__((noinline,noclone));
+static void validateMsxSettingP49(byte address, byte& value, byte maximum) {
+  if (value > maximum) {
+    value = 0;
+    EEPROM_writeAnything(address, value);
+  }
+}
 void checkStatus_MSX() {
   EEPROM_readAnything(7, msxmapper);
   EEPROM_readAnything(8, msxsize);
   EEPROM_readAnything(10, msxramsize);
-  if (msxmapper > 14) {
-    msxmapper = 0;
-    EEPROM_writeAnything(7, msxmapper);
-  }
-  if (msxsize > 8) {
-    msxsize = 0;
-    EEPROM_writeAnything(8, msxsize);
-  }
-  if (msxramsize > 4) {
-    msxramsize = 0;
-    EEPROM_writeAnything(10, msxramsize);
-  }
+  validateMsxSettingP49(7, msxmapper, 14);
+  validateMsxSettingP49(8, msxsize, 8);
+  validateMsxSettingP49(10, msxramsize, 4);
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   display_Clear();
   println_Msg(F("MSX READER"));
   printCurrentSettingsLine();
   printBlankLine();
-  print_Msg(F("MAPPER:   "));
+  print_Msg(FS(SharedFlashText::textMapperLabel));
   println_Msg(msxmapper);
   printMapper(msxmapper);
   printRomSizeLabel();
-  if (msxmapper == 12)  // R-Type
-    print_Msg(F("384"));
-  else
-    print_Msg(MSX[msxsize]);
+  print_Msg(displayRomCapacityKiB_MSX(msxsize));
   println_Msg(FS(SharedFlashText::unitK));
-  print_Msg(F("RAM SIZE: "));
-  print_Msg(MSXRAM[msxramsize]);
+  print_Msg(FS(SharedFlashText::textRamSizeCapsLabel));
+  print_Msg(ramCapacityKiB_MSX(msxramsize));
   println_Msg(FS(SharedFlashText::unitK));
   updateDisplayAndWait();
 #else
   PcConsole.print(FS(SharedFlashText::textCURRENTMAPPER));
   PcConsole.println(msxmapper);
   PcConsole.print(FS(SharedFlashText::textCURRENTROMSIZE));
-  if (msxmapper == 12)  // R-Type
-    PcConsole.print(F("384"));
-  else
-    PcConsole.print(MSX[msxsize]);
+  PcConsole.print(displayRomCapacityKiB_MSX(msxsize));
   PcConsole.println(FS(SharedFlashText::unitK));
   PcConsole.print(F("CURRENT RAM SIZE: "));
-  PcConsole.print(MSXRAM[msxramsize]);
+  PcConsole.print(ramCapacityKiB_MSX(msxramsize));
   PcConsole.println(FS(SharedFlashText::unitK));
   PcConsole.println(FS(FSTRING_EMPTY));
 #endif

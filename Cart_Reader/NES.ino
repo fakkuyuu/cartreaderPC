@@ -7,6 +7,20 @@
 
 #ifdef ENABLE_NES
 
+#ifndef OPTION_NES_SHARED_OUTER_BANKS
+#define OPTION_NES_SHARED_OUTER_BANKS 1
+#endif
+#if OPTION_NES_SHARED_OUTER_BANKS
+#include "NesOuterBanks.h"
+#endif
+
+#ifndef OPTION_NES_PACKED_BANK_RECIPES
+#define OPTION_NES_PACKED_BANK_RECIPES 1
+#endif
+#if OPTION_NES_PACKED_BANK_RECIPES
+#include "NesSimpleBankRecipes.h"
+#endif
+
 //Line Content
 //37   Supported Mappers
 //185  Defines
@@ -23,15 +37,23 @@
 //4122 NESmaker Flash Cart Functions
 
 struct mapper_NES {
-  uint16_t mapper;
-  uint8_t prglo : 4;
-  uint8_t prghi : 4;
-  uint8_t chrlo : 4;
-  uint8_t chrhi : 4;
-  uint8_t ramlo : 4;
-  uint8_t ramhi : 4;
+  uint16_t idAndPrg;  // Low 10 bits: mapper number. Upper 6: PRG bounds index.
+  uint8_t chrAndRam;  // Low 5 bits: CHR bounds index. Upper 3: RAM bounds index.
 };
-static_assert(sizeof(mapper_NES) == 5, "NES mapper entry must fit in five bytes");
+static_assert(sizeof(mapper_NES) == 3, "Mapper row must fit in three bytes");
+
+// RAM indices have 3 bits, CHR indices 5, and PRG indices 6.
+static const uint8_t mapperBoundsNES[] PROGMEM = {
+  0x00, 0x10, 0x20, 0x30, 0x11, 0x40, 0x50, 0x60, 0x70, 0x80,
+  0x90, 0x31, 0x41, 0x51, 0x61, 0x81, 0x91, 0x32, 0x42, 0x33,
+  0x53, 0x44, 0x54, 0x55, 0x65, 0x75, 0x85, 0x66, 0x76, 0x77,
+  0x87, 0x88, 0xB0, 0x21, 0x71, 0x22, 0x43, 0x83, 0x74, 0x86,
+};
+
+constexpr mapper_NES nesMapperRow(uint16_t id, uint8_t prgIndex, uint8_t chrIndex, uint8_t ramIndex);
+constexpr mapper_NES nesMapperRow(uint16_t id, uint8_t prgIndex, uint8_t chrIndex, uint8_t ramIndex) {
+  return {uint16_t(id | (uint16_t(prgIndex) << 10)), uint8_t(chrIndex | (ramIndex << 5))};
+}
 
 /******************************************
   Supported Mappers
@@ -39,133 +61,133 @@ static_assert(sizeof(mapper_NES) == 5, "NES mapper entry must fit in five bytes"
 // Supported Mapper Array (iNES Mapper #s)
 // Format = {mapper,prglo,prghi,chrlo,chrhi,ramlo,ramhi}
 static const struct mapper_NES PROGMEM mapsize[] = {
-  { 0, 0, 1, 0, 1, 0, 2 },  // Nintendo NROM                                       [sram r/w]
-  { 1, 1, 5, 0, 5, 0, 3 },  // Nintendo SxROM (MMC1B)                              [sram r/w]
-  { 2, 2, 4, 0, 0, 0, 0 },  // Nintendo UxROM
-  { 3, 0, 1, 0, 9, 0, 0 },  // Nintendo CNROM
-  { 4, 1, 5, 0, 6, 0, 1 },  // Nintendo TxROM / HKROM (MMC3)                       [sram/prgram r/w]
-  { 5, 3, 5, 5, 7, 0, 3 },  // Nintendo ExROM (MMC5)                               [sram r/w]
+  nesMapperRow(0, 1, 1, 2),  // Nintendo NROM                                       [sram r/w]
+  nesMapperRow(1, 13, 6, 3),  // Nintendo SxROM (MMC1B)                              [sram r/w]
+  nesMapperRow(2, 18, 0, 0),  // Nintendo UxROM
+  nesMapperRow(3, 1, 10, 0),  // Nintendo CNROM
+  nesMapperRow(4, 13, 7, 1),  // Nintendo TxROM / HKROM (MMC3)                       [sram/prgram r/w]
+  nesMapperRow(5, 20, 25, 3),  // Nintendo ExROM (MMC5)                               [sram r/w]
   // 6 - irrelevant (FFE RAM cartridges)
-  { 7, 2, 4, 0, 0, 0, 0 },  // Nintendo AxROM
+  nesMapperRow(7, 18, 0, 0),  // Nintendo AxROM
   // 8 - irrelevant (FFE RAM cartridges)
-  { 9, 0, 3, 0, 5, 0, 0 },   // Nintendo PNROM (MMC2)
-  { 10, 0, 4, 4, 5, 1, 1 },  // Nintendo FJROM / FKROM (MMC4)                      [sram r/w]
-  { 11, 1, 3, 1, 5, 0, 0 },  // Color Dreams
-  { 12, 0, 5, 0, 7, 0, 0 },  // 哥德 [Gēdé] SL-5020B
-  { 13, 1, 1, 0, 0, 0, 0 },  // Nintendo CPROM (Videomation)
+  nesMapperRow(9, 3, 6, 0),   // Nintendo PNROM (MMC2)
+  nesMapperRow(10, 5, 22, 4),  // Nintendo FJROM / FKROM (MMC4)                      [sram r/w]
+  nesMapperRow(11, 11, 13, 0),  // Color Dreams
+  nesMapperRow(12, 6, 8, 0),  // 哥德 [Gēdé] SL-5020B
+  nesMapperRow(13, 4, 0, 0),  // Nintendo CPROM (Videomation)
   // 14 - 哥德 [Gēdé] SL-1632 (武士魂/Samurai Spirits 8 characters version) [TODO]
-  { 15, 6, 6, 0, 0, 0, 0 },  // K-1029 / K-1030P
-  { 16, 3, 4, 5, 6, 0, 1 },  // Bandai FCG                                         [eep r/w]
+  nesMapperRow(15, 27, 0, 0),  // K-1029 / K-1030P
+  nesMapperRow(16, 36, 24, 1),  // Bandai FCG                                         [eep r/w]
   // 17 - irrelevant (FFE RAM cartridges)
-  { 18, 3, 4, 5, 6, 0, 1 },  // Jaleco SS 8806                                     [sram r/w]
-  { 19, 3, 4, 5, 6, 0, 1 },  // Namco N129/N163                                    [sram/prgram r/w]
+  nesMapperRow(18, 36, 24, 1),  // Jaleco SS 8806                                     [sram r/w]
+  nesMapperRow(19, 36, 24, 1),  // Namco N129/N163                                    [sram/prgram r/w]
   // 20 - irrelevant (FDS emulation)
-  { 21, 4, 4, 5, 7, 0, 1 },  // Konami VRC4a / VRC4c                               [sram r/w]
-  { 22, 3, 3, 5, 7, 0, 0 },  // Konami 351618 (VRC2a)
-  { 23, 3, 3, 5, 7, 0, 0 },  // Konami VRC2b / VRC4e / VRC4f
-  { 24, 0, 4, 0, 6, 0, 0 },  // Konami 351951 (VRC6a)
-  { 25, 3, 4, 5, 7, 0, 1 },  // Konami VRC2c / VRC4b / VRC4d                       [sram r/w]
-  { 26, 0, 4, 0, 6, 1, 1 },  // Konami 351949A (VRC6b)                             [sram r/w]
-  { 27, 0, 7, 0, 8, 0, 0 },  // CC-21
-  { 28, 5, 7, 0, 0, 0, 0 },  // Action 53
-  { 29, 0, 3, 0, 3, 0, 0 },  // RET-CUFROM (Sealie Computing)
-  { 30, 4, 5, 0, 0, 0, 0 },  // UNROM-512
-  { 31, 6, 6, 0, 0, 0, 0 },  // 2A03 Puritans Album
-  { 32, 3, 4, 5, 5, 0, 0 },  // Irem G-101
-  { 33, 3, 4, 5, 6, 0, 0 },  // Taito TC0190 / TC0390
-  { 34, 1, 9, 0, 4, 0, 0 },  // AVE NINA-001 / Nintendo BNROM
-  { 35, 0, 7, 1, 8, 0, 0 },  // 晶太 [Jīngtài] EL870914C
-  { 36, 0, 3, 1, 5, 0, 0 },  // TXC 01-22000-200/400
-  { 37, 4, 4, 6, 6, 0, 0 },  // Nintendo ZZ (3-in-1)
-  { 38, 1, 3, 0, 3, 0, 0 },  // 普澤 [Bit Corp.] PCI556 (Crime Busters)
-  { 39, 3, 5, 0, 0, 0, 0 },  // Subor Study & Game 32-in-1 (duplicate of 241)
-  { 40, 0, 3, 0, 3, 0, 0 },  // NTDEC 2722/2752
-  { 41, 4, 4, 5, 5, 0, 0 },  // NTDEC 2399 (Caltron 6-in-1)
-  { 42, 0, 3, 0, 5, 0, 0 },  // AC08/LH09 (FDS games hacked to cartridges)
-  { 43, 2, 2, 0, 0, 0, 0 },  // TONY-I / YS-612 [88KiB]
-  { 44, 5, 6, 7, 8, 0, 0 },  // Super HiK 7-in-1
-  { 45, 3, 8, 0, 8, 0, 0 },  // TC3294 / GA23C
-  { 46, 1, 6, 0, 8, 0, 0 },  // GameStation / RumbleStation
-  { 47, 4, 5, 6, 7, 0, 0 },  // Nintendo NES-QJ (2-in-1)
-  { 48, 3, 4, 6, 6, 0, 0 },  // Taito TC0690/TC0190+PAL16R4
-  { 49, 0, 5, 0, 7, 0, 0 },  // 820401 / T-217 (Super HIK 4-in-1 MMC3 multicart)
-  { 50, 3, 3, 0, 0, 0, 0 },  // N-32 (761214)
+  nesMapperRow(21, 21, 25, 1),  // Konami VRC4a / VRC4c                               [sram r/w]
+  nesMapperRow(22, 19, 25, 0),  // Konami 351618 (VRC2a)
+  nesMapperRow(23, 19, 25, 0),  // Konami VRC2b / VRC4e / VRC4f
+  nesMapperRow(24, 5, 7, 0),  // Konami 351951 (VRC6a)
+  nesMapperRow(25, 36, 25, 1),  // Konami VRC2c / VRC4b / VRC4d                       [sram r/w]
+  nesMapperRow(26, 5, 7, 4),  // Konami 351949A (VRC6b)                             [sram r/w]
+  nesMapperRow(27, 8, 9, 0),  // CC-21
+  nesMapperRow(28, 25, 0, 0),  // Action 53
+  nesMapperRow(29, 3, 3, 0),  // RET-CUFROM (Sealie Computing)
+  nesMapperRow(30, 22, 0, 0),  // UNROM-512
+  nesMapperRow(31, 27, 0, 0),  // 2A03 Puritans Album
+  nesMapperRow(32, 36, 23, 0),  // Irem G-101
+  nesMapperRow(33, 36, 24, 0),  // Taito TC0190 / TC0390
+  nesMapperRow(34, 16, 5, 0),  // AVE NINA-001 / Nintendo BNROM
+  nesMapperRow(35, 8, 15, 0),  // 晶太 [Jīngtài] EL870914C
+  nesMapperRow(36, 3, 13, 0),  // TXC 01-22000-200/400
+  nesMapperRow(37, 21, 27, 0),  // Nintendo ZZ (3-in-1)
+  nesMapperRow(38, 11, 3, 0),  // 普澤 [Bit Corp.] PCI556 (Crime Busters)
+  nesMapperRow(39, 20, 0, 0),  // Subor Study & Game 32-in-1 (duplicate of 241)
+  nesMapperRow(40, 3, 3, 0),  // NTDEC 2722/2752
+  nesMapperRow(41, 21, 23, 0),  // NTDEC 2399 (Caltron 6-in-1)
+  nesMapperRow(42, 3, 6, 0),  // AC08/LH09 (FDS games hacked to cartridges)
+  nesMapperRow(43, 35, 0, 0),  // TONY-I / YS-612 [88KiB]
+  nesMapperRow(44, 24, 30, 0),  // Super HiK 7-in-1
+  nesMapperRow(45, 37, 9, 0),  // TC3294 / GA23C
+  nesMapperRow(46, 14, 9, 0),  // GameStation / RumbleStation
+  nesMapperRow(47, 22, 28, 0),  // Nintendo NES-QJ (2-in-1)
+  nesMapperRow(48, 36, 27, 0),  // Taito TC0690/TC0190+PAL16R4
+  nesMapperRow(49, 6, 8, 0),  // 820401 / T-217 (Super HIK 4-in-1 MMC3 multicart)
+  nesMapperRow(50, 19, 0, 0),  // N-32 (761214)
   // 51 - 820718C (11-in-1 Ball Games) [TODO]
-  { 52, 0, 5, 0, 7, 0, 0 },  // Realtec 8213
+  nesMapperRow(52, 6, 8, 0),  // Realtec 8213
   // 53 - Supervision 16-in-1 [TODO]
   // 54 - not used
-  { 55, 1, 1, 0, 0, 0, 0 },  // NCN-35A / BTL-MARIO1-MALEE2 [56KiB]
-  { 56, 0, 7, 0, 6, 0, 0 },  // Kaiser KS202 (SMB3)
-  { 57, 0, 3, 0, 5, 0, 0 },  // GK 6-in-1
-  { 58, 1, 6, 1, 6, 0, 0 },  // GK-192 (duplicate of 213)
-  { 59, 0, 3, 0, 4, 0, 0 },  // BS-01/VT1512A (BMC-T3H53 + BMC-D1038)
-  { 60, 1, 2, 1, 3, 0, 0 },  // Reset-based 4-in-1 NROM-128 multicarts
-  { 61, 0, 5, 0, 5, 0, 0 },  // NTDEC GS-2017/0324
-  { 62, 7, 7, 8, 8, 0, 0 },  // N-190B / K-1016 / K-1017P (Super 700-in-1)
-  { 63, 8, 8, 0, 0, 0, 0 },  // NTDEC 2291 (Powerful multicart) / CH-011 / 82AB
-  { 64, 2, 3, 4, 5, 0, 0 },  // Tengen 800032 (RAMBO-1)
-  { 65, 3, 4, 5, 6, 0, 0 },  // Irem H-3001
-  { 66, 2, 3, 2, 3, 0, 0 },  // Nintendo GNROM / MHROM
-  { 67, 3, 3, 5, 5, 0, 0 },  // Sunsoft-3
-  { 68, 3, 3, 5, 6, 0, 1 },  // Sunsoft-4                                          [sram r/w]
-  { 69, 3, 4, 5, 6, 0, 1 },  // Sunsoft-5 (FME-5A, FME-5B, FME-7)                  [sram r/w]
-  { 70, 3, 3, 5, 5, 0, 0 },  // Bandai UOROM
-  { 71, 2, 4, 0, 0, 0, 0 },  // Codemasters BIC BF9093 / BF9097
-  { 72, 3, 3, 5, 5, 0, 0 },  // Jaleco JF-17
-  { 73, 3, 3, 0, 0, 0, 0 },  // Konami VRC3
-  { 74, 0, 5, 0, 6, 0, 0 },  // 43-393 / 43-406 / 860908C
-  { 75, 3, 3, 5, 5, 0, 0 },  // Konami VRC1
-  { 76, 3, 3, 5, 5, 0, 0 },  // Namco 3446
-  { 77, 3, 3, 3, 3, 0, 0 },  // Irem LROG017 (Napoleon Senki)
-  { 78, 3, 3, 5, 5, 0, 0 },  // Jaleco JF-16 / Irem IF-12
-  { 79, 1, 2, 2, 3, 0, 0 },  // AVE NINA-03, NINA-06, MB-91 / 聖謙 [Sachen] 3015, SA-016
-  { 80, 3, 3, 5, 6, 0, 1 },  // Taito P3-33/34/36 (X1-005)                         [prgram r/w]
+  nesMapperRow(55, 4, 0, 0),  // NCN-35A / BTL-MARIO1-MALEE2 [56KiB]
+  nesMapperRow(56, 8, 7, 0),  // Kaiser KS202 (SMB3)
+  nesMapperRow(57, 3, 6, 0),  // GK 6-in-1
+  nesMapperRow(58, 14, 14, 0),  // GK-192 (duplicate of 213)
+  nesMapperRow(59, 3, 5, 0),  // BS-01/VT1512A (BMC-T3H53 + BMC-D1038)
+  nesMapperRow(60, 33, 11, 0),  // Reset-based 4-in-1 NROM-128 multicarts
+  nesMapperRow(61, 6, 6, 0),  // NTDEC GS-2017/0324
+  nesMapperRow(62, 29, 31, 0),  // N-190B / K-1016 / K-1017P (Super 700-in-1)
+  nesMapperRow(63, 31, 0, 0),  // NTDEC 2291 (Powerful multicart) / CH-011 / 82AB
+  nesMapperRow(64, 17, 22, 0),  // Tengen 800032 (RAMBO-1)
+  nesMapperRow(65, 36, 24, 0),  // Irem H-3001
+  nesMapperRow(66, 17, 17, 0),  // Nintendo GNROM / MHROM
+  nesMapperRow(67, 19, 23, 0),  // Sunsoft-3
+  nesMapperRow(68, 19, 24, 1),  // Sunsoft-4                                          [sram r/w]
+  nesMapperRow(69, 36, 24, 1),  // Sunsoft-5 (FME-5A, FME-5B, FME-7)                  [sram r/w]
+  nesMapperRow(70, 19, 23, 0),  // Bandai UOROM
+  nesMapperRow(71, 18, 0, 0),  // Codemasters BIC BF9093 / BF9097
+  nesMapperRow(72, 19, 23, 0),  // Jaleco JF-17
+  nesMapperRow(73, 19, 0, 0),  // Konami VRC3
+  nesMapperRow(74, 6, 7, 0),  // 43-393 / 43-406 / 860908C
+  nesMapperRow(75, 19, 23, 0),  // Konami VRC1
+  nesMapperRow(76, 19, 23, 0),  // Namco 3446
+  nesMapperRow(77, 19, 19, 0),  // Irem LROG017 (Napoleon Senki)
+  nesMapperRow(78, 19, 23, 0),  // Jaleco JF-16 / Irem IF-12
+  nesMapperRow(79, 33, 17, 0),  // AVE NINA-03, NINA-06, MB-91 / 聖謙 [Sachen] 3015, SA-016
+  nesMapperRow(80, 19, 24, 1),  // Taito P3-33/34/36 (X1-005)                         [prgram r/w]
   // 81 - NTDEC N715021 (Super Gun) [TODO]
-  { 82, 3, 3, 5, 6, 0, 1 },  // Taito P3-044 (X1-017, wrong bank order)            [prgram r/w]
+  nesMapperRow(82, 19, 24, 1),  // Taito P3-044 (X1-017, wrong bank order)            [prgram r/w]
   // 83 - Cony [TODO]
   // 84 - not used (PC-SMB2J)
-  { 85, 3, 5, 0, 5, 0, 1 },  // Konami VRC7                                        [sram r/w]
-  { 86, 3, 3, 4, 4, 0, 0 },  // Jaleco JF-13
-  { 87, 0, 1, 2, 3, 0, 0 },  // Jaleco/Konami CNROM
-  { 88, 3, 3, 5, 5, 0, 0 },  // Namco 3433
-  { 89, 3, 3, 5, 5, 0, 0 },  // Sunsoft-2
-  { 90, 0, 7, 1, 8, 0, 0 },  // 晶太 [Jīngtài] EL861226C
-  { 91, 3, 5, 7, 8, 0, 0 },  // EJ-006-1 / 晶太 [Jīngtài] YY830624C/JY830848C
-  { 92, 4, 4, 5, 5, 0, 0 },  // Jaleco JF-19
-  { 93, 3, 3, 0, 0, 0, 0 },  // Sunsoft-3R
-  { 94, 3, 3, 0, 0, 0, 0 },  // Nintendo UN1ROM
-  { 95, 3, 3, 3, 3, 0, 0 },  // Namco 3425 (Dragon Buster)
-  { 96, 3, 3, 0, 0, 0, 0 },  // Oeka Kids
-  { 97, 4, 4, 0, 0, 0, 0 },  // Irem TAM-S1 (Kaiketsu Yanchamaru)
+  nesMapperRow(85, 20, 6, 1),  // Konami VRC7                                        [sram r/w]
+  nesMapperRow(86, 19, 21, 0),  // Jaleco JF-13
+  nesMapperRow(87, 1, 17, 0),  // Jaleco/Konami CNROM
+  nesMapperRow(88, 19, 23, 0),  // Namco 3433
+  nesMapperRow(89, 19, 23, 0),  // Sunsoft-2
+  nesMapperRow(90, 8, 15, 0),  // 晶太 [Jīngtài] EL861226C
+  nesMapperRow(91, 20, 30, 0),  // EJ-006-1 / 晶太 [Jīngtài] YY830624C/JY830848C
+  nesMapperRow(92, 21, 23, 0),  // Jaleco JF-19
+  nesMapperRow(93, 19, 0, 0),  // Sunsoft-3R
+  nesMapperRow(94, 19, 0, 0),  // Nintendo UN1ROM
+  nesMapperRow(95, 19, 19, 0),  // Namco 3425 (Dragon Buster)
+  nesMapperRow(96, 19, 0, 0),  // Oeka Kids
+  nesMapperRow(97, 21, 0, 0),  // Irem TAM-S1 (Kaiketsu Yanchamaru)
   // 98 - irrelevant (GBC to NES ports)
   // 99 - irrelevant (Nintendo Vs. System)
   // 100 - irrelevant (Nesticle MMC3)
   // 101 - irrelevant (Jaleco / Konami CNROM with wrong bit order, use mapper 87 instead)
   // 102 - Quietust's Drip port (duplicate of 284)
   // 103 - Whirlwind Manu LH30 (Doki Doki Panic) [TODO]
-  { 104, 7, 7, 0, 0, 0, 0 },  // Pegasus 5-in-1 [1280K]
-  { 105, 4, 4, 0, 0, 0, 0 },  // NES-EVENT (Nintendo World Championships)
+  nesMapperRow(104, 29, 0, 0),  // Pegasus 5-in-1 [1280K]
+  nesMapperRow(105, 21, 0, 0),  // NES-EVENT (Nintendo World Championships)
   // 106 - 890418 (Super Mario Bros 3 bootleg) [TODO]
-  { 107, 0, 7, 0, 9, 0, 0 },  // Magic Dragon
+  nesMapperRow(107, 8, 10, 0),  // Magic Dragon
   // 108 - DH-08 (Whirlwind Manu FDS-to-cartridge conversions) [TODO]
   // 109 - not used (duplicate of 137)
   // 110 - not used (duplicate of 243)
-  { 111, 5, 5, 0, 0, 0, 0 },  // GTROM
-  { 112, 0, 7, 0, 6, 0, 0 },  // NTDEC MMC3
-  { 113, 1, 4, 0, 5, 0, 0 },  // HES NTD-8
-  { 114, 3, 4, 5, 6, 0, 0 },  // 6122 (SuperGame MMC3-clone)
-  { 115, 0, 5, 0, 7, 0, 0 },  // 卡聖 [Kǎshèng] SFC-02B/-03/-004
-  { 116, 0, 5, 0, 7, 0, 0 },  // 哥德 [Gēdé] SOMARI-P
-  { 117, 0, 7, 0, 6, 0, 0 },  // Future Media
-  { 118, 3, 4, 5, 5, 0, 1 },  // Nintendo TKSROM / TLSROM                          [sram r/w]
-  { 119, 3, 3, 4, 4, 0, 0 },  // Nintendo TQROM
-  { 120, 3, 3, 0, 0, 0, 0 },  // Whirlwind Manu LH15 (Tobidase Daisakusen) [96KiB]
+  nesMapperRow(111, 23, 0, 0),  // GTROM
+  nesMapperRow(112, 8, 7, 0),  // NTDEC MMC3
+  nesMapperRow(113, 12, 6, 0),  // HES NTD-8
+  nesMapperRow(114, 36, 24, 0),  // 6122 (SuperGame MMC3-clone)
+  nesMapperRow(115, 6, 8, 0),  // 卡聖 [Kǎshèng] SFC-02B/-03/-004
+  nesMapperRow(116, 6, 8, 0),  // 哥德 [Gēdé] SOMARI-P
+  nesMapperRow(117, 8, 7, 0),  // Future Media
+  nesMapperRow(118, 36, 23, 1),  // Nintendo TKSROM / TLSROM                          [sram r/w]
+  nesMapperRow(119, 19, 21, 0),  // Nintendo TQROM
+  nesMapperRow(120, 19, 0, 0),  // Whirlwind Manu LH15 (Tobidase Daisakusen) [96KiB]
   // 121 - 卡聖 [Kǎshèng] A9711/A9713 [TODO]
-  { 122, 1, 1, 2, 3, 0, 0 },  // JY043 (duplicate of 184)
+  nesMapperRow(122, 4, 17, 0),  // JY043 (duplicate of 184)
   // 123 - 卡聖 [Kǎshèng] H2288 [TODO]
   // 124 - irrelevant (Super Game Mega Type III pirate arcade board)
-  { 125, 3, 3, 0, 0, 0, 0 },  // Whirlwind Manu LH32 (Montyのドキドキ大脱走)
-  { 126, 1, 8, 0, 8, 0, 0 },  // TEC9719 with swapped CHR
+  nesMapperRow(125, 19, 0, 0),  // Whirlwind Manu LH32 (Montyのドキドキ大脱走)
+  nesMapperRow(126, 15, 9, 0),  // TEC9719 with swapped CHR
   // 127 - Double Dragon pirate [TODO]
   // 128 - 1994 Super HiK 4-in-1 [TODO]
   // 129 - not used (duplicate of 58)
@@ -173,172 +195,172 @@ static const struct mapper_NES PROGMEM mapsize[] = {
   // 131 - not used (duplicate of 205)
   // { 132, 0, 2, 0, 3, 0, 0 },  // TXC Corporation 01-22003-400 / 01-22111-100 / 01-22270-000 [TODO]
   // 133 - 聖謙 [Sachen] 3009 / 72008 聖謙 [Dao Shuai] [TODO]
-  { 134, 0, 6, 0, 8, 0, 0 },  // WX-KB4K / T4A54A / BS-5652
+  nesMapperRow(134, 7, 9, 0),  // WX-KB4K / T4A54A / BS-5652
   // 135 - 聖謙 [Sachen] TC-021A (duplicate of 141?) [TODO]
   // 136 - 聖謙 [Sachen] 3011 / SA-002 [TODO]
   // 137 - 聖謙 [Sachen] SA8259D [TODO]
   // 138 - 聖謙 [Sachen] SA8259B [TODO]
   // 139 - 聖謙 [Sachen] SA8259C [TODO]
-  { 140, 3, 3, 3, 5, 0, 0 },  // Jaleco GNROM
+  nesMapperRow(140, 19, 20, 0),  // Jaleco GNROM
   // 141 - 聖謙 [Sachen] 2M-RAM-COB [TODO]
-  { 142, 1, 3, 0, 0, 0, 0 },  // Kaiser KS-7032
+  nesMapperRow(142, 11, 0, 0),  // Kaiser KS-7032
   // 143 - 聖謙 [Sachen] TC-A001-72P / SA-014 [TODO]
-  { 144, 2, 2, 4, 4, 0, 0 },  // AGCI-50282 (Death Race)
+  nesMapperRow(144, 35, 21, 0),  // AGCI-50282 (Death Race)
   // 145 - 聖謙 [Sachen] SA-72007 [TODO]
-  { 146, 1, 2, 2, 3, 0, 0 },  // 聖謙 [Sachen] 3015 (duplicate of 79)
+  nesMapperRow(146, 33, 17, 0),  // 聖謙 [Sachen] 3015 (duplicate of 79)
   // 147 - 聖謙 [Sachen] 3018 [TODO]
-  { 148, 1, 2, 0, 4, 0, 0 },  // 聖謙 [Sachen] SA-008-A
+  nesMapperRow(148, 33, 5, 0),  // 聖謙 [Sachen] SA-008-A
   // 149 - 聖謙 [Sachen] SA-0036 [TODO]
   // 150 - 聖謙 [Sachen] SA-015 / SA-630 [TODO]
   // 151 - not used (duplicate of 75)
-  { 152, 2, 3, 5, 5, 0, 0 },  // Bandai UOROM 1SM
-  { 153, 5, 5, 0, 0, 1, 1 },  // Bandai FCG with 8 KiB PRG-RAM                     [sram r/w]
-  { 154, 3, 3, 5, 5, 0, 0 },  // Namco 3453 (Devil Man)
-  { 155, 3, 3, 3, 5, 0, 1 },  // Nintendo SxROM (MMC1A)                            [sram r/w]
+  nesMapperRow(152, 17, 23, 0),  // Bandai UOROM 1SM
+  nesMapperRow(153, 23, 0, 4),  // Bandai FCG with 8 KiB PRG-RAM                     [sram r/w]
+  nesMapperRow(154, 19, 23, 0),  // Namco 3453 (Devil Man)
+  nesMapperRow(155, 19, 20, 1),  // Nintendo SxROM (MMC1A)                            [sram r/w]
   // 156 - DIS23C01 다우 [DAOU] ROM Controller [TODO]
-  { 157, 4, 4, 0, 0, 0, 0 },  // Datach
-  { 158, 3, 3, 5, 5, 0, 0 },  // Tengen 800037 (RAMBO-1 variant)
-  { 159, 3, 4, 5, 6, 1, 1 },  // Bandai FCG with 24C01 EEPROM                      [eep r/w]
+  nesMapperRow(157, 21, 0, 0),  // Datach
+  nesMapperRow(158, 19, 23, 0),  // Tengen 800037 (RAMBO-1 variant)
+  nesMapperRow(159, 36, 24, 4),  // Bandai FCG with 24C01 EEPROM                      [eep r/w]
   // 160 - not used (duplicate of 90)
   // 161 - not used (duplicate of 1)
-  { 162, 6, 7, 0, 0, 0, 0 },  // 外星 [Wàixīng] FS304
-  { 163, 6, 7, 0, 0, 0, 0 },  // 南晶 [Nánjīng] FC-001
+  nesMapperRow(162, 28, 0, 0),  // 外星 [Wàixīng] FS304
+  nesMapperRow(163, 28, 0, 0),  // 南晶 [Nánjīng] FC-001
   // 164 - 燕城 [Yànchéng] cy2000-3 [TODO]
-  { 165, 5, 5, 5, 5, 0, 0 },  // 圣火徽章 [Fire Emblem] Chinese version by 外星 [Wàixīng]
+  nesMapperRow(165, 23, 23, 0),  // 圣火徽章 [Fire Emblem] Chinese version by 外星 [Wàixīng]
   // 166 - not used (wrong bank order, use 167 instead)
   // 167 - Subor educational cartridges [TODO]
-  { 168, 2, 2, 0, 0, 0, 0 },  // Racermate Challenge 2
+  nesMapperRow(168, 35, 0, 0),  // Racermate Challenge 2
   // 169 - not used (duplicate of 15)
   // 170 - 藤屋 [Fujiya] NROM [TODO]
   // 171 - 步步高 [Bùbùgāo / BBK] [TODO]
   // 172 - Super Mega SMCYII-900 [TODO]
   // 173 - Idea-Tek ET.xx [TODO]
-  { 174, 3, 3, 4, 4, 0, 0 },  // NTDEC 5-in-1
-  { 175, 4, 4, 5, 5, 0, 0 },  // Kaiser KS-122 (15-in-1)
-  { 176, 4, 4, 5, 5, 0, 0 },  // YH-xxx / SFC-12B / many others...
-  { 177, 1, 7, 0, 0, 0, 0 },  // 恒格电子 [Hénggé Diànzǐ]
-  { 178, 5, 6, 0, 0, 0, 0 },  // 外星 [Wàixīng] FS305 / 南晶 [Nánjīng] NJ0430 / PB030703-1x1
+  nesMapperRow(174, 19, 21, 0),  // NTDEC 5-in-1
+  nesMapperRow(175, 21, 23, 0),  // Kaiser KS-122 (15-in-1)
+  nesMapperRow(176, 21, 23, 0),  // YH-xxx / SFC-12B / many others...
+  nesMapperRow(177, 34, 0, 0),  // 恒格电子 [Hénggé Diànzǐ]
+  nesMapperRow(178, 24, 0, 0),  // 外星 [Wàixīng] FS305 / 南晶 [Nánjīng] NJ0430 / PB030703-1x1
   // 179 - duplicate of 176
-  { 180, 3, 3, 0, 0, 0, 0 },  // Inverse UNROM (Crazy Climber)
+  nesMapperRow(180, 19, 0, 0),  // Inverse UNROM (Crazy Climber)
   // 181 - duplicate of 185
-  { 182, 3, 4, 5, 6, 0, 0 },  // YH-001 (duplicate of 114)
+  nesMapperRow(182, 36, 24, 0),  // YH-001 (duplicate of 114)
   // 183 - 09035 [TODO]
-  { 184, 1, 1, 2, 3, 0, 0 },  // Sunsoft-1
-  { 185, 0, 1, 1, 1, 0, 0 },  // Nintendo CNROM + Security
+  nesMapperRow(184, 4, 17, 0),  // Sunsoft-1
+  nesMapperRow(185, 1, 4, 0),  // Nintendo CNROM + Security
   // 186 - irrelevant (Fukutake Shoten's Family Study Box BIOS)
   // 187 - 卡聖 [Kǎshèng] A98402 [TODO]
   // 188 - Bandai Karaoke Studio [TODO]
-  { 189, 3, 5, 5, 7, 0, 0 },  // TXC 01-22017-000 / 01-22018-400
+  nesMapperRow(189, 20, 25, 0),  // TXC 01-22017-000 / 01-22018-400
   // 190 - Zemina [TODO]
   // 191 - Pirate TQROM variant [TODO]
   // 192 - Waixing FS308 [TODO]
   // 193 - NTDEC 2394 [TODO]
   // 194 - Waixing FS30x [TODO]
-  { 195, 0, 5, 0, 6, 0, 0 },  // 外星 [Wàixīng] FS303
-  { 196, 0, 5, 0, 6, 0, 0 },  // MRCM UT1374
+  nesMapperRow(195, 6, 7, 0),  // 外星 [Wàixīng] FS303
+  nesMapperRow(196, 6, 7, 0),  // MRCM UT1374
   // 197 - TLROM-512 [TODO]
   // 198 - TNROM-640 [TODO]
   // 199 - 外星 [Wàixīng] FS309 [TODO]
-  { 200, 1, 4, 1, 4, 0, 0 },  // 36-in-1 (HN-02 / MG109, address-latch-based NROM-128 multicarts)
-  { 201, 1, 8, 1, 9, 0, 0 },  // 21-in-1 (address-latch-based NROM-256 multicarts)
-  { 202, 0, 3, 1, 4, 0, 0 },  // SP60 famiclone's 150-in-1
-  { 203, 1, 4, 1, 4, 0, 0 },  // 35-in-1 (NROM-128 multicarts)
+  nesMapperRow(200, 12, 12, 0),  // 36-in-1 (HN-02 / MG109, address-latch-based NROM-128 multicarts)
+  nesMapperRow(201, 15, 16, 0),  // 21-in-1 (address-latch-based NROM-256 multicarts)
+  nesMapperRow(202, 3, 12, 0),  // SP60 famiclone's 150-in-1
+  nesMapperRow(203, 12, 12, 0),  // 35-in-1 (NROM-128 multicarts)
   // 204 - address-latch-based NROM-128 multicarts [TODO]
   // 205 - JC-016-2 [TODO]
-  { 206, 1, 3, 2, 4, 0, 0 },  // Namco N118 (DxROM)
-  { 207, 4, 4, 5, 5, 0, 0 },  // Taito Ashura (不動明王伝 / Fudou Myouou Den, duplicate of 80)
+  nesMapperRow(206, 11, 18, 0),  // Namco N118 (DxROM)
+  nesMapperRow(207, 21, 23, 0),  // Taito Ashura (不動明王伝 / Fudou Myouou Den, duplicate of 80)
   // 208 - 哥德 [Gēdé] SL-37017 (快打傳説 / Street Fighter IV) [TODO]
-  { 209, 0, 7, 1, 8, 0, 0 },  // 晶太 [Jīngtài] YY850629C
-  { 210, 3, 5, 5, 6, 0, 0 },  // Namco N175 / N340
-  { 211, 0, 7, 1, 8, 0, 0 },  // 晶太 [Jīngtài] EL860339C
-  { 212, 0, 3, 0, 4, 0, 0 },  // CS669 (BMC Super HiK 300-in-1)
-  { 213, 1, 6, 1, 6, 0, 0 },  // GK-192 (duplicate of 58)
-  { 214, 0, 3, 0, 4, 0, 0 },  // Super Gun 20-in-1
+  nesMapperRow(209, 8, 15, 0),  // 晶太 [Jīngtài] YY850629C
+  nesMapperRow(210, 20, 24, 0),  // Namco N175 / N340
+  nesMapperRow(211, 8, 15, 0),  // 晶太 [Jīngtài] EL860339C
+  nesMapperRow(212, 3, 5, 0),  // CS669 (BMC Super HiK 300-in-1)
+  nesMapperRow(213, 14, 14, 0),  // GK-192 (duplicate of 58)
+  nesMapperRow(214, 3, 5, 0),  // Super Gun 20-in-1
   // 215 - Realtec 823x(A) [TODO]
   // 216 - Bonza [TODO]
   // 217 - GI 9549 / ET-450 [TODO]
   // 218 - Magic Floor [TODO]
   // 219 - 卡聖 [Kǎshèng] A9746 [TODO]
   // 220 - not used (reserved for debugging)
-  { 221, 0, 7, 0, 0, 0, 0 },  // NTDEC N625092 (400-in-1)
+  nesMapperRow(221, 8, 0, 0),  // NTDEC N625092 (400-in-1)
   // 222 - 810343-C [TODO]
   // 223 - not used (duplicate of 199)
-  { 224, 0, 11, 0, 8, 0, 0 },  // 晶科泰 [Jncota] KT-008
-  { 225, 4, 7, 5, 8, 0, 0 },   // ET-4310 / K-1010
-  { 226, 6, 7, 0, 0, 0, 0 },   // 0380 / 910307
-  { 227, 1, 5, 0, 0, 0, 0 },   // 810449-C-A1 / 外星 [Wàixīng] FW01 / N120-72
-  { 228, 4, 7, 5, 7, 0, 0 },   // Action 52 / Cheetahmen II
-  { 229, 5, 5, 6, 6, 0, 0 },   // SC 0892 / BMC 31-IN-1
+  nesMapperRow(224, 32, 9, 0),  // 晶科泰 [Jncota] KT-008
+  nesMapperRow(225, 38, 26, 0),   // ET-4310 / K-1010
+  nesMapperRow(226, 28, 0, 0),   // 0380 / 910307
+  nesMapperRow(227, 13, 0, 0),   // 810449-C-A1 / 外星 [Wàixīng] FW01 / N120-72
+  nesMapperRow(228, 38, 25, 0),   // Action 52 / Cheetahmen II
+  nesMapperRow(229, 23, 27, 0),   // SC 0892 / BMC 31-IN-1
   // 230 - CTC-43A [TODO]
   // 231 - 20-in-1 [TODO]
-  { 232, 4, 4, 0, 0, 0, 0 },  // BIC BF9096 (Camerica/Codemasters "Quattro" cartridges)
-  { 233, 6, 6, 0, 0, 0, 0 },  // Reset-based Tsang Hai 4+4 Mib
+  nesMapperRow(232, 21, 0, 0),  // BIC BF9096 (Camerica/Codemasters "Quattro" cartridges)
+  nesMapperRow(233, 27, 0, 0),  // Reset-based Tsang Hai 4+4 Mib
   // 234 - Maxi 15 [undumpable from cartridge edge connectors]
-  { 235, 6, 8, 0, 0, 0, 0 },  // Golden Game modular multicart
-  { 236, 0, 6, 0, 5, 0, 0 },  // Realtec 8031 / 8099 / 8106 / 8155
-  { 237, 6, 6, 0, 0, 0, 0 },  // Teletubbies 420-in-1 / 42-in-1 Y2K
+  nesMapperRow(235, 39, 0, 0),  // Golden Game modular multicart
+  nesMapperRow(236, 7, 6, 0),  // Realtec 8031 / 8099 / 8106 / 8155
+  nesMapperRow(237, 27, 0, 0),  // Teletubbies 420-in-1 / 42-in-1 Y2K
   // 238 - Sakano MMC3 (Contra Fighter) [TODO]
   // 239 - not used
-  { 240, 1, 5, 1, 5, 0, 3 },  // 聖火列傳 [Sheng Huo Lie Zhuan] / 荊軻新傳 [Jing Ke Xin Zhuan]
-  { 241, 3, 5, 0, 0, 0, 0 },  // BNROM with WRAM
-  { 242, 5, 5, 0, 0, 0, 0 },  // ET-113 / 43272
+  nesMapperRow(240, 13, 13, 3),  // 聖火列傳 [Sheng Huo Lie Zhuan] / 荊軻新傳 [Jing Ke Xin Zhuan]
+  nesMapperRow(241, 20, 0, 0),  // BNROM with WRAM
+  nesMapperRow(242, 23, 0, 0),  // ET-113 / 43272
   // 243 - 聖謙 [Sachen] SA-020A (duplicate of 150)
   // 244 - C&E's Decathlon [TODO]
-  { 245, 6, 6, 0, 0, 0, 0 },  // 外星 [Wàixīng] FS003 (勇者斗恶龙 VII)
-  { 246, 5, 5, 7, 7, 0, 0 },  // G0151-1 (封神榜/Fēngshénbǎng)
+  nesMapperRow(245, 27, 0, 0),  // 外星 [Wàixīng] FS003 (勇者斗恶龙 VII)
+  nesMapperRow(246, 23, 29, 0),  // G0151-1 (封神榜/Fēngshénbǎng)
   // 247 - not used
-  { 248, 0, 5, 0, 7, 0, 0 },  // 卡聖 [Kǎshèng] SFC-02B/-03/-004 (duplicate of 115)
+  nesMapperRow(248, 6, 8, 0),  // 卡聖 [Kǎshèng] SFC-02B/-03/-004 (duplicate of 115)
   // 249 - 外星 [Wàixīng] T9552 (duplicate of 4)
   // 250 - Nitra L4015 [TODO]
   // 251 - duplicate of 45
-  { 252, 4, 4, 5, 5, 0, 0 },  // 外星 [Wàixīng] (三国志/Sangokushi)
-  { 253, 4, 4, 7, 7, 0, 0 },  // 外星 [Wàixīng] F009S (Dragon Ball Z: 強襲! サイヤ人)
+  nesMapperRow(252, 21, 23, 0),  // 外星 [Wàixīng] (三国志/Sangokushi)
+  nesMapperRow(253, 21, 29, 0),  // 外星 [Wàixīng] F009S (Dragon Ball Z: 強襲! サイヤ人)
   // 254 - Pikachu Y2K (Felix the Cat hack)
-  { 255, 4, 7, 5, 8, 0, 0 },  // ET-4310 / K-1010 (duplicate of 225)
+  nesMapperRow(255, 38, 26, 0),  // ET-4310 / K-1010 (duplicate of 225)
   // 256 - irrelevant (OneBus)
   // 257 - irrelevant (东达 [Dōngdá] Pyramid PEC-586)
   // 258 - Shanghai Paradise 158B [TODO]
   // 259 - F-15 [TODO]
   // 260 - HP10xx / HP20xx [TODO]
-  { 261, 0, 4, 0, 5, 0, 0 },  // 810544-C-A1 / NTDEC 2746
+  nesMapperRow(261, 5, 6, 0),  // 810544-C-A1 / NTDEC 2746
   // 262 - 侍魂/Street Heroes [TODO]
   // 263 - S.M.I. NSM-xxx [TODO]
   // 264 - Yoko Soft / Cony Soft [TODO]
   // 265 - T-262 multicarts [TODO]
   // 266 - City Fighter IV [TODO]
   // 267 - 晶太 [Jīngtài] EL861121C / JY-119 multicart [TODO]
-  { 268, 0, 11, 0, 8, 0, 0 },  // KP6022 / AA6023 ASIC (Mindkids/Coolboy) [268.0-1]
-  { 272, 0, 3, 0, 5, 0, 0 },   // J-2012-II (bootleg ぼくDracula君)
-  { 286, 0, 3, 0, 5, 0, 0 },   // Benshieng BS-5 multicarts [TODO]
-  { 288, 0, 3, 0, 4, 0, 0 },   // GKCXIN1 (21-in-1)
-  { 289, 5, 7, 0, 0, 0, 0 },   // 60311C / N76A-1
-  { 290, 0, 5, 0, 4, 0, 0 },   // Asder 20-in-1
-  { 312, 0, 3, 0, 0, 0, 0 },   // Kaiser's Highway Star
+  nesMapperRow(268, 32, 9, 0),  // KP6022 / AA6023 ASIC (Mindkids/Coolboy) [268.0-1]
+  nesMapperRow(272, 3, 6, 0),   // J-2012-II (bootleg ぼくDracula君)
+  nesMapperRow(286, 3, 6, 0),   // Benshieng BS-5 multicarts [TODO]
+  nesMapperRow(288, 3, 5, 0),   // GKCXIN1 (21-in-1)
+  nesMapperRow(289, 25, 0, 0),   // 60311C / N76A-1
+  nesMapperRow(290, 6, 5, 0),   // Asder 20-in-1
+  nesMapperRow(312, 3, 0, 0),   // Kaiser's Highway Star
   // 313 - undumpable (reset-based TKROM multicarts)
-  { 314, 6, 7, 0, 7, 0, 0 },   // bmc-64in1norepeat
-  { 315, 0, 5, 0, 7, 0, 0 },   // 820732C / 830134C
-  { 319, 3, 3, 4, 4, 0, 0 },   // HP-898F / KD-7/9-E
-  { 329, 1, 7, 0, 0, 0, 3 },   // EDU2000 (duplicate of 177)
-  { 331, 0, 5, 0, 7, 0, 0 },   // NewStar multicarts (NS03, 7-in-1, 12-in-1)
-  { 332, 3, 4, 4, 5, 0, 0 },   // WS-1001
-  { 351, 0, 6, 0, 8, 0, 0 },   // Techline XB multicarts
-  { 366, 0, 6, 0, 8, 0, 0 },   // GN-45
-  { 380, 0, 5, 0, 0, 0, 0 },   // 970630C / KN-35A
-  { 396, 0, 6, 0, 0, 0, 0 },   // 晶太 [Jīngtài] YY850437C
-  { 399, 0, 6, 0, 0, 0, 0 },   // BATMAP-000
-  { 422, 1, 8, 0, 8, 0, 0 },   // TEC9719
-  { 446, 0, 8, 0, 0, 0, 0 },   // SMD172B_FPGA
-  { 470, 0, 11, 0, 0, 0, 0 },  // INX_007T_V01
-  { 519, 0, 6, 0, 8, 0, 0 },   // VT-29B/VT1210
-  { 532, 4, 4, 6, 6, 0, 0 },   // CHINA_ER_SAN2 (duplicate of 19)
-  { 534, 1, 8, 0, 8, 0, 0 },   // ING003C / PJ-008 / AT-207
+  nesMapperRow(314, 28, 8, 0),   // bmc-64in1norepeat
+  nesMapperRow(315, 6, 8, 0),   // 820732C / 830134C
+  nesMapperRow(319, 19, 21, 0),   // HP-898F / KD-7/9-E
+  nesMapperRow(329, 34, 0, 3),   // EDU2000 (duplicate of 177)
+  nesMapperRow(331, 6, 8, 0),   // NewStar multicarts (NS03, 7-in-1, 12-in-1)
+  nesMapperRow(332, 36, 22, 0),   // WS-1001
+  nesMapperRow(351, 7, 9, 0),   // Techline XB multicarts
+  nesMapperRow(366, 7, 9, 0),   // GN-45
+  nesMapperRow(380, 6, 0, 0),   // 970630C / KN-35A
+  nesMapperRow(396, 7, 0, 0),   // 晶太 [Jīngtài] YY850437C
+  nesMapperRow(399, 7, 0, 0),   // BATMAP-000
+  nesMapperRow(422, 15, 9, 0),   // TEC9719
+  nesMapperRow(446, 9, 0, 0),   // SMD172B_FPGA
+  nesMapperRow(470, 32, 0, 0),  // INX_007T_V01
+  nesMapperRow(519, 7, 9, 0),   // VT-29B/VT1210
+  nesMapperRow(532, 21, 27, 0),   // CHINA_ER_SAN2 (duplicate of 19)
+  nesMapperRow(534, 15, 9, 0),   // ING003C / PJ-008 / AT-207
   // 551 - 晶科泰 [Jncota] KT-xxx [TODO]
-  { 552, 0, 5, 0, 6, 0, 0 },   // Taito P3-044 (X1-017, actual bank order)
-  { 995, 0, 11, 0, 8, 0, 0 },  // [placeholder for 268.2-3]
-  { 996, 0, 8, 0, 8, 0, 0 },   // [placeholder for 268.4-5]
-  { 997, 0, 11, 0, 8, 0, 0 },  // [placeholder for 268.6-7]
-  { 998, 0, 6, 0, 6, 0, 0 },   // [placeholder for 268.8-9]
-  { 999, 0, 6, 0, 6, 0, 0 }    // [placeholder for 268.10-11]
+  nesMapperRow(552, 6, 7, 0),   // Taito P3-044 (X1-017, actual bank order)
+  nesMapperRow(995, 32, 9, 0),  // [placeholder for 268.2-3]
+  nesMapperRow(996, 9, 9, 0),   // [placeholder for 268.4-5]
+  nesMapperRow(997, 32, 9, 0),  // [placeholder for 268.6-7]
+  nesMapperRow(998, 7, 7, 0),   // [placeholder for 268.8-9]
+  nesMapperRow(999, 7, 7, 0)    // [placeholder for 268.10-11]
 };
 
 const char _file_name_no_number_fmt[] PROGMEM = "%s.%s";
@@ -377,11 +399,14 @@ const char _file_name_with_number_fmt[] PROGMEM = "%s.%02d.%s";
 uint8_t mapcount = (sizeof(mapsize) / sizeof(mapsize[0]));
 uint16_t mapselect;
 
-const uint16_t PRG[] PROGMEM = { 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768 };
+// CHR index zero is empty; PRG starts two positions higher in the same sequence.
+static uint16_t __attribute__((noinline)) nesRomSizeAt(int index, bool chr) {
+  if (!chr) index += 2;
+  return index ? (uint16_t(4) << index) : 0;
+}
 uint8_t prglo = 0;   // Lowest Entry
 uint8_t prghi = 11;  // Highest Entry
 
-const uint16_t CHR[] PROGMEM = { 0, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096 };
 uint8_t chrlo = 0;   // Lowest Entry
 uint8_t chrhi = 10;  // Highest Entry
 
@@ -407,11 +432,9 @@ static bool nesSaveTitleMatchesCrc;
   Menus
 *****************************************/
 // NES start menu
-static const char nesMenuItem1[] PROGMEM = "Read iNES Rom";
 static const char nesMenuItem2[] PROGMEM = "Read PRG/CHR";
 static const char nesMenuItem5[] PROGMEM = "Change Mapper";
-static const char nesMenuItem6[] PROGMEM = "Flash Repro";
-static const char* const menuOptionsNES[] PROGMEM = { nesMenuItem1, nesMenuItem2, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, nesMenuItem5, nesMenuItem6, FSTRING_RESET };
+static const char* const menuOptionsNES[] PROGMEM = { SharedFlashText::textReadInesRom, nesMenuItem2, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, nesMenuItem5, SharedFlashText::textFlashRepro, FSTRING_RESET };
 
 // NES chips menu
 static const char nesChipsMenuItem1[] PROGMEM = "Combined PRG+CHR";
@@ -471,9 +494,7 @@ void nesMenu() {
   switch (answer) {
     // Read Rom
     case 0:
-      display_Clear();
-      // Change working dir to root
-      changeToStorageRoot();
+      clearAndRootDirectory();
       readRom_NES();
       finishNesRomMenuRead();
       break;
@@ -490,8 +511,7 @@ void nesMenu() {
       else
         writeRAM();
       resetROM();
-      printBlankLine();
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
       break;
 
     // Change Mapper
@@ -526,9 +546,7 @@ void nesChipMenu() {
   switch (answer) {
     // Read combined PRG/CHR
     case 0:
-      display_Clear();
-      // Change working dir to root
-      changeToStorageRoot();
+      clearAndRootDirectory();
       readRaw_NES();
       finishNesRomMenuRead();
       break;
@@ -541,8 +559,7 @@ void nesChipMenu() {
       else
         readCHR(false);
       resetROM();
-      printBlankLine();
-      promptAndWaitForButton();
+      blankLineAndWaitForButton();
       break;
 
     // Return to Main Menu
@@ -741,10 +758,10 @@ static uint8_t nesSizeIndex(uint8_t value) {
   return index;
 }
 
-void printDataLine_NES(void* entry) {
-  struct database_entry* castEntry = (struct database_entry*)entry;
-  uint8_t iNES[16];
-  decodeNesHeader(castEntry->iNES_str, iNES);
+void printDataLine_NES(void*) {
+  // checkCartSelection always calls readDataLine_NES for this record before
+  // this callback, including direct PC selection; that decodes iNES_HEADER.
+  const uint8_t* const iNES = iNES_HEADER;
 
   mapper = (iNES[6] >> 4) | (iNES[7] & 0xF0) | ((iNES[8] & 0x0F) << 8);
 
@@ -816,15 +833,16 @@ void getMapping() {
     // never reached
   }
 
-  oldcrc32 = oldcrc32MMC3 = 0xFFFFFFFF;
+  const uint32_t dataStart = indexedTextStartP55(database, true);
+  uint32_t lowCrc = 0xFFFFFFFFUL, highCrc = 0xFFFFFFFFUL;
   // Read last 8kb block of PRG ROM and compute CRC32
   // Some mappers (like MMC3) map the last 8KB block of PRG ROM to 0xE000 while 0x8000 can contain random data after bootup
   for (size_t c = 0; c < 8192; c++) {
-    UPDATE_CRC(oldcrc32, read_prg_byte(0x8000 + c));
-    UPDATE_CRC(oldcrc32MMC3, read_prg_byte(0xE000 + c));
+    UPDATE_CRC(lowCrc, read_prg_byte(0x8000 + c));
+    UPDATE_CRC(highCrc, read_prg_byte(0xE000 + c));
   }
-  oldcrc32 = ~oldcrc32;
-  oldcrc32MMC3 = ~oldcrc32MMC3;
+  oldcrc32 = ~lowCrc;
+  oldcrc32MMC3 = ~highCrc;
   bool browseDatabase = false;
   bool manualFallback = false;
 
@@ -847,6 +865,12 @@ void getMapping() {
     println_Msg(FS(SharedFlashText::ellipsis));
     display_Update();
     if (database.isPc()) database.findRecord(1, crcStr, differentCrc ? crcStrAlt : nullptr);
+    else {
+      // Keep the legacy exclusion of the all-FF PRG block CRC.
+      const char* first = oldcrc32 != 0xBD7BC39F ? crcStr : crcStrAlt;
+      const char* second = differentCrc && oldcrc32 != 0xBD7BC39F && oldcrc32MMC3 != 0xBD7BC39F ? crcStrAlt : nullptr;
+      seekIndexedTextP55(database, true, first, second, nullptr, true);
+    }
     while (database.available()) {
       struct database_entry entry;
 
@@ -854,7 +878,7 @@ void getMapping() {
       //if checksum search was successful set mapper and end search, also filter out 0xFF checksum
       if (matchesDatabaseCrcR71_NES(entry.crc512)) {
         // Rewind to start of entry
-        rewind_line(database, 3);
+        rewind_line(database, 3, dataStart);
         break;
       }
     }
@@ -911,8 +935,8 @@ void readDataLine_NES(FsFile& database, void* e) {
   // Convert "4E4553" to (0x4E, 0x45, 0x53)
   decodeNesHeader(entry->iNES_str, iNES_HEADER);
 
-  entry->crc = strtoul(entry->crc_str, NULL, 16);
-  entry->crc512 = strtoul(entry->crc512_str, NULL, 16);
+  entry->crc = parseBoundedHexP53(entry->crc_str);
+  entry->crc512 = parseBoundedHexP53(entry->crc512_str);
 }
 
 bool selectMapping(FsFile& database) {
@@ -933,33 +957,25 @@ void read_NES(const char* fileSuffix, const byte* header, const uint8_t headersi
   // Get name, add extension and convert to char array for sd lib
   createFolderAndOpenFile("NES", "ROM", romName, fileSuffix);
 
-  //Initialize progress bar
-  uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(headersize + prgsize * 16 * 1024 + chrsize * 4 * 1024);
+  // The configured sizes are exponents, not byte counts. Retain only
+  // phase-boundary updates: no overhead in the mapper/block read loops.
+  const uint32_t totalProgressBar = headersize +
+      (uint32_t(uint16_t(int_pow(2, prgsize))) << 14) +
+      (chrsize ? (uint32_t(uint16_t(int_pow(2, chrsize))) << 12) : 0UL);
   startProgressBar(totalProgressBar);
 
-  //Write header
-  if (headersize > 0) {
-    myFile.write(header, headersize);
+  if (headersize && myFile.write(header, headersize) != headersize)
+    fatalSdError();
 
-    // update progress bar
-    processedProgressBar += headersize;
-    draw_progressbar(processedProgressBar, totalProgressBar);
-  }
-
-  //Write PRG
   readPRG(true);
+  // Some special mappers write different lengths. Never finish early
+  // merely because the actual PRG size reaches the configured estimate.
+  const uint32_t processed = myFile.curPosition();
+  if (processed > headersize && processed < totalProgressBar)
+    drawSdRomProgress(processed, totalProgressBar);
 
-  // update progress bar
-  processedProgressBar += prgsize * 16 * 1024;
-  draw_progressbar(processedProgressBar, totalProgressBar);
-
-  //Write CHR
   readCHR(true);
-
-  // update progress bar
-  processedProgressBar += chrsize * 4 * 1024;
-  draw_progressbar(processedProgressBar, totalProgressBar);
+  drawSdRomProgress(totalProgressBar ? totalProgressBar : 1UL, totalProgressBar);
 
   // Close the file:
   closeCurrentFile();
@@ -1366,14 +1382,15 @@ void CreateRAMFileInSD() {
     if (!validSaveCrcR70_NES(crc))
       crc = alternate;
     if (validSaveCrcR70_NES(crc)) {
-      snprintf(fallback, sizeof(fallback), "CRC_%08lX", crc);
+      memcpy_P(fallback, PSTR("CRC_"), 4);
+      formatFixedHex(fallback + 4, crc, 8);
     } else {
-      snprintf(fallback, sizeof(fallback), "Mapper%03u_PRG%uK_CHR%uK_RAM%uK", mapper, prg, chr, static_cast<unsigned>(ram));
+      snprintf_P(fallback, sizeof(fallback), PSTR("Mapper%03u_PRG%uK_CHR%uK_RAM%uK"), mapper, prg, chr, static_cast<unsigned>(ram));
     }
     title = fallback;
   }
 
-  snprintf(fileName, FILENAME_LENGTH, "%s.sav", title);
+  setOutputFileName(title, "sav");
   changeToStorageRoot();
   EEPROM_readAnything(0, foldern);
   for (uint8_t attempt = 0; attempt < 100; ++attempt) {
@@ -1408,7 +1425,7 @@ void CreateRAMFileInSD() {
 #if defined(ENABLE_LCD)
 void printMapperSelection_NES(int index) {
   display_Clear();
-  mapselect = pgm_read_word(mapsize + index);
+  mapselect = (pgm_read_word(mapsize + index) & 0x03FFu);
   print_Msg(FS(FSTRING_MAPPER));
   println_Msg(mapselect);
 }
@@ -1438,10 +1455,8 @@ chooseMapper:
   if (newmapper > 220)
     newmapper = 0;
   // Split into digits
-  uint8_t hundreds = newmapper / 100;
-  uint8_t remainder = newmapper % 100;
-  uint8_t tens = remainder / 10;
-  uint8_t units = remainder % 10;
+  const uint8_t remainder = newmapper % 100;
+  uint8_t digits[3] = { uint8_t(newmapper / 100), uint8_t(remainder / 10), uint8_t(remainder % 10) };
   bool pcMapperDirect = false;
 
 #ifdef PC_MENU
@@ -1451,7 +1466,7 @@ chooseMapper:
     PcConsole.print(newmapper);
     for (uint8_t i = 0; i < mapcount; i++) {
       PcConsole.print('\t');
-      PcConsole.print(pgm_read_word(mapsize + i));
+      PcConsole.print((pgm_read_word(mapsize + i) & 0x03FFu));
     }
     finishPcMenuP30_NES();
   }
@@ -1462,12 +1477,10 @@ chooseMapper:
   while (digit < 3) {
     display_Clear();
     println_Msg(F("Select Mapper:"));
-    display.setCursor(23, 20);
-    println_Msg(hundreds);
-    display.setCursor(43, 20);
-    println_Msg(tens);
-    display.setCursor(63, 20);
-    println_Msg(units);
+    for (byte i = 0; i < 3; ++i) {
+      display.setCursor(23 + i * 20, 20);
+      println_Msg(digits[i]);
+    }
     println_Msg("");
     println_Msg("");
     println_Msg("");
@@ -1494,13 +1507,7 @@ chooseMapper:
       if (PcConsole.available() && PcConsole.peek() == 'M') {
         PcConsole.read();
         char encoded[4];
-        for (uint8_t i = 0; i < 3; i++) {
-          unsigned long deadline = millis() + 3000UL;
-          while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);
-          int value = PcConsole.read();
-          encoded[i] = value < 0 ? '0' : (char)value;
-        }
-        encoded[3] = 0;
+        readDirectMenuDigitsR128(encoded, 3);
         newmapper = (uint16_t)atoi(encoded);
         pcMapperDirect = true;
         digit = 3;
@@ -1514,48 +1521,13 @@ chooseMapper:
          4 longHold */
       uint8_t b = checkButton();
 
-      if (b == 1) {
-        if (digit == 0) {
-          if (hundreds < 2)
-            hundreds++;
-          else
-            hundreds = 0;
-        } else if (digit == 1) {
-          if (hundreds == 2) {
-            if (tens < 1)
-              tens++;
-            else
-              tens = 0;
-          } else {
-            if (tens < 9)
-              tens++;
-            else
-              tens = 0;
-          }
-        } else if (digit == 2) {
-          if (units < 9)
-            units++;
-          else
-            units = 0;
-        }
-        break;
-      } else if (b == 2) {
-        if (digit == 0) {
-          if (hundreds > 0)
-            hundreds--;
-          else
-            hundreds = 2;
-        } else if (digit == 1) {
-          if (tens > 0)
-            tens--;
-          else
-            tens = hundreds == 2 ? 1 : 9;
-        } else if (digit == 2) {
-          if (units > 0)
-            units--;
-          else
-            units = 9;
-        }
+      if (b == 1 || b == 2) {
+        const byte limit = digit == 0 ? 2 : (digit == 1 && digits[0] == 2 ? 1 : 9);
+        byte& value = digits[digit];
+        if (b == 1)
+          value = value < limit ? value + 1 : 0;
+        else
+          value = value > 0 ? value - 1 : limit;
         break;
       } else if (b == 3) {
         digit++;
@@ -1566,12 +1538,12 @@ chooseMapper:
   display_Clear();
 
   if (!pcMapperDirect)
-    newmapper = hundreds * 100 + tens * 10 + units;
+    newmapper = digits[0] * 100 + digits[1] * 10 + digits[2];
 
   // Check if valid
   bool validMapper = false;
   for (uint8_t currMaplist = 0; currMaplist < mapcount; currMaplist++) {
-    if (pgm_read_word(mapsize + currMaplist) == newmapper) {
+    if ((pgm_read_word(mapsize + currMaplist) & 0x03FFu) == newmapper) {
       validMapper = true;
       break;
     }
@@ -1608,7 +1580,7 @@ setmapper:
   bool mapfound = false;
   PcConsole.println(FS(SharedFlashText::textSUPPORTEDMAPPERS));
   for (int i = 0; i < mapcount; i++) {
-    mapselect = pgm_read_word(mapsize + i);
+    mapselect = (pgm_read_word(mapsize + i) & 0x03FFu);
     PcConsole.print("[");
     PcConsole.print(mapselect);
     PcConsole.print("]");
@@ -1626,7 +1598,7 @@ setmapper:
   PcConsole.println(newmap);
   newmapper = newmap.toInt();
   for (uint8_t i = 0; i < mapcount; i++) {
-    mapselect = pgm_read_word(mapsize + i);
+    mapselect = (pgm_read_word(mapsize + i) & 0x03FFu);
     if (newmapper == mapselect)
       mapfound = true;
   }
@@ -1648,16 +1620,19 @@ setmapper:
 }
 
 void checkMapperSize() {
-  mapper_NES v;
-  for (uint8_t i = 0; i < mapcount; i++) {
-    memcpy_P(&v, mapsize + i, sizeof(v));
-    if (mapper == v.mapper) {
-      prglo = v.prglo;
-      prghi = v.prghi;
-      chrlo = v.chrlo;
-      chrhi = v.chrhi;
-      ramlo = v.ramlo;
-      ramhi = v.ramhi;
+  for (uint8_t i = 0; i < mapcount; ++i) {
+    const uint16_t key = pgm_read_word(&mapsize[i].idAndPrg);
+    if (mapper == (key & 0x03FFu)) {
+      const uint8_t indexes = pgm_read_byte(&mapsize[i].chrAndRam);
+      const uint8_t prgBounds = pgm_read_byte(mapperBoundsNES + (key >> 10));
+      const uint8_t chrBounds = pgm_read_byte(mapperBoundsNES + (indexes & 31));
+      const uint8_t ramBounds = pgm_read_byte(mapperBoundsNES + (indexes >> 5));
+      prglo = prgBounds & 15;
+      prghi = prgBounds >> 4;
+      chrlo = chrBounds & 15;
+      chrhi = chrBounds >> 4;
+      ramlo = ramBounds & 15;
+      ramhi = ramBounds >> 4;
       break;
     }
   }
@@ -1667,7 +1642,7 @@ void checkMapperSize() {
 static void __attribute__((noinline)) printRomSizeR70_NES(int index, bool chr) {
   display_Clear();
   print_Msg(chr ? F("CHR Size: ") : F("PRG Size: "));
-  println_Msg(pgm_read_word((chr ? CHR : PRG) + index));
+  println_Msg(nesRomSizeAt(index, chr));
 }
 void printPrgSize_NES(int index) {
   printRomSizeR70_NES(index, false);
@@ -1687,10 +1662,22 @@ static void printMenuIndexP20_NES(uint8_t i) {
 }
 #endif
 
+#if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
+static uint8_t finishSizeNavigationR86_NES(int lo, int hi, void (*show)(int)) __attribute__((noinline));
+static uint8_t finishSizeNavigationR86_NES(int lo, int hi, void (*show)(int)) {
+  uint8_t selected = navigateMenu(lo, hi, show);
+#ifdef PC_MENU
+  pcDirectMenuCode = 0;
+  pcCustomControlActive = false;
+#endif
+  display.setCursor(0, 56);
+  return selected;
+}
+#endif
+
 static void setRomSize_NES(bool chr) {
   const uint8_t lo = chr ? chrlo : prglo;
   const uint8_t hi = chr ? chrhi : prghi;
-  const uint16_t* table = chr ? CHR : PRG;
   uint8_t selected;
 
 #ifdef ENABLE_GLOBAL_LOG
@@ -1711,22 +1698,16 @@ static void setRomSize_NES(bool chr) {
       PcConsole.print((chr ? F("[Control] nes-options\tC\tCHR ROMサイズ") : F("[Control] nes-options\tP\tPRG ROMサイズ")));
       for (uint8_t i = lo; i <= hi; i++) {
         printMenuIndexP20_NES(i);
-        PcConsole.print(pgm_read_word(&(table[i])));
+        PcConsole.print(nesRomSizeAt(i, chr));
         PcConsole.print(FS(SharedFlashText::unitKBWithSpace));
       }
       finishPcMenuP30_NES();
     }
 #endif
-    selected = navigateMenu(lo, hi, (chr ? &printChrSize_NES : &printPrgSize_NES));
-#ifdef PC_MENU
-    pcDirectMenuCode = 0;
-    pcCustomControlActive = false;
-#endif
-
-    display.setCursor(0, 56);  // Display selection at bottom
+    selected = finishSizeNavigationR86_NES(lo, hi, chr ? &printChrSize_NES : &printPrgSize_NES);
   }
   print_Msg((chr ? F("CHR SIZE ") : F("PRG SIZE ")));
-  print_Msg(pgm_read_word(&(table[selected])));
+  print_Msg(nesRomSizeAt(selected, chr));
   println_Msg(FS(SharedFlashText::unitK));
   display_Update();
   delay(500);
@@ -1741,7 +1722,7 @@ selectSize:
       PcConsole.print((chr ? F("Select CHR Size:  ") : F("Select PRG Size:  ")));
       PcConsole.print(i);
       PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
-      PcConsole.print(pgm_read_word(&(table[i + lo])));
+      PcConsole.print(nesRomSizeAt(i + lo, chr));
       PcConsole.println(FS(SharedFlashText::unitK));
     }
     PcConsole.print((chr ? F("Enter CHR Size: ") : F("Enter PRG Size: ")));
@@ -1756,7 +1737,7 @@ selectSize:
     }
   }
   PcConsole.print((chr ? F("CHR Size = ") : F("PRG Size = ")));
-  PcConsole.print(pgm_read_word(&(table[selected])));
+  PcConsole.print(nesRomSizeAt(selected, chr));
   PcConsole.println(FS(SharedFlashText::unitK));
 #endif
   EEPROM_writeAnything(chr ? 10 : 9, selected);
@@ -1790,11 +1771,7 @@ static uint16_t __attribute__((noinline)) ramDisplaySizeR70_NES(int index) {
 
 void printRamSize_NES(int index) {
   display_Clear();
-  print_Msg(F("RAM Size: "));
-  if (mapper == 19 && index == 2) {
-    println_Msg(F("128"));
-    return;
-  }
+  print_Msg(FS(SharedFlashText::textRamSizeLabel));
   println_Msg(ramDisplaySizeR70_NES(index));
 }
 #endif
@@ -1820,18 +1797,12 @@ void setRAMSize() {
       for (uint8_t i = 0; i <= ramhi; i++) {
         printMenuIndexP20_NES(i);
         PcConsole.print(ramDisplaySizeR70_NES(i));
-        PcConsole.print((mapper == 16 || mapper == 159 || mapper == 80 || (mapper == 19 && i == 2)) ? F(" B") : F(" KB"));
+        PcConsole.print((mapper == 16 || mapper == 159 || mapper == 80 || (mapper == 19 && i == 2)) ? F(" B") : FS(SharedFlashText::unitKBWithSpace));
       }
       finishPcMenuP30_NES();
     }
 #endif
-    newramsize = navigateMenu(0, ramhi, &printRamSize_NES);
-#ifdef PC_MENU
-    pcDirectMenuCode = 0;
-    pcCustomControlActive = false;
-#endif
-
-    display.setCursor(0, 56);  // Display selection at bottom
+    newramsize = finishSizeNavigationR86_NES(0, ramhi, &printRamSize_NES);
   }
   const bool eeprom = mapper == 16 || mapper == 159;
   print_Msg(eeprom ? F("EEPROM SIZE ") : FS(SharedFlashText::textRAMSIZE));
@@ -1964,13 +1935,11 @@ void checkStatus_NES() {
   printCurrentSettingsLine();
   printBlankLine();
   printNESSettings();
-  printBlankLine();
-  // Prints string out of the common strings array either with or without newline
-  promptAndWaitForButton();
+  blankLineAndWaitForButton();
 }
 
 static void printNESSettings(void) {
-  print_Msg(F("MAPPER:   "));
+  print_Msg(FS(SharedFlashText::textMapperLabel));
   println_Msg(mapper);
   print_Msg(F("PRG SIZE: "));
   print_Msg(prg);
@@ -1978,7 +1947,7 @@ static void printNESSettings(void) {
   print_Msg(F("CHR SIZE: "));
   print_Msg(chr);
   println_Msg(FS(SharedFlashText::unitK));
-  print_Msg(F("RAM SIZE: "));
+  print_Msg(FS(SharedFlashText::textRamSizeCapsLabel));
   if (mapper == 19 && ramsize == 2) {
     println_Msg(FS(SharedFlashText::text128B));
   } else if (mapper == 16 || mapper == 80 || mapper == 159) {
@@ -2098,6 +2067,14 @@ static void __attribute__((noinline)) dumpMaskedPrgR67_NES(word count, word reg,
   }
 }
 
+// Address-selected PRG banks with a zero data byte, retaining the original mask and stride.
+static void __attribute__((noinline)) dumpAddrZeroPrg_NES(word count, word reg, word mask, byte shift, word size, word base, byte step = 1) {
+  for (word i = 0; i < count; i += step) {
+    write_prg_byte(reg + ((i & mask) << shift), 0);
+    dumpBankPRG(0, size, base);
+  }
+}
+
 static void dumpSequentialPRGBanks(uint16_t count, uint16_t reg, uint8_t shift,
                                    uint16_t bankSize, uint16_t base, uint16_t start = 0) {
   for (uint16_t bank = 0; bank < count; ++bank) {
@@ -2179,6 +2156,47 @@ static void writeAndDump235R64_NES(word address, word base) {
 
 static void initMapper19Ram_NES();
 
+static void writePrgBankAndDump16_NES(unsigned int address, uint8_t value, uint16_t base) __attribute__((noinline));
+static void writePrgBankAndDump16_NES(unsigned int address, uint8_t value, uint16_t base) {
+  write_prg_byte(address, value);
+  dumpPRG16KiB(base);
+}
+
+#if OPTION_NES_PACKED_BANK_RECIPES
+static bool __attribute__((noinline)) trySimpleNesRomBanks(bool chr,uint16_t mapper,int16_t units,uint16_t base) {
+  NesSimpleBankJob job;
+  if (!nesSimpleBankJob(chr, mapper, units, job)) return false;
+  for (uint16_t i=0;i<job.count;i+=job.step) {
+    uint16_t address;
+    uint8_t value;
+    nesSimpleBankWrite(job,chr,i,address,value);
+    write_prg_byte(address,value);
+    if (chr) dumpBankCHR(0,job.end);
+    else dumpBankPRG(job.start,job.end,base);
+  }
+  return true;
+}
+#endif
+
+#if OPTION_NES_SHARED_OUTER_BANKS
+// Keep the physical write/read primitives and all ROM data loops intact.
+static void __attribute__((noinline,noclone)) sharedMmc3Outer_NES(
+    bool chr, uint16_t selected, uint16_t bank, uint16_t banks) {
+  nesMmc3OuterBank(chr, selected, bank, banks,
+      [](uint16_t addr, uint8_t value) { write_prg_byte(addr, value); });
+}
+
+static void __attribute__((noinline,noclone)) sharedBusConflict_NES(
+    bool chr, uint16_t banks, uint16_t base, bool mapper94) {
+  nesBusConflictBanks(banks, chr ? 0x8000 : 0xC000,
+      mapper94 ? 0x4000 : 0x8000, chr || mapper94 ? 0x8000 : 0xC000,
+      mapper94 ? 2 : 0,
+      [](uint16_t addr) { return read_prg_byte(addr); },
+      [](uint16_t addr, uint8_t value) { write_prg_byte(addr, value); },
+      [&]() { if (chr) dumpCHR8KiB(); else dumpPRG16KiB(base); });
+}
+#endif
+
 void readPRG(bool readrom) {
   if (!readrom) {
     clearAndUpdateDisplay();
@@ -2191,11 +2209,16 @@ void readPRG(bool readrom) {
     CreatePRGFileInSD();
 
   word base = 0x8000;
+#if !OPTION_NES_SHARED_OUTER_BANKS
   bool busConflict = false;
+#endif
   uint16_t banks;
 
   if (myFile) {
     const int prgBanks16K = int_pow(2, prgsize);
+#if OPTION_NES_PACKED_BANK_RECIPES
+    if (!trySimpleNesRomBanks(false, mapper, prgBanks16K, base))
+#endif
     switch (mapper) {
       case 0:
       case 3:
@@ -2237,6 +2260,9 @@ void readPRG(bool readrom) {
       case 2:   // bus conflicts - fixed last bank
       case 30:  // bus conflicts in non-flashable configuration
         banks = prgBanks16K;
+#if OPTION_NES_SHARED_OUTER_BANKS
+        sharedBusConflict_NES(false, banks, base, false);
+#else
         busConflict = true;
         for (size_t i = 0; i < banks; i++) {
           for (size_t x = 0; x < 0x8000; x++) {
@@ -2251,6 +2277,7 @@ void readPRG(bool readrom) {
           }
           dumpPRG16KiB(base);
         }
+#endif
         break;
 
       case 4:
@@ -2300,6 +2327,9 @@ void readPRG(bool readrom) {
           banks = prgBanks16K * 2;
           initMmc3OuterBanks_NES();
           for (size_t i = 0; i < banks; i++) {
+#if OPTION_NES_SHARED_OUTER_BANKS
+            sharedMmc3Outer_NES(false, mapper, i, banks);
+#else
             if (mapper == 37) {
               if (i == 0) {
                 writeNESRegister6000(0);  // Switch to Lower Block ($0000-$FFFF)
@@ -2385,6 +2415,7 @@ void readPRG(bool readrom) {
               write_prg_byte(0x6002, 0x00);
               write_prg_byte(0x6003, 0x00);
             }
+#endif
             writeMmc3PairR59_NES(0x06, i);
             dumpPRG8KiB(base);
           }
@@ -2396,8 +2427,7 @@ void readPRG(bool readrom) {
         write_prg_byte(0x5100, 3);               // 8K PRG Banks
         for (size_t i = 0; i < banks; i += 2) {  // 128K/256K/512K
           write_prg_byte(0x5114, i | 0x80);
-          write_prg_byte(0x5115, (i + 1) | 0x80);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x5115, (i + 1) | 0x80, base);
         }
         break;
 
@@ -2419,14 +2449,18 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 9:
         dumpSequentialPRGBanks(prgBanks16K * 2, 0xA000, 0, 0x2000, base);
         break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 10:
         dumpSequentialPRGBanks(prgBanks16K, 0xA000, 0, 0x4000, base);
         break;
 
+#endif
       case 11:
       case 144:
         banks = prgBanks16K / 2;
@@ -2449,8 +2483,7 @@ void readPRG(bool readrom) {
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x6008, i);       // Submapper 4
-          write_prg_byte(0x8008, i);       // Submapper 5
-          dumpPRG16KiB(base);  // 16K Banks ($8000-$BFFF)
+          writePrgBankAndDump16_NES(0x8008, i, base); // Submapper 5 // 16K Banks ($8000-$BFFF)
         }
         break;
 
@@ -2459,8 +2492,7 @@ void readPRG(bool readrom) {
         for (size_t i = 0; i < banks; i += 2) {
           writeMmc3PairR59_NES(i & 0xF, (i >> 4) & 0xF);
           write_prg_byte(0x8002, (i + 1) & 0xF);
-          write_prg_byte(0x8003, ((i + 1) >> 4) & 0xF);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x8003, ((i + 1) >> 4) & 0xF, base);
         }
         break;
 
@@ -2474,10 +2506,12 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 21:  // 256K
         dumpSequentialPRGBanks(prgBanks16K * 2, 0xA000, 0, 0x4000, base, 0x2000);
         break;
 
+#endif
       case 22:
       case 23:
       case 25:
@@ -2494,6 +2528,7 @@ void readPRG(bool readrom) {
         dumpSequentialPRGBanks(banks, 0x8000, 0, 0x2000, base);
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 24:
       case 26:  // 256K
       case 29:
@@ -2501,10 +2536,13 @@ void readPRG(bool readrom) {
         dumpSequentialPRGBanks(prgBanks16K, 0x8000, 0, 0x4000, base);
         break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 27:
         dumpSequentialPRGBanks(prgBanks16K * 2, 0xA000, 0, 0x4000, base, 0x2000);
         break;
 
+#endif
       case 28:  // using 32k mode for inner and outer banks, switching only with outer
         banks = prgBanks16K / 2;
         for (byte k = 4; k != 0; ) {
@@ -2573,10 +2611,12 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 38:
         dumpSequentialPRGBanks(prgBanks16K / 2, 0x7000, 0, 0x8000, base);
         break;
 
+#endif
       case 40:
         dumpSequentialPRGBanks(prgBanks16K * 2, 0xFFFF, 0, 0x6000, base, 0x4000);
         if (prgsize > 2) {
@@ -2689,15 +2729,14 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 58:
       case 213:
         banks = prgBanks16K;
-        for (size_t i = 0; i < banks; i += 2) {
-          write_prg_byte(0x8000 + (i & 0x07), 0);
-          dumpPRG32KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 0x07, 0, 0x8000, base, 2);
         break;
 
+#endif
       case 59:
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i += 2) {
@@ -2718,8 +2757,7 @@ void readPRG(bool readrom) {
       case 61:
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8010 | ((i & 0x01) << 5) | ((i >> 1) & 0x0F), 0);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x8010 | ((i & 0x01) << 5) | ((i >> 1) & 0x0F), 0, base);
         }
         break;
 
@@ -2734,15 +2772,16 @@ void readPRG(bool readrom) {
       case 63:  // 3072K total
         banks = prgBanks16K;
         for (size_t i = 0; i < 192; i++) {
-          write_prg_byte(0x8000 + (i << 2), 0);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x8000 + (i << 2), 0, base);
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 66:  // 64K/128K
         dumpSequentialPRGBanks(prgBanks16K / 2, 0x8000, 4, 0x8000, base);
         break;
 
+#endif
       case 67:  // 128K
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {  // 128K
@@ -2751,11 +2790,13 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 68:
       case 73:  // 128K
         dumpSequentialPRGBanks(prgBanks16K, 0xF000, 0, 0x4000, base);
         break;
 
+#endif
       case 69:  // 128K/256K
         banks = prgBanks16K * 2;
         writePair8AR61_NES(8, 0);
@@ -2765,16 +2806,20 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 70:
       case 89:
       case 152:  // 64K/128K
         dumpSequentialPRGBanks(prgBanks16K, 0x8000, 4, 0x4000, base);
         break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 71:  // 64K/128K/256K
         dumpSequentialPRGBanks(prgBanks16K, 0xC000, 0, 0x4000, base);
         break;
 
+#endif
       case 72:  // 128K
       case 92:  // 256K
         banks = prgBanks16K;
@@ -2789,30 +2834,40 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 79:
       case 146:
         dumpSequentialPRGBanks(prgBanks16K / 2, 0x4100, 3, 0x8000, base);
         break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 80:   // 128K
       case 207:  // 256K [CART SOMETIMES NEEDS POWERCYCLE]
         dumpSequentialPRGBanks(prgBanks16K * 2, 0x7EFA, 0, 0x2000, base);
         break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 82:  // 128K
         dumpSequentialPRGBanks(prgBanks16K * 2, 0x7EFA, 2, 0x2000, base);
         break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 85:  // 128K/512K
       case 117:
         dumpSequentialPRGBanks(prgBanks16K * 2, 0x8000, 0, 0x2000, base);
         break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 86:
       case 140:  // 128K
         dumpSequentialPRGBanks(prgBanks16K / 2, 0x6000, 4, 0x8000, base);
         break;
 
+#endif
       case 91:
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
@@ -2832,6 +2887,9 @@ void readPRG(bool readrom) {
 
       case 94:  // bus conflicts - fixed last bank
         banks = prgBanks16K;
+#if OPTION_NES_SHARED_OUTER_BANKS
+        sharedBusConflict_NES(false, banks, base, true);
+#else
         busConflict = true;
         for (size_t i = 0; i < banks; i++) {
           for (size_t x = 0; x < 0x4000; x++) {
@@ -2846,6 +2904,7 @@ void readPRG(bool readrom) {
           }
           dumpPRG16KiB(base);
         }
+#endif
         break;
 
       case 97:   // fixed first bank
@@ -2881,14 +2940,18 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 107:
         dumpSequentialPRGBanks(prgBanks16K / 2, 0xC000, 1, 0x8000, base);
         break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 111:
         dumpSequentialPRGBanks(prgBanks16K / 2, 0x5000, 0, 0x8000, base);
         break;
 
+#endif
       case 112:
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
@@ -2897,10 +2960,12 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 113:
         dumpMaskedPrgR67_NES(prgBanks16K / 2, 0x4100, 0x07, 3, 1, 0x8000, base);
         break;
 
+#endif
       case 114:  // Submapper 0
       case 182:
         banks = prgBanks16K * 2;
@@ -2942,25 +3007,28 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 148:  // Sachen SA-008-A and Tengen 800008 -- Bus conflicts
         dumpSequentialPRGBanks(prgBanks16K / 2, 0x8000, 3, 0x8000, base);
         break;
 
+#endif
       case 153:  // 512K
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {  // 512K
           writeMmc3PairR59_NES(i >> 4, i >> 4);
           write_prg_byte(0x8002, i >> 4);     // PRG Outer Bank
           write_prg_byte(0x8003, i >> 4);     // PRG Outer Bank
-          write_prg_byte(0x8008, i & 0xF);    // PRG Inner Bank
-          dumpPRG16KiB(base);     // 16K Banks ($8000-$BFFF)
+          writePrgBankAndDump16_NES(0x8008, i & 0xF, base); // PRG Inner Bank // 16K Banks ($8000-$BFFF)
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 157:
         dumpSequentialPRGBanks(prgBanks16K, 0x8008, 0, 0x4000, base);
         break;
 
+#endif
       case 162:
       case 163:
         banks = prgBanks16K / 2;
@@ -2972,14 +3040,15 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 168:
         dumpSequentialPRGBanks(prgBanks16K, 0x8000, 6, 0x4000, base);
         break;
 
+#endif
       case 174:  // 128K
         for (size_t i = 0; i < 8; i++) {
-          write_prg_byte(0xFF00 + (i << 4), 0);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0xFF00 + (i << 4), 0, base);
         }
         break;
 
@@ -3005,62 +3074,60 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 189:
         dumpMaskedPrgR67_NES(prgBanks16K / 2, 0x4132, 0x0F, 4, 1, 0x8000, base);
         break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 200:
       case 212:
         banks = prgBanks16K;
-        for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8000 + (i & 0x07), 0);
-          dumpPRG16KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 7, 0, 0x4000, base);
         break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 201:
         banks = prgBanks16K / 2;
-        for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8000 + (i & 0xFF), 0);
-          dumpPRG32KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 0xFF, 0, 0x8000, base);
         break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 202:
         banks = prgBanks16K;
-        for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8000 | (i << 1), 0);
-          dumpPRG16KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 0x3FFF, 1, 0x4000, base);
         break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 203:
         dumpMaskedPrgR67_NES(prgBanks16K, 0x8000, 0x1F, 2, 1, 0x4000, base);
         break;
 
+#endif
       case 210:  // 128K/256K
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i += 2) {
           writeNESRegisterE000( i);      // PRG Bank 0 ($8000-$9FFF) [WRITE NO RAM]
-          write_prg_byte(0xE800, i + 1);  // PRG Bank 1 ($A000-$BFFF) [WRITE NO RAM]
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0xE800, i + 1, base);  // PRG Bank 1 ($A000-$BFFF) [WRITE NO RAM]
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 214:
         banks = prgBanks16K;
-        for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8000 | (i << 2), 0);
-          dumpPRG16KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 0x1FFF, 2, 0x4000, base);
         break;
 
+#endif
       case 221:
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x8000 + ((i << 2) & 0xE0) + ((i << 3) & 0x200), 0);
-          write_prg_byte(0xC000 + (i & 7), 0);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0xC000 + (i & 7), 0, base);
         }
         break;
 
@@ -3068,8 +3135,7 @@ void readPRG(bool readrom) {
       case 255:
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x9000 + ((i & 0x40) << 8) + ((i & 0x3F) << 6), i);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x9000 + ((i & 0x40) << 8) + ((i & 0x3F) << 6), i, base);
         }
         break;
 
@@ -3088,26 +3154,19 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 227:
         banks = prgBanks16K / 2;
-        for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8083 + ((i & 0xF) << 3), 0);
-          dumpPRG32KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8083, 15, 3, 0x8000, base);
         break;
 
+#endif
       case 228:
         banks = prgBanks16K;
         writeNESRegister8000(0);
-        for (size_t i = 0; i < banks; i += 2) {  // up to 1024k PRG
-          write_prg_byte(0x8000 + ((i & 0x3F) << 6), 0);
-          dumpPRG32KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 0x3F, 6, 0x8000, base, 2);  // up to 1024k PRG
         if (prgsize > 5) {  // reading the 3rd 512k PRG chip (Action 52)
-          for (size_t i = 0; i < 32; i += 2) {
-            write_prg_byte(0x9800 + ((i & 0x1F) << 6), 0);
-            dumpPRG32KiB(base);
-          }
+          dumpAddrZeroPrg_NES(32, 0x9800, 0x1F, 6, 0x8000, base, 2);
         }
         break;
 
@@ -3115,8 +3174,7 @@ void readPRG(bool readrom) {
         writeNESRegister8000(0);
         dumpPRG32KiB(base);
         for (size_t i = 2; i < 32; i++) {
-          write_prg_byte(0x8000 + i, i);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x8000 + i, i, base);
         }
         break;
 
@@ -3181,8 +3239,7 @@ void readPRG(bool readrom) {
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x8000 | ((i & 0x38) >> 3), 0);  // A19-A17
-          write_prg_byte(0xC030 | (i & 0x0F), 0);         // A17-A14
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0xC030 | (i & 0x0F), 0, base); // A17-A14
         }
         break;
 
@@ -3194,19 +3251,15 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 240:
         dumpMaskedPrgR67_NES(prgBanks16K / 2, 0x5FFF, 0x0F, 4, 1, 0x8000, base);
         break;
 
+#endif
       case 242:                            // total size is 640k THIS IS NORMAL
-        for (size_t i = 0; i < 32; i++) {  // dump 1st chip of 512k
-          write_prg_byte(0x8400 + (i * 4), 0);
-          dumpPRG16KiB(base);
-        }
-        for (size_t i = 0; i < 8; i++) {  // dump 2nd chip of 128k
-          write_prg_byte(0x8000 + (i * 4), 0);
-          dumpPRG16KiB(base);
-        }
+        dumpAddrZeroPrg_NES(32, 0x8400, 0xFFFF, 2, 0x4000, base);  // 512k chip
+        dumpAddrZeroPrg_NES(8, 0x8000, 0xFFFF, 2, 0x4000, base);   // 128k chip
         break;
 
       case 246:
@@ -3230,8 +3283,7 @@ void readPRG(bool readrom) {
       case 261:
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0xF000 + ((i & 0x0E) << 6) + ((i & 0x01) << 5), i);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0xF000 + ((i & 0x0E) << 6) + ((i & 0x01) << 5), i, base);
         }
         break;
 
@@ -3265,15 +3317,16 @@ void readPRG(bool readrom) {
       case 290:
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
-          write_prg_byte(0x8000 | ((i << 10) & 0x7800) | ((i << 6) & 0x40), i);
-          dumpPRG16KiB(base);
+          writePrgBankAndDump16_NES(0x8000 | ((i << 10) & 0x7800) | ((i << 6) & 0x40), i, base);
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 312:
         dumpSequentialPRGBanks(prgBanks16K, 0x6000, 0, 0x4000, base);
         break;
 
+#endif
       case 314: // 1024K/2048K
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
@@ -3330,10 +3383,12 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 399:
         dumpSequentialPRGBanks(prgBanks16K, 0xE001, 0, 0x4000, base);
         break;
 
+#endif
       case 446:
         banks = prgBanks16K * 2;
         write_prg_byte(0x5003, 0);
@@ -3355,14 +3410,13 @@ void readPRG(bool readrom) {
         }
         break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
       case 519:
         banks = prgBanks16K;
-        for (size_t i = 0; i < banks; i += 2) {
-          write_prg_byte(0x8000 + (i & 0x3F), 0);
-          dumpPRG32KiB(base);
-        }
+        dumpAddrZeroPrg_NES(banks, 0x8000, 0x3F, 0, 0x8000, base, 2);
         break;
 
+#endif
       case 552:
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
@@ -3443,13 +3497,21 @@ static void dumpRegisterGroupChrR82_NES(size_t bankCount, uint16_t firstAddress,
   }
 }
 
+static void writeChrBankAndDump8_NES(unsigned int address, uint8_t value) __attribute__((noinline));
+static void writeChrBankAndDump8_NES(unsigned int address, uint8_t value) {
+  write_prg_byte(address, value);
+  dumpCHR8KiB();
+}
+
 void readCHR(bool readrom) {
   if (!readrom) {
     clearAndUpdateDisplay();
   }
 
   uint16_t banks;
+#if !OPTION_NES_SHARED_OUTER_BANKS
   bool busConflict = false;
+#endif
 
   rgbLed(green_color);
   set_address(0);
@@ -3464,6 +3526,9 @@ void readCHR(bool readrom) {
     if (myFile) {
       const int chrBanks4K = int_pow(2, chrsize);
       const auto mapperForMmc3 = mapper;
+#if OPTION_NES_PACKED_BANK_RECIPES
+      if (!trySimpleNesRomBanks(true, mapper, chrBanks4K, 0))
+#endif
       switch (mapper) {
 
         case 0:  // 8K
@@ -3490,6 +3555,9 @@ void readCHR(bool readrom) {
         case 148:  // Sachen SA-008-A and Tengen 800008 - Bus conflicts
         case 152:  // 128K
           banks = chrBanks4K / 2;
+#if OPTION_NES_SHARED_OUTER_BANKS
+          sharedBusConflict_NES(true, banks, 0, false);
+#else
           busConflict = true;
           for (size_t i = 0; i < banks; i++) {
             for (size_t x = 0; x < 0x8000; x++) {
@@ -3504,6 +3572,7 @@ void readCHR(bool readrom) {
             }
             dumpCHR8KiB();
           }
+#endif
           break;
 
         case 4:
@@ -3540,6 +3609,9 @@ void readCHR(bool readrom) {
           initMmc3OuterBanks_NES();
           
           for (size_t i = 0; i < banks; i++) {
+#if OPTION_NES_SHARED_OUTER_BANKS
+            sharedMmc3Outer_NES(true, mapperForMmc3, i, banks);
+#else
             if (mapperForMmc3 == 12) {
               write_prg_byte(0x4132, (i & 0x100) >> 8 | (i & 0x100) >> 4);
             }
@@ -3600,6 +3672,7 @@ void readCHR(bool readrom) {
               writeNESRegister5000((i & 0x80) >> 4);
               writeNESRegister6000((i & 0x80) >> 4);
             }
+#endif
             writeMmc3PairR59_NES(0x02, i);
             dumpBankCHR(0x1000, 0x1400);
           }
@@ -3611,8 +3684,7 @@ void readCHR(bool readrom) {
           for (size_t i = 0; i < banks; i++) {
             if (i <= 24 && (i & 7) == 0)
               write_prg_byte(0x5130, i >> 3);
-            write_prg_byte(0x5127, i);
-            dumpCHR8KiB();
+            writeChrBankAndDump8_NES(0x5127, i);
           }
           break;
 
@@ -3626,11 +3698,13 @@ void readCHR(bool readrom) {
           }
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 11:
         case 144:
           dumpAddrValueChrR68_NES(chrBanks4K / 2, 0xFFB0, 0xFFFF, 4, 0x2000);
           break;
 
+#endif
         case 16:
         case 159:  // 128K/256K
           banks = chrBanks4K * 4;
@@ -3710,16 +3784,20 @@ void readCHR(bool readrom) {
           dumpVrcChrR64_NES(banks, 0xB001, 0xFF);
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 32:  // 128K
         case 65:  // 128K/256K
           dumpSequentialCHRBanks(chrBanks4K * 4, 0xB000, 0, 0x400);
           break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 33:  // 128K/256K
         case 48:  // 256K
           dumpSequentialCHRBanks(chrBanks4K * 2, 0x8002, 0, 0x800);
           break;
 
+#endif
         case 34:  // NINA
           banks = chrBanks4K;
           for (size_t i = 0; i < banks; i++) {
@@ -3742,14 +3820,18 @@ void readCHR(bool readrom) {
           }
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 36:
           dumpSequentialCHRBanks(chrBanks4K / 2, 0x4200, 0, 0x2000);
           break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 38:
           dumpSequentialCHRBanks(chrBanks4K / 2, 0x7000, 2, 0x2000);
           break;
 
+#endif
         case 41:
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
@@ -3759,10 +3841,12 @@ void readCHR(bool readrom) {
           }
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 42:
           dumpMaskedChrR65_NES(chrBanks4K, 0x8000, 0x0F, 0x1000);
           break;
 
+#endif
         case 45:  // 128K/256K/512K/1024K
           banks = chrBanks4K * 4;
           writeNESRegisterA001(0x80);  // Unlock Write Protection - not used by some carts
@@ -3783,19 +3867,23 @@ void readCHR(bool readrom) {
           }
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 56:
           dumpSequentialCHRBanks(chrBanks4K * 4, 0xFC00, 0, 0x400);
           break;
 
+#endif
         case 57:
           dumpPulseChrR65_NES(chrBanks4K / 2, 0x8800, 0x8000, 0, 0x80);
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 58:
         case 213:
           dumpAddrChrR66_NES(chrBanks4K / 2, 0x07, 3);
           break;
 
+#endif
         case 59:
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
@@ -3812,10 +3900,12 @@ void readCHR(bool readrom) {
           }
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 61:
           dumpAddrChrR66_NES(chrBanks4K / 2, 0xFFFF, 8);
           break;
 
+#endif
         case 62:
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
@@ -3824,10 +3914,12 @@ void readCHR(bool readrom) {
           }
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 67:  // 128K
           dumpSequentialCHRBanks(chrBanks4K * 2, 0x8800, 0, 0x800);
           break;
 
+#endif
         case 68:  // 128K/256K
           banks = chrBanks4K * 2;
           dumpRegisterGroupChrR82_NES(banks, 0x8000, 0x1000, 4);
@@ -3869,19 +3961,25 @@ void readCHR(bool readrom) {
           }
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 77:  // 32K
           dumpSequentialCHRBanks(chrBanks4K * 2, 0x8000, 4, 0x800);
           break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 78:  // 128K
           dumpSequentialCHRBanks(chrBanks4K / 2, 0x8000, 4, 0x2000);
           break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 79:
         case 146:
           dumpSequentialCHRBanks(chrBanks4K / 2, 0x4100, 0, 0x2000);
           break;
 
+#endif
         case 80:   // 128K/256K
         case 82:   // 128K/256K
         case 207:  // 128K [CART SOMETIMES NEEDS POWERCYCLE]
@@ -3960,10 +4058,12 @@ void readCHR(bool readrom) {
 
 
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 107:
           dumpSequentialCHRBanks(chrBanks4K / 2, 0xC000, 0, 0x2000);
           break;
 
+#endif
         case 112:
           banks = chrBanks4K * 4;
           for (size_t i = 0; i < banks; i++) {
@@ -3975,8 +4075,7 @@ void readCHR(bool readrom) {
         case 113:
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
-            write_prg_byte(0x4100, (i & 0x08) << 3 | (i & 0x07));
-            dumpCHR8KiB();
+            writeChrBankAndDump8_NES(0x4100, (i & 0x08) << 3 | (i & 0x07));
           }
           break;
 
@@ -3991,19 +4090,25 @@ void readCHR(bool readrom) {
           }
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 117:
           dumpSequentialCHRBanks(chrBanks4K * 4, 0xA000, 0, 0x400);
           break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 122:
         case 184:  // 16K/32K
           dumpSequentialCHRBanks(chrBanks4K, 0x6000, 0, 0x1000);
           break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 140:  // 32K/128K
           dumpSequentialCHRBanks(chrBanks4K / 2, 0x6000, 0, 0x2000);
           break;
 
+#endif
         case 154:  // 128K
           for (size_t i = 0; i < 64; i += 2) {
             writeMmc3PairR59_NES(0, i);
@@ -4053,32 +4158,42 @@ void readCHR(bool readrom) {
           }
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 200:
         case 212:
           dumpAddrChrR66_NES(chrBanks4K / 2, 0x07, 0);
           break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 201:
           dumpAddrChrR66_NES(chrBanks4K / 2, 0xFF, 0);
           break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 202:
           dumpAddrChrR66_NES(chrBanks4K / 2, 0xFFFF, 1);
           break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 203:
           dumpMaskedChrR65_NES(chrBanks4K / 2, 0x8000, 0x03, 0x2000);
           break;
 
+#endif
         case 210:  // 128K/256K
           write_prg_byte(0xE800, 0xC0);  // CHR RAM DISABLE (Bit 6 and 7) [WRITE NO RAM]
           dumpSequentialCHRBanks(chrBanks4K * 4, 0x8000, 0, 0x400);
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 214:
           dumpAddrChrR66_NES(chrBanks4K / 2, 0xFFFF, 2);
           break;
 
+#endif
         case 225:
         case 255:
           banks = chrBanks4K / 2;
@@ -4101,14 +4216,18 @@ void readCHR(bool readrom) {
           dumpAddrValueChrR68_NES(32, 0x8000, 0xFFFF, 0, 0x2000);
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 236:
           dumpAddrChrR66_NES(chrBanks4K / 2, 0x0F, 0);
           break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 240:
           dumpMaskedChrR65_NES(chrBanks4K / 2, 0x5FFF, 0xF, 0x2000);
           break;
 
+#endif
         case 246:
           banks = chrBanks4K / 2;
           dumpRegisterGroupChrR82_NES(banks, 0x6004, 1, 4);
@@ -4120,23 +4239,28 @@ void readCHR(bool readrom) {
           dumpVrcChrR64_NES(banks, 0xB004, 0xFF);
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 261:
           dumpAddrValueChrR68_NES(chrBanks4K / 2, 0xF000, 0x0F, 0, 0x2000);
           break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 286:
           dumpAddrValueChrR68_NES(chrBanks4K * 2, 0x8000, 0xFFFF, 0, 0x800);
           break;
 
+#endif
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 288:
           dumpAddrValueChrR68_NES(chrBanks4K / 2, 0x8000, 0x07, 0, 0x2000);
           break;
 
+#endif
         case 290:
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
-            write_prg_byte(0x8000 | ((i << 5) & 0x300) | (i & 0x07), i);
-            dumpCHR8KiB();
+            writeChrBankAndDump8_NES(0x8000 | ((i << 5) & 0x300) | (i & 0x07), i);
           }
           break;
 
@@ -4149,10 +4273,12 @@ void readCHR(bool readrom) {
           }
           break;
 
+#if !OPTION_NES_PACKED_BANK_RECIPES
         case 319:  // 64K
           dumpSequentialCHRBanks(chrBanks4K / 2, 0x6000, 4, 0x2000);
           break;
 
+#endif
         case 331:
           banks = chrBanks4K;
           for (size_t i = 0; i < banks; i++) {
@@ -4206,7 +4332,7 @@ static void writeNesSaveLog(uint32_t saveSize, uint32_t saveCrc) {
       myFile.println(F("Manual DB selection"));
     myFile.print(F("Mapper: "));
     myFile.println(mapper);
-    myFile.print(F("Save size: "));
+    myFile.print(FS(SharedFlashText::textSaveSizeLabel));
     myFile.print(saveSize);
     myFile.println(FS(SharedFlashText::textBytes));
     char crcText[9];
@@ -4440,10 +4566,7 @@ void writeRAM() {
 
     resetStorageAndAppendPath();
 
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textWritingFile));
-    println_Msg(filePath);
-    showFileNameAndUpdate();
+    showSelectedWriteFile();
 
     //open file on sd card
     if (openSelectedFileForRead()) {
@@ -4823,10 +4946,7 @@ void writeFLASH() {
     resetStorageAndAppendPath();
 
     rgbLed(red_color);
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textWritingFile));
-    println_Msg(filePath);
-    showFileNameAndUpdate();
+    showSelectedWriteFile();
 
     uint8_t bytecheck;
     uint16_t banks;
@@ -4924,36 +5044,6 @@ void A29040B_PRG_Write(uint16_t address, uint8_t data) {
   delayMicroseconds(20);          // Typical 14us
 }
 
-void A29040B_PRG_SectorErase(uint16_t sec) {
-  if (flashfound) {
-    write_prg_byte(0x9555, 0xAA);
-    write_prg_byte(0xAAAA, 0x55);
-    write_prg_byte(0x9555, 0x80);  //->setup
-    write_prg_byte(0x9555, 0xAA);
-    write_prg_byte(0xAAAA, 0x55);
-    write_prg_byte(sec, 0x30);  //->erase
-    delay(1000);                // WAIT MORE
-  } else {
-    println_Msg(FS(SharedFlashText::textFLASHNOTDETECTEDORSECTORPROTECTED));
-  }
-}
-
-void A29040B_PRG_ChipErase() {
-  if (flashfound) {
-    write_prg_byte(0x9555, 0xAA);
-    write_prg_byte(0xAAAA, 0x55);
-    write_prg_byte(0x9555, 0x80);  //->setup
-    write_prg_byte(0x9555, 0xAA);
-    write_prg_byte(0xAAAA, 0x55);
-    write_prg_byte(0x9555, 0x10);  //->erase
-    delay(8000);                   // WAIT MORE
-  } else {
-    println_Msg(FS(SharedFlashText::textFLASHNOTDETECTEDORSECTORPROTECTED));
-  }
-}
-
-// CHR ================================================
-
 void A29040B_CHR_ResetFlash() {  // Reset Flash
   write_chr_byte(0x0555, 0xAA);  // Original address for CHR
   write_chr_byte(0x02AA, 0x55);  // Original address for CHR
@@ -4969,33 +5059,42 @@ void A29040B_CHR_Write(uint16_t address, uint8_t data) {
   delayMicroseconds(20);          // Typical 14us
 }
 
-
-void A29040B_CHR_SectorErase(uint16_t sec) {
+// Shared A29040B erase sequence for PRG and CHR flash.
+static void A29040B_Erase(void (*writeByte)(unsigned int, uint8_t),
+                          uint16_t unlockAddress1, uint16_t unlockAddress2,
+                          uint16_t targetAddress, uint8_t eraseCommand,
+                          unsigned long waitMs) __attribute__((noinline));
+static void A29040B_Erase(void (*writeByte)(unsigned int, uint8_t),
+                          uint16_t unlockAddress1, uint16_t unlockAddress2,
+                          uint16_t targetAddress, uint8_t eraseCommand,
+                          unsigned long waitMs) {
   if (flashfound) {
-    write_chr_byte(0x0555, 0xAA);  // Original address for CHR
-    write_chr_byte(0x02AA, 0x55);  // Original address for CHR
-    write_chr_byte(0x0555, 0x80);  // Erase Setup with original address
-    write_chr_byte(0x0555, 0xAA);  // Original address for CHR
-    write_chr_byte(0x02AA, 0x55);  // Original address for CHR
-    write_chr_byte(sec, 0x30);     // Sector Erase Command with sector address
-    delay(1000);                   // WAIT MORE
+    writeByte(unlockAddress1, 0xAA);
+    writeByte(unlockAddress2, 0x55);
+    writeByte(unlockAddress1, 0x80);
+    writeByte(unlockAddress1, 0xAA);
+    writeByte(unlockAddress2, 0x55);
+    writeByte(targetAddress, eraseCommand);
+    delay(waitMs);
   } else {
     println_Msg(FS(SharedFlashText::textFLASHNOTDETECTEDORSECTORPROTECTED));
   }
 }
 
+void A29040B_PRG_SectorErase(uint16_t sec) {
+  A29040B_Erase(write_prg_byte, 0x9555, 0xAAAA, sec, 0x30, 1000);
+}
+
+void A29040B_PRG_ChipErase() {
+  A29040B_Erase(write_prg_byte, 0x9555, 0xAAAA, 0x9555, 0x10, 8000);
+}
+
+void A29040B_CHR_SectorErase(uint16_t sec) {
+  A29040B_Erase(write_chr_byte, 0x0555, 0x02AA, sec, 0x30, 1000);
+}
+
 void A29040B_CHR_ChipErase() {
-  if (flashfound) {
-    write_chr_byte(0x0555, 0xAA);  // Original address for CHR
-    write_chr_byte(0x02AA, 0x55);  // Original address for CHR
-    write_chr_byte(0x0555, 0x80);  // Erase Setup with original address
-    write_chr_byte(0x0555, 0xAA);  // Original address for CHR
-    write_chr_byte(0x02AA, 0x55);  // Original address for CHR
-    write_chr_byte(0x0555, 0x10);  // Chip Erase Command with original address
-    delay(8000);                   // WAIT MORE
-  } else {
-    println_Msg(FS(SharedFlashText::textFLASHNOTDETECTEDORSECTORPROTECTED));
-  }
+  A29040B_Erase(write_chr_byte, 0x0555, 0x02AA, 0x0555, 0x10, 8000);
 }
 #define A29040B_TITLE "FLASH A29040B MAPPER 0"
 

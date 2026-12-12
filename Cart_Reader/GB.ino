@@ -3,6 +3,11 @@
 //******************************************
 #ifdef ENABLE_GBX
 
+#if OPTION_SD_OTHER_FASTCRC
+void readROM_GB(SdRomFastStream& stream);
+void compare_checksums_GB(const SdRomFastStream& stream);
+#endif
+
 /******************************************
    Variables
  *****************************************/
@@ -16,13 +21,10 @@ boolean audioWE = 0;
    Menu
  *****************************************/
 // GBx start menu
-static const char gbxMenuItem1[] PROGMEM = "Game Boy (Color)";
-static const char gbxMenuItem2[] PROGMEM = "GB Advance (3V)";
-static const char gbxMenuItem3[] PROGMEM = "Flash Repro";
 static const char gbxMenuItem4[] PROGMEM = "NPower GB Memory";
 static const char gbxMenuItem5[] PROGMEM = "Flash Codebreaker";
 static const char gbxMenuItem6[] PROGMEM = "Flash Datel Device";
-static const char* const menuOptionsGBx[] PROGMEM = { gbxMenuItem1, gbxMenuItem2, gbxMenuItem3, gbxMenuItem4, gbxMenuItem5, gbxMenuItem6, FSTRING_RESET };
+static const char* const menuOptionsGBx[] PROGMEM = { SharedFlashText::textGameBoyColor, SharedFlashText::textGBAdvance3V, SharedFlashText::textFlashRepro, gbxMenuItem4, gbxMenuItem5, gbxMenuItem6, FSTRING_RESET };
 
 // GB menu items
 static const char* const menuOptionsGB[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_RESET };
@@ -165,7 +167,7 @@ void gbxMenu() {
   // create menu with title and 5 options to choose from
   unsigned char gbType;
   // Copy menuOptions out of progmem
-  gbType = chooseFlashMenuOption(F("Select Game Boy"), menuOptionsGBx, 7);
+  gbType = chooseFlashMenuOption(FS(SharedFlashText::textSelectGameBoy), menuOptionsGBx, 7);
 
   // wait for user choice to come back from the question box menu
   switch (gbType) {
@@ -313,9 +315,7 @@ void gbxMenu() {
               println_Msg(F("to B2 (Bank 2)"));
               println_Msg(F("if you want to flash"));
               println_Msg(F("a second game"));
-              printBlankLine();
-              // Prints string out of the common strings array either with or without newline
-              promptAndWaitForButton();
+              blankLineAndWaitForButton();
 
               // Flash second bank without erase
               // Change working dir to root
@@ -392,11 +392,7 @@ void gbxMenu() {
                   writeSRAM_GB();
                   unsigned long wrErrors;
                   wrErrors = verifySRAM_GB();
-                  if (wrErrors == 0) {
-                    showVerifiedAndUpdate();
-                  } else {
-                    showVerificationErrorCount(wrErrors);
-                  }
+                  reportSaveVerification(wrErrors);
                   break;
                 }
               }
@@ -509,15 +505,24 @@ void gbMenu() {
   // wait for user choice to come back from the question box menu
   if (mainMenu <= 2) display_Clear();
   switch (mainMenu) {
-    case 0:
+    case 0: {
       // Change working dir to root
       changeToStorageRoot();
+      sdHostBegin(1);
+#if OPTION_SD_OTHER_FASTCRC
+      SdRomFastStream stream;
+      readROM_GB(stream);
+      if (!PcLink::usingPcStorage()) compare_checksums_GB(stream);
+#else
       readROM_GB();
       if (!PcLink::usingPcStorage()) compare_checksums_GB();
+#endif
 #ifdef ENABLE_GLOBAL_LOG
       save_log();
 #endif
+      sdHostFinish();
       break;
+    }
 
     case 1:
     case 2:
@@ -540,10 +545,7 @@ void gbMenu() {
           else {
             writeSRAM_GB();
             unsigned long wrErrors = verifySRAM_GB();
-            if (wrErrors == 0)
-              showVerifiedAndUpdate();
-            else
-              showVerificationErrorCount(wrErrors);
+            reportSaveVerification(wrErrors);
           }
         }
       } else {
@@ -616,58 +618,77 @@ void showCartInfo_GB() {
     showRomRevision();
 
     print_Msg(FS(FSTRING_MAPPER));
-    static const char mapperLabel0[] PROGMEM = "none";
-    static const char mapperLabel1[] PROGMEM = "MBC1";
-    static const char mapperLabel2[] PROGMEM = "MBC2";
-    static const char mapperLabel3[] PROGMEM = "MMM01";
-    static const char mapperLabel4[] PROGMEM = "MBC3";
-    static const char mapperLabel5[] PROGMEM = "MBC4";
-    static const char mapperLabel6[] PROGMEM = "MBC5";
-    static const char mapperLabel7[] PROGMEM = "MBC6";
-    static const char mapperLabel8[] PROGMEM = "MBC7";
-    static const char mapperLabel9[] PROGMEM = "Camera";
-    static const char mapperLabel10[] PROGMEM = "TAMA5";
-    static const char mapperLabel11[] PROGMEM = "HuC-3";
-    static const char mapperLabel12[] PROGMEM = "HuC-1";
-    static const char mapperLabel13[] PROGMEM = "MBC1M";
-    static const char mapperLabel14[] PROGMEM = "M161";
-    struct MapperRange { uint16_t first; uint16_t last; const char* label; };
-    static const MapperRange mapperRanges[] PROGMEM = {
-      {0, 0, mapperLabel0},
-      {8, 9, mapperLabel0},
-      {1, 3, mapperLabel1},
-      {5, 6, mapperLabel2},
-      {11, 13, mapperLabel3},
-      {15, 19, mapperLabel4},
-      {21, 23, mapperLabel5},
-      {25, 29, mapperLabel6},
-      {309, 309, mapperLabel6},
-      {32, 32, mapperLabel7},
-      {34, 34, mapperLabel8},
-      {252, 252, mapperLabel9},
-      {253, 253, mapperLabel10},
-      {254, 254, mapperLabel11},
-      {255, 255, mapperLabel12},
-      {257, 257, mapperLabel13},
-      {259, 259, mapperLabel13},
-      {260, 260, mapperLabel14}
+    struct MapperNames {
+      char mapperLabel0[sizeof("none")];
+      char mapperLabel1[sizeof("MBC1")];
+      char mapperLabel2[sizeof("MBC2")];
+      char mapperLabel3[sizeof("MMM01")];
+      char mapperLabel4[sizeof("MBC3")];
+      char mapperLabel5[sizeof("MBC4")];
+      char mapperLabel6[sizeof("MBC5")];
+      char mapperLabel7[sizeof("MBC6")];
+      char mapperLabel8[sizeof("MBC7")];
+      char mapperLabel9[sizeof("Camera")];
+      char mapperLabel10[sizeof("TAMA5")];
+      char mapperLabel11[sizeof("HuC-3")];
+      char mapperLabel12[sizeof("HuC-1")];
+      char mapperLabel13[sizeof("MBC1M")];
+      char mapperLabel14[sizeof("M161")];
     };
-    for (byte i = 0; i < sizeof(mapperRanges) / sizeof(mapperRanges[0]); ++i) {
-      if (romType >= pgm_read_word(&mapperRanges[i].first) && romType <= pgm_read_word(&mapperRanges[i].last)) {
-        print_Msg(FS((const char*)pgm_read_ptr(&mapperRanges[i].label)));
-        break;
-      }
+    static_assert(sizeof(MapperNames) <= 256, "Mapper names must fit byte offsets");
+    static const MapperNames names PROGMEM = {
+      "none",
+      "MBC1",
+      "MBC2",
+      "MMM01",
+      "MBC3",
+      "MBC4",
+      "MBC5",
+      "MBC6",
+      "MBC7",
+      "Camera",
+      "TAMA5",
+      "HuC-3",
+      "HuC-1",
+      "MBC1M",
+      "M161",
+    };
+    constexpr byte noLabel = 0xFF;
+    static_assert(sizeof(MapperNames) < noLabel, "Reserve an offset for unknown mappers");
+    static const byte nameOffsets[] PROGMEM = {
+      // mapper IDs 0 through 34
+      offsetof(MapperNames, mapperLabel0), offsetof(MapperNames, mapperLabel1), offsetof(MapperNames, mapperLabel1), offsetof(MapperNames, mapperLabel1),
+      noLabel, offsetof(MapperNames, mapperLabel2), offsetof(MapperNames, mapperLabel2), noLabel,
+      offsetof(MapperNames, mapperLabel0), offsetof(MapperNames, mapperLabel0), noLabel, offsetof(MapperNames, mapperLabel3),
+      offsetof(MapperNames, mapperLabel3), offsetof(MapperNames, mapperLabel3), noLabel, offsetof(MapperNames, mapperLabel4),
+      offsetof(MapperNames, mapperLabel4), offsetof(MapperNames, mapperLabel4), offsetof(MapperNames, mapperLabel4), offsetof(MapperNames, mapperLabel4),
+      noLabel, offsetof(MapperNames, mapperLabel5), offsetof(MapperNames, mapperLabel5), offsetof(MapperNames, mapperLabel5),
+      noLabel, offsetof(MapperNames, mapperLabel6), offsetof(MapperNames, mapperLabel6), offsetof(MapperNames, mapperLabel6),
+      offsetof(MapperNames, mapperLabel6), offsetof(MapperNames, mapperLabel6), noLabel, noLabel,
+      offsetof(MapperNames, mapperLabel7), noLabel, offsetof(MapperNames, mapperLabel8),
+      // IDs 252 through 255
+      offsetof(MapperNames, mapperLabel9), offsetof(MapperNames, mapperLabel10), offsetof(MapperNames, mapperLabel11), offsetof(MapperNames, mapperLabel12),
+      // IDs 257 through 260
+      offsetof(MapperNames, mapperLabel13), noLabel, offsetof(MapperNames, mapperLabel13), offsetof(MapperNames, mapperLabel14),
+      // ID 309
+      offsetof(MapperNames, mapperLabel6),
+    };
+    const uint16_t type = uint16_t(romType);
+    byte index = noLabel;
+    if (type <= 34) index = byte(type);
+    else if (type >= 252 && type <= 255) index = 35 + byte(type - 252);
+    else if (type >= 257 && type <= 260) index = 39 + byte(type - 257);
+    else if (type == 309) index = 43;
+    if (index != noLabel) {
+      const byte offset = pgm_read_byte(nameOffsets + index);
+      if (offset != noLabel) print_Msg(FS(reinterpret_cast<const char*>(&names) + offset));
     }
 
     printBlankLine();
     printRomSizeLabel();
-    static const char size1MB[] PROGMEM = "1 MB";
-    static const char size2MB[] PROGMEM = "2 MB";
-    static const char size4MB[] PROGMEM = "4 MB";
-    static const char size8MB[] PROGMEM = "8 MB";
     static const char* const romSizeLabels[] PROGMEM = {
       SharedFlashText::text32KB, SharedFlashText::text64KB, SharedFlashText::text128KB,
-      SharedFlashText::text256KB, SharedFlashText::text512KB, size1MB, size2MB, size4MB, size8MB
+      SharedFlashText::text256KB, SharedFlashText::text512KB, SharedFlashText::text1MB, SharedFlashText::text2MB, SharedFlashText::text4MB, SharedFlashText::text8MB
     };
     if (romSize < sizeof(romSizeLabels) / sizeof(romSizeLabels[0]))
       print_Msg(FS((const char*)pgm_read_ptr(&romSizeLabels[romSize])));
@@ -677,44 +698,28 @@ void showCartInfo_GB() {
     //println_Msg(romBanks);
 
     print_Msg(FS(SharedFlashText::textSaveSize));
-    switch (sramSize) {
-      case 0:
-        if (romType == 6) {
-          print_Msg(F("512 Byte"));
-        } else if (romType == 0x22) {
-          print_Msg(lastByte);
-          print_Msg(F(" Byte"));
-        } else if (romType == 0xFD) {
-          print_Msg(F("32 Byte"));
-        } else {
-          print_Msg(FS(SharedFlashText::textNone));
-        }
-        break;
-      case 1:
-        print_Msg(F("2 KB"));
-        break;
-
-      case 2:
-        print_Msg(F("8 KB"));
-        break;
-
-      case 3:
-        if (romType == 0x20) {
-          print_Msg(F("1.03 MB"));
-        } else {
-          print_Msg(FS(SharedFlashText::text32KB));
-        }
-        break;
-
-      case 4:
-        print_Msg(FS(SharedFlashText::text128KB));
-        break;
-
-      case 5:
-        print_Msg(FS(SharedFlashText::text64KB));
-        break;
-
-      default: print_Msg(FS(SharedFlashText::textNone));
+    if (sramSize == 0) {
+      if (romType == 6) {
+        print_Msg(F("512 Byte"));
+      } else if (romType == 0x22) {
+        print_Msg(lastByte);
+        print_Msg(F(" Byte"));
+      } else if (romType == 0xFD) {
+        print_Msg(F("32 Byte"));
+      } else {
+        print_Msg(FS(SharedFlashText::textNone));
+      }
+    } else if (sramSize == 3 && romType == 0x20) {
+      print_Msg(F("1.03 MB"));
+    } else {
+      static const char* const sizes[] PROGMEM = {
+        SharedFlashText::text32KB + 1, SharedFlashText::text128KB + 2,
+        SharedFlashText::text32KB, SharedFlashText::text128KB, SharedFlashText::text64KB
+      };
+      if (sramSize >= 1 && sramSize <= sizeof(sizes) / sizeof(sizes[0]))
+        print_Msg(FS((const char*)pgm_read_ptr(&sizes[sramSize - 1])));
+      else
+        print_Msg(FS(SharedFlashText::textNone));
     }
     printBlankLine();
     //print_Msg(F("Checksum: "));
@@ -722,9 +727,7 @@ void showCartInfo_GB() {
     //display_Update();
 
     // Wait for user input
-    printBlankLine();
-    // Prints string out of the common strings array either with or without newline
-    promptAndWaitForButton();
+    blankLineAndWaitForButton();
   } else {
     print_FatalError(FS(SharedFlashText::textGAMEPAKERROR));
   }
@@ -818,14 +821,16 @@ static void writeGBRegister1000(byte data) {
   writeByte_GB(0x1000, data);
 }
 
-void writeByte_GB(int myAddress, byte myData, boolean audio_as_WE) {
-  // Set address
+static void setupWriteBus_GB(int myAddress, byte myData) __attribute__((noinline));
+static void setupWriteBus_GB(int myAddress, byte myData) {
   PORTF = myAddress & 0xFF;
   PORTK = (myAddress >> 8) & 0xFF;
-  // Set data
   PORTC = myData;
-  // Switch data pins to output
   DDRC = 0xFF;
+}
+
+void writeByte_GB(int myAddress, byte myData, boolean audio_as_WE) {
+  setupWriteBus_GB(myAddress, myData);
 
   // Wait till output is stable
   __asm__("nop\n\t"
@@ -911,13 +916,7 @@ byte readByteSRAM_GB(word myAddress) {
 
 // Triggers CS and CLK pin
 void writeByteSRAM_GB(int myAddress, byte myData) {
-  // Set address
-  PORTF = myAddress & 0xFF;
-  PORTK = (myAddress >> 8) & 0xFF;
-  // Set data
-  PORTC = myData;
-  // Switch data pins to output
-  DDRC = 0xFF;
+  setupWriteBus_GB(myAddress, myData);
 
   __asm__("nop\n\t"
           "nop\n\t"
@@ -989,10 +988,7 @@ void getCartInfo_GB() {
 
   if (headerChecksum != sdBuffer[0x14D]) {
     print_Error(F("HEADER CHECKSUM ERROR"));
-    printBlankLine();
-    printBlankLine();
-    printBlankLine();
-    println_Msg(FS(SharedFlashText::textPressButtonTo));
+    showHeaderRetryPrompt();
     println_Msg(F("ignore or clean"));
     println_Msg(F("cart and try again"));
     updateDisplayAndWait();
@@ -1051,7 +1047,7 @@ void getCartInfo_GB() {
   }
   for (int addr = 0x0134; addr <= 0x0143 - x; addr++) {
     myByte = sdBuffer[addr];
-    if (isprint(myByte) && myByte != '<' && myByte != '>' && myByte != ':' && myByte != '"' && myByte != '/' && myByte != '\\' && myByte != '|' && myByte != '?' && myByte != '*') {
+    if (isprint(myByte) && !strchr_P(forbiddenFileNameChars, myByte)) {
       romName[myLength++] = char(myByte);
     } else if (myLength == 0 || romName[myLength - 1] != '_') {
       romName[myLength++] = '_';
@@ -1061,7 +1057,8 @@ void getCartInfo_GB() {
   // Find Game PcConsole
   cartID[0] = 0;
   if (sdBuffer[0x143] == 0x80 || sdBuffer[0x143] == 0xC0) {
-    if ((romName[myLength - 4] == 'A' || romName[myLength - 4] == 'B' || romName[myLength - 4] == 'H' || romName[myLength - 4] == 'K' || romName[myLength - 4] == 'V') && (romName[myLength - 1] == 'A' || romName[myLength - 1] == 'B' || romName[myLength - 1] == 'D' || romName[myLength - 1] == 'E' || romName[myLength - 1] == 'F' || romName[myLength - 1] == 'I' || romName[myLength - 1] == 'J' || romName[myLength - 1] == 'K' || romName[myLength - 1] == 'P' || romName[myLength - 1] == 'S' || romName[myLength - 1] == 'U' || romName[myLength - 1] == 'X' || romName[myLength - 1] == 'Y')) {
+    if (romName[myLength - 4] && strchr_P(PSTR("ABHKV"), romName[myLength - 4]) &&
+        romName[myLength - 1] && strchr_P(PSTR("ABDEFIJKPSUXY"), romName[myLength - 1])) {
       memcpy(cartID, romName + myLength - 4, 4);
       myLength -= 4;
       romName[myLength] = 0;
@@ -1080,46 +1077,35 @@ void getCartInfo_GB() {
     setUnknownPrefixR49(romName);
   }
 
-  // M161 (Mani 4 in 1)
-  if (strncmp(romName, "TETRIS SET", 10) == 0 && sdBuffer[0x14D] == 0x3F) {
-    romType = 0x104;
-  }
-
-  static const char title0[] PROGMEM = "BOUKENJIMA2 SET";
-  static const char title1[] PROGMEM = "BUBBLEBOBBLE SET";
-  static const char title2[] PROGMEM = "GANBARUGA SET";
-  static const char title3[] PROGMEM = "RTYPE 2 SET";
-  static const char title4[] PROGMEM = "MOMOCOL";
-  static const char title5[] PROGMEM = "BOMCOL";
-  static const char title6[] PROGMEM = "GENCOL";
-  static const char title7[] PROGMEM = "SUPERCHINESE 123";
-  static const char title8[] PROGMEM = "MORTALKOMBATI&II";
-  static const char title9[] PROGMEM = "MORTALKOMBAT DUO";
-  struct MulticartSignature { const char* title; byte length; byte checksum; };
-  static const MulticartSignature signatures[] PROGMEM = {
-    {title0, 15, 0},
-    {title1, 16, 0xC6},
-    {title2, 13, 0x90},
-    {title3, 11, 0x32},
-    {title4, 7, 0x28},
-    {title5, 6, 0x86},
-    {title6, 6, 0x8A},
-    {title7, 16, 0xE4},
-    {title8, 16, 0xB9},
-    {title9, 16, 0xA7}
-  };
-  // MMM01 and MBC1M: preserve the original group order.
-  for (byte i = 0; i < sizeof(signatures) / sizeof(signatures[0]); ++i) {
-    if (strncmp_P(romName, (const char*)pgm_read_ptr(&signatures[i].title), pgm_read_byte(&signatures[i].length)) == 0 &&
-        sdBuffer[0x14D] == pgm_read_byte(&signatures[i].checksum)) {
-      if (i < 4) {
+  static const char titles[] PROGMEM =
+    "BOUKENJIMA2 SET"
+    "BUBBLEBOBBLE SET"
+    "GANBARUGA SET"
+    "RTYPE 2 SET"
+    "MOMOCOL"
+    "BOMCOL"
+    "GENCOL"
+    "SUPERCHINESE 123"
+    "MORTALKOMBATI&II"
+    "MORTALKOMBAT DUO"
+    "TETRIS SET";  // M161 (Mani 4 in 1)
+  static const uint8_t titleOffsets[] PROGMEM = { 0, 15, 31, 44, 55, 62, 68, 74, 90, 106, 122, 132 };
+  static const uint8_t titleChecksums[] PROGMEM = { 0, 0xC6, 0x90, 0x32, 0x28, 0x86, 0x8A, 0xE4, 0xB9, 0xA7, 0x3F };
+  static_assert(sizeof(titleOffsets) == sizeof(titleChecksums) + 1, "Each title needs an end offset");
+  // Each checksum occurs once, so only its title can match.
+  for (byte i = 0; i < sizeof(titleChecksums); ++i) {
+    if (sdBuffer[0x14D] != pgm_read_byte(&titleChecksums[i])) continue;
+    const byte start = pgm_read_byte(&titleOffsets[i]);
+    const byte end = pgm_read_byte(&titleOffsets[i + 1]);
+    if (strncmp_P(romName, titles + start, end - start) == 0) {
+      if (sdBuffer[0x14D] == 0x3F)
+        romType = 0x104;
+      else if (i < 4)
         romType = 0x0B;
-        i = 3;
-      } else {
+      else
         romType += 0x100;
-        break;
-      }
     }
+    break;
   }
 
   // ROM revision
@@ -1130,20 +1116,74 @@ void getCartInfo_GB() {
   ROM functions
 *****************************************/
 // Read ROM
-static void dumpRomBlock_GB(word romAddress) __attribute__((noinline));
-static void dumpRomBlock_GB(word romAddress) {
+static void readRomBlock_GB(word romAddress, uint8_t* buffer) __attribute__((noinline));
+static void readRomBlock_GB(word romAddress, uint8_t* buffer) {
   for (int i = 0; i < 512; i++) {
-    sdBuffer[i] = readByte_GB(romAddress + i);
+    buffer[i] = readByte_GB(romAddress + i);
   }
+}
+#if SD_OTHER_PREFETCH_ENABLED && OPTION_GB_SD_AVR && OPTION_SD_FASTCRC_PHASE33
+// Only the aligned, ordinary-mapper physical SD pipeline uses this reader.
+// Preserve all three four-NOP timing intervals and the RD strobe order.
+// Set the upper address and input pullups once per page/sector.
+static void __attribute__((noinline)) readSdPrefetchBlock_GB(word address, uint8_t* buffer) {
+  DDRC = 0;
+  PORTC = 0xff;
+  uint8_t high = uint8_t(address >> 8);
+  for (uint8_t page = 0; page < 2; ++page) {
+    PORTK = high++;
+    uint8_t low = 0;
+    do {
+      PORTF = low;
+      __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+      PORTH &= ~(1 << 6);
+      __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+      *buffer++ = PINC;
+      PORTH |= (1 << 6);
+      __asm__ __volatile__("nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t");
+    } while (++low);
+  }
+}
+#endif
+static void dumpRomBlock_GB(word romAddress) {
+  readRomBlock_GB(romAddress, sdBuffer);
   writeSdBufferBlock();
 }
+#if SD_OTHER_PREFETCH_ENABLED
+#if OPTION_GB_SD_AVR
+static void sendRomSector_GB(const uint8_t* src, uint8_t* dst, uint32_t address,
+                             SdFastCrcCandidate& candidate) {
+  // Mapper registers were set by the enclosing bank loop.
+  DDRC = 0;
+  PORTC = 0xff;
+#if OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL
+  if (const uint32_t* table = PcLink::sdFastPrefetchRamTable()) {
+    candidate.raw = gbSdFastCrcRamSend512(src, dst, uint16_t(address),
+        candidate.raw, table, &candidate.sum);
+    return;
+  }
+#endif
+  candidate.raw = gbSdFastCrcSend512(src, dst, uint16_t(address),
+      candidate.raw, PcLink::crc32FlashTable(), &candidate.sum);
+}
+#else
+static void readRomPair_GB(uint32_t address, uint8_t* buffer) {
+  buffer[0] = readByte_GB(word(address));
+  buffer[1] = readByte_GB(word(address + 1));
+}
+#endif
+#endif
 
 static void __attribute__((noinline)) writeMbc6ModeR61_GB(byte a) {
   writeByte_GB(0x2800, a);
   writeByte_GB(0x3800, a);
 }
 
+#if OPTION_SD_OTHER_FASTCRC
+void readROM_GB(SdRomFastStream& stream) {
+#else
 void readROM_GB() {
+#endif
   // Get name, add extension and convert to char array for sd lib
   createFolderAndOpenFile("GB", "ROM", romName, "gb");
 
@@ -1154,6 +1194,29 @@ void readROM_GB() {
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
   uint32_t totalProgressBar = (uint32_t)(romBanks) * 16384;
+#if OPTION_SD_ROM_WRITE_FAST || OPTION_SD_OTHER_FASTCRC
+  SdRomWriteScope scope;
+  // Standard ROM/MBC1/MBC2/MBC3/MBC5 produce exactly romBanks * 16 KiB.
+  // Unusual bank transformations (MMM01, MBC6, M161, etc.) stay legacy.
+  const bool linear = romBanks >= 2 &&
+      (romType <= 3 || romType == 5 || romType == 6 ||
+       (romType >= 0x0f && romType <= 0x13) ||
+       (romType >= 0x19 && romType <= 0x1e));
+  if (linear) {
+#if OPTION_SD_OTHER_FASTCRC
+    beginSdFastStream(stream, totalProgressBar);
+#endif
+#if OPTION_SD_ROM_WRITE_FAST
+    beginSdRomWrite(scope, totalProgressBar);
+#endif
+  }
+#endif
+#if SD_OTHER_PREFETCH_ENABLED
+  SdRomPairPipeline pipeline;
+  beginSdOtherPrefetch(pipeline, stream, scope,
+      OPTION_GB_SD_AVR && OPTION_SD_FASTCRC_TIGHT && OPTION_SD_FASTCRC_RAM_ALL,
+      OPTION_SD_FASTCRC_BORROW_PC_BUFFER);
+#endif
   startProgressBar(totalProgressBar);
 
   // M161 banks are double size and start with 0
@@ -1238,32 +1301,65 @@ void readROM_GB() {
     // Set ROM bank for MBC1
     else {
       // Banks 0x20/0x40/0x60 are only accessible in mode 1 via 0x0000-0x3FFF.
-      if (currBank == 0x20 || currBank == 0x40 || currBank == 0x60) {
-        writeGBRegister6000(1);
-        writeGBRegister4000((currBank >> 5) & 0x03);
-        writeGBRegister2000(0);
-        romAddress = 0x0000;
-        endAddress = 0x3FFF;
-      } else {
-        writeGBRegister6000(0);
-        writeGBRegister4000((currBank >> 5) & 0x03);
-        writeGBRegister2000(currBank & 0x1F);
-        romAddress = (currBank == 1) ? 0x0000 : 0x4000;
-        endAddress = 0x7FFF;
-      }
+      const bool lowBank = currBank == 0x20 || currBank == 0x40 || currBank == 0x60;
+      writeGBRegister6000(lowBank ? 1 : 0);
+      writeGBRegister4000((currBank >> 5) & 0x03);
+      writeGBRegister2000(currBank & 0x1F);
+      romAddress = (lowBank || currBank == 1) ? 0x0000 : 0x4000;
+      endAddress = lowBank ? 0x3FFF : 0x7FFF;
     }
 
     // Read banks and save to SD
+#if SD_OTHER_PREFETCH_ENABLED
+    pipeline.resetBank(sdBuffer);
+#endif
     while (romAddress <= endAddress) {
+#if SD_OTHER_PREFETCH_ENABLED
+      if (pipeline.extra) {
+        if (!pipeline.ready) {
+#if OPTION_GB_SD_AVR && OPTION_SD_FASTCRC_PHASE33
+          readSdPrefetchBlock_GB(romAddress, pipeline.data);
+#else
+          readRomBlock_GB(romAddress, pipeline.data);
+#endif
+        }
+        // All ROM bank end addresses are 0x3fff, 0x5fff or 0x7fff,
+        // and every iteration starts at a 512-byte boundary.
+        const word next = romAddress + 512U;
+        writeSdOtherPrefetch(pipeline, stream, scope, next,
+            next <= endAddress,
+#if OPTION_GB_SD_AVR
+            nullptr, SD_PAIR_BYTES, sendRomSector_GB);
+#else
+            readRomPair_GB, SD_PAIR_BYTES);
+#endif
+      } else
+#endif
+#if OPTION_SD_OTHER_FASTCRC
+      {
+        readRomBlock_GB(romAddress, sdBuffer);
+        writeSdFastStream(stream, scope, sdBuffer, 512, true);
+      }
+#else
       dumpRomBlock_GB(romAddress);
+#endif
       romAddress += 512;
       processedProgressBar += 512;
-      draw_progressbar(processedProgressBar, totalProgressBar);
+      drawSdRomProgress(processedProgressBar, totalProgressBar);
     }
   }
 
   // Close the file:
+#if SD_OTHER_PREFETCH_ENABLED
+  finishSdOtherPrefetch(pipeline, stream);
+#endif
+#if OPTION_SD_OTHER_FASTCRC
+  finishSdFastStream(stream, scope);
+#elif OPTION_SD_ROM_WRITE_FAST
+  finishSdRomWrite(scope);
+#else
   closeCurrentFile();
+#endif
 }
 
 // Calculate checksum
@@ -1271,16 +1367,11 @@ unsigned int calc_checksum_GB(char* fileName) {
   unsigned int calcChecksum = 0;
   //  int calcFilesize = 0; // unused
   unsigned long i = 0;
-  int c = 0;
-
   // If file exists
   if (myFile.open(fileName, O_READ)) {
     //calcFilesize = myFile.fileSize() * 8 / 1024 / 1024; // unused
     for (i = 0; i < (myFile.fileSize() / 512); i++) {
-      readSdBufferBlock();
-      for (c = 0; c < 512; c++) {
-        calcChecksum += sdBuffer[c];
-      }
+      calcChecksum += checksumSdBlock();
     }
     closeCurrentFile();
     // Subtract checksum bytes
@@ -1298,20 +1389,28 @@ unsigned int calc_checksum_GB(char* fileName) {
 }
 
 // Compare checksum
+#if OPTION_SD_OTHER_FASTCRC
+void compare_checksums_GB(const SdRomFastStream& stream) {
+#else
 void compare_checksums_GB() {
-  strcpy(fileName, romName);
-  strcat(fileName, ".GB");
+#endif
+  setOutputFileName(romName, "GB");
 
   // last used rom folder
   EEPROM_readAnything(0, foldern);
   sprintf_P(folder, PSTR("GB/ROM/%s/%d"), romName, foldern - 1);
 
-  if (strcmp(folder, "root") != 0)
-    sd.chdir(folder);
+  sd.chdir(folder);
 
   // Internal ROM checksum
   char calcsumStr[5];
+#if OPTION_SD_OTHER_FASTCRC
+  const uint16_t actual = stream.total ?
+      uint16_t(stream.sum - eepbit[6] - eepbit[7]) : calc_checksum_GB(fileName);
+  formatFixedHex(calcsumStr, actual, 4);
+#else
   formatFixedHex(calcsumStr, calc_checksum_GB(fileName), 4);
+#endif
 
   print_Msg(FS(FSTRING_CHECKSUM));
   print_Msg(calcsumStr);
@@ -1320,7 +1419,11 @@ void compare_checksums_GB() {
   } else {
     showInvalidChecksumTail();
   }
-  compareCRC("gb.txt", 0, 1, 0);
+#if OPTION_SD_OTHER_FASTCRC
+  if (stream.total) compareCRCWithSource("gb.txt", stream.raw, 1, 0, true);
+  else
+#endif
+    compareCRC("gb.txt", 0, 1, 0);
   display_Update();
   //go to root
   resetStorageDirectory();
@@ -1342,8 +1445,7 @@ static void openGbSaveOutput() {
   createFolder("GB", "SAVE", romName, "sav");
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open file on sd card
   if (!openNamedOutputFile()) {
@@ -1371,6 +1473,31 @@ static void writeGBRegister0000(uint8_t data) {
   writeByte_GB(0x0000, data);
 }
 
+// Write RAM
+static void writeSramFileBank_GB() __attribute__((noinline));
+static void writeSramFileBank_GB() {
+  for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress++) {
+    writeByteSRAM_GB(sramAddress, myFile.read());
+  }
+}
+
+// Mode 0: read; mode 1: verify; mode 2: write.
+static void __attribute__((noinline)) transferSramBanks_GB(byte operation) {
+  if (romType <= 4 || (operation != 1 && romType >= 11 && romType <= 13))
+    writeGBRegister6000(1);
+  writeGBRegister0000(0x0A);
+  for (byte currBank = 0; currBank < sramBanks; currBank++) {
+    writeGBRegister4000(currBank);
+    if (operation == 2) {
+      writeSramFileBank_GB();
+    } else {
+      for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress += 64)
+        processSramBlock_GB(sramAddress, operation == 1);
+    }
+  }
+  writeGBRegister0000(0x00);
+}
+
 void readSRAM_GB() {
   // Does cartridge have RAM
   if (lastByte > 0) {
@@ -1381,43 +1508,12 @@ void readSRAM_GB() {
     // MBC2 Fix
     readByte_GB(0x0134);
 
-    if (romType <= 4 || (romType >= 11 && romType <= 13)) {
-      writeGBRegister6000(1);
-    }
-
-    // Initialise MBC
-    writeGBRegister0000(0x0A);
-
-    // Switch SRAM banks
-    for (byte currBank = 0; currBank < sramBanks; currBank++) {
-      writeGBRegister4000(currBank);
-
-      // Read SRAM
-      for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress += 64) {
-        processSramBlock_GB(sramAddress, false);
-      }
-    }
-
-    // Disable SRAM
-    writeGBRegister0000(0x00);
+    transferSramBanks_GB(0);
 
     // Close the file:
-    closeCurrentFile();
-
-    // Signal end of process
-    showSavedToFolder();
-    println_Msg(FS(SharedFlashText::pathSeparator));
-    display_Update();
+    closeAndShowSaveFolder();
   } else {
     print_Error(FS(SharedFlashText::textCartHasNoSRAM));
-  }
-}
-
-// Write RAM
-static void writeSramFileBank_GB() __attribute__((noinline));
-static void writeSramFileBank_GB() {
-  for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress++) {
-    writeByteSRAM_GB(sramAddress, myFile.read());
   }
 }
 
@@ -1432,23 +1528,7 @@ void writeSRAM_GB() {
       // MBC2 Fix
       readByte_GB(0x0134);
 
-      // Enable SRAM for MBC1
-      if (romType <= 4 || (romType >= 11 && romType <= 13)) {
-        writeGBRegister6000(1);
-      }
-
-      // Initialise MBC
-      writeGBRegister0000(0x0A);
-
-      // Switch RAM banks
-      for (byte currBank = 0; currBank < sramBanks; currBank++) {
-        writeGBRegister4000(currBank);
-
-        // Write RAM
-        writeSramFileBank_GB();
-      }
-      // Disable SRAM
-      writeGBRegister0000(0x00);
+      transferSramBanks_GB(2);
 
       // Close the file:
       closeAndClearDisplay();
@@ -1477,24 +1557,7 @@ unsigned long verifySRAM_GB() {
 
     // Check SRAM size
     if (lastByte > 0) {
-      if (romType <= 4) {         // MBC1
-        writeGBRegister6000(1);  // Set RAM Mode
-      }
-
-      // Initialise MBC
-      writeGBRegister0000(0x0A);
-
-      // Switch SRAM banks
-      for (byte currBank = 0; currBank < sramBanks; currBank++) {
-        writeGBRegister4000(currBank);
-
-        // Read SRAM
-        for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress += 64) {
-          processSramBlock_GB(sramAddress, true);
-        }
-      }
-      // Disable RAM
-      writeGBRegister0000(0x00);
+      transferSramBanks_GB(1);
     }
     // Close the file:
     closeCurrentFile();
@@ -1728,9 +1791,7 @@ void readEEPROM_MBC7_GB() {
   writeGBRegister4000(0x00);
 
   myFile.write(sdBuffer, lastByte);
-  closeCurrentFile();
-
-  showDoneAndUpdate();
+  closeAndShowDone();
 }
 
 static void waitMbc7EepromReady_GB() __attribute__((noinline));
@@ -2399,34 +2460,11 @@ void identifyCFI_GB() {
   char cfiQRYx16[7];
   sprintf(cfiQRYx8, "%02X%02X%02X", readByte_GB(0x20), readByte_GB(0x22), readByte_GB(0x24));
   sprintf(cfiQRYx16, "%02X%02X%02X", readByte_GB(0x10), readByte_GB(0x11), readByte_GB(0x12));  // some devices use x8-style CFI Query command even though they are in x16 command mode
-  if (strcmp(cfiQRYx8, "515259") == 0) {                                                        // QRY in x8 mode
-    println_Msg(FS(SharedFlashText::textNormalCFIX8Mode));
-    flashX16Mode = false;
-    flashSwitchLastBits = false;
-  } else if (strcmp(cfiQRYx8, "52515A") == 0) {  // QRY in x8 mode with switched last bit
-    println_Msg(FS(SharedFlashText::textSwitchedCFIX8Mode));
-    flashX16Mode = false;
-    flashSwitchLastBits = true;
-  } else if (strcmp(cfiQRYx16, "515259") == 0) {  // QRY in x16 mode
-    println_Msg(FS(SharedFlashText::textNormalCFIX16Mode));
-    flashX16Mode = true;
-    flashSwitchLastBits = false;
-  } else if (strcmp(cfiQRYx16, "52515A") == 0) {  // QRY in x16 mode with switched last bit
-    println_Msg(FS(SharedFlashText::textSwitchedCFIX16Mode));
-    flashX16Mode = true;
-    flashSwitchLastBits = true;
-  } else {
-    startCFIMode(true);  // Try x16 mode next
+  if (!applyCFIQueryMode(cfiQRYx8, cfiQRYx16)) {
+    // Try x16 mode next
+    startCFIMode(true);
     sprintf(cfiQRYx16, "%02X%02X%02X", readByte_GB(0x10), readByte_GB(0x11), readByte_GB(0x12));
-    if (strcmp(cfiQRYx16, "515259") == 0) {  // QRY in x16 mode
-      println_Msg(FS(SharedFlashText::textNormalCFIX16Mode));
-      flashX16Mode = true;
-      flashSwitchLastBits = false;
-    } else if (strcmp(cfiQRYx16, "52515A") == 0) {  // QRY in x16 mode with switched last bit
-      println_Msg(FS(SharedFlashText::textSwitchedCFIX16Mode));
-      flashX16Mode = true;
-      flashSwitchLastBits = true;
-    } else {
+    if (!applyCFIQueryMode("", cfiQRYx16)) {
       println_Msg(FS(SharedFlashText::textCFIQueryFailed));
       updateDisplayAndWait();
       return;
@@ -2997,6 +3035,8 @@ bool isToggle(byte byte1, byte byte2) {
   Datel Mega Memory Card Gameboy Device Read Function
 ******************************************************/
 // Read Mega Memory Card Rom and Save Backup Data
+static const char megaMemSaveName[] PROGMEM = "SaveData.bin";
+
 void readMegaMem_GB() {
   // Dump the Rom
   createFolder("GB", "ROM", "MegaMem", "GB");
@@ -3025,15 +3065,14 @@ void readMegaMem_GB() {
   closeCurrentFile();
 
   // Dump the Save Data SST28LF040
-  strcpy_P(fileName, PSTR("SaveData.bin"));
+  strcpy_P(fileName, megaMemSaveName);
 
   clearAndShowSavingFolder();
-  println_Msg(F("SaveData.bin"));
+  println_Msg(FS(megaMemSaveName));
   display_Update();
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open file on sd card
   if (!openNamedOutputFile()) {
@@ -3080,6 +3119,24 @@ static void setMegaMemFlashProtection_GB(word finalAddress) {
   readByte_GB(0x4419);
   readByte_GB(finalAddress);
   delay(100);
+}
+
+static void __attribute__((noinline)) verifyAccessoryBanksR102_GB(bool gameShark) {
+  clearAndShowVerifying();
+  rewindCurrentFile();
+  writeErrors = 0;
+  word romAddress = 0x4000;
+  for (word bank = 0; bank < romBanks; bank++) {
+    if (gameShark)
+      writeGBRegister7FE1(bank);
+    else
+      writeGBRegister2000(bank);
+    romAddress = 0x4000;
+    blinkLED();
+    verifyFlashRange_GB(romAddress, gameShark ? 0x6000 : 0x8000);
+  }
+  closeCurrentFile();
+  showAccessoryVerifyResult_GB();
 }
 
 void writeMegaMem_GB() {
@@ -3179,31 +3236,7 @@ void writeMegaMem_GB() {
     setMegaMemFlashProtection_GB(0x440A);
   }
 
-  clearAndShowVerifying();
-
-  // Go back to file beginning
-  rewindCurrentFile();
-  //unsigned int addr = 0;  // unused
-  writeErrors = 0;
-
-  // Verify flashrom
-  word romAddress = 0x4000;
-
-  // Read number of banks and switch banks
-  for (word bank = 0; bank < romBanks; bank++) {
-    writeGBRegister2000(bank);  // Set ROM bank
-    romAddress = 0x4000;
-
-    // Blink led
-    blinkLED();
-
-    // Read up to 3FFF per bank
-    verifyFlashRange_GB(romAddress, 0x8000);
-  }
-  // Close the file:
-  closeCurrentFile();
-
-  showAccessoryVerifyResult_GB();
+  verifyAccessoryBanksR102_GB(false);
 }
 
 /***************************************************
@@ -3394,31 +3427,7 @@ void writeGameshark_GB() {
     }
   }
 
-  clearAndShowVerifying();
-
-  // Go back to file beginning
-  rewindCurrentFile();
-  //unsigned int addr = 0;  // unused
-  writeErrors = 0;
-
-  // Verify flashrom
-  word romAddress = 0x4000;
-
-  // Read number of banks and switch banks
-  for (word bank = 0; bank < romBanks; bank++) {
-    writeGBRegister7FE1( bank);  // Set ROM bank
-    romAddress = 0x4000;
-
-    // Blink led
-    blinkLED();
-
-    // Read up to 1FFF per bank
-    verifyFlashRange_GB(romAddress, 0x6000);
-  }
-  // Close the file:
-  closeCurrentFile();
-
-  showAccessoryVerifyResult_GB();
+  verifyAccessoryBanksR102_GB(true);
 }
 
 #endif
