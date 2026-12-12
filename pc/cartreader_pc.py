@@ -501,7 +501,7 @@ def gui(args):
     _saved_lang = ui_settings.get("language", "English")
     language = tk.StringVar(value="Japanese" if _saved_lang in ("日本語", "JAPANESE") else _saved_lang)
     translator = UiTranslator(window, language)
-    window.title("cartreaderPC PC133 — Disconnected")
+    window.title("cartreaderPC PC136 — Disconnected")
     saved_geometry = ui_settings.get("window_geometry", "1120x720")
     if not re.fullmatch(r"\d+x\d+(?:[+-]\d+){0,2}", str(saved_geometry)):
         saved_geometry = "1120x720"
@@ -1486,7 +1486,7 @@ def gui(args):
                 set_storage_state("PC", desired if desired != "PC" else None)
             if version_match:
                 window.title(
-                    f"cartreaderPC PC133 — firmware {version_match.group(2)} / {version_match.group(1)}")
+                    f"cartreaderPC PC136 — firmware {version_match.group(2)} / {version_match.group(1)}")
             if transfer_match:
                 copied = int(transfer_match.group(1)) / 1048576
                 transfer_speed.set(
@@ -1541,7 +1541,7 @@ def gui(args):
                 power_on.disconnected()
                 set_led_activity(False)
                 set_led_state("unknown")
-                window.title("cartreaderPC PC133 — Disconnected")
+                window.title("cartreaderPC PC136 — Disconnected")
                 transfer_speed.set("転送: 待機")
                 input_ready.set(False)
                 copy_cancel.clear()

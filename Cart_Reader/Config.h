@@ -11,10 +11,10 @@
 // -DOPTION_SD_FASTCRC_TIGHT=0 to all compilation units for the phase 28 path.
 #include "SdFastCrcTightConfig.h"
 
-// Optional AVR GCC 15.2 size tuning (round 35, HW3, base 3b962cb):
-// Append -fno-tree-tail-merge -fno-split-wide-types to C, C++ and link flags.
-// Tested with -mcall-prologues (C/C++) and -Wl,--relax -flto-partition=none (link).
-// Flash 208274 -> 208014 bytes, static RAM 6105 bytes. Build-tested only.
+// PC136 Portable uses AVR GCC 15.2. See hardware/arduino/avr/platform.local.txt.
+// C/C++ and link: -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion
+// C/C++: -mcall-prologues. Link: -Wl,--relax -flto-partition=none.
+// Define SPI_DRIVER_SELECT=3 globally for C, C++ (including SdFat) and assembly.
 
 /***** FIRMWARE CONFIGURATION **************************************
 
@@ -42,7 +42,7 @@
 
 //#define HW5
 //#define HW4
-#define HW3
+//#define HW3
 //#define HW2
 //#define HW1
 //#define SERIAL_MONITOR
@@ -615,7 +615,7 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 #if defined(OPTION_GBA_SD_FASTCRC) && !OPTION_GBA_SD_FASTCRC
 #define OPTION_GBA_SD_CRC_MODE 0
 #else
-#define OPTION_GBA_SD_CRC_MODE 2
+#define OPTION_GBA_SD_CRC_MODE 1
 #endif
 #endif
 #if OPTION_GBA_SD_CRC_MODE != 0 && OPTION_GBA_SD_CRC_MODE != 1 && OPTION_GBA_SD_CRC_MODE != 2
@@ -637,7 +637,7 @@ also needs ENABLE_FLASH8 and ENABLE_FLASH16 to be enabled
 // Unsupported layouts keep NORMAL. PC storage is unchanged.
 // FAST does not verify all bytes after they have been saved to SD.
 #ifndef OPTION_SNES_SD_FASTCRC
-#define OPTION_SNES_SD_FASTCRC 0
+#define OPTION_SNES_SD_FASTCRC 1
 #endif
 #if OPTION_SNES_SD_FASTCRC != 0 && OPTION_SNES_SD_FASTCRC != 1
 #error OPTION_SNES_SD_FASTCRC must be 0 or 1.
