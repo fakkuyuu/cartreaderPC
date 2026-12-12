@@ -1,0 +1,4 @@
+board=mega
+custom_cpu=mega_atmega2560
+target_package=arduino
+target_platform=avr
