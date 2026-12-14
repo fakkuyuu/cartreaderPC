@@ -2893,28 +2893,36 @@ void resetFlashCFIChip_MD(byte currChip) {
   delay(100);
 }
 
-void writeCFI_MD() {
+// Share the CFI chip traversal without changing either operation's error path.
+void writeCFIChip_MD(byte currChip, unsigned long toFlash, unsigned long fileSize);
+void verifyFlashCFIChip_MD(byte currChip, unsigned long toVerify);
+static void transferCfiFileR6_MD(bool writing) __attribute__((noinline,noclone));
+static void transferCfiFileR6_MD(bool writing) {
   if (openSelectedFileForRead()) {
-    // Get rom size from file
     fileSize = myFile.fileSize();
     if (fileSize > totalFlashSizeCFI) {
       print_FatalError(file_too_big_STR);
-      return;
+      if (writing) return;
     }
-
-    unsigned long flashed = 0;
+    unsigned long processed = 0;
     byte currChip = 0;
-    while (flashed < fileSize) {
-      unsigned long toFlash = min(fileSize - flashed, flashSizeCFI[currChip]);
-      writeCFIChip_MD(currChip, toFlash, fileSize);
-      flashed += toFlash;
+    while (processed < fileSize) {
+      unsigned long count = min(fileSize - processed, flashSizeCFI[currChip]);
+      if (writing)
+        writeCFIChip_MD(currChip, count, fileSize);
+      else
+        verifyFlashCFIChip_MD(currChip, count);
+      processed += count;
       currChip++;
     }
-
     closeCurrentFile();
   } else {
     fatalSdError();
   }
+}
+
+void writeCFI_MD() {
+  transferCfiFileR6_MD(true);
 }
 
 void writeCFIChip_MD(byte currChip, unsigned long toFlash, unsigned long fileSize) {
@@ -2964,27 +2972,7 @@ void writeCFIChip_MD(byte currChip, unsigned long toFlash, unsigned long fileSiz
 }
 
 void verifyFlashCFI_MD() {
-  // Open file on sd card
-  if (openSelectedFileForRead()) {
-    // Get rom size from file
-    fileSize = myFile.fileSize();
-    if (fileSize > totalFlashSizeCFI) {
-      print_FatalError(file_too_big_STR);
-    }
-
-    unsigned long verified = 0;
-    byte currChip = 0;
-    while (verified < fileSize) {
-      unsigned long toVerify = min(fileSize - verified, flashSizeCFI[currChip]);
-      verifyFlashCFIChip_MD(currChip, toVerify);
-      verified += toVerify;
-      currChip++;
-    }
-
-    closeCurrentFile();
-  } else {
-    showOpenFileErrorAndUpdate();
-  }
+  transferCfiFileR6_MD(false);
 }
 
 void verifyFlashCFIChip_MD(byte currChip, unsigned long toVerify) {
