@@ -260,38 +260,8 @@ void sfmFlashMenu() {
       write_SFM(0xE0, 2097152);
       break;
 
-    // Print mapping
+    // Print or read mapping (same ID checks and flash resets)
     case 2:
-      // Clear screen
-      clearAndRootDirectory();
-
-      // Reset to HIROM ALL
-      if (switchSfmHiromP51()) {
-        idFlash_SFM(0xC0);
-        if (flashid == 0xc2f3) {
-          idFlash_SFM(0xE0);
-          if (flashid == 0xc2f3) {
-            // Reset flash
-            resetFlash_SFM(0xC0);
-            resetFlash_SFM(0xE0);
-            delay(100);
-            // Clear screen
-            display_Clear();
-            printMapping();
-            resetFlash_SFM(0xC0);
-            resetFlash_SFM(0xE0);
-          } else {
-            print_FatalError(FS(SharedFlashText::textErrorWrongFlashID));
-          }
-        } else {
-          print_FatalError(FS(SharedFlashText::textErrorWrongFlashID));
-        }
-      } else {
-        print_Error(FS(SharedFlashText::textFailed));
-      }
-      break;
-
-    // Read mapping
     case 3:
       // Clear screen
       clearAndRootDirectory();
@@ -306,7 +276,12 @@ void sfmFlashMenu() {
             resetFlash_SFM(0xC0);
             resetFlash_SFM(0xE0);
             delay(100);
-            readMapping();
+            if (flashSubMenu == 2) {
+              display_Clear();
+              printMapping();
+            } else {
+              readMapping();
+            }
             resetFlash_SFM(0xC0);
             resetFlash_SFM(0xE0);
           } else {

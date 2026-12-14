@@ -1992,6 +1992,18 @@ static void showFlashBankCount_GB(const __FlashStringHelper* suffix) {
   display_Update();
 }
 
+static void readReproRomBanks_GB() __attribute__((noinline));
+static void readReproRomBanks_GB() {
+  myFile.seekCur(0x147);
+  romType = myFile.read();
+  romSize = myFile.read();
+  rewindCurrentFile();
+  romBanks = 2;
+  if (romSize >= 0x01 && romSize <= 0x07) {
+    romBanks = int_pow(2, romSize + 1);
+  }
+}
+
 void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
   // Launch filebrowser
   browseRootFileAndClear();
@@ -2001,18 +2013,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
 
   // Open file on sd card
   if (openSelectedFileForRead()) {
-    // Get rom size from file
-    myFile.seekCur(0x147);
-    romType = myFile.read();
-    romSize = myFile.read();
-    // Go back to file beginning
-    rewindCurrentFile();
-
-    // ROM banks
-    romBanks = 2;
-    if (romSize >= 0x01 && romSize <= 0x07) {
-      romBanks = int_pow(2, romSize + 1);
-    }
+    readReproRomBanks_GB();
 
     if (MBC > 0) {
       // Set ROM bank hi 0
@@ -2487,18 +2488,7 @@ bool writeCFI_GB() {
 
   // Open file on sd card
   if (openSelectedFileForRead()) {
-    // Get rom size from file
-    myFile.seekCur(0x147);
-    romType = myFile.read();
-    romSize = myFile.read();
-    // Go back to file beginning
-    rewindCurrentFile();
-
-    // ROM banks
-    romBanks = 2;
-    if (romSize >= 0x01 && romSize <= 0x07) {
-      romBanks = int_pow(2, romSize + 1);
-    }
+    readReproRomBanks_GB();
 
     if (romBanks <= flashBanks) {
       print_Msg(F("Using "));

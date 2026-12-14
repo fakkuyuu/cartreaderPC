@@ -3695,60 +3695,49 @@ void writeIntel4400_N64() {
   }
 }
 // Write Fujitsu MSP55LV100S flashrom consisting out of two MSP55LV512 flashroms one used for the high byte the other for the low byte
-void writeMSP55LV100_N64(unsigned long sectorSize) {
+// Share buffered AMD writes; retain dual-x8 command words and polling.
+static void writeBufferedAMD_N64(unsigned long sectorSize, byte bufferSize, bool dual) __attribute__((noinline));
+static void writeBufferedAMD_N64(unsigned long sectorSize, byte bufferSize, bool dual) {
   unsigned long flashBase = romBase;
-
-  //Initialize progress bar
+  const word unlockAA = dual ? 0xAAAA : 0xAA;
+  const word unlock55 = dual ? 0x5555 : 0x55;
+  const word load = dual ? 0x2525 : 0x25;
+  const word count = dual ? 0x0F0F : (bufferSize / 2) - 1;
+  const word confirm = dual ? 0x2929 : 0x29;
+  const word mask = dual ? 0x7F7F : 0xFF7F;
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(fileSize);
+  uint32_t totalProgressBar = (uint32_t)fileSize;
   startProgressBar(totalProgressBar);
-
   for (unsigned long currSector = 0; currSector < fileSize; currSector += sectorSize) {
-    // Blink led
     blinkLED();
-
-    // Write to flashrom
+    if (!dual && (currSector == 0x2000000) && (strcmp(cartID, "2201") == 0)) {
+      flashBase = romBase + 0x2000000;
+    }
     for (unsigned long currSdBuffer = 0; currSdBuffer < sectorSize; currSdBuffer += 512) {
-      // Fill SD buffer
       readSdBufferBlock();
-
-      // Write 32 bytes at a time
-      for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += 32) {
-
-        // 2 unlock commands
+      for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += bufferSize) {
+        const unsigned long address = romBase + currSector + currSdBuffer + currWriteBuffer;
         setAddress_N64(flashBase + (0x555 << 1));
-        writeWord_N64(0xAAAA);
+        writeWord_N64(unlockAA);
         setAddress_N64(flashBase + (0x2AA << 1));
-        writeWord_N64(0x5555);
-
-        // Write buffer load command at sector address
-        setAddress_N64(romBase + currSector + currSdBuffer + currWriteBuffer);
-        writeWord_N64(0x2525);
-        // Write word count (minus 1) at sector address
-        setAddress_N64(romBase + currSector + currSdBuffer + currWriteBuffer);
-        writeWord_N64(0x0F0F);
-
-        // Define variable before loop so we can use it later when reading the status register
-        word currWord;
-
-        for (byte currByte = 0; currByte < 32; currByte += 2) {
-          // Join two bytes into one word
+        writeWord_N64(unlock55);
+        setAddress_N64(address);
+        writeWord_N64(load);
+        setAddress_N64(address);
+        writeWord_N64(count);
+        word currWord = 0;
+        for (byte currByte = 0; currByte < bufferSize; currByte += 2) {
           currWord = ((sdBuffer[currWriteBuffer + currByte] & 0xFF) << 8) | (sdBuffer[currWriteBuffer + currByte + 1] & 0xFF);
-
-          // Load Buffer Words
-          setAddress_N64(romBase + currSector + currSdBuffer + currWriteBuffer + currByte);
+          setAddress_N64(address + currByte);
           writeWord_N64(currWord);
         }
-
-        // Write Buffer to Flash
-        setAddress_N64(romBase + currSector + currSdBuffer + currWriteBuffer + 30);
-        writeWord_N64(0x2929);
-
-        // Read the status register at last written address
-        setAddress_N64(romBase + currSector + currSdBuffer + currWriteBuffer + 30);
+        const unsigned long lastAddress = address + bufferSize - 2;
+        setAddress_N64(lastAddress);
+        writeWord_N64(confirm);
+        setAddress_N64(lastAddress);
         word statusReg = readWord_N64();
-        while ((statusReg | 0x7F7F) != (currWord | 0x7F7F)) {
-          setAddress_N64(romBase + currSector + currSdBuffer + currWriteBuffer + 30);
+        while ((statusReg | mask) != (currWord | mask)) {
+          setAddress_N64(lastAddress);
           statusReg = readWord_N64();
         }
       }
@@ -3758,73 +3747,12 @@ void writeMSP55LV100_N64(unsigned long sectorSize) {
   }
 }
 
-// Write Spansion S29GL256N flashrom using the 32 byte write buffer
+void writeMSP55LV100_N64(unsigned long sectorSize) {
+  writeBufferedAMD_N64(sectorSize, 32, true);
+}
+
 void writeFlashBuffer_N64(unsigned long sectorSize, byte bufferSize) {
-  unsigned long flashBase = romBase;
-
-  //Initialize progress bar
-  uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(fileSize);
-  startProgressBar(totalProgressBar);
-
-  for (unsigned long currSector = 0; currSector < fileSize; currSector += sectorSize) {
-    // Blink led
-    blinkLED();
-
-    // Spansion S29GL256N(32MB/64MB) with two flashrom chips
-    if ((currSector == 0x2000000) && (strcmp(cartID, "2201") == 0)) {
-      flashBase = romBase + 0x2000000;
-    }
-
-    // Write to flashrom
-    for (unsigned long currSdBuffer = 0; currSdBuffer < sectorSize; currSdBuffer += 512) {
-      // Fill SD buffer
-      readSdBufferBlock();
-
-      // Write 32 bytes at a time
-      for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += bufferSize) {
-
-        // 2 unlock commands
-        setAddress_N64(flashBase + (0x555 << 1));
-        writeWord_N64(0xAA);
-        setAddress_N64(flashBase + (0x2AA << 1));
-        writeWord_N64(0x55);
-
-        // Write buffer load command at sector address
-        setAddress_N64(romBase + currSector + currSdBuffer + currWriteBuffer);
-        writeWord_N64(0x25);
-        // Write word count (minus 1) at sector address
-        setAddress_N64(romBase + currSector + currSdBuffer + currWriteBuffer);
-        writeWord_N64((bufferSize / 2) - 1);
-
-        // Define variable before loop so we can use it later when reading the status register
-        word currWord = 0;
-
-        for (byte currByte = 0; currByte < bufferSize; currByte += 2) {
-          // Join two bytes into one word
-          currWord = ((sdBuffer[currWriteBuffer + currByte] & 0xFF) << 8) | (sdBuffer[currWriteBuffer + currByte + 1] & 0xFF);
-
-          // Load Buffer Words
-          setAddress_N64(romBase + currSector + currSdBuffer + currWriteBuffer + currByte);
-          writeWord_N64(currWord);
-        }
-
-        // Write Buffer to Flash
-        setAddress_N64(romBase + currSector + currSdBuffer + currWriteBuffer + bufferSize - 2);
-        writeWord_N64(0x29);
-
-        // Read the status register at last written address
-        setAddress_N64(romBase + currSector + currSdBuffer + currWriteBuffer + bufferSize - 2);
-        word statusReg = readWord_N64();
-        while ((statusReg | 0xFF7F) != (currWord | 0xFF7F)) {
-          setAddress_N64(romBase + currSector + currSdBuffer + currWriteBuffer + bufferSize - 2);
-          statusReg = readWord_N64();
-        }
-      }
-      processedProgressBar += 512;
-      draw_progressbar(processedProgressBar, totalProgressBar);
-    }
-  }
+  writeBufferedAMD_N64(sectorSize, bufferSize, false);
 }
 
 // Write MX29LV640 flashrom without write buffer
