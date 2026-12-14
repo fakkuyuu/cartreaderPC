@@ -1,0 +1,95 @@
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$repo = $env:GITHUB_WORKSPACE
+$temp = Join-Path $env:RUNNER_TEMP 'pc136-repro'
+$out = Join-Path $env:RUNNER_TEMP 'pc136-repro-results'
+New-Item -ItemType Directory -Path $temp,$out -Force | Out-Null
+$archive = Join-Path $temp 'upstream.zip'
+curl.exe --fail --location --retry 3 --output $archive 'https://github.com/sanni/cartreader/releases/download/V15.5/V15.5_Portable.zip'
+if ((Get-FileHash -LiteralPath $archive).Hash -ne 'e39b323226cb4dc668e69a3e678926f3a9ad4ec7d2c5e48301bc55b5b293eab4') { throw 'Upstream archive hash mismatch' }
+& "$env:ProgramFiles/7-Zip/7z.exe" x $archive "-o$temp" -y | Out-Host
+$ide = Join-Path $temp 'V15.5_Portable/Arduino IDE'
+$sketchbook = Join-Path $ide 'portable/sketchbook'
+$platform = Join-Path $repo '.github/scripts/portable-platform.local.txt'
+Copy-Item -LiteralPath $platform -Destination "$ide/hardware/arduino/avr/platform.local.txt" -Force
+$flags = @{}
+foreach ($line in Get-Content -LiteralPath $platform) {
+  if ($line -match '^([^=]+)=(.*)$') { $flags[$Matches[1]] = $Matches[2] }
+}
+$gcc = @(Get-ChildItem -LiteralPath "$ide/hardware" -Filter avr-gcc.exe -Recurse -File)
+if ($gcc.Count -ne 1) { throw 'Expected one bundled AVR GCC' }
+$version = & $gcc[0].FullName --version
+$version | Out-Host
+if (($version -join ' ') -notmatch '15\.2') { throw 'Expected AVR GCC 15.2' }
+$sizeTool = Join-Path $gcc[0].DirectoryName 'avr-size.exe'
+$nmTool = Join-Path $gcc[0].DirectoryName 'avr-nm.exe'
+$profile = $env:CORE_PROFILE
+$repro = $env:REPRO_FLASH
+if ($profile -notin @('standard6','fast14') -or $repro -notin @('on','off')) { throw 'Invalid matrix' }
+$features = @('HW3')
+if ($profile -eq 'fast14') { $features += @('ENABLE_NGP','ENABLE_MSX','ENABLE_PCE','ENABLE_SFM','ENABLE_SV','ENABLE_ST','ENABLE_VBOY','ENABLE_WS') }
+if ($repro -eq 'on') { $features += 'ENABLE_FLASH' }
+$results = @()
+foreach ($ref in @('3ffdce1528bc934a7685495340ccbd3866c2cd86', $env:GITHUB_SHA)) {
+  $short = $ref.Substring(0,8)
+  $src = Join-Path $temp "src-$short"
+  $build = Join-Path $temp "build-$short"
+  $zip = Join-Path $temp "$short.zip"
+  New-Item -ItemType Directory -Path $src,$build -Force | Out-Null
+  git -C $repo archive --format=zip "--output=$zip" $ref Cart_Reader
+  Expand-Archive -LiteralPath $zip -DestinationPath $src
+  $config = Join-Path $src 'Cart_Reader/Config.h'
+  $cfg = [IO.File]::ReadAllText($config)
+  foreach ($feature in $features) {
+    $pattern = '(?m)^([ \t]*)//[ \t]*(#define[ \t]+' + [regex]::Escape($feature) + '\b)'
+    if ([regex]::Matches($cfg,$pattern).Count -ne 1) { throw "Expected commented definition: $feature" }
+    $cfg = [regex]::Replace($cfg,$pattern,'$1$2')
+  }
+  [IO.File]::WriteAllText($config,$cfg)
+  $log = Join-Path $out "$short-build.log"
+  $map = Join-Path $out "$short.map"
+  $link = $flags['compiler.c.elf.extra_flags'] + " -Wl,-Map=$map"
+  $args = @('-compile','-verbose','-hardware',"$ide/hardware",'-tools',"$ide/tools-builder",'-tools',"$ide/hardware/tools/avr",'-built-in-libraries',"$ide/libraries",'-libraries',"$sketchbook/libraries",'-fqbn','arduino:avr:mega:cpu=atmega2560','-prefs',"compiler.c.extra_flags=$($flags['compiler.c.extra_flags'])",'-prefs',"compiler.cpp.extra_flags=$($flags['compiler.cpp.extra_flags'])",'-prefs',"compiler.S.extra_flags=$($flags['compiler.S.extra_flags'])",'-prefs',"compiler.c.elf.extra_flags=$link",'-build-path',$build,"$src/Cart_Reader/Cart_Reader.ino")
+  Write-Host "=== $profile ENABLE_FLASH=$repro $ref ==="
+  Get-Content $config | Select-String '^\s*#define\s+(HW\d|ENABLE_)'
+  $PSNativeCommandUseErrorActionPreference = $false
+  & "$ide/arduino-builder.exe" @args 2>&1 | Tee-Object -FilePath $log | Out-Host
+  $code = $LASTEXITCODE
+  $PSNativeCommandUseErrorActionPreference = $true
+  $logText = Get-Content -LiteralPath $log -Raw
+  foreach ($flag in @('-Os','-mcall-prologues','--relax','-flto-partition=none','-fno-tree-tail-merge','-fno-store-merging','-fno-tree-switch-conversion','-DSPI_DRIVER_SELECT=3')) {
+    if (!$logText.Contains($flag)) { throw "Missing expected flag: $flag" }
+  }
+  $elf = Join-Path $build 'Cart_Reader.ino.elf'
+  $sizes = @{}
+  $source = 'ELF'
+  if ($code -ne 0 -and ($profile -ne 'fast14' -or $repro -ne 'on' -or $logText -notmatch "(?i)(region .text. overflowed|will not fit in region .text.|text section exceeds|Sketch too big|maximum program storage|sketch uses.*maximum)")) {
+    throw "Unexpected build failure: $code"
+  }
+  if (Test-Path -LiteralPath $elf) {
+    $sections = & $sizeTool -A $elf
+    $sections | Out-Host
+    foreach ($line in $sections) {
+      if ($line -match '^\s*(\.[\w.]+)\s+(\d+)\s+') { $sizes[$Matches[1]] = [int64]$Matches[2] }
+    }
+    & $nmTool -S --size-sort --radix=d --demangle $elf | Set-Content -LiteralPath (Join-Path $out "$short-symbols.txt")
+    if ($code -ne 0) { $source = 'oversize-ELF' }
+  } elseif ($code -ne 0 -and (Test-Path -LiteralPath $map)) {
+    $source = 'oversize-map'
+    $mapText = Get-Content -LiteralPath $map -Raw
+    foreach ($name in @('.text','.data','.bss','.noinit')) {
+      $pat = '(?m)^' + [regex]::Escape($name) + '[ \t]+0x[0-9a-fA-F]+[ \t]+0x([0-9a-fA-F]+)(?:\s|$)'
+      $m = [regex]::Match($mapText,$pat)
+      if ($m.Success) { $sizes[$name] = [Convert]::ToInt64($m.Groups[1].Value,16) }
+    }
+  } else { throw 'No ELF or oversized linker map' }
+  foreach ($name in @('.text','.data','.bss')) { if (!$sizes.ContainsKey($name)) { throw "Missing section $name" } }
+  $flash = $sizes['.text'] + $sizes['.data']
+  $ram = $sizes['.data'] + $sizes['.bss'] + $sizes['.noinit']
+  $result = [pscustomobject]@{commit=$ref;flash=$flash;ram=$ram;source=$source;exitCode=$code;fitsMega=($flash -le 253952)}
+  $results += $result
+  Write-Host "REPRO_SIZE_RESULT $profile $repro $short flash=$flash ram=$ram source=$source"
+}
+[pscustomobject]@{profile=$profile;repro=$repro;builds=$results} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $out 'result.json')
+$results | Format-Table | Out-Host
+Add-Content $env:GITHUB_STEP_SUMMARY "Repro size: $profile / $repro : $($results[0].flash) -> $($results[1].flash) B, delta $($results[1].flash - $results[0].flash) B; RAM $($results[0].ram) -> $($results[1].ram) B."
