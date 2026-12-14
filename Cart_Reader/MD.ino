@@ -2140,6 +2140,22 @@ void blankcheck_MD() {
   }
 }
 
+// Both ordinary and CFI verification compare identical big-endian SD words.
+static void verifyFlashWordsR3_MD(unsigned long byteCount, byte currChip, bool activityLed) __attribute__((noinline,noclone));
+static void verifyFlashWordsR3_MD(unsigned long byteCount, byte currChip, bool activityLed) {
+  const unsigned long chipMask = currChip == 1 ? (1UL << 20) : 0;
+  for (unsigned long a = 0; a < byteCount / 2; a += 256) {
+    if (activityLed && a % 4096 == 0) blinkLED();
+    readSdBufferBlock();
+    for (int c = 0; c < 256; c++) {
+      word currWord = ((sdBuffer[c*2] & 0xFF) << 8) | (sdBuffer[c*2 + 1] & 0xFF);
+      if (readFlash_MD((a + c) | chipMask) != currWord) {
+        blank++;
+      }
+    }
+  }
+}
+
 void verifyFlash_MD() {
   // Open file on sd card
   if (openSelectedFileForRead()) {
@@ -2150,23 +2166,7 @@ void verifyFlash_MD() {
     }
 
     blank = 0;
-    word d = 0;
-    for (unsigned long currByte = 0; currByte < fileSize / 2; currByte += 256) {
-      if (currByte % 4096 == 0) {
-        blinkLED();
-      }
-      //fill sdBuffer
-      readSdBufferBlock();
-      for (int c = 0; c < 256; c++) {
-        word currWord = ((sdBuffer[d] << 8) | sdBuffer[d + 1]);
-
-        if (readFlash_MD(currByte + c) != currWord) {
-          blank++;
-        }
-        d += 2;
-      }
-      d = 0;
-    }
+    verifyFlashWordsR3_MD(fileSize, 0, true);
     if (blank == 0) {
       println_Msg(FS(SharedFlashText::textFlashromVerifiedOK));
       display_Update();
@@ -2994,18 +2994,8 @@ void verifyFlashCFIChip_MD(byte currChip, unsigned long toVerify) {
   display_Update();
 
   blank = 0;
-  word d = 0;
   dataIn_MD();
-  for (unsigned long a = 0; a < toVerify / 2; a += 256) {
-    readSdBufferBlock();
-
-    for (int c = 0; c < 256; c++) {
-      word currWord = ((sdBuffer[c*2] & 0xFF) << 8) | (sdBuffer[c*2 + 1] & 0xFF);
-      if (readFlashCFI_MD(currChip, a + c) != currWord) {
-        blank++;
-      }
-    }
-  }
+  verifyFlashWordsR3_MD(toVerify, currChip, false);
 
   if (blank == 0) {
     println_Msg(FS(SharedFlashText::textFlashromVerifiedOK));

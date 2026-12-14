@@ -5108,6 +5108,38 @@ static void showA29040Title_NES() {
   printBlankLine();
 }
 
+// Keep the PRG and CHR low-level operations separate; share only the file loop.
+static uint8_t readA29040PrgR3_NES(uint16_t address) { return read_prg_byte(address); }
+static uint8_t readA29040ChrR3_NES(uint16_t address) { return read_chr_byte(address); }
+
+static void programA29040DataR3_NES(uint32_t size, uint32_t address,
+                                    void (*program)(uint16_t, uint8_t),
+                                    uint8_t (*readByte)(uint16_t), char* data_str) __attribute__((noinline,noclone));
+static void programA29040DataR3_NES(uint32_t size, uint32_t address,
+                                    void (*program)(uint16_t, uint8_t),
+                                    uint8_t (*readByte)(uint16_t), char* data_str) {
+  uint32_t bytesProcessed = 0;
+  while (bytesProcessed < size) {
+    int bytesRead = myFile.read(sdBuffer, sizeof(sdBuffer));
+    if (bytesRead <= 0) break;
+
+    for (int i = 0; i < bytesRead; i++) {
+      program(address++, sdBuffer[i]);
+      delayMicroseconds(14);
+      uint8_t actual = readByte(address - 1);
+      delayMicroseconds(14);
+      if (actual != sdBuffer[i]) {
+        println_Msg(FS(SharedFlashText::textWriteError));
+        formatFixedHex(data_str, actual, 2);
+        println_Msg(data_str);
+        closeCurrentFile();
+        break;
+      }
+    }
+    bytesProcessed += bytesRead;
+  }
+}
+
 void A29040B_writeFLASH() {
 
   display_Clear();
@@ -5192,29 +5224,9 @@ void A29040B_writeFLASH() {
       A29040B_PRG_ResetFlash();
 
       // Step 3: Write PRG data
-      uint32_t bytesProcessed = 0;
       myFile.seek(16);  // Skip header to start of PRG data
 
-      while (bytesProcessed < prgSize) {
-        int bytesRead = myFile.read(sdBuffer, sizeof(sdBuffer));
-        if (bytesRead <= 0) break;
-
-        for (int i = 0; i < bytesRead; i++) {
-          A29040B_PRG_Write(prgAddress++, sdBuffer[i]);
-          delayMicroseconds(14);  // Typical 14us
-
-          uint8_t readByte = read_prg_byte(prgAddress - 1);
-          delayMicroseconds(14);  // Typical 14us
-          if (readByte != sdBuffer[i]) {
-            println_Msg(FS(SharedFlashText::textWriteError));
-            formatFixedHex(data_str, readByte, 2);
-            println_Msg(data_str);
-            closeCurrentFile();
-            break;
-          }
-        }
-        bytesProcessed += bytesRead;
-      }
+      programA29040DataR3_NES(prgSize, prgAddress, A29040B_PRG_Write, readA29040PrgR3_NES, data_str);
 
       // Step 4: Erase and Write CHR data
       A29040B_CHR_ResetFlash();
@@ -5227,7 +5239,6 @@ void A29040B_writeFLASH() {
       display_Clear();
 
       uint32_t chrAddress = 0x0000;
-      bytesProcessed = 0;
       myFile.seek(16 + prgSize);  // Seek to the start of CHR data
 
       readByte = read_chr_byte(chrAddress);
@@ -5242,26 +5253,7 @@ void A29040B_writeFLASH() {
       display_Update();
 
 
-      while (bytesProcessed < chrSize) {
-        int bytesRead = myFile.read(sdBuffer, sizeof(sdBuffer));
-        if (bytesRead <= 0) break;
-
-        for (int i = 0; i < bytesRead; i++) {
-          A29040B_CHR_Write(chrAddress++, sdBuffer[i]);
-          delayMicroseconds(14);  // Typical 14us
-
-          uint8_t readByte = read_chr_byte(chrAddress - 1);
-          delayMicroseconds(14);  // Typical 14us
-          if (readByte != sdBuffer[i]) {
-            println_Msg(FS(SharedFlashText::textWriteError));
-            formatFixedHex(data_str, readByte, 2);
-            println_Msg(data_str);
-            closeCurrentFile();
-            break;
-          }
-        }
-        bytesProcessed += bytesRead;
-      }
+      programA29040DataR3_NES(chrSize, chrAddress, A29040B_CHR_Write, readA29040ChrR3_NES, data_str);
       delay(3000);
       closeAndGreenLed();
       display_Clear();

@@ -536,6 +536,19 @@ void gbSmartWriteFlashFromMyFile(uint32_t addr) {
   blinkLED();
 }
 
+// Share the two bank-window verification loops; retain every SD and bus read.
+static void gbSmartVerifyWindowR3(uint16_t window, uint32_t& verified) __attribute__((noinline));
+static void gbSmartVerifyWindowR3(uint16_t window, uint32_t& verified) {
+  const uint16_t last = window + 0x3fff;
+  for (uint16_t addr = window; addr <= last; addr += 512) {
+    readSdBufferBlock();
+    for (uint16_t c = 0; c < 512; c++) {
+      if (readByte_GBS(addr + c) != sdBuffer[c])
+        verified++;
+    }
+  }
+}
+
 uint32_t gbSmartVerifyFlash() {
   uint32_t verified = 0;
 
@@ -548,14 +561,7 @@ uint32_t gbSmartVerifyFlash() {
 
     // verify bank 0x00
     dataIn();
-    for (uint16_t addr = 0x0000; addr <= 0x3fff; addr += 512) {
-      readSdBufferBlock();
-
-      for (uint16_t c = 0; c < 512; c++) {
-        if (readByte_GBS(addr + c) != sdBuffer[c])
-          verified++;
-      }
-    }
+    gbSmartVerifyWindowR3(0x0000, verified);
 
     // verify rest banks
     for (uint16_t bank = 0x01; bank < gbSmartBanks; bank++) {
@@ -563,14 +569,7 @@ uint32_t gbSmartVerifyFlash() {
       writeByte_GB(0x2100, bank);
 
       dataIn();
-      for (uint16_t addr = 0x4000; addr <= 0x7fff; addr += 512) {
-        readSdBufferBlock();
-
-        for (uint16_t c = 0; c < 512; c++) {
-          if (readByte_GBS(addr + c) != sdBuffer[c])
-            verified++;
-        }
-      }
+      gbSmartVerifyWindowR3(0x4000, verified);
     }
 
     // back to initial state
@@ -582,15 +581,21 @@ uint32_t gbSmartVerifyFlash() {
   return verified;
 }
 
+static bool gbSmartBlankWindowR3(uint16_t window) __attribute__((noinline));
+static bool gbSmartBlankWindowR3(uint16_t window) {
+  const uint16_t last = window + 0x3fff;
+  for (uint16_t addr = window; addr <= last; addr++) {
+    if (readByte_GBS(addr) != 0xff) return false;
+  }
+  return true;
+}
+
 byte gbSmartBlankCheckingFlash(uint8_t flash_start_bank) {
   gbSmartRemapStartBank(flash_start_bank, gbSmartFlashSizeGB, gbSmartSramSizeGB);
 
   // check first bank
   dataIn();
-  for (uint16_t addr = 0x0000; addr <= 0x3fff; addr++) {
-    if (readByte_GBS(addr) != 0xff)
-      return 0;
-  }
+  if (!gbSmartBlankWindowR3(0x0000)) return 0;
 
   // check rest banks
   for (uint16_t bank = 0x01; bank < gbSmartBanksPerFlashChip; bank++) {
@@ -598,10 +603,7 @@ byte gbSmartBlankCheckingFlash(uint8_t flash_start_bank) {
     writeByte_GB(0x2100, bank);
 
     dataIn();
-    for (uint16_t addr = 0x4000; addr <= 0x7fff; addr++) {
-      if (readByte_GBS(addr) != 0xff)
-        return 0;
-    }
+    if (!gbSmartBlankWindowR3(0x4000)) return 0;
   }
 
   return 1;
@@ -614,35 +616,29 @@ void gbSmartResetFlash(uint8_t flash_start_bank) {
   gbSmartWriteFlashByte(0x0, 0xff);
 }
 
+static void gbSmartEraseWindowR3(uint16_t address) __attribute__((noinline));
+static void gbSmartEraseWindowR3(uint16_t address) {
+  gbSmartWriteFlashByte(address, 0x20);
+  gbSmartWriteFlashByte(address, 0xd0);
+  dataIn();
+  while ((readByte_GBS(address) & 0x80) == 0x00)
+    ;
+  blinkLED();
+}
+
 void gbSmartEraseFlash(uint8_t flash_start_bank) {
   gbSmartRemapStartBank(flash_start_bank, gbSmartFlashSizeGB, gbSmartSramSizeGB);
 
   // handling first flash block
   dataOut();
-  gbSmartWriteFlashByte(0x0000, 0x20);
-  gbSmartWriteFlashByte(0x0000, 0xd0);
-
-  dataIn();
-  while ((readByte_GBS(0x0000) & 0x80) == 0x00)
-    ;
-
-  // blink LED
-  blinkLED();
+  gbSmartEraseWindowR3(0x0000);
 
   // rest of flash block
   for (uint32_t ba = gbSmartBanksPerFlashBlock; ba < gbSmartBanksPerFlashChip; ba += gbSmartBanksPerFlashBlock) {
     dataOut();
     writeByte_GB(0x2100, ba);
 
-    gbSmartWriteFlashByte(0x4000, 0x20);
-    gbSmartWriteFlashByte(0x4000, 0xd0);
-
-    dataIn();
-    while ((readByte_GBS(0x4000) & 0x80) == 0x00)
-      ;
-
-    // blink LED
-    blinkLED();
+    gbSmartEraseWindowR3(0x4000);
   }
 }
 
