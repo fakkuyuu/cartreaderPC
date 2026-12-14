@@ -870,6 +870,20 @@ void idFlash_SFM(int startBank) {
 
 // Write the flashroms by reading a file from the SD card, pos defines where in the file the reading/writing should start
 // Retain the required final-byte repeat for both address mappings.
+// Preserve the different HiROM and LoROM unlock bank/address sequences.
+static void sendReproCommandR4_SFM(int startBank, byte command, bool hirom) __attribute__((noinline,noclone));
+static void sendReproCommandR4_SFM(int startBank, byte command, bool hirom) {
+  if (hirom) {
+    writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
+    writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
+    writeBank_SFM(startBank, 0x5555L * 2, command);
+  } else {
+    writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0xaa);
+    writeBank_SFM(0, 0x8000 + 0x2AAAL * 2, 0x55);
+    writeBank_SFM(1, 0x8000 + 0x1555L * 2, command);
+  }
+}
+
 static void writeReproPage_SFM(word bank, unsigned long address) __attribute__((noinline));
 static void writeReproPage_SFM(word bank, unsigned long address) {
   for (byte c = 0; c < 128; c++) {
@@ -908,9 +922,7 @@ void writeFlash_SFM(int startBank, uint32_t pos) {
         for (unsigned long currByte = 0; currByte < 0x10000; currByte += 128) {
           readSdBuffer128();
           // Write command sequence
-          writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-          writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-          writeBank_SFM(startBank, 0x5555L * 2, 0xa0);
+          sendReproCommandR4_SFM(startBank, 0xa0, true);
 
           writeReproPage_SFM(currBank, currByte);
           // Wait until write is finished
@@ -931,9 +943,7 @@ void writeFlash_SFM(int startBank, uint32_t pos) {
         for (unsigned long currByte = 0x8000; currByte < 0x10000; currByte += 128) {
           readSdBuffer128();
           // Write command sequence
-          writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0xaa);
-          writeBank_SFM(0, 0x8000 + 0x2AAAL * 2, 0x55);
-          writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0xa0);
+          sendReproCommandR4_SFM(startBank, 0xa0, false);
 
           writeReproPage_SFM(currBank, currByte);
           // Wait until write is finished
@@ -996,19 +1006,11 @@ void eraseFlash_SFM(int startBank) {
 
   if (romType) {
     // Erase command sequence
-    writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-    writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-    writeBank_SFM(startBank, 0x5555L * 2, 0x80);
-    writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-    writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-    writeBank_SFM(startBank, 0x5555L * 2, 0x10);
+    sendReproCommandR4_SFM(startBank, 0x80, true);
+    sendReproCommandR4_SFM(startBank, 0x10, true);
   } else {
-    writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0xaa);
-    writeBank_SFM(0, 0x8000 + 0x2AAAL * 2, 0x55);
-    writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0x80);
-    writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0xaa);
-    writeBank_SFM(0, 0x8000 + 0x2AAAL * 2, 0x55);
-    writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0x10);
+    sendReproCommandR4_SFM(startBank, 0x80, false);
+    sendReproCommandR4_SFM(startBank, 0x10, false);
   }
 
   // Wait for erase to complete

@@ -2930,6 +2930,7 @@ boolean blankcheckFlashrom_GBA() {
 }
 
 static void eraseIntelBlock_GBA(unsigned long currBlock) __attribute__((noinline));
+static void eraseIntelBlock_GBA(unsigned long currBlock) __attribute__((noinline,noclone));
 static void eraseIntelBlock_GBA(unsigned long currBlock) {
   writeWord_GBA(currBlock, 0x60);
   writeWord_GBA(currBlock, 0xD0);
@@ -3057,6 +3058,31 @@ void sectorEraseMX29GL128E_GBA() {
   sectorEraseAMD_GBA(0x20000);
 }
 
+// Share Intel E8 (64-byte) and EA (1024-byte) buffer programming.
+static void programIntelBufferR4_GBA(unsigned long address, const byte* data, word count, bool unlock) __attribute__((noinline,noclone));
+static void programIntelBufferR4_GBA(unsigned long address, const byte* data, word count, bool unlock) {
+  if (unlock) {
+    writeWord_GBA(address, 0x60);
+    writeWord_GBA(address, 0xD0);
+  }
+  writeWord_GBA(address, unlock ? 0xE8 : 0xEA);
+  word statusReg = readWord_GBA(address);
+  while ((statusReg | 0xFF7F) != 0xFFFF) {
+    statusReg = readWord_GBA(address);
+  }
+  writeWord_GBA(address, count / 2 - 1);
+  for (word i = 0; i < count; i += 2) {
+    word currWord = ((data[i + 1] & 0xFF) << 8) | (data[i] & 0xFF);
+    writeWord_GBA(address + i, currWord);
+  }
+  const unsigned long lastAddress = address + count - 2;
+  writeWord_GBA(lastAddress, 0xD0);
+  statusReg = readWord_GBA(lastAddress);
+  while ((statusReg | 0xFF7F) != 0xFFFF) {
+    statusReg = readWord_GBA(lastAddress);
+  }
+}
+
 void writeIntel4000_GBA() {
   for (unsigned long currBlock = 0; currBlock < fileSize; currBlock += 0x20000) {
     // Blink led
@@ -3069,37 +3095,7 @@ void writeIntel4000_GBA() {
 
       // Write 32 words at a time
       for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += 64) {
-        // Unlock Block
-        writeWord_GBA(currBlock + currSdBuffer + currWriteBuffer, 0x60);
-        writeWord_GBA(currBlock + currSdBuffer + currWriteBuffer, 0xD0);
-
-        // Buffered program command
-        writeWord_GBA(currBlock + currSdBuffer + currWriteBuffer, 0xE8);
-
-        // Check Status register
-        word statusReg = readWord_GBA(currBlock + currSdBuffer + currWriteBuffer);
-        while ((statusReg | 0xFF7F) != 0xFFFF) {
-          statusReg = readWord_GBA(currBlock + currSdBuffer + currWriteBuffer);
-        }
-
-        // Write word count (minus 1)
-        writeWord_GBA(currBlock + currSdBuffer + currWriteBuffer, 0x1F);
-
-        // Write buffer
-        for (byte currByte = 0; currByte < 64; currByte += 2) {
-          // Join two bytes into one word
-          word currWord = ((sdBuffer[currWriteBuffer + currByte + 1] & 0xFF) << 8) | (sdBuffer[currWriteBuffer + currByte] & 0xFF);
-          writeWord_GBA(currBlock + currSdBuffer + currWriteBuffer + currByte, currWord);
-        }
-
-        // Write Buffer to Flash
-        writeWord_GBA(currBlock + currSdBuffer + currWriteBuffer + 62, 0xD0);
-
-        // Read the status register at last written address
-        statusReg = readWord_GBA(currBlock + currSdBuffer + currWriteBuffer + 62);
-        while ((statusReg | 0xFF7F) != 0xFFFF) {
-          statusReg = readWord_GBA(currBlock + currSdBuffer + currWriteBuffer + 62);
-        }
+        programIntelBufferR4_GBA(currBlock + currSdBuffer + currWriteBuffer, sdBuffer + currWriteBuffer, 64, true);
       }
     }
   }
@@ -3319,19 +3315,7 @@ void erase369in1(byte blockNumber) {
       mapBlock369in1((currBank + currBlock) >> 20);
       // 256KB flashrom sector size
       for (unsigned long currSector = 0; currSector < lastSector; currSector += 0x40000) {
-        // Unlock Sector
-        writeWord_GBA(currBlock + currSector, 0x60);
-        writeWord_GBA(currBlock + currSector, 0xD0);
-
-        // Erase Command
-        writeWord_GBA(currBlock + currSector, 0x20);
-        writeWord_GBA(currBlock + currSector, 0xD0);
-
-        // Read the status register
-        word statusReg = readWord_GBA(currBlock + currSector);
-        while ((statusReg | 0xFF7F) != 0xFFFF) {
-          statusReg = readWord_GBA(currBlock + currSector);
-        }
+        eraseIntelBlock_GBA(currBlock + currSector);
         // Blink led
         blinkLED();
         // update progress bar
@@ -3382,33 +3366,7 @@ void write369in1(byte blockNumber) {
           // Fill writeBuffer from SD card
           myFile.read(writeBuffer, 1024);
 
-          // Buffered program command
-          writeWord_GBA(currBlock + currSector + currWriteBuffer, 0xEA);
-
-          // Check Status register
-          word statusReg = readWord_GBA(currBlock + currSector + currWriteBuffer);
-          while ((statusReg | 0xFF7F) != 0xFFFF) {
-            statusReg = readWord_GBA(currBlock + currSector + currWriteBuffer);
-          }
-
-          // Write word count (minus 1)
-          writeWord_GBA(currBlock + currSector + currWriteBuffer, 0x1FF);
-
-          // Send writeBuffer to flashrom
-          for (word currByte = 0; currByte < 1024; currByte += 2) {
-            // Join two bytes into one word
-            word currWord = ((writeBuffer[currByte + 1] & 0xFF) << 8) | (writeBuffer[currByte] & 0xFF);
-            writeWord_GBA(currBlock + currSector + currWriteBuffer + currByte, currWord);
-          }
-
-          // Write buffer to flash
-          writeWord_GBA(currBlock + currSector + currWriteBuffer + 1022, 0xD0);
-
-          // Read the status register at last written address
-          statusReg = readWord_GBA(currBlock + currSector + currWriteBuffer + 1022);
-          while ((statusReg | 0xFF7F) != 0xFFFF) {
-            statusReg = readWord_GBA(currBlock + currSector + currWriteBuffer + 1022);
-          }
+          programIntelBufferR4_GBA(currBlock + currSector + currWriteBuffer, writeBuffer, 1024, false);
         }
         processedProgressBar += 0x40000;
         draw_progressbar(processedProgressBar, totalProgressBar);

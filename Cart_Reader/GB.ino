@@ -1941,23 +1941,18 @@ static void verifyFlashRange_GB(word& romAddress, word end) {
 /******************************************
   29F016/29F032/29F033/39SF040 flashrom functions
 *****************************************/
+void sendFlashCommand_GB(byte cmd, byte commandSet) __attribute__((noinline));
 void sendFlashCommand_GB(byte cmd, byte commandSet) {
-  if (commandSet == 0) {
-    //29F016/29F032/29F033
-    writeByte_GB(0x555, 0xaa, audioWE);
-    writeByte_GB(0x2aa, 0x55, audioWE);
-    writeByte_GB(0x555, cmd, audioWE);
-  } else if (commandSet == 1) {
-    //39SF040
-    writeByte_GB(0x5555, 0xaa, audioWE);
-    writeByte_GB(0x2aaa, 0x55, audioWE);
-    writeByte_GB(0x5555, cmd, audioWE);
-  } else if (commandSet == 2) {
-    //29F160
-    writeByte_GB(0xaaa, 0xaa, audioWE);
-    writeByte_GB(0x555, 0x55, audioWE);
-    writeByte_GB(0xaaa, cmd, audioWE);
+  word unlock1, unlock2;
+  switch (commandSet) {
+    case 0: unlock1=0x555; unlock2=0x2aa; break;    // 29F016/032/033
+    case 1: unlock1=0x5555; unlock2=0x2aaa; break; // 39SF040
+    case 2: unlock1=0xaaa; unlock2=0x555; break;    // 29F160
+    default: return;
   }
+  writeByte_GB(unlock1, 0xaa, audioWE);
+  writeByte_GB(unlock2, 0x55, audioWE);
+  writeByte_GB(unlock1, cmd, audioWE);
 }
 
 // Read the status register
@@ -2001,6 +1996,27 @@ static void readReproRomBanks_GB() {
   romBanks = 2;
   if (romSize >= 0x01 && romSize <= 0x07) {
     romBanks = int_pow(2, romSize + 1);
+  }
+}
+
+// Round 4: select the MBC1 bank using the original three register writes.
+static word selectReproMbc1BankR4_GB(word bank) __attribute__((noinline));
+static word selectReproMbc1BankR4_GB(word bank) {
+  const bool special = bank == 0x20 || bank == 0x40 || bank == 0x60;
+  writeGBRegister6000(special ? 1 : 0);
+  writeGBRegister4000(bank >> 5);
+  writeGBRegister2000(bank & 0x1f);
+  return bank == 0 || special ? 0 : 0x4000;
+}
+
+static void writeReproPage_GB(word, byte);
+static void writeReproRangeR4_GB(word& address, word end, byte commandSet, uint32_t& processed, uint32_t total) __attribute__((noinline,noclone));
+static void writeReproRangeR4_GB(word& address, word end, byte commandSet, uint32_t& processed, uint32_t total) {
+  while (address < end) {
+    writeReproPage_GB(address, commandSet);
+    address += 512;
+    processed += 512;
+    draw_progressbar(processed, total);
   }
 }
 
@@ -2135,29 +2151,10 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
         // Blink led
         blinkLED();
 
-        // Banking Mode
-        if ((currBank == 0x20) || (currBank == 0x40) || (currBank == 0x60))
-          writeGBRegister6000(1);
-        else
-          writeGBRegister6000(0);
-        //ROM Bank Number
-        writeGBRegister4000(currBank >> 5);    // Set bits 5–6
-        writeGBRegister2000(currBank & 0x1F);  // Set bits 0–4
-        // Set address region of selected bank
-        if ((currBank == 0) || (currBank == 0x20) || (currBank == 0x40) || (currBank == 0x60)) {
-          currAddr = 0x0;
-          endAddr = 0x3FFF;
-        } else {
-          currAddr = 0x4000;
-          endAddr = 0x7FFF;
-        }
+        currAddr = selectReproMbc1BankR4_GB(currBank);
+        endAddr = currAddr + 0x3fff;
 
-        while (currAddr <= endAddr) {
-          writeReproPage_GB(currAddr, commandSet);
-          currAddr += 512;
-          processedProgressBar += 512;
-          draw_progressbar(processedProgressBar, totalProgressBar);
-        }
+        writeReproRangeR4_GB(currAddr, endAddr + 1, commandSet, processedProgressBar, totalProgressBar);
       }
     }
 
@@ -2192,12 +2189,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
           endAddr = 0x7FFF;
         }
 
-        while (currAddr <= endAddr) {
-          writeReproPage_GB(currAddr, commandSet);
-          currAddr += 512;
-          processedProgressBar += 512;
-          draw_progressbar(processedProgressBar, totalProgressBar);
-        }
+        writeReproRangeR4_GB(currAddr, endAddr + 1, commandSet, processedProgressBar, totalProgressBar);
       }
     }
 
@@ -2223,11 +2215,8 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
         // 0x2A8000 fix
         writeGBRegister4000(0x0);
 
-        for (unsigned int currAddr = 0x4000; currAddr < 0x7FFF; currAddr += 512) {
-          writeReproPage_GB(currAddr, commandSet);
-          processedProgressBar += 512;
-          draw_progressbar(processedProgressBar, totalProgressBar);
-        }
+        word currAddr = 0x4000;
+        writeReproRangeR4_GB(currAddr, 0x8000, commandSet, processedProgressBar, totalProgressBar);
       }
     }
 
@@ -2247,11 +2236,8 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
       uint32_t totalProgressBar = (uint32_t)(romBanks) * 16384;
       startProgressBar(totalProgressBar);
 
-      for (unsigned int currAddr = 0; currAddr < 0x7FFF; currAddr += 512) {
-        writeReproPage_GB(currAddr, commandSet);
-        processedProgressBar += 512;
-        draw_progressbar(processedProgressBar, totalProgressBar);
-      }
+      word currAddr = 0;
+      writeReproRangeR4_GB(currAddr, 0x8000, commandSet, processedProgressBar, totalProgressBar);
     }
 
     // Verify flashrom
@@ -2269,35 +2255,11 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
         word currAddr;
         word endAddr;
 
-        // Banking Mode
-        if ((currBank == 0x20) || (currBank == 0x40) || (currBank == 0x60))
-          writeGBRegister6000(1);
-        else
-          writeGBRegister6000(0);
-        //ROM Bank Number
-        writeGBRegister4000(currBank >> 5);    // Set bits 5–6
-        writeGBRegister2000(currBank & 0x1F);  // Set bits 0–4
-        // Set address region of selected bank
-        if ((currBank == 0) || (currBank == 0x20) || (currBank == 0x40) || (currBank == 0x60)) {
-          currAddr = 0x0;
-          endAddr = 0x3FFF;
-        } else {
-          currAddr = 0x4000;
-          endAddr = 0x7FFF;
-        }
+        currAddr = selectReproMbc1BankR4_GB(currBank);
+        endAddr = currAddr + 0x3fff;
 
         // Read and verify current bank
-        while (currAddr <= endAddr) {
-          // Fill sdBuffer from file
-          readSdBufferBlock();
-          // Compare with flash content
-          for (int i = 0; i < 512; i++) {
-            if (readByte_GB(currAddr + i) != sdBuffer[i]) {
-              writeErrors++;
-            }
-          }
-          currAddr += 512;
-        }
+        verifyFlashRange_GB(currAddr, endAddr + 1);
       }
     } else {
       word romAddress = 0;
