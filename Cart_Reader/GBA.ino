@@ -3290,35 +3290,33 @@ void read369in1(byte blockNumber, byte fileSizeByte) {
   closeCurrentFile();
 }
 
-// Erase 369-in-1 repro
-void erase369in1(byte blockNumber) {
-  // 64 blocks at 4MB each
+// Shared write/erase traversal. Keep the read369in1 path unchanged.
+// A null buffer selects erase; writing retains its original 1024-byte stack buffer.
+static void modify369in1R7(byte blockNumber, byte* writeBuffer) __attribute__((noinline,noclone));
+static void modify369in1R7(byte blockNumber, byte* writeBuffer) {
   unsigned long startBank = (uint32_t(blockNumber >> 3) << 25);
   unsigned long startBlock = (uint32_t(blockNumber & 7U) << 22);
   unsigned long lastBlock = 0x2000000;
-  if (fileSize < lastBlock)
-    lastBlock = startBlock + fileSize;
+  if (fileSize < lastBlock) lastBlock = startBlock + fileSize;
   unsigned long lastSector = 0x400000;
-  if (fileSize < lastSector)
-    lastSector = fileSize;
-
-  //Initialize progress bar
+  if (fileSize < lastSector) lastSector = fileSize;
   uint32_t processedProgressBar = 0;
   uint32_t totalProgressBar = (uint32_t)fileSize;
   startProgressBar(totalProgressBar);
-
-  // 256MB repro size
   for (unsigned long currBank = startBank; currBank < startBank + fileSize; currBank += 0x2000000) {
-    // 32MB bank
     for (unsigned long currBlock = startBlock; currBlock < lastBlock; currBlock += 0x400000) {
-      // Set-up 369-in-1 mapper
       mapBlock369in1((currBank + currBlock) >> 20);
-      // 256KB flashrom sector size
       for (unsigned long currSector = 0; currSector < lastSector; currSector += 0x40000) {
-        eraseIntelBlock_GBA(currBlock + currSector);
-        // Blink led
-        blinkLED();
-        // update progress bar
+        if (writeBuffer) {
+          blinkLED();
+          for (unsigned long currWriteBuffer = 0; currWriteBuffer < 0x40000; currWriteBuffer += 1024) {
+            myFile.read(writeBuffer, 1024);
+            programIntelBufferR4_GBA(currBlock + currSector + currWriteBuffer, writeBuffer, 1024, false);
+          }
+        } else {
+          eraseIntelBlock_GBA(currBlock + currSector);
+          blinkLED();
+        }
         processedProgressBar += 0x40000;
         draw_progressbar(processedProgressBar, totalProgressBar);
       }
@@ -3326,53 +3324,13 @@ void erase369in1(byte blockNumber) {
   }
 }
 
+void erase369in1(byte blockNumber) {
+  modify369in1R7(blockNumber, nullptr);
+}
+
 void write369in1(byte blockNumber) {
   byte writeBuffer[1024];
-
-  // 64 blocks at 4MB each
-  unsigned long startBank = (uint32_t(blockNumber >> 3) << 25);
-  unsigned long startBlock = (uint32_t(blockNumber & 7U) << 22);
-  unsigned long lastBlock = 0x2000000;
-  if (fileSize < lastBlock)
-    lastBlock = startBlock + fileSize;
-  unsigned long lastSector = 0x400000;
-  if (fileSize < lastSector)
-    lastSector = fileSize;
-
-  //Initialize progress bar
-  uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = fileSize;
-  startProgressBar(totalProgressBar);
-
-  // 32MB max GBA bank size
-  for (unsigned long currBank = startBank; currBank < startBank + fileSize; currBank += 0x2000000) {
-
-    // 4MB minimum repro block size
-    for (unsigned long currBlock = startBlock; currBlock < lastBlock; currBlock += 0x400000) {
-      // Set-up 369-in-1 mapper
-      mapBlock369in1((currBank + currBlock) >> 20);
-
-      // 256KB flashrom sector size
-      for (unsigned long currSector = 0; currSector < lastSector; currSector += 0x40000) {
-        // Unlock Sector
-        //writeWord_GBA(currBlock + currSector, 0x60);
-        //writeWord_GBA(currBlock + currSector, 0xD0);
-
-        // Blink led
-        blinkLED();
-
-        // 1024B writeBuffer
-        for (unsigned long currWriteBuffer = 0; currWriteBuffer < 0x40000; currWriteBuffer += 1024) {
-          // Fill writeBuffer from SD card
-          myFile.read(writeBuffer, 1024);
-
-          programIntelBufferR4_GBA(currBlock + currSector + currWriteBuffer, writeBuffer, 1024, false);
-        }
-        processedProgressBar += 0x40000;
-        draw_progressbar(processedProgressBar, totalProgressBar);
-      }
-    }
-  }
+  modify369in1R7(blockNumber, writeBuffer);
 }
 
 //******************************************

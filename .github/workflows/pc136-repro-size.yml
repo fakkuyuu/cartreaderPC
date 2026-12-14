@@ -1,7 +1,7 @@
-name: PC136 cartridge repro flash size round 6
+name: PC136 cartridge repro flash size round 7
 on:
   push:
-    branches: [experiment/pc136-flash-repro-size-06]
+    branches: [experiment/pc136-flash-repro-size-07]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,7 @@ jobs:
       - run: python3 .github/scripts/pc136-repro-trace-round4.py ba1aec5383e17a8db8f46a2dac99f19856185d47 HEAD
       - run: python3 .github/scripts/pc136-repro-trace-round5.py ab87b3e24347e6f8b849b160300384b63d9ff7ed HEAD
       - run: python3 .github/scripts/pc136-repro-trace-round6.py 44bacdbc83abb321989f4873233e7943cbbac2e5 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round7.py 4ffb91d507704cfc19a43fef9bfd93906b609398 HEAD
   measure:
     runs-on: windows-latest
     timeout-minutes: 35

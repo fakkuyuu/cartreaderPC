@@ -2020,6 +2020,60 @@ static void writeReproRangeR4_GB(word& address, word end, byte commandSet, uint3
   }
 }
 
+// Only ordinary repro writers use this traversal. Preserve per-MBC register writes.
+static void programReproBanksR7_GB(byte MBC, byte commandSet) __attribute__((noinline,noclone));
+static void programReproBanksR7_GB(byte MBC, byte commandSet) {
+  if (MBC == 1) {
+    if (audioWE)
+      println_Msg(F("Writing flash MBC1 (Audio)"));
+    else
+      println_Msg(F("Writing flash MBC1 (WR)"));
+  } else if (MBC == 3) {
+    if (audioWE)
+      println_Msg(F("Writing flash MBC3 (Audio)"));
+    else
+      println_Msg(F("Writing flash MBC3 (WR)"));
+  } else if (MBC == 5) {
+    if (audioWE)
+      println_Msg(F("Writing flash MBC5 (Audio)"));
+    else
+      println_Msg(F("Writing flash MBC5 (WR)"));
+  } else if (MBC == 0) {
+    if (audioWE)
+      println_Msg(F("Writing flash (Audio)"));
+    else
+      println_Msg(F("Writing flash (WR)"));
+  } else {
+    return;
+  }
+  display_Update();
+  if (MBC == 0) romBanks = 2;
+  uint32_t processedProgressBar = 0;
+  uint32_t totalProgressBar = (uint32_t)romBanks * 16384;
+  startProgressBar(totalProgressBar);
+  if (MBC == 0) {
+    word currAddr = 0;
+    writeReproRangeR4_GB(currAddr, 0x8000, commandSet, processedProgressBar, totalProgressBar);
+    return;
+  }
+  for (word currBank = 0; currBank < romBanks; currBank++) {
+    blinkLED();
+    word currAddr;
+    if (MBC == 1) {
+      currAddr = selectReproMbc1BankR4_GB(currBank);
+    } else if (MBC == 3) {
+      writeByte_GB(0x2100, currBank);
+      if (romBanks > 128) writeGBRegister4000(0);
+      currAddr = currBank == 0 ? 0 : 0x4000;
+    } else {
+      writeGBRegister2000(currBank);
+      writeGBRegister4000(0);
+      currAddr = 0x4000;
+    }
+    writeReproRangeR4_GB(currAddr, currAddr + 0x4000, commandSet, processedProgressBar, totalProgressBar);
+  }
+}
+
 // Preserve the write, OE transitions and busy check for each byte.
 static void writeReproPage_GB(word currAddr, byte commandSet) __attribute__((noinline));
 static void writeReproPage_GB(word currAddr, byte commandSet) {
@@ -2131,114 +2185,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
       }
     }
 
-    if (MBC == 1) {
-      if (audioWE)
-        println_Msg(F("Writing flash MBC1 (Audio)"));
-      else
-        println_Msg(F("Writing flash MBC1 (WR)"));
-      display_Update();
-
-      // Write flash
-      word currAddr;
-      word endAddr;
-
-      //Initialize progress bar
-      uint32_t processedProgressBar = 0;
-      uint32_t totalProgressBar = (uint32_t)(romBanks) * 16384;
-      startProgressBar(totalProgressBar);
-
-      for (word currBank = 0; currBank < romBanks; currBank++) {
-        // Blink led
-        blinkLED();
-
-        currAddr = selectReproMbc1BankR4_GB(currBank);
-        endAddr = currAddr + 0x3fff;
-
-        writeReproRangeR4_GB(currAddr, endAddr + 1, commandSet, processedProgressBar, totalProgressBar);
-      }
-    }
-
-    else if (MBC == 3) {
-      if (audioWE)
-        println_Msg(F("Writing flash MBC3 (Audio)"));
-      else
-        println_Msg(F("Writing flash MBC3 (WR)"));
-      display_Update();
-
-      // Write flash
-      word currAddr = 0;
-      word endAddr = 0x3FFF;
-
-      //Initialize progress bar
-      uint32_t processedProgressBar = 0;
-      uint32_t totalProgressBar = (uint32_t)(romBanks) * 16384;
-      startProgressBar(totalProgressBar);
-
-      for (word currBank = 0; currBank < romBanks; currBank++) {
-        // Blink led
-        blinkLED();
-
-        // Set ROM bank
-        writeByte_GB(0x2100, currBank);
-        if (romBanks > 128)
-          // Map SRAM Bank to prevent getting stuck at 0x2A8000
-          writeGBRegister4000(0x0);
-
-        if (currBank > 0) {
-          currAddr = 0x4000;
-          endAddr = 0x7FFF;
-        }
-
-        writeReproRangeR4_GB(currAddr, endAddr + 1, commandSet, processedProgressBar, totalProgressBar);
-      }
-    }
-
-    else if (MBC == 5) {
-      if (audioWE)
-        println_Msg(F("Writing flash MBC5 (Audio)"));
-      else
-        println_Msg(F("Writing flash MBC5 (WR)"));
-      display_Update();
-
-      // Write flash
-      //Initialize progress bar
-      uint32_t processedProgressBar = 0;
-      uint32_t totalProgressBar = (uint32_t)(romBanks) * 16384;
-      startProgressBar(totalProgressBar);
-
-      for (word currBank = 0; currBank < romBanks; currBank++) {
-        // Blink led
-        blinkLED();
-
-        // Set ROM bank
-        writeGBRegister2000(currBank);
-        // 0x2A8000 fix
-        writeGBRegister4000(0x0);
-
-        word currAddr = 0x4000;
-        writeReproRangeR4_GB(currAddr, 0x8000, commandSet, processedProgressBar, totalProgressBar);
-      }
-    }
-
-    else if (MBC == 0) {
-      if (audioWE)
-        println_Msg(F("Writing flash (Audio)"));
-      else
-        println_Msg(F("Writing flash (WR)"));
-      display_Update();
-
-      // Limit file size to 32KB
-      romBanks = 2;
-
-      // Write flash
-      //Initialize progress bar
-      uint32_t processedProgressBar = 0;
-      uint32_t totalProgressBar = (uint32_t)(romBanks) * 16384;
-      startProgressBar(totalProgressBar);
-
-      word currAddr = 0;
-      writeReproRangeR4_GB(currAddr, 0x8000, commandSet, processedProgressBar, totalProgressBar);
-    }
+    programReproBanksR7_GB(MBC, commandSet);
 
     // Verify flashrom
     showVerifyingAndUpdate();
