@@ -2917,7 +2917,10 @@ static void transferCfiFileR6_MD(bool writing) {
     }
     closeCurrentFile();
   } else {
-    fatalSdError();
+    if (writing)
+      fatalSdError();
+    else
+      showOpenFileErrorAndUpdate();
   }
 }
 

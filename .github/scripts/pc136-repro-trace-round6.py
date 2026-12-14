@@ -61,6 +61,7 @@ bool openSelectedFileForRead(){evt(8,openOK);return openOK;}
 struct File{unsigned long fileSize(){evt(9,diskSize);return diskSize;}}myFile;
 void print_FatalError(int v){evt(10,v);if(fatal)throw v;}
 void fatalSdError(){evt(11);}
+void showOpenFileErrorAndUpdate(){evt(15);}
 void closeCurrentFile(){evt(12);}
 void writeCFIChip_MD(byte chip,unsigned long count,unsigned long total){evt(13,chip,count,total);}
 void verifyFlashCFIChip_MD(byte chip,unsigned long count){evt(14,chip,count);}
@@ -78,10 +79,12 @@ int main(){
   for(bool open:{false,true}){
     for(unsigned long n:{0UL,1UL,511UL,512UL,513UL,1024UL,1025UL}){
       for(bool writing:{false,true}){
-        reset(0,0);openOK=open;diskSize=n;fatal=true;
-        totalFlashSizeCFI=1024;flashSizeCFI[0]=512;flashSizeCFI[1]=512;
-        try{if(writing)writeCFI_MD();else verifyFlashCFI_MD();}catch(int){}
-        result();
+        for(bool stop:{false,true}){
+          reset(0,0);openOK=open;diskSize=n;fatal=stop;
+          totalFlashSizeCFI=1024;flashSizeCFI[0]=512;flashSizeCFI[1]=512;flashSizeCFI[2]=512;
+          try{if(writing)writeCFI_MD();else verifyFlashCFI_MD();}catch(int){}
+          result();
+        }
       }
     }
   }
@@ -104,7 +107,7 @@ with tempfile.TemporaryDirectory() as d:
         subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
         out.append(subprocess.check_output([str(exe)],text=True,timeout=60).splitlines())
     a,b=out
-    assert len(a)==len(b)==62,(len(a),len(b))
+    assert len(a)==len(b)==90,(len(a),len(b))
     diffs=[(i,x,y) for i,(x,y) in enumerate(zip(a,b),1) if x!=y]
     for i,x,y in diffs[:12]:print(f'FAIL {i}: {x} != {y}')
     assert not diffs,f'{len(diffs)} operation trace mismatches'
