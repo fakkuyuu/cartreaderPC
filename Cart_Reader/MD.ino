@@ -1956,20 +1956,19 @@ void resetFlash_MD() {
   dataIn_MD();
 }
 
-void write29F1610_MD() {
-  // Create filepath
+static bool openReproWrite_MD() __attribute__((noinline));
+static bool openReproWrite_MD() {
   appendSelectedFilePath();
   showFlashingFileAndUpdate();
+  if (!openSelectedFileForRead()) return false;
+  fileSize = myFile.fileSize();
+  if (fileSize > flashSize) print_FatalError(file_too_big_STR);
+  dataOut_MD();
+  return true;
+}
 
-  // Open file on sd card
-  if (openSelectedFileForRead()) {
-    // Get rom size from file
-    fileSize = myFile.fileSize();
-    if (fileSize > flashSize) {
-      print_FatalError(file_too_big_STR);
-    }
-    // Set data pins to output
-    dataOut_MD();
+void write29F1610_MD() {
+  if (openReproWrite_MD()) {
 
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
@@ -2017,19 +2016,7 @@ void write29F1610_MD() {
 }
 
 void write29GL_MD() {
-  // Create filepath
-  appendSelectedFilePath();
-  showFlashingFileAndUpdate();
-
-  // Open file on sd card
-  if (openSelectedFileForRead()) {
-    // Get rom size from file
-    fileSize = myFile.fileSize();
-    if (fileSize > flashSize) {
-      print_FatalError(file_too_big_STR);
-    }
-    // Set data pins to output
-    dataOut_MD();
+  if (openReproWrite_MD()) {
 
     //Initialize progress bar
     uint32_t processedProgressBar = 0;

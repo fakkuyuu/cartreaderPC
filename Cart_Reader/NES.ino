@@ -5014,10 +5014,22 @@ void writeFLASH() {
  *****************************************/
 
 // A29040B Software ID
-void A29040B_ID() {  // Read Flash ID
+static void sendA29040PRG_NES(byte command) __attribute__((noinline));
+static void sendA29040PRG_NES(byte command) {
   write_prg_byte(0x9555, 0xAA);
   write_prg_byte(0xAAAA, 0x55);
-  write_prg_byte(0x9555, 0x90);
+  write_prg_byte(0x9555, command);
+}
+
+static void sendA29040CHR_NES(byte command) __attribute__((noinline));
+static void sendA29040CHR_NES(byte command) {
+  write_chr_byte(0x0555, 0xAA);
+  write_chr_byte(0x02AA, 0x55);
+  write_chr_byte(0x0555, command);
+}
+
+void A29040B_ID() {  // Read Flash ID
+  sendA29040PRG_NES(0x90);
 
   flashid = read_prg_byte(0x8000) << 8;
   flashid |= read_prg_byte(0x8001);
@@ -5029,32 +5041,24 @@ void A29040B_ID() {  // Read Flash ID
 }
 
 void A29040B_PRG_ResetFlash() {  // Reset Flash
-  write_prg_byte(0x9555, 0xAA);
-  write_prg_byte(0xAAAA, 0x55);
-  write_prg_byte(0x9555, 0xF0);  // Reset
+  sendA29040PRG_NES(0xF0);
   delayMicroseconds(14);         // Typical 14us
 }
 
 
 void A29040B_PRG_Write(uint16_t address, uint8_t data) {
-  write_prg_byte(0x9555, 0xAA);
-  write_prg_byte(0xAAAA, 0x55);
-  write_prg_byte(0x9555, 0xA0);
+  sendA29040PRG_NES(0xA0);
   write_prg_byte(address, data);  // $8000-$BFFF
   delayMicroseconds(20);          // Typical 14us
 }
 
 void A29040B_CHR_ResetFlash() {  // Reset Flash
-  write_chr_byte(0x0555, 0xAA);  // Original address for CHR
-  write_chr_byte(0x02AA, 0x55);  // Original address for CHR
-  write_chr_byte(0x0555, 0xF0);  // Reset command with original address
+  sendA29040CHR_NES(0xF0);
   delayMicroseconds(14);         // Typical 14us
 }
 
 void A29040B_CHR_Write(uint16_t address, uint8_t data) {
-  write_chr_byte(0x0555, 0xAA);   // Original address for CHR
-  write_chr_byte(0x02AA, 0x55);   // Original address for CHR
-  write_chr_byte(0x0555, 0xA0);   // Program command with original address
+  sendA29040CHR_NES(0xA0);
   write_chr_byte(address, data);  // CHR address range (0x0000 - 0x1FFF)
   delayMicroseconds(20);          // Typical 14us
 }

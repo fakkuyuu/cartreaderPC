@@ -2004,6 +2004,19 @@ static void readReproRomBanks_GB() {
   }
 }
 
+// Preserve the write, OE transitions and busy check for each byte.
+static void writeReproPage_GB(word currAddr, byte commandSet) __attribute__((noinline));
+static void writeReproPage_GB(word currAddr, byte commandSet) {
+  readSdBufferBlock();
+  for (int currByte = 0; currByte < 512; currByte++) {
+    sendFlashCommand_GB(0xa0, commandSet);
+    writeByte_GB(currAddr + currByte, sdBuffer[currByte], audioWE);
+    PORTH &= ~(1 << 6);
+    busyCheck_GB(currAddr + currByte, sdBuffer[currByte]);
+    PORTH |= (1 << 6);
+  }
+}
+
 void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
   // Launch filebrowser
   browseRootFileAndClear();
@@ -2140,23 +2153,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
         }
 
         while (currAddr <= endAddr) {
-          readSdBufferBlock();
-
-          for (int currByte = 0; currByte < 512; currByte++) {
-            // Write command sequence
-            sendFlashCommand_GB(0xa0, commandSet);
-            // Write current byte
-            writeByte_GB(currAddr + currByte, sdBuffer[currByte], audioWE);
-
-            // Set OE/RD(PH6) LOW
-            PORTH &= ~(1 << 6);
-
-            // Busy check
-            busyCheck_GB(currAddr + currByte, sdBuffer[currByte]);
-
-            // Switch OE/RD(PH6) to HIGH
-            PORTH |= (1 << 6);
-          }
+          writeReproPage_GB(currAddr, commandSet);
           currAddr += 512;
           processedProgressBar += 512;
           draw_progressbar(processedProgressBar, totalProgressBar);
@@ -2196,23 +2193,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
         }
 
         while (currAddr <= endAddr) {
-          readSdBufferBlock();
-
-          for (int currByte = 0; currByte < 512; currByte++) {
-            // Write command sequence
-            sendFlashCommand_GB(0xa0, commandSet);
-            // Write current byte
-            writeByte_GB(currAddr + currByte, sdBuffer[currByte], audioWE);
-
-            // Set OE/RD(PH6) LOW
-            PORTH &= ~(1 << 6);
-
-            // Busy check
-            busyCheck_GB(currAddr + currByte, sdBuffer[currByte]);
-
-            // Switch OE/RD(PH6) to HIGH
-            PORTH |= (1 << 6);
-          }
+          writeReproPage_GB(currAddr, commandSet);
           currAddr += 512;
           processedProgressBar += 512;
           draw_progressbar(processedProgressBar, totalProgressBar);
@@ -2243,23 +2224,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
         writeGBRegister4000(0x0);
 
         for (unsigned int currAddr = 0x4000; currAddr < 0x7FFF; currAddr += 512) {
-          readSdBufferBlock();
-
-          for (int currByte = 0; currByte < 512; currByte++) {
-            // Write command sequence
-            sendFlashCommand_GB(0xa0, commandSet);
-            // Write current byte
-            writeByte_GB(currAddr + currByte, sdBuffer[currByte], audioWE);
-
-            // Set OE/RD(PH6) LOW
-            PORTH &= ~(1 << 6);
-
-            // Busy check
-            busyCheck_GB(currAddr + currByte, sdBuffer[currByte]);
-
-            // Switch OE/RD(PH6) to HIGH
-            PORTH |= (1 << 6);
-          }
+          writeReproPage_GB(currAddr, commandSet);
           processedProgressBar += 512;
           draw_progressbar(processedProgressBar, totalProgressBar);
         }
@@ -2283,23 +2248,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
       startProgressBar(totalProgressBar);
 
       for (unsigned int currAddr = 0; currAddr < 0x7FFF; currAddr += 512) {
-        readSdBufferBlock();
-
-        for (int currByte = 0; currByte < 512; currByte++) {
-          // Write command sequence
-          sendFlashCommand_GB(0xa0, commandSet);
-          // Write current byte
-          writeByte_GB(currAddr + currByte, sdBuffer[currByte], audioWE);
-
-          // Set OE/RD(PH6) LOW
-          PORTH &= ~(1 << 6);
-
-          // Busy check
-          busyCheck_GB(currAddr + currByte, sdBuffer[currByte]);
-
-          // Switch OE/RD(PH6) to HIGH
-          PORTH |= (1 << 6);
-        }
+        writeReproPage_GB(currAddr, commandSet);
         processedProgressBar += 512;
         draw_progressbar(processedProgressBar, totalProgressBar);
       }

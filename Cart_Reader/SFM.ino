@@ -869,6 +869,15 @@ void idFlash_SFM(int startBank) {
 }
 
 // Write the flashroms by reading a file from the SD card, pos defines where in the file the reading/writing should start
+// Retain the required final-byte repeat for both address mappings.
+static void writeReproPage_SFM(word bank, unsigned long address) __attribute__((noinline));
+static void writeReproPage_SFM(word bank, unsigned long address) {
+  for (byte c = 0; c < 128; c++) {
+    writeBank_SFM(bank, address + c, sdBuffer[c]);
+    if (c == 127) writeBank_SFM(bank, address + c, sdBuffer[c]);
+  }
+}
+
 void writeFlash_SFM(int startBank, uint32_t pos) {
   display_Clear();
   print_Msg(FS(SharedFlashText::textWritingBank0x));
@@ -903,16 +912,7 @@ void writeFlash_SFM(int startBank, uint32_t pos) {
           writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
           writeBank_SFM(startBank, 0x5555L * 2, 0xa0);
 
-          for (byte c = 0; c < 128; c++) {
-
-            // Write one byte of data
-            writeBank_SFM(currBank, currByte + c, sdBuffer[c]);
-
-            if (c == 127) {
-              // Write the last byte twice or else it won't write at all
-              writeBank_SFM(currBank, currByte + c, sdBuffer[c]);
-            }
-          }
+          writeReproPage_SFM(currBank, currByte);
           // Wait until write is finished
           busyCheck_SFM(startBank);
         }
@@ -935,15 +935,7 @@ void writeFlash_SFM(int startBank, uint32_t pos) {
           writeBank_SFM(0, 0x8000 + 0x2AAAL * 2, 0x55);
           writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0xa0);
 
-          for (byte c = 0; c < 128; c++) {
-            // Write one byte of data
-            writeBank_SFM(currBank, currByte + c, sdBuffer[c]);
-
-            if (c == 127) {
-              // Write the last byte twice or else it won't write at all
-              writeBank_SFM(currBank, currByte + c, sdBuffer[c]);
-            }
-          }
+          writeReproPage_SFM(currBank, currByte);
           // Wait until write is finished
           busyCheck_SFM(startBank);
         }
