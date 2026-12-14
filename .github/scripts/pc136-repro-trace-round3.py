@@ -80,8 +80,10 @@ struct File { int read(byte* b,unsigned n) {
 } } myFile;
 void A29040B_PRG_Write(uint16_t a,uint8_t b) { event(18,a,b); lastAddress=a;lastData=b; }
 void A29040B_CHR_Write(uint16_t a,uint8_t b) { event(19,a,b); lastAddress=a;lastData=b; }
-byte read_prg_byte(unsigned int a) { byte v=lastData^(reads++==badAt?1:0); event(20,a,v); return v; }
-byte read_chr_byte(unsigned int a) { byte v=lastData^(reads++==badAt?1:0); event(21,a,v); return v; }
+// AVR unsigned int is 16-bit; the host's unsigned int is 32-bit.
+// Model truncation at the actual cartridge read interface, including wraparound.
+byte read_prg_byte(uint16_t a) { byte v=lastData^(reads++==badAt?1:0); event(20,a,v); return v; }
+byte read_chr_byte(uint16_t a) { byte v=lastData^(reads++==badAt?1:0); event(21,a,v); return v; }
 word readFlash_MD(unsigned long a) { word v=(sdBuffer[(a%256)*2]<<8)|sdBuffer[(a%256)*2+1]; if(reads++%19==0)v^=1; event(22,a,v); return v; }
 word readFlashCFI_MD(byte chip,unsigned long a) { return readFlash_MD(a|(chip==1?(1UL<<20):0)); }
 '''
@@ -146,5 +148,12 @@ void mdCfi(unsigned long n,byte chip) { blank=0; dataIn_MD(); verifyFlashWordsR3
         cpp.write_text(common+gb+nes+md+main)
         subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
         outputs.append(subprocess.check_output([str(exe)],text=True,timeout=60))
-    assert outputs[0]==outputs[1], 'Round 3 operation trace mismatch'
-    print(f'PASS: {len(outputs[0].splitlines())} GB Smart / NES / MD operation trace comparisons.')
+    base_lines, head_lines = (s.splitlines() for s in outputs)
+    assert len(base_lines) == len(head_lines) == 212, (
+        f'Unexpected trace counts: {len(base_lines)} / {len(head_lines)}; expected 212')
+    mismatches = [(i, a, b) for i, (a, b) in enumerate(zip(base_lines, head_lines), 1) if a != b]
+    for i, a, b in mismatches[:12]:
+        group = 'GB Smart' if i <= 32 else 'NES' if i <= 176 else 'MD'
+        print(f'FAIL: {group} case {i}: base={a}, candidate={b}', flush=True)
+    assert not mismatches, f'Round 3 operation trace mismatch: {len(mismatches)} cases'
+    print(f'PASS: {len(base_lines)} GB Smart / NES / MD operation trace comparisons.')
