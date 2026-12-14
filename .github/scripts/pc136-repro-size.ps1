@@ -23,6 +23,7 @@ $version | Out-Host
 if (($version -join ' ') -notmatch '15\.2') { throw 'Expected AVR GCC 15.2' }
 $sizeTool = Join-Path $gcc[0].DirectoryName 'avr-size.exe'
 $nmTool = Join-Path $gcc[0].DirectoryName 'avr-nm.exe'
+$objcopy = Join-Path $gcc[0].DirectoryName 'avr-objcopy.exe'
 $profile = $env:CORE_PROFILE
 $repro = $env:REPRO_FLASH
 if ($profile -notin @('standard6','fast14') -or $repro -notin @('on','off')) { throw 'Invalid matrix' }
@@ -30,7 +31,7 @@ $features = @('HW3')
 if ($profile -eq 'fast14') { $features += @('ENABLE_NGP','ENABLE_MSX','ENABLE_PCE','ENABLE_SFM','ENABLE_SV','ENABLE_ST','ENABLE_VBOY','ENABLE_WS') }
 if ($repro -eq 'on') { $features += 'ENABLE_FLASH' }
 $results = @()
-foreach ($ref in @('ba1aec5383e17a8db8f46a2dac99f19856185d47', $env:GITHUB_SHA)) {
+foreach ($ref in @('ab87b3e24347e6f8b849b160300384b63d9ff7ed', $env:GITHUB_SHA)) {
   $short = $ref.Substring(0,8)
   $src = Join-Path $temp "src-$short"
   $build = Join-Path $temp "build-$short"
@@ -86,7 +87,14 @@ foreach ($ref in @('ba1aec5383e17a8db8f46a2dac99f19856185d47', $env:GITHUB_SHA))
   foreach ($name in @('.text','.data','.bss')) { if (!$sizes.ContainsKey($name)) { throw "Missing section $name" } }
   $flash = $sizes['.text'] + $sizes['.data']
   $ram = $sizes['.data'] + $sizes['.bss'] + $sizes['.noinit']
-  $result = [pscustomobject]@{commit=$ref;flash=$flash;ram=$ram;source=$source;exitCode=$code;fitsMega=($flash -le 253952)}
+  $flashSha256 = $null
+  if ($repro -eq 'off') {
+    $bin = Join-Path $out "$short-program.bin"
+    & $objcopy -O binary -j .text -j .data $elf $bin
+    $flashSha256 = (Get-FileHash -LiteralPath $bin -Algorithm SHA256).Hash
+    Write-Host "Protected program SHA256: $flashSha256"
+  }
+  $result = [pscustomobject]@{commit=$ref;flash=$flash;ram=$ram;source=$source;exitCode=$code;fitsMega=($flash -le 253952);flashSha256=$flashSha256}
   $results += $result
   Write-Host "REPRO_SIZE_RESULT $profile $repro $short flash=$flash ram=$ram source=$source"
 }

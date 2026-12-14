@@ -3269,20 +3269,20 @@ void resetIntel4400_N64() {
   }
 }
 
-// Reset Fujitsu MSP55LV100S
-void resetMSP55LV100_N64(unsigned long flashBase) {
-  // Send reset Command
+// Same reset timing for both bus widths; retain the distinct command words.
+static void resetReproWordR5_N64(unsigned long flashBase, word command) __attribute__((noinline,noclone));
+static void resetReproWordR5_N64(unsigned long flashBase, word command) {
   setAddress_N64(flashBase);
-  writeWord_N64(0xF0F0);
+  writeWord_N64(command);
   delay(100);
 }
 
-// Common reset command
+void resetMSP55LV100_N64(unsigned long flashBase) {
+  resetReproWordR5_N64(flashBase, 0xF0F0);
+}
+
 void resetFlashrom_N64(unsigned long flashBase) {
-  // Send reset Command
-  setAddress_N64(flashBase);
-  writeWord_N64(0xF0);
-  delay(100);
+  resetReproWordR5_N64(flashBase, 0xF0);
 }
 
 void sendFlashromCommand_N64(unsigned long addr, byte cmd) {
@@ -3292,6 +3292,15 @@ void sendFlashromCommand_N64(unsigned long addr, byte cmd) {
   writeWord_N64(0x55);
   setAddress_N64(addr + (0x555 << 1));
   writeWord_N64(cmd);
+}
+
+// Probe the second AMD-compatible device without a temporary formatted ID.
+static word probeReproIdR5_N64(unsigned long base) __attribute__((noinline,noclone));
+static word probeReproIdR5_N64(unsigned long base) {
+  sendFlashromCommand_N64(base, 0x90);
+  setAddress_N64(base);
+  readWord_N64();
+  return readWord_N64();
 }
 
 void idFlashrom_N64() {
@@ -3318,18 +3327,7 @@ void idFlashrom_N64() {
     // Reset flashrom
     resetFlashrom_N64(romBase);
 
-    // Test for second flashrom chip at 0x2000000 (32MB)
-    sendFlashromCommand_N64(romBase + 0x2000000, 0x90);
-
-    char tempID[5];
-    setAddress_N64(romBase + 0x2000000);
-    // Read manufacturer ID
-    readWord_N64();
-    // Read flashrom ID
-    formatFixedHex(tempID, readWord_N64(), 4);
-
-    // Check if second flashrom chip is present
-    if (strcmp(tempID, "227E") == 0) {
+    if (probeReproIdR5_N64(romBase + 0x2000000) == 0x227E) {
       cartSize = 64;
     }
     resetFlashrom_N64(romBase + 0x2000000);
@@ -3341,18 +3339,8 @@ void idFlashrom_N64() {
 
     resetFlashrom_N64(romBase + 0x800000);
 
-    // Test for second flashrom chip at 0x800000 (8MB)
-    sendFlashromCommand_N64(romBase + 0x800000, 0x90);
-
-    char tempID[5];
-    setAddress_N64(romBase + 0x800000);
-    // Read manufacturer ID
-    readWord_N64();
-    // Read flashrom ID
-    formatFixedHex(tempID, readWord_N64(), 4);
-
-    // Check if second flashrom chip is present
-    if ((strcmp(tempID, "22C9") == 0) || (strcmp(tempID, "22CB") == 0)) {
+    word secondId = probeReproIdR5_N64(romBase + 0x800000);
+    if (secondId == 0x22C9 || secondId == 0x22CB) {
       cartSize = 16;
     }
     resetFlashrom_N64(romBase + 0x800000);
@@ -3382,38 +3370,14 @@ void idFlashrom_N64() {
     cartID[0] = '\0';
   }
 
-  //Fujitsu MSP55LV512/Spansion S29GL512N (64MB)
-  else if ((strcmp(cartID, "2301") == 0) && (flashid == 0x227E)) {
-    cartSize = 64;
-    // Reset flashrom
-    resetFlashrom_N64(romBase);
-  }
-
-  // Spansion S29GL128N(16MB) with one flashrom chip
-  else if ((strcmp(cartID, "2101") == 0) && (flashid == 0x227E)) {
-    cartSize = 16;
-    // Reset flashrom
-    resetFlashrom_N64(romBase);
-  }
-
-  // ST M29W128GL(16MB) with one flashrom chip
-  else if ((strcmp(cartID, "2100") == 0) && (flashid == 0x227E)) {
-    cartSize = 16;
-    // Reset flashrom
-    resetFlashrom_N64(romBase);
-  }
-
-  // Intel 512M29EW(64MB) with one flashrom chip
-  else if ((strcmp(cartID, "3901") == 0) && (flashid == 0x227E)) {
-    cartSize = 64;
-    // Reset flashrom
-    resetFlashrom_N64(romBase);
-  }
-
-  // Unknown 227E type
+  // Remaining 0x227E devices have the same reset sequence.
   else if (flashid == 0x227E) {
-    cartSize = 0;
-    // Reset flashrom
+    if (strcmp(cartID, "2301") == 0 || strcmp(cartID, "3901") == 0)
+      cartSize = 64;
+    else if (strcmp(cartID, "2101") == 0 || strcmp(cartID, "2100") == 0)
+      cartSize = 16;
+    else
+      cartSize = 0;
     resetFlashrom_N64(romBase);
   }
 

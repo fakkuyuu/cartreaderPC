@@ -524,6 +524,18 @@ static void prepareGbmEraseP51() {
   while ((readByte_GBM(0) & 0x80) != 0x80) {}
 }
 
+// Only erase callers: preserve unlock words, command order and ready polling.
+static void eraseGbmCommandR5(byte command1, byte command2) __attribute__((noinline,noclone));
+static void eraseGbmCommandR5(byte command1, byte command2) {
+  send_GBM(0x0F, 0x5555, 0xAA);
+  send_GBM(0x0F, 0x2AAA, 0x55);
+  send_GBM(0x0F, 0x5555, command1);
+  send_GBM(0x0F, 0x5555, 0xAA);
+  send_GBM(0x0F, 0x2AAA, 0x55);
+  send_GBM(0x0F, 0x5555, command2);
+  while ((readByte_GBM(0) & 0x80) != 0x80) {}
+}
+
 void eraseFlash_GBM() {
   println_Msg(FS(SharedFlashText::textErasing));
   display_Update();
@@ -531,16 +543,7 @@ void eraseFlash_GBM() {
   //enable access to ports 0120h
   prepareGbmEraseP51();
 
-  // Send erase command
-  send_GBM(0x0F, 0x5555, 0xaa);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x80);
-  send_GBM(0x0F, 0x5555, 0xaa);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x10);
-
-  // Wait for erase to complete
-  while ((readByte_GBM(0) & 0x80) != 0x80) {}
+  eraseGbmCommandR5(0x80, 0x10);
 
   // Reset flashrom
   resetFlash_GBM();
@@ -579,6 +582,27 @@ boolean blankcheckFlash_GBM() {
   return 1;
 }
 
+// Flash write setup shared by ROM and mapping writers; not used by readers.
+static void prepareGbmWriteR5() __attribute__((noinline));
+static void prepareGbmWriteR5() {
+  send_GBM(0x09);
+  send_GBM(0x0A);
+  send_GBM(0x2);
+  send_GBM(0x4);
+  writeByte_GBM(0x2100, 0x1);
+  send_GBM(0x10);
+  send_GBM(0x08);
+}
+
+static void selectGbmWriteBankR5(byte bank) __attribute__((noinline,noclone));
+static void selectGbmWriteBankR5(byte bank) {
+  send_GBM(0x09);
+  send_GBM(0x11);
+  writeByte_GBM(0x2100, bank);
+  send_GBM(0x10);
+  send_GBM(0x08);
+}
+
 static void unlockGbmDirectWriteP51(byte command) __attribute__((noinline));
 static void unlockGbmDirectWriteP51(byte command) {
   writeByte_GBM(0x5555, 0xAA);
@@ -601,21 +625,7 @@ void writeFlash_GBM() {
       print_FatalError(FS(SharedFlashText::textFileIsTooBig));
     }
 
-    // Enable access to ports 0120h
-    send_GBM(0x09);
-    // Enable write
-    send_GBM(0x0A);
-    send_GBM(0x2);
-
-    // Map entire flash rom
-    send_GBM(0x4);
-
-    // Set bank for unprotect command, writes to 0x5555 need odd bank number
-    writeByte_GBM(0x2100, 0x1);
-
-    // Disable ports 0x2100 and 0x120 or else those addresses will not be writable
-    send_GBM(0x10);
-    send_GBM(0x08);
+    prepareGbmWriteR5();
 
     // Unprotect sector 0
     unlockGbmDirectWriteP51(0x40);
@@ -641,16 +651,7 @@ void writeFlash_GBM() {
         // Fill SD buffer
         readSdBuffer128();
 
-        // Enable access to ports 0x120 and 0x2100
-        send_GBM(0x09);
-        send_GBM(0x11);
-
-        // Set bank
-        writeByte_GBM(0x2100, 0x1);
-
-        // Disable ports 0x2100 and 0x120 or else those addresses will not be writable
-        send_GBM(0x10);
-        send_GBM(0x08);
+        selectGbmWriteBankR5(0x1);
 
         // Write flash buffer command
         writeByte_GBM(0x5555, 0xAA);
@@ -660,16 +661,7 @@ void writeFlash_GBM() {
         // Wait until flashrom is ready again
         while ((readByte_GBM(0) & 0x80) != 0x80) {}
 
-        // Enable access to ports 0x120 and 0x2100
-        send_GBM(0x09);
-        send_GBM(0x11);
-
-        // Set bank
-        writeByte_GBM(0x2100, currBank);
-
-        // Disable ports 0x2100 and 0x120 or else those addresses will not be writable
-        send_GBM(0x10);
-        send_GBM(0x08);
+        selectGbmWriteBankR5(currBank);
 
         // Fill flash buffer
         for (word currByte = 0; currByte < 128; currByte++) {
@@ -756,16 +748,7 @@ void eraseMapping_GBM() {
   //enable access to ports 0120h
   prepareGbmEraseP51();
 
-  // Send erase command
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x60);
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x04);
-
-  // Wait for erase to complete
-  while ((readByte_GBM(0) & 0x80) != 0x80) {}
+  eraseGbmCommandR5(0x60, 0x04);
 
   // Reset flashrom
   resetFlash_GBM();
@@ -808,22 +791,7 @@ void writeMapping_GBM() {
       print_FatalError(FS(SharedFlashText::textFileIsTooBig));
     }
 
-    // Enable access to ports 0120h
-    send_GBM(0x09);
-
-    // Enable write
-    send_GBM(0x0A);
-    send_GBM(0x2);
-
-    // Map entire flash rom
-    send_GBM(0x4);
-
-    // Set bank, writes to 0x5555 need odd bank number
-    writeByte_GBM(0x2100, 0x1);
-
-    // Disable ports 0x2100 and 0x120 or else those addresses will not be writable
-    send_GBM(0x10);
-    send_GBM(0x08);
+    prepareGbmWriteR5();
 
     // Unlock write to map area
     unlockGbmDirectWriteP51(0xE0);
@@ -834,16 +802,7 @@ void writeMapping_GBM() {
     // Fill SD buffer
     readSdBuffer128();
 
-    // Enable access to ports 0x120 and 0x2100
-    send_GBM(0x09);
-    send_GBM(0x11);
-
-    // Set bank
-    writeByte_GBM(0x2100, 0x1);
-
-    // Disable ports 0x2100 and 0x120 or else those addresses will not be writable
-    send_GBM(0x10);
-    send_GBM(0x08);
+    selectGbmWriteBankR5(0x1);
 
     // Write flash buffer command
     writeByte_GBM(0x5555, 0xAA);
@@ -853,16 +812,7 @@ void writeMapping_GBM() {
     // Wait until flashrom is ready again
     while ((readByte_GBM(0) & 0x80) != 0x80) {}
 
-    // Enable access to ports 0x120 and 0x2100
-    send_GBM(0x09);
-    send_GBM(0x11);
-
-    // Set bank
-    writeByte_GBM(0x2100, 0);
-
-    // Disable ports 0x2100 and 0x120 or else those addresses will not be writable
-    send_GBM(0x10);
-    send_GBM(0x08);
+    selectGbmWriteBankR5(0);
 
     // Fill flash buffer
     for (word currByte = 0; currByte < 128; currByte++) {
