@@ -3083,58 +3083,50 @@ static void programIntelBufferR4_GBA(unsigned long address, const byte* data, wo
   }
 }
 
-void writeIntel4000_GBA() {
-  for (unsigned long currBlock = 0; currBlock < fileSize; currBlock += 0x20000) {
-    // Blink led
-    blinkLED();
-
-    // Write to flashrom
-    for (unsigned long currSdBuffer = 0; currSdBuffer < 0x20000; currSdBuffer += 512) {
-      // Fill SD buffer
-      readSdBufferBlock();
-
-      // Write 32 words at a time
-      for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += 64) {
-        programIntelBufferR4_GBA(currBlock + currSdBuffer + currWriteBuffer, sdBuffer + currWriteBuffer, 64, true);
-      }
-    }
-  }
-}
-
 // Share the AMD write-buffer sequence without changing chip commands.
-static void writeBufferedAMD_GBA(unsigned long sectorSize, byte bufferSize) __attribute__((noinline));
-static void writeBufferedAMD_GBA(unsigned long sectorSize, byte bufferSize) {
+// Intel uses the same SD/sector traversal, with its own command and ready sequence.
+static void writeReproBufferR8_GBA(unsigned long sectorSize, byte bufferSize, bool intel) __attribute__((noinline,noclone));
+static void writeReproBufferR8_GBA(unsigned long sectorSize, byte bufferSize, bool intel) {
   for (unsigned long currSector = 0; currSector < fileSize; currSector += sectorSize) {
     blinkLED();
     for (unsigned long currSdBuffer = 0; currSdBuffer < sectorSize; currSdBuffer += 512) {
       readSdBufferBlock();
       for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += bufferSize) {
-        writeWord_GAB(0xAAA, 0xAA);
-        writeWord_GAB(0x555, 0x55);
-        writeWord_GAB(currSector, 0x25);
-        writeWord_GAB(currSector, (bufferSize / 2) - 1);
-        word currWord;
-        for (byte currByte = 0; currByte < bufferSize; currByte += 2) {
-          currWord = ((sdBuffer[currWriteBuffer + currByte + 1] & 0xFF) << 8) | (sdBuffer[currWriteBuffer + currByte] & 0xFF);
-          writeWord_GBA(currSector + currSdBuffer + currWriteBuffer + currByte, currWord);
-        }
-        writeWord_GAB(currSector, 0x29);
-        const unsigned long lastAddress = currSector + currSdBuffer + currWriteBuffer + bufferSize - 2;
-        word statusReg = readWord_GAB(lastAddress);
-        while ((statusReg | 0xFF7F) != (currWord | 0xFF7F)) {
-          statusReg = readWord_GAB(lastAddress);
+        const unsigned long address = currSector + currSdBuffer + currWriteBuffer;
+        if (intel) {
+          programIntelBufferR4_GBA(address, sdBuffer + currWriteBuffer, 64, true);
+        } else {
+          writeWord_GAB(0xAAA, 0xAA);
+          writeWord_GAB(0x555, 0x55);
+          writeWord_GAB(currSector, 0x25);
+          writeWord_GAB(currSector, (bufferSize / 2) - 1);
+          word currWord;
+          for (byte currByte = 0; currByte < bufferSize; currByte += 2) {
+            currWord = ((sdBuffer[currWriteBuffer + currByte + 1] & 0xFF) << 8) | (sdBuffer[currWriteBuffer + currByte] & 0xFF);
+            writeWord_GBA(address + currByte, currWord);
+          }
+          writeWord_GAB(currSector, 0x29);
+          const unsigned long lastAddress = address + bufferSize - 2;
+          word statusReg = readWord_GAB(lastAddress);
+          while ((statusReg | 0xFF7F) != (currWord | 0xFF7F)) {
+            statusReg = readWord_GAB(lastAddress);
+          }
         }
       }
     }
   }
 }
 
+void writeIntel4000_GBA() {
+  writeReproBufferR8_GBA(0x20000, 64, true);
+}
+
 void writeMSP55LV128_GBA() {
-  writeBufferedAMD_GBA(0x10000, 32);
+  writeReproBufferR8_GBA(0x10000, 32, false);
 }
 
 void writeMX29GL128E_GBA() {
-  writeBufferedAMD_GBA(0x20000, 64);
+  writeReproBufferR8_GBA(0x20000, 64, false);
 }
 
 boolean verifyFlashrom_GBA() {

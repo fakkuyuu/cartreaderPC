@@ -3154,15 +3154,7 @@ void flashRepro_N64() {
     n64FlashErase = chooseFlashMenuOption(FS(SharedFlashText::textErase), menuOptionsN64FlashErase, 2);
 
     // wait for user choice to come back from the question box menu
-    switch (n64FlashErase) {
-      case 0:
-        selectedErase = 1;
-        break;
-
-      case 1:
-        selectedErase = 0;
-        break;
-    }
+    selectedErase = (n64FlashErase == 0);
 
     display_Clear();
     // Get rom size from file
@@ -3207,15 +3199,11 @@ void flashRepro_N64() {
       printOkLine();
       showWritingFilePath();
 
-      if ((strcmp(cartID, "3901") == 0) && (flashid == 0x227E)) {
-        // Intel 512M29EW(64MB) with 0x20000 sector size and 128 byte buffer
-        writeFlashBuffer_N64(0x20000, 128);
-      } else if ((strcmp(cartID, "2100") == 0) && (flashid == 0x227E)) {
-        // ST M29W128GH(16MB) with 0x20000 sector size and 64 byte buffer
-        writeFlashBuffer_N64(0x20000, 64);
-      } else if (flashid == 0x227E) {
-        // Spansion S29GL128N/S29GL256N or Fujitsu MSP55LV512 with 0x20000 sector size and 32 byte buffer
-        writeFlashBuffer_N64(0x20000, 32);
+      if (flashid == 0x227E) {
+        byte selectedBuffer = 32;
+        if (strcmp(cartID, "3901") == 0) selectedBuffer = 128;
+        else if (strcmp(cartID, "2100") == 0) selectedBuffer = 64;
+        writeFlashBuffer_N64(0x20000, selectedBuffer);
       } else if (flashid == 0x7E7E) {
         //Fujitsu MSP55LV100S
         writeMSP55LV100_N64(0x20000);

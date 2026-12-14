@@ -2074,6 +2074,37 @@ static void programReproBanksR7_GB(byte MBC, byte commandSet) {
   }
 }
 
+// Shared only by the ENABLE_FLASH repro and CFI workflows.
+static void blankReproBanksR8_GB(bool switched) __attribute__((noinline,noclone));
+static void blankReproBanksR8_GB(bool switched) {
+  println_Msg(FS(SharedFlashText::textBlankcheck));
+  display_Update();
+  for (word currBank = 0; currBank < romBanks; currBank++) {
+    blinkLED();
+    if (switched) writeGBRegister2000(currBank);
+    blankCheckRange_GB(0x4000, 0x7FFF);
+  }
+}
+
+static void verifyReproBanksR8_GB(bool switched) __attribute__((noinline,noclone));
+static void verifyReproBanksR8_GB(bool switched) {
+  word romAddress = 0;
+  for (word bank = 1; bank < romBanks; bank++) {
+    if (switched) {
+      if (romType >= 5) {
+        writeByte_GB(0x2100, bank);
+      } else {
+        writeGBRegister6000(0);
+        writeGBRegister4000(bank >> 5);
+        writeGBRegister2000(bank & 0x1F);
+      }
+      if (bank > 1) romAddress = 0x4000;
+      blinkLED();
+    }
+    verifyFlashRange_GB(romAddress, 0x8000);
+  }
+}
+
 // Preserve the write, OE transitions and busy check for each byte.
 static void writeReproPage_GB(word currAddr, byte commandSet) __attribute__((noinline));
 static void writeReproPage_GB(word currAddr, byte commandSet) {
@@ -2168,21 +2199,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
       // Wait until erase is complete
       busyCheck_GB(0, 0x80);
 
-      // Blankcheck
-      println_Msg(FS(SharedFlashText::textBlankcheck));
-      display_Update();
-
-      // Read x number of banks
-      for (word currBank = 0; currBank < romBanks; currBank++) {
-        // Blink led
-        blinkLED();
-
-        if (MBC > 0) {
-          // Set ROM bank
-          writeGBRegister2000(currBank);
-        }
-        blankCheckRange_GB(0x4000, 0x7FFF);
-      }
+      blankReproBanksR8_GB(MBC > 0);
     }
 
     programReproBanksR7_GB(MBC, commandSet);
@@ -2209,28 +2226,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
         verifyFlashRange_GB(currAddr, endAddr + 1);
       }
     } else {
-      word romAddress = 0;
-
-      // Read number of banks and switch banks
-      for (word bank = 1; bank < romBanks; bank++) {
-        if (MBC > 0) {
-          if (romType >= 5) {                   // MBC2 and above
-            writeByte_GB(0x2100, bank);         // Set ROM bank
-          } else {                              // MBC1
-            writeGBRegister6000(0);            // Set ROM Mode
-            writeGBRegister4000(bank >> 5);    // Set bits 5 & 6 (01100000) of ROM bank
-            writeGBRegister2000(bank & 0x1F);  // Set bits 0 & 4 (00011111) of ROM bank
-          }
-
-          if (bank > 1) {
-            romAddress = 0x4000;
-          }
-          // Blink led
-          blinkLED();
-        }
-        // Read up to 7FFF per bank
-        verifyFlashRange_GB(romAddress, 0x8000);
-      }
+      verifyReproBanksR8_GB(MBC > 0);
     }
 
     // Close the file:
@@ -2286,19 +2282,13 @@ void writeByteCompensated(int address, byte data) {
 }
 
 void startCFIMode(boolean x16Mode) {
-  if (x16Mode) {
-    writeByte_GB(0x555, 0xf0);  //x16 mode reset command
-    delay(500);
-    writeByte_GB(0x555, 0xf0);  //Double reset to get out of possible Autoselect + CFI mode
-    delay(500);
-    writeByte_GB(0x55, 0x98);  //x16 CFI Query command
-  } else {
-    writeByte_GB(0xAAA, 0xf0);  //x8  mode reset command
-    delay(100);
-    writeByte_GB(0xAAA, 0xf0);  //Double reset to get out of possible Autoselect + CFI mode
-    delay(100);
-    writeByte_GB(0xAA, 0x98);  //x8 CFI Query command
-  }
+  const word resetAddress = x16Mode ? 0x555 : 0xAAA;
+  const word wait = x16Mode ? 500 : 100;
+  writeByte_GB(resetAddress, 0xf0);
+  delay(wait);
+  writeByte_GB(resetAddress, 0xf0);
+  delay(wait);
+  writeByte_GB(x16Mode ? 0x55 : 0xAA, 0x98);
 }
 
 /* Identify the different flash chips.
@@ -2399,20 +2389,7 @@ bool writeCFI_GB() {
       statusReg = readByte_GB(0);
     }
 
-    // Blankcheck
-    println_Msg(FS(SharedFlashText::textBlankcheck));
-    display_Update();
-
-    // Read x number of banks
-    for (word currBank = 0; currBank < romBanks; currBank++) {
-      // Blink led
-      blinkLED();
-
-      // Set ROM bank
-      writeGBRegister2000(currBank);
-
-      blankCheckRange_GB(0x4000, 0x7FFF);
-    }
+    blankReproBanksR8_GB(true);
 
     println_Msg(F("Writing flash MBC3/5"));
     display_Update();
@@ -2482,27 +2459,7 @@ bool writeCFI_GB() {
     writeErrors = 0;
 
     // Verify flashrom
-    word romAddress = 0;
-
-    // Read number of banks and switch banks
-    for (word bank = 1; bank < romBanks; bank++) {
-      if (romType >= 5) {                   // MBC2 and above
-        writeByte_GB(0x2100, bank);         // Set ROM bank
-      } else {                              // MBC1
-        writeGBRegister6000(0);            // Set ROM Mode
-        writeGBRegister4000(bank >> 5);    // Set bits 5 & 6 (01100000) of ROM bank
-        writeGBRegister2000(bank & 0x1F);  // Set bits 0 & 4 (00011111) of ROM bank
-      }
-
-      if (bank > 1) {
-        romAddress = 0x4000;
-      }
-      // Blink led
-      blinkLED();
-
-      // Read up to 7FFF per bank
-      verifyFlashRange_GB(romAddress, 0x8000);
-    }
+    verifyReproBanksR8_GB(true);
     // Close the file:
     closeCurrentFile();
 

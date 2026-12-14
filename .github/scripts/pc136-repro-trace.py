@@ -34,6 +34,7 @@ void blinkLED() { evt(2); }
 void startProgressBar(uint32_t n) { evt(3,n); }
 void draw_progressbar(uint32_t n,uint32_t total) { evt(4,n,total); }
 void writeWord_GBA(unsigned long a, word w) { evt(5,a,w); lastData=w; }
+word readWord_GBA(unsigned long a) { evt(11,a,0x80); return 0x80; }
 void writeWord_GAB(unsigned long a, word w) { evt(6,a,w); reads=0; }
 word readWord_GAB(unsigned long a) { word w=lastData ^ (reads++==0 ? 0x80:0); evt(7,a,w); return w; }
 void setAddress_N64(unsigned long a) { evt(8,a); }
@@ -63,7 +64,10 @@ with tempfile.TemporaryDirectory() as d:
     for label,ref in [('base',BASE),('candidate',HEAD)]:
         gba_start='void writeMSP55LV128_GBA() {' if label=='base' else '// Share the AMD write-buffer sequence without changing chip commands.'
         n64_start='void writeMSP55LV100_N64(unsigned long sectorSize) {' if label=='base' else '// Share buffered AMD writes; retain dual-x8 command words and polling.'
-        code=common+source(ref,'GBA.ino',gba_start,'boolean verifyFlashrom_GBA() {')+source(ref,'N64.ino',n64_start,'// Write MX29LV640 flashrom without write buffer')+main
+        gba_code=source(ref,'GBA.ino',gba_start,'boolean verifyFlashrom_GBA() {')
+        if label=='candidate' and 'writeReproBufferR8_GBA' in gba_code:
+            gba_code=source(ref,'GBA.ino','static void programIntelBufferR4_GBA(unsigned long address, const byte* data, word count, bool unlock) __attribute__',gba_start)+gba_code
+        code=common+gba_code+source(ref,'N64.ino',n64_start,'// Write MX29LV640 flashrom without write buffer')+main
         cpp=d/(label+'.cpp')
         exe=d/label
         cpp.write_text(code)
