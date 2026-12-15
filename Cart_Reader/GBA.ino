@@ -3392,70 +3392,39 @@ void flashRepro_GBA(boolean option) {
       println_Msg(FS(SharedFlashText::unitMB));
       display_Update();
 
-      // Erase needed sectors
-      if (flashid == 0x8802) {
+      // Select the 369-in-1 block before showing the erase caption.
+      if (flashid == 0x8812 && option) {
+        blockNum = selectBlockNumber(1);
+        display_Clear();
+      }
+      if (flashid == 0x8802 || flashid == 0x8816) {
         showErasingAndUpdate();
-        eraseIntel4000_GBA();
-        resetIntel_GBA(0x200000);
-      } else if (flashid == 0x8816) {
-        showErasingAndUpdate();
-        eraseIntel4400_GBA();
+        if (flashid == 0x8802) eraseIntel4000_GBA();
+        else eraseIntel4400_GBA();
         resetIntel_GBA(0x200000);
       } else if (flashid == 0x8812) {
-        if (option) {
-          blockNum = selectBlockNumber(1);
-          display_Clear();
-          showErasingAndUpdate();
-          erase369in1(blockNum);
-        } else {
-          showErasingAndUpdate();
-          erase369in1(0);
-        }
-        // Reset or blankcheck will fail
+        showErasingAndUpdate();
+        erase369in1(option ? blockNum : 0);
         reset369in1();
       } else if (flashid == 0x227E) {
-        //if (sectorCheckMX29GL128E_GBA()) {
-        //print_FatalError(F("Sector Protected"));
-        //}
-        //else {
         showErasingAndUpdate();
-        if ((romType == 0xC2) || (romType == 0x89) || (romType == 0x20)) {
-          //MX29GL128E
-          //PC28F256M29 (0x89)
+        if (romType == 0xC2 || romType == 0x89 || romType == 0x20)
           sectorEraseMX29GL128E_GBA();
-        } else if ((romType == 0x1) || (romType == 0x4)) {
-          //MSP55LV128(N)
+        else if (romType == 0x1 || romType == 0x4)
           sectorEraseMSP55LV128_GBA();
-        }
-        //}
       }
 
-      //print_Msg(FS(SharedFlashText::blankCheckProgress));
-      //display_Update();
-      //if (blankcheckFlashrom_GBA()) {
-      //println_Msg(FS(FSTRING_OK));
-      //Write flashrom
       showWritingFilePath();
-
-      if ((flashid == 0x8802) || (flashid == 0x8816)) {
+      if (flashid == 0x8802 || flashid == 0x8816) {
         writeIntel4000_GBA();
       } else if (flashid == 0x8812) {
-        if (option) {
-          write369in1(blockNum);
-          reset369in1();
-        } else {
-          write369in1(0);
-          reset369in1();
-        }
+        write369in1(option ? blockNum : 0);
+        reset369in1();
       } else if (flashid == 0x227E) {
-        if ((romType == 0xC2) || (romType == 0x89) || (romType == 0x20)) {
-          //MX29GL128E (0xC2)
-          //PC28F256M29 (0x89)
+        if (romType == 0xC2 || romType == 0x89 || romType == 0x20)
           writeMX29GL128E_GBA();
-        } else if ((romType == 0x1) || (romType == 0x4)) {
-          //MSP55LV128(N)
+        else if (romType == 0x1 || romType == 0x4)
           writeMSP55LV128_GBA();
-        }
       }
 
       // Close the file:

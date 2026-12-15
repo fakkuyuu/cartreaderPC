@@ -78,6 +78,40 @@ static bool applyCFIQueryMode(const char* cfiQRYx8, const char* cfiQRYx16) {
   }
   return true;
 }
+// Numeric CFI signature classification for cartridge repro. The standalone
+// programmer keeps its existing string-based path.
+#ifdef ENABLE_FLASH
+static byte reproCfiKindR10(word q, word r, word y) __attribute__((noinline,noclone));
+static byte reproCfiKindR10(word q, word r, word y) {
+  if (q == 0x51 && r == 0x52 && y == 0x59) return 1;
+  if (q == 0x52 && r == 0x51 && y == 0x5A) return 2;
+  return 0;
+}
+
+static bool applyReproCfiModeR10(byte x8, byte x16) __attribute__((noinline,noclone));
+static bool applyReproCfiModeR10(byte x8, byte x16) {
+  if (x8 == 1) {
+    println_Msg(FS(SharedFlashText::textNormalCFIX8Mode));
+    flashX16Mode = false;
+    flashSwitchLastBits = false;
+  } else if (x8 == 2) {
+    println_Msg(FS(SharedFlashText::textSwitchedCFIX8Mode));
+    flashX16Mode = false;
+    flashSwitchLastBits = true;
+  } else if (x16 == 1) {
+    println_Msg(FS(SharedFlashText::textNormalCFIX16Mode));
+    flashX16Mode = true;
+    flashSwitchLastBits = false;
+  } else if (x16 == 2) {
+    println_Msg(FS(SharedFlashText::textSwitchedCFIX16Mode));
+    flashX16Mode = true;
+    flashSwitchLastBits = true;
+  } else {
+    return false;
+  }
+  return true;
+}
+#endif
 #endif
 
 #ifdef ENABLE_FLASH8

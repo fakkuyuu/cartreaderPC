@@ -2994,8 +2994,7 @@ bool identifySramCFI_MD(byte currChip) {
 bool identifyFlashCFIChip_MD(byte currChip) {
   startCFIMode_MD(currChip);
   dataIn_MD();
-  char cfiQRYx16[13];
-  sprintf(cfiQRYx16, "%02X%02X%02X",
+  const byte cfiKind = reproCfiKindR10(
     readFlashCFI_MD(currChip, 0x10),
     readFlashCFI_MD(currChip, 0x11),
     readFlashCFI_MD(currChip, 0x12));
@@ -3018,7 +3017,7 @@ bool identifyFlashCFIChip_MD(byte currChip) {
 
   word sizeReg = readFlashCFI_MD(currChip, 0x27);
   unsigned long size = 1L << sizeReg;
-  if (strcmp(cfiQRYx16, "515259") != 0) {  // QRY in x16 mode
+  if (cfiKind != 1) {  // QRY in x16 mode
     // Did not return "QRY", does not support CFI
     return false;
   }

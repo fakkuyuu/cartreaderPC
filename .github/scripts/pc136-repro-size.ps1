@@ -31,7 +31,7 @@ $features = @('HW3')
 if ($profile -eq 'fast14') { $features += @('ENABLE_NGP','ENABLE_MSX','ENABLE_PCE','ENABLE_SFM','ENABLE_SV','ENABLE_ST','ENABLE_VBOY','ENABLE_WS') }
 if ($repro -eq 'on') { $features += 'ENABLE_FLASH' }
 $results = @()
-foreach ($ref in @('422d14c4340a271d66991168fba24955a7af369d', $env:GITHUB_SHA)) {
+foreach ($ref in @('7eb5482d2f0c2328f3858dce4b20889539f77e2b', $env:GITHUB_SHA)) {
   $short = $ref.Substring(0,8)
   $src = Join-Path $temp "src-$short"
   $build = Join-Path $temp "build-$short"

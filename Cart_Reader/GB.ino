@@ -2148,33 +2148,39 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
     flashid = readByte_GB(0) << 8;
     flashid |= readByte_GB(1);
 
+    const __FlashStringHelper* chipName = nullptr;
+    const __FlashStringHelper* banks = nullptr;
     if (flashid == 0x04D4) {
-      println_Msg(F("MBM29F033C"));
-      showFlashBankCount_GB(F("/256"));
+      chipName = F("MBM29F033C");
+      banks = F("/256");
     } else if (flashid == 0x0141) {
-      println_Msg(F("AM29F032B"));
-      showFlashBankCount_GB(F("/256"));
+      chipName = F("AM29F032B");
+      banks = F("/256");
     } else if (flashid == 0x01AD) {
-      println_Msg(F("AM29F016B"));
-      showFlashBankCount_GB(F("/128"));
+      chipName = F("AM29F016B");
+      banks = F("/128");
     } else if (flashid == 0x04AD) {
-      println_Msg(F("AM29F016D"));
-      showFlashBankCount_GB(F("/128"));
+      chipName = F("AM29F016D");
+      banks = F("/128");
     } else if (flashid == 0x01D5) {
-      println_Msg(F("AM29F080B"));
-      showFlashBankCount_GB(F("/64"));
+      chipName = F("AM29F080B");
+      banks = F("/64");
     } else if (flashid == 0xBFB7) {
-      println_Msg(F("SST 39SF040"));
-      showFlashBankCount_GB(F("/32"));
+      chipName = F("SST 39SF040");
+      banks = F("/32");
     } else if (flashid == 0xBFB6) {
-      println_Msg(F("SST 39SF020"));
-      showFlashBankCount_GB(F("/16"));
+      chipName = F("SST 39SF020");
+      banks = F("/16");
     } else if (flashid == 0xBFB5) {
-      println_Msg(FS(SharedFlashText::textSST39SF010));
-      showFlashBankCount_GB(F("/8"));
+      chipName = FS(SharedFlashText::textSST39SF010);
+      banks = F("/8");
     } else if ((flashid == 0x01D2) || (flashid == 0x01D8)) {
-      println_Msg(F("Micron M29F160FB/T"));
-      showFlashBankCount_GB(F("/128"));
+      chipName = F("Micron M29F160FB/T");
+      banks = F("/128");
+    }
+    if (chipName) {
+      println_Msg(chipName);
+      showFlashBankCount_GB(banks);
     } else {
       print_Msg(FS(SharedFlashText::textFlashID));
       formatFlashId();
@@ -2305,15 +2311,13 @@ void identifyCFI_GB() {
 
   display_Clear();
   // Try x8 mode first
-  char cfiQRYx8[7];
-  char cfiQRYx16[7];
-  sprintf(cfiQRYx8, "%02X%02X%02X", readByte_GB(0x20), readByte_GB(0x22), readByte_GB(0x24));
-  sprintf(cfiQRYx16, "%02X%02X%02X", readByte_GB(0x10), readByte_GB(0x11), readByte_GB(0x12));  // some devices use x8-style CFI Query command even though they are in x16 command mode
-  if (!applyCFIQueryMode(cfiQRYx8, cfiQRYx16)) {
+  byte cfiX8 = reproCfiKindR10(readByte_GB(0x20), readByte_GB(0x22), readByte_GB(0x24));
+  byte cfiX16 = reproCfiKindR10(readByte_GB(0x10), readByte_GB(0x11), readByte_GB(0x12));
+  if (!applyReproCfiModeR10(cfiX8, cfiX16)) {
     // Try x16 mode next
     startCFIMode(true);
-    sprintf(cfiQRYx16, "%02X%02X%02X", readByte_GB(0x10), readByte_GB(0x11), readByte_GB(0x12));
-    if (!applyCFIQueryMode("", cfiQRYx16)) {
+    cfiX16 = reproCfiKindR10(readByte_GB(0x10), readByte_GB(0x11), readByte_GB(0x12));
+    if (!applyReproCfiModeR10(0, cfiX16)) {
       println_Msg(FS(SharedFlashText::textCFIQueryFailed));
       updateDisplayAndWait();
       return;
