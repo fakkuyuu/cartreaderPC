@@ -261,71 +261,56 @@ void mdMenu() {
 
 #ifdef ENABLE_FLASH
     case 2:
-      prepareCartP21_MD();
-      mode = CORE_MD_CART;
-      // Change working dir to root
-      browseRootFileAndClear();
-      // Setting CS(PH3) LOW
-      PORTH &= ~(1 << 3);
-
-      // ID flash
-      resetFlash_MD();
-      idFlash_MD();
-      resetFlash_MD();
-      if (flashid == 0xC2F1) {
-        println_Msg(FS(SharedFlashText::textMX29F1610Detected));
-        flashSize = 2097152;
-      } else if (flashid == 0x017E) {
-        println_Msg(F("S29GL064N detected"));
-        flashSize = 4194304;
-      } else {
-        print_Msg(FS(SharedFlashText::textFlashID));
-        println_Msg(flashid_str);
-        print_FatalError(F("Error: Unknown flashrom"));
-      }
-      println_Msg("Erasing...");
-      display_Update();
-      eraseFlash_MD();
-      resetFlash_MD();
-      blankcheck_MD();
-      if (flashid == 0xC2F1)
-        write29F1610_MD();
-      else if (flashid == 0x017E)
-        write29GL_MD();
-      resetFlash_MD();
-      delay(1000);
-      resetFlash_MD();
-      delay(1000);
-      println_Msg("Verifying...");
-      verifyFlash_MD();
-      // Set CS(PH3) HIGH
-      PORTH |= (1 << 3);
-      // Prints string out of the common strings array either with or without newline
-      promptAndWaitForButton();
-      break;
-
     case 3:
       prepareCartP21_MD();
       mode = CORE_MD_CART;
-      // Change working dir to root
       browseRootFileAndClear();
-      appendSelectedFilePath();
-      // Setting CS(PH3) LOW
+      if (mdDev == 3) appendSelectedFilePath();
       PORTH &= ~(1 << 3);
-      display_Clear();
-      // Ensure the SRAM is not enabled
-      enableSram_MD(0);
-      identifyFlashCFI_MD();
-      eraseFlashCFI_MD();
-      writeCFI_MD();
-      resetFlashCFI_MD();
-      delay(1000);
-      display_Clear();
-      println_Msg(FS(SharedFlashText::textVerifying));
-      verifyFlashCFI_MD();
-      // Set CS(PH3) HIGH
+
+      if (mdDev == 2) {
+        resetFlash_MD();
+        idFlash_MD();
+        resetFlash_MD();
+        if (flashid == 0xC2F1) {
+          println_Msg(FS(SharedFlashText::textMX29F1610Detected));
+          flashSize = 2097152;
+        } else if (flashid == 0x017E) {
+          println_Msg(F("S29GL064N detected"));
+          flashSize = 4194304;
+        } else {
+          print_Msg(FS(SharedFlashText::textFlashID));
+          println_Msg(flashid_str);
+          print_FatalError(F("Error: Unknown flashrom"));
+        }
+        println_Msg("Erasing...");
+        display_Update();
+        eraseFlash_MD();
+        resetFlash_MD();
+        blankcheck_MD();
+        if (flashid == 0xC2F1)
+          write29F1610_MD();
+        else if (flashid == 0x017E)
+          write29GL_MD();
+        resetFlash_MD();
+        delay(1000);
+        resetFlash_MD();
+        delay(1000);
+        println_Msg("Verifying...");
+        verifyFlash_MD();
+      } else {
+        display_Clear();
+        enableSram_MD(0);
+        identifyFlashCFI_MD();
+        eraseFlashCFI_MD();
+        writeCFI_MD();
+        resetFlashCFI_MD();
+        delay(1000);
+        display_Clear();
+        println_Msg(FS(SharedFlashText::textVerifying));
+        verifyFlashCFI_MD();
+      }
       PORTH |= (1 << 3);
-      // Prints string out of the common strings array either with or without newline
       promptAndWaitForButton();
       break;
 

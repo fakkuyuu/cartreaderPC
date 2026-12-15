@@ -576,22 +576,11 @@ void nesFlashMenu() {
   unsigned char answer = chooseFlashMenuOption(F("Select Flash Writer"), menuOptionsNESFlash, 3);
   switch (answer) {
     case 0:
-
-      if (mapper == 30) {
+    case 1:
+      if (answer == 0 && mapper == 30) {
         writeFLASH();
         resetROM();
-      } else {
-        display_Clear();
-        println_Msg(FS(string_error5));
-        println_Msg(FS(SharedFlashText::textCanTWriteToThisCartridge));
-        printBlankLine();
-        // Prints string out of the common strings array either with or without newline
-        showPressButtonAndUpdate();
-      }
-      wait();
-      break;
-    case 1:
-      if (mapper == 0) {
+      } else if (answer == 1 && mapper == 0) {
         display_Clear();
         A29040B_writeFLASH();
         updateDisplayAndWait();
@@ -599,11 +588,15 @@ void nesFlashMenu() {
         display_Clear();
         println_Msg(FS(string_error5));
         println_Msg(FS(SharedFlashText::textCanTWriteToThisCartridge));
-        println_Msg(mapper);
-        // Prints string out of the common strings array either with or without newline
-        promptAndWaitForButton();
+        if (answer == 0) {
+          printBlankLine();
+          showPressButtonAndUpdate();
+        } else {
+          println_Msg(mapper);
+          promptAndWaitForButton();
+        }
       }
-
+      if (answer == 0) wait();
       break;
     // Return to Main Menu
     case 2:

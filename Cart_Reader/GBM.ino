@@ -506,22 +506,13 @@ boolean readFlashID_GBM() {
 }
 
 static void prepareGbmEraseP51() __attribute__((noinline));
+static void eraseGbmCommandR5(byte command1, byte command2);
 static void prepareGbmEraseP51() {
   send_GBM(0x09);
-  // Enable write
   send_GBM(0x0A);
   send_GBM(0x2);
-
-  // Unprotect sector 0
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x60);
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x40);
-
-  // Wait for unprotect to complete
-  while ((readByte_GBM(0) & 0x80) != 0x80) {}
+  // Unprotect sector 0 using the same six writes and polling as before.
+  eraseGbmCommandR5(0x60, 0x40);
 }
 
 // Only erase callers: preserve unlock words, command order and ready polling.
@@ -536,17 +527,17 @@ static void eraseGbmCommandR5(byte command1, byte command2) {
   while ((readByte_GBM(0) & 0x80) != 0x80) {}
 }
 
-void eraseFlash_GBM() {
+static void eraseGbmR11(byte command1, byte command2) __attribute__((noinline,noclone));
+static void eraseGbmR11(byte command1, byte command2) {
   println_Msg(FS(SharedFlashText::textErasing));
   display_Update();
-
-  //enable access to ports 0120h
   prepareGbmEraseP51();
-
-  eraseGbmCommandR5(0x80, 0x10);
-
-  // Reset flashrom
+  eraseGbmCommandR5(command1, command2);
   resetFlash_GBM();
+}
+
+void eraseFlash_GBM() {
+  eraseGbmR11(0x80, 0x10);
 }
 
 boolean blankcheckFlash_GBM() {
@@ -733,16 +724,7 @@ void readMapping_GBM() {
 }
 
 void eraseMapping_GBM() {
-  println_Msg(FS(SharedFlashText::textErasing));
-  display_Update();
-
-  //enable access to ports 0120h
-  prepareGbmEraseP51();
-
-  eraseGbmCommandR5(0x60, 0x04);
-
-  // Reset flashrom
-  resetFlash_GBM();
+  eraseGbmR11(0x60, 0x04);
 }
 
 boolean blankcheckMapping_GBM() {

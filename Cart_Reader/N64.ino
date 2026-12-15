@@ -3014,31 +3014,32 @@ void flashRepro_N64() {
 
   // If the ID is known continue
   if (cartSize != 0) {
-    // Print flashrom name
-    if ((flashid == 0x227E) && (strcmp(cartID, "2201") == 0)) {
-      print_Msg(F("Spansion S29GL256N"));
-      if (cartSize == 64)
-        println_Msg(F(" x2"));
-      else
-        println_Msg("");
-    } else if ((flashid == 0x227E) && (strcmp(cartID, "2101") == 0)) {
-      print_Msg(F("Spansion S29GL128N"));
-    } else if ((flashid == 0x227E) && (strcmp(cartID, "2100") == 0)) {
-      print_Msg(F("ST M29W128GL"));
-    } else if ((flashid == 0x22C9) || (flashid == 0x22CB)) {
+    // Print the chip name; two types retain the separate dual-chip suffix.
+    const __FlashStringHelper* name = nullptr;
+    if (flashid == 0x227E) {
+      if (strcmp(cartID, "2201") == 0) {
+        print_Msg(F("Spansion S29GL256N"));
+        if (cartSize == 64) println_Msg(F(" x2"));
+        else println_Msg("");
+      } else if (strcmp(cartID, "2101") == 0) {
+        name = F("Spansion S29GL128N");
+      } else if (strcmp(cartID, "2100") == 0) {
+        name = F("ST M29W128GL");
+      } else if (strcmp(cartID, "2301") == 0) {
+        name = F("Fujitsu MSP55LV512");
+      } else if (strcmp(cartID, "3901") == 0) {
+        name = F("Intel 512M29EW");
+      }
+    } else if (flashid == 0x22C9 || flashid == 0x22CB) {
       print_Msg(F("Macronix MX29LV640"));
-      if (cartSize == 16)
-        println_Msg(F(" x2"));
-      else
-        println_Msg("");
-    } else if (flashid == 0x8816)
-      println_Msg(FS(SharedFlashText::textIntel4400L0ZDQ0));
-    else if (flashid == 0x7E7E)
-      println_Msg(F("Fujitsu MSP55LV100S"));
-    else if ((flashid == 0x227E) && (strcmp(cartID, "2301") == 0))
-      println_Msg(F("Fujitsu MSP55LV512"));
-    else if ((flashid == 0x227E) && (strcmp(cartID, "3901") == 0))
-      println_Msg(F("Intel 512M29EW"));
+      if (cartSize == 16) println_Msg(F(" x2"));
+      else println_Msg("");
+    } else if (flashid == 0x8816) {
+      name = FS(SharedFlashText::textIntel4400L0ZDQ0);
+    } else if (flashid == 0x7E7E) {
+      name = F("Fujitsu MSP55LV100S");
+    }
+    if (name) println_Msg(name);
 
     // Print info
     print_Msg(FS(SharedFlashText::textID));
