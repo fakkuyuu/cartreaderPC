@@ -613,73 +613,64 @@ static void unlockGbmDirectWriteP51(byte command) {
   writeByte_GBM(0x5555, command);
 }
 
-void writeFlash_GBM() {
+// Both writers use the same 128-byte page sequence. Mapping writes retain
+// their per-byte LED and do not add a final busy poll.
+static void programGbmPageR9(word address, byte bank, bool mapping) __attribute__((noinline,noclone));
+static void programGbmPageR9(word address, byte bank, bool mapping) {
+  readSdBuffer128();
+  selectGbmWriteBankR5(0x1);
+  writeByte_GBM(0x5555, 0xAA);
+  writeByte_GBM(0x2AAA, 0x55);
+  writeByte_GBM(0x5555, 0xA0);
+  while ((readByte_GBM(0) & 0x80) != 0x80) {}
+  selectGbmWriteBankR5(bank);
+  for (word currByte = 0; currByte < 128; currByte++) {
+    if (mapping) blinkLED();
+    writeByte_GBM(address + currByte, sdBuffer[currByte]);
+  }
+  writeByte_GBM(address + 127, 0xFF);
+  if (!mapping) {
+    while ((readByte_GBM(address) & 0x80) != 0x80) {}
+  }
+}
+
+static void writeGbmR9(bool mapping) __attribute__((noinline,noclone));
+static void writeGbmR9(bool mapping) {
   print_Msg(FS(SharedFlashText::writingProgress));
   display_Update();
-
-  // Open file on sd card
   if (openSelectedFileForRead()) {
-    // Get rom size from file
-    fileSize = myFile.fileSize();
-    if ((fileSize / 0x4000) > 64) {
-      print_FatalError(FS(SharedFlashText::textFileIsTooBig));
+    if (mapping) {
+      if (myFile.fileSize() > 0x80)
+        print_FatalError(FS(SharedFlashText::textFileIsTooBig));
+    } else {
+      fileSize = myFile.fileSize();
+      if ((fileSize / 0x4000) > 64)
+        print_FatalError(FS(SharedFlashText::textFileIsTooBig));
     }
-
     prepareGbmWriteR5();
-
-    // Unprotect sector 0
-    unlockGbmDirectWriteP51(0x40);
-
-    // Check if flashrom is ready for writing or busy
+    unlockGbmDirectWriteP51(mapping ? 0xE0 : 0x40);
     while ((readByte_GBM(0) & 0x80) != 0x80) {}
-
-    // first bank: 0x0000-0x7FFF,
-    word currAddress = 0x0;
-
-    // Write 63 banks
-    for (byte currBank = 0x1; currBank < (fileSize / 0x4000); currBank++) {
-      // Blink led
-      blinkLED();
-
-      // all following banks: 0x4000-0x7FFF
-      if (currBank > 1) {
-        currAddress = 0x4000;
-      }
-
-      // Write single bank in 128 byte steps
-      for (; currAddress < 0x7FFF; currAddress += 128) {
-        // Fill SD buffer
-        readSdBuffer128();
-
-        selectGbmWriteBankR5(0x1);
-
-        // Write flash buffer command
-        writeByte_GBM(0x5555, 0xAA);
-        writeByte_GBM(0x2AAA, 0x55);
-        writeByte_GBM(0x5555, 0xA0);
-
-        // Wait until flashrom is ready again
-        while ((readByte_GBM(0) & 0x80) != 0x80) {}
-
-        selectGbmWriteBankR5(currBank);
-
-        // Fill flash buffer
-        for (word currByte = 0; currByte < 128; currByte++) {
-          writeByte_GBM(currAddress + currByte, sdBuffer[currByte]);
+    if (mapping) {
+      programGbmPageR9(0, 0, true);
+    } else {
+      word currAddress = 0;
+      for (byte currBank = 0x1; currBank < (fileSize / 0x4000); currBank++) {
+        blinkLED();
+        if (currBank > 1) currAddress = 0x4000;
+        for (; currAddress < 0x7FFF; currAddress += 128) {
+          programGbmPageR9(currAddress, currBank, false);
         }
-        // Execute write
-        writeByte_GBM(currAddress + 127, 0xFF);
-
-        // Wait for write to complete
-        while ((readByte_GBM(currAddress) & 0x80) != 0x80) {}
       }
     }
-    // Close the file:
     closeCurrentFile();
     printDoneLine();
   } else {
     print_Error(open_file_STR);
   }
+}
+
+void writeFlash_GBM() {
+  writeGbmR9(false);
 }
 
 static void enterGbmHiddenMappingP51() __attribute__((noinline));
@@ -781,55 +772,7 @@ boolean blankcheckMapping_GBM() {
 }
 
 void writeMapping_GBM() {
-  print_Msg(FS(SharedFlashText::writingProgress));
-  display_Update();
-
-  // Open file on sd card
-  if (openSelectedFileForRead()) {
-    // Get map file size and check if it exceeds 128KByte
-    if (myFile.fileSize() > 0x80) {
-      print_FatalError(FS(SharedFlashText::textFileIsTooBig));
-    }
-
-    prepareGbmWriteR5();
-
-    // Unlock write to map area
-    unlockGbmDirectWriteP51(0xE0);
-
-    // Check if flashrom is ready for writing or busy
-    while ((readByte_GBM(0) & 0x80) != 0x80) {}
-
-    // Fill SD buffer
-    readSdBuffer128();
-
-    selectGbmWriteBankR5(0x1);
-
-    // Write flash buffer command
-    writeByte_GBM(0x5555, 0xAA);
-    writeByte_GBM(0x2AAA, 0x55);
-    writeByte_GBM(0x5555, 0xA0);
-
-    // Wait until flashrom is ready again
-    while ((readByte_GBM(0) & 0x80) != 0x80) {}
-
-    selectGbmWriteBankR5(0);
-
-    // Fill flash buffer
-    for (word currByte = 0; currByte < 128; currByte++) {
-      // Blink led
-      blinkLED();
-
-      writeByte_GBM(currByte, sdBuffer[currByte]);
-    }
-    // Execute write
-    writeByte_GBM(127, 0xFF);
-
-    // Close the file:
-    closeCurrentFile();
-    printDoneLine();
-  } else {
-    print_Error(open_file_STR);
-  }
+  writeGbmR9(true);
 }
 #endif
 #endif

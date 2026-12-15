@@ -1967,116 +1967,66 @@ static bool openReproWrite_MD() {
   return true;
 }
 
-void write29F1610_MD() {
-  if (openReproWrite_MD()) {
-
-    //Initialize progress bar
-    uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)fileSize / 2;
-    startProgressBar(totalProgressBar);
-
-    // Fill sdBuffer with 1 page at a time then write it repeat until all bytes are written
-    int d = 0;
-    for (unsigned long currByte = 0; currByte < fileSize / 2; currByte += 64) {
-      readSdBuffer128();
-
-      // Blink led
-      if (currByte % 4096 == 0) {
-        blinkLED();
-      }
-
-      // Write command sequence
-      sendReproCommand_MD(0xa0);
-
-      // Write one full page at a time
-      for (byte c = 0; c < 64; c++) {
-        word currWord = ((sdBuffer[d] & 0xFF) << 8) | (sdBuffer[d + 1] & 0xFF);
-        writeFlash_MD(currByte + c, currWord);
-        d += 2;
-      }
-      d = 0;
-
-      // Check if write is complete
-      delayMicroseconds(100);
-      busyCheck_MD();
-
-      // update progress bar
-      processedProgressBar += 64;
-      draw_progressbar(processedProgressBar, totalProgressBar);
-    }
-
-    // Set data pins to input again
-    dataIn_MD();
-
-    // Close the file:
-    closeCurrentFile();
-  } else {
+// Shared setup and SD traversal for page and buffered AMD writes.
+// Progress units and LED cadence remain exactly as in each original writer.
+static void writeReproR9_MD(bool buffered) __attribute__((noinline,noclone));
+static void writeReproR9_MD(bool buffered) {
+  if (!openReproWrite_MD()) {
     showOpenFileErrorAndUpdate();
+    return;
   }
-}
+  uint32_t processedProgressBar = 0;
+  const uint32_t totalProgressBar = buffered ? (uint32_t)fileSize : (uint32_t)fileSize / 2;
+  const word step = buffered ? 512 : 64;
+  startProgressBar(totalProgressBar);
+  for (unsigned long curr = 0; curr < totalProgressBar; curr += step) {
+    if (buffered) readSdBufferBlock();
+    else readSdBuffer128();
+    if (curr % 4096 == 0) blinkLED();
 
-void write29GL_MD() {
-  if (openReproWrite_MD()) {
-
-    //Initialize progress bar
-    uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)fileSize;
-    startProgressBar(totalProgressBar);
-
-    for (unsigned long currSdBuffer = 0; currSdBuffer < fileSize; currSdBuffer += 512) {
-      readSdBufferBlock();
-
-      // Blink led
-      if (currSdBuffer % 4096 == 0) {
-        blinkLED();
-      }
-
+    if (buffered) {
       for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += 32) {
-        // Two unlock cycles
+        const unsigned long address = (curr + currWriteBuffer) / 2;
         writeFlash_MD(0x555, 0xaa);
         writeFlash_MD(0x2aa, 0x55);
-        // Write Buffer Load command to Sector Address
-        writeFlash_MD((currSdBuffer + currWriteBuffer) / 2, 0x25);
-        // Sector Address, Word count
-        writeFlash_MD((currSdBuffer + currWriteBuffer) / 2, 16 - 1);
-
-        // Load buffer
+        writeFlash_MD(address, 0x25);
+        writeFlash_MD(address, 16 - 1);
         word currWord;
         for (byte currByte = 0; currByte < 32; currByte += 2) {
           currWord = ((sdBuffer[currWriteBuffer + currByte] & 0xFF) << 8) | (sdBuffer[currWriteBuffer + currByte + 1] & 0xFF);
-          writeFlash_MD((currSdBuffer + currWriteBuffer + currByte) / 2, currWord);
+          writeFlash_MD(address + currByte / 2, currWord);
         }
-
-        // Write buffer
-        writeFlash_MD((currSdBuffer + currWriteBuffer + 32 - 2) / 2, 0x29);
-
-        // Check if write is complete
-        // Set data pins to input
+        const unsigned long lastAddress = address + 15;
+        writeFlash_MD(lastAddress, 0x29);
         dataIn_MD();
-
-        // Read the status register
-        word statusReg = readFlash_MD((currSdBuffer + currWriteBuffer + 32 - 2) / 2);
-
+        word statusReg = readFlash_MD(lastAddress);
         while ((statusReg | 0xFF7F) != (currWord | 0xFF7F)) {
-          statusReg = readFlash_MD((currSdBuffer + currWriteBuffer + 32 - 2) / 2);
+          statusReg = readFlash_MD(lastAddress);
         }
-
-        // Set data pins to output
         dataOut_MD();
       }
-      // update progress bar
-      processedProgressBar += 512;
-      draw_progressbar(processedProgressBar, totalProgressBar);
+    } else {
+      sendReproCommand_MD(0xa0);
+      for (byte c = 0; c < 64; c++) {
+        word currWord = ((sdBuffer[c * 2] & 0xFF) << 8) | (sdBuffer[c * 2 + 1] & 0xFF);
+        writeFlash_MD(curr + c, currWord);
+      }
+      delayMicroseconds(100);
+      busyCheck_MD();
     }
-
-    // Set data pins to input again
-    dataIn_MD();
-
-    // Close the file:
-    closeCurrentFile();
-  } else {
-    showOpenFileErrorAndUpdate();
+    processedProgressBar += step;
+    draw_progressbar(processedProgressBar, totalProgressBar);
   }
+  dataIn_MD();
+  closeCurrentFile();
+}
+
+void write29F1610_MD() {
+  writeReproR9_MD(false);
+}
+
+void write29GL_MD() {
+  writeReproR9_MD(true);
 }
 
 void idFlash_MD() {
