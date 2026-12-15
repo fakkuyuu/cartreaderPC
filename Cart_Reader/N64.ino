@@ -3022,9 +3022,9 @@ void flashRepro_N64() {
         if (cartSize == 64) println_Msg(F(" x2"));
         else println_Msg("");
       } else if (strcmp(cartID, "2101") == 0) {
-        name = F("Spansion S29GL128N");
+        print_Msg(F("Spansion S29GL128N"));
       } else if (strcmp(cartID, "2100") == 0) {
-        name = F("ST M29W128GL");
+        print_Msg(F("ST M29W128GL"));
       } else if (strcmp(cartID, "2301") == 0) {
         name = F("Fujitsu MSP55LV512");
       } else if (strcmp(cartID, "3901") == 0) {
