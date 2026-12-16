@@ -24,8 +24,10 @@ jobs:
       - run: python3 .github/scripts/pc136-repro-trace-round10.py 7eb5482d2f0c2328f3858dce4b20889539f77e2b HEAD
       - run: python3 .github/scripts/pc136-repro-trace-round11.py c5e85874197ffbcd3b1e7ec7f8752034990b9242 HEAD
       - run: python3 .github/scripts/pc136-repro-trace-round13.py
-      - run: python3 .github/scripts/pc136-text-test.py
-      - run: python3 .github/scripts/pc136-sd-path-test.py
+      - if: success() || failure()
+        run: python3 .github/scripts/pc136-text-test.py
+      - if: success() || failure()
+        run: python3 .github/scripts/pc136-sd-path-test.py
   measure:
     runs-on: windows-latest
     timeout-minutes: 35

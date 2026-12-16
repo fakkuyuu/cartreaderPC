@@ -101,6 +101,8 @@ with tempfile.TemporaryDirectory() as d:
             cfi=fn(f,'static byte reproCfiKindR10(word q, word r, word y) {')+'\n'+fn(f,'static bool applyReproCfiModeR10(byte x8, byte x16) {')+'\n'
             show=span(g,'    const __FlashStringHelper* chipName = nullptr;','    // Reset flash')
             dispatch=span(a,'      // Select the 369-in-1 block before showing the erase caption.','      // Close the file:')
+        if 'formatFixedHex(cfiID,' in m:
+            cfi+=fn(read(ref,'Cart_Reader.ino'),'void __attribute__((noinline)) formatFixedHex(char* dest, uint32_t value, uint8_t digits) {')+'\n'
         code=common+cfi+fn(g,'void identifyCFI_GB() {')+'\n'+fn(m,'bool identifyFlashCFIChip_MD(byte currChip) {')+'\n'
         code+='void showGB(){'+show+'}\nvoid dispatchGBA(bool option){byte blockNum=0;'+dispatch+'}\n'+main
         cpp=d/(label+'.cpp');exe=d/label
