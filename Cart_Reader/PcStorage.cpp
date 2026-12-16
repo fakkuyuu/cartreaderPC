@@ -2051,23 +2051,35 @@ bool HybridSdFs::chdir(const char* path) {
   }
   return ok;
 }
+// One absolute path buffer for each local operation. Remote paths bypass it.
+enum class RootOp : uint8_t { Mkdir, Exists, Remove };
+static bool __attribute__((noinline, noclone)) physicalRootAction(
+    PhysicalSdFs& volume, const char* path, RootOp op, bool parents) {
+  char absolute[260];
+  if (!physicalRootPath(absolute, sizeof(absolute), path)) return false;
+  if (op == RootOp::Mkdir) {
+    const bool ok = volume.mkdir(absolute, parents);
+    if (!ok && PcLink::connected()) {
+      PcConsole.print(F("[SD] mkdir failed path="));
+      PcConsole.println(absolute);
+    }
+    return ok;
+  }
+  if (op == RootOp::Exists) return volume.exists(absolute);
+  return volume.remove(absolute);
+}
+
 bool HybridSdFs::mkdir(const char* path,bool parents) {
   if(PcLink::usingPcStorage()) return remote.mkdir(path,parents);
-  char absolute[260];
-  if(!physicalRootPath(absolute,sizeof(absolute),path)) return false;
-  bool ok=local.mkdir(absolute,parents);
-  if(!ok && PcLink::connected()) { PcConsole.print(F("[SD] mkdir failed path=")); PcConsole.println(absolute); }
-  return ok;
+  return physicalRootAction(local, path, RootOp::Mkdir, parents);
 }
 bool HybridSdFs::exists(const char* path) {
   if(PcLink::usingPcStorage()) return remote.exists(path);
-  char absolute[260];
-  return physicalRootPath(absolute,sizeof(absolute),path) && local.exists(absolute);
+  return physicalRootAction(local, path, RootOp::Exists, false);
 }
 bool HybridSdFs::remove(const char* path) {
   if(PcLink::usingPcStorage()) return remote.remove(path);
-  char absolute[260];
-  return physicalRootPath(absolute,sizeof(absolute),path) && local.remove(absolute);
+  return physicalRootAction(local, path, RootOp::Remove, false);
 }
 bool HybridSdFs::selectPhysical(uint8_t chipSelect) {
   if(!beginPhysical(chipSelect)) return false;
