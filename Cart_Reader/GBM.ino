@@ -595,13 +595,16 @@ static void selectGbmWriteBankR5(byte bank) {
 }
 
 static void unlockGbmDirectWriteP51(byte command) __attribute__((noinline));
-static void unlockGbmDirectWriteP51(byte command) {
-  writeByte_GBM(0x5555, 0xAA);
-  writeByte_GBM(0x2AAA, 0x55);
-  writeByte_GBM(0x5555, 0x60);
+static void sendGbmDirectR12(byte command) __attribute__((noinline,noclone));
+static void sendGbmDirectR12(byte command) {
   writeByte_GBM(0x5555, 0xAA);
   writeByte_GBM(0x2AAA, 0x55);
   writeByte_GBM(0x5555, command);
+}
+
+static void unlockGbmDirectWriteP51(byte command) {
+  sendGbmDirectR12(0x60);
+  sendGbmDirectR12(command);
 }
 
 // Both writers use the same 128-byte page sequence. Mapping writes retain
@@ -610,9 +613,7 @@ static void programGbmPageR9(word address, byte bank, bool mapping) __attribute_
 static void programGbmPageR9(word address, byte bank, bool mapping) {
   readSdBuffer128();
   selectGbmWriteBankR5(0x1);
-  writeByte_GBM(0x5555, 0xAA);
-  writeByte_GBM(0x2AAA, 0x55);
-  writeByte_GBM(0x5555, 0xA0);
+  sendGbmDirectR12(0xA0);
   while ((readByte_GBM(0) & 0x80) != 0x80) {}
   selectGbmWriteBankR5(bank);
   for (word currByte = 0; currByte < 128; currByte++) {
