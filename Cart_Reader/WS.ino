@@ -553,18 +553,18 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
   createFolder("WS", "ROM", romName, (romType & 1) ? "wsc" : "ws");
 #else
   // generate fullname of rom file
-  snprintf_P(fileName, FILENAME_LENGTH, PSTR("%s.ws%c"), romName, ((romType & 1) ? 'c' : '\0'));
+  formatText_P(fileName, FILENAME_LENGTH, PSTR("%s.ws%c"), romName, ((romType & 1) ? 'c' : '\0'));
 
   // create a new folder for storing rom file
   EEPROM_readAnything(0, foldern);
-  snprintf_P(folder, sizeof(folder), PSTR("WS/ROM/%s/%d"), romName, foldern);
+  formatText_P(folder, sizeof(folder), PSTR("WS/ROM/%s/%d"), romName, foldern);
   sd.mkdir(folder, true);
   sd.chdir(folder);
 #endif
 
   // filling output file path to buffer
   if (outPathBuf != NULL && bufferSize > 0)
-    snprintf(outPathBuf, bufferSize, "%s/%s", folder, fileName);
+    formatText_P(outPathBuf, bufferSize, PSTR("%s/%s"), folder, fileName);
 
 #if OPTION_WS_ROM_FAST
   showRomOutputFolder(true);
@@ -844,7 +844,7 @@ static void browseWriteFileP31_WS(const __FlashStringHelper* caption) {
   filePath[0] = 0;
   changeToStorageRoot();
   fileBrowser(caption);
-  snprintf(filePath, FILEPATH_LENGTH, "%s/%s", filePath, fileName);
+  appendSelectedFilePath();
 }
 
 static void selectSaveForWrite_WS(const __FlashStringHelper* caption) {

@@ -1578,13 +1578,13 @@ void readMPK() {
 
   // Get name, add extension and convert to char array for sd lib
   EEPROM_readAnything(0, foldern);
-  sprintf_P(fileName, PSTR("%d.mpk"), foldern);
+  formatText_P(fileName, sizeof(fileName), PSTR("%d.mpk"), foldern);
 
   // write new folder number back to eeprom
   advanceDumpFolderNumber();
 
   //open crc file on sd card
-  sprintf_P(filePath, PSTR("%d.crc"), foldern - 1);
+  formatText_P(filePath, sizeof(filePath), PSTR("%d.crc"), foldern - 1);
   FsFile crcFile;
   if (!crcFile.open(filePath, O_RDWR | O_CREAT)) {
     fatalOpenFileError();
@@ -3069,10 +3069,10 @@ void flashRepro_N64() {
     updateDisplayAndWait();
 
     // clear IDs
-    sprintf(vendorID, "%s", "CONF");
+    strcpy(vendorID, "CONF");
     flashid = 0;
-    sprintf(flashid_str, "%s", "CONF");
-    sprintf(cartID, "%s", "CONF");
+    strcpy(flashid_str, "CONF");
+    strcpy(cartID, "CONF");
 
     // Set cartsize manually
     unsigned char N64RomMenu;
@@ -3301,13 +3301,13 @@ void idFlashrom_N64() {
 
   // Read 1 byte vendor ID
   setAddress_N64(romBase);
-  sprintf(vendorID, "%02X", readWord_N64());
+  formatText_P(vendorID, sizeof(vendorID), PSTR("%02X"), readWord_N64());
   // Read 2 bytes flashrom ID
   flashid = readWord_N64();
   formatFlashId();
   // Read 2 bytes secondary flashrom ID
   setAddress_N64(romBase + 0x1C);
-  sprintf(cartID, "%04X", ((readWord_N64() << 8) | (readWord_N64() & 0xFF)));
+  formatFixedHex(cartID, word((readWord_N64() << 8) | (readWord_N64() & 0xFF)), 4);
 
   // Spansion S29GL256N(32MB/64MB) with either one or two flashrom chips
   if ((strcmp(cartID, "2201") == 0) && (flashid == 0x227E)) {

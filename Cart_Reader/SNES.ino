@@ -989,7 +989,7 @@ void getCartInfo_SNES() {
 
 static bool snesSaveTitleIsUnique(const char* headerCrc) {
   char key[16];
-  snprintf_P(key, sizeof(key), PSTR(",%s,%s,"), checksumStr, headerCrc);
+  formatText_P(key, sizeof(key), PSTR(",%s,%s,"), checksumStr, headerCrc);
   uint8_t line = 0;
   uint8_t column = 0;
   bool match = true;
@@ -1043,7 +1043,7 @@ void checkAltConf(char crcStr[9]) {
     bool indexedLookup = myFile.isPc() && PcLink::hasHostSnesLookup();
     if (myFile.isPc()) {
       char pcQuery[14];
-      snprintf_P(pcQuery, sizeof(pcQuery), PSTR("%s,%s"), checksumStr, crcStr);
+      formatText_P(pcQuery, sizeof(pcQuery), PSTR("%s,%s"), checksumStr, crcStr);
       myFile.findRecord(255, pcQuery, nullptr, &unique);
     } else {
       char query[13];
@@ -2092,7 +2092,7 @@ void writeSRAM(boolean browseFile) {
   if (browseFile) {
     browseRootFileWithPathAndClear(FS(SharedFlashText::textSelectSrmFile));
   } else
-    sprintf(filePath, "%s", fileName);
+    strcpy(filePath, fileName);
 
   //open file on sd card
   if (openSelectedFileForRead()) {

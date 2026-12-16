@@ -1321,22 +1321,22 @@ void dumpCHR_pulsem2(word address) {
  *****************************************/
 void CreateROMFolderInSD() {
   resetStorageDirectory();
-  sprintf(folder, "NES/ROM");
+  strcpy(folder, "NES/ROM");
   sd.mkdir(folder, true);
   sd.chdir(folder);
 }
 
 FsFile createNewFile(const char* prefix, const char* extension) {
   char filename[FILENAME_LENGTH];
-  snprintf_P(filename, sizeof(filename), _file_name_no_number_fmt, prefix, extension);
+  formatText_P(filename, sizeof(filename), _file_name_no_number_fmt, prefix, extension);
   for (uint8_t i = 0; i < 100; i++) {
     if (!sd.exists(filename)) {
       return sd.open(fileName, O_RDWR | O_CREAT);
     }
-    snprintf_P(filename, sizeof(filename), _file_name_with_number_fmt, prefix, i, extension);
+    formatText_P(filename, sizeof(filename), _file_name_with_number_fmt, prefix, i, extension);
   }
   // Could not find an available name, recompose the original name and error out.
-  snprintf_P(filename, sizeof(filename), _file_name_no_number_fmt, prefix, extension);
+  formatText_P(filename, sizeof(filename), _file_name_no_number_fmt, prefix, extension);
 
   rgbLed(red_color);
 
@@ -1378,7 +1378,7 @@ void CreateRAMFileInSD() {
       memcpy_P(fallback, PSTR("CRC_"), 4);
       formatFixedHex(fallback + 4, crc, 8);
     } else {
-      snprintf_P(fallback, sizeof(fallback), PSTR("Mapper%03u_PRG%uK_CHR%uK_RAM%uK"), mapper, prg, chr, static_cast<unsigned>(ram));
+      formatText_P(fallback, sizeof(fallback), PSTR("Mapper%03u_PRG%uK_CHR%uK_RAM%uK"), mapper, prg, chr, static_cast<unsigned>(ram));
     }
     title = fallback;
   }
@@ -1387,7 +1387,7 @@ void CreateRAMFileInSD() {
   changeToStorageRoot();
   EEPROM_readAnything(0, foldern);
   for (uint8_t attempt = 0; attempt < 100; ++attempt) {
-    snprintf(filePath, FILEPATH_LENGTH, "NES/SAVE/%s/%d", title, foldern);
+    formatText_P(filePath, FILEPATH_LENGTH, PSTR("NES/SAVE/%s/%d"), title, foldern);
     if (!sd.exists(filePath) && sd.mkdir(filePath, true) && sd.chdir(filePath)) {
       if (!sd.exists(fileName))
         myFile = sd.open(fileName, O_RDWR | O_CREAT);
@@ -5170,11 +5170,11 @@ void A29040B_writeFLASH() {
       display_Clear();
       showA29040Title_NES();
       println_Msg(F("PRG Size:"));
-      sprintf(data_str, "%lu", prgSize);
+      ultoa(prgSize, data_str, 10);
       println_Msg(data_str);
 
       println_Msg(F("CHR Size:"));
-      sprintf(data_str, "%lu", chrSize);
+      ultoa(chrSize, data_str, 10);
       println_Msg(data_str);
       display_Update();
       delay(3000);

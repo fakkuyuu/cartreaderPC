@@ -357,7 +357,7 @@ void writeROM_SV(void) {
   // Get Checksum as string to make sure that BS-X cart is inserted
   dataIn();
   controlIn_SNES();
-  sprintf(checksumStr, "%02X%02X", readBank_SV(0, 65503), readBank_SV(0, 65502));
+  formatText_P(checksumStr, sizeof(checksumStr), PSTR("%02X%02X"), (unsigned)readBank_SV(0, 65503), (unsigned)readBank_SV(0, 65502));
 
   //if CRC is not 8B86, BS-X cart is not inserted. Display error and reset
   if (strcmp_P(checksumStr, PSTR("8B86")) != 0) {

@@ -4,6 +4,7 @@
 #include "PcStorage.h"
 #include "PcTimedReplyHeader.h"
 #include "SdDumpDirectory.h"
+#include "CompactText.h"
 #undef FsFile
 #undef SdFile
 #undef SdFs
@@ -106,7 +107,7 @@ void writeDumpTimestamp(Print& target, const __FlashStringHelper* label, uint32_
   struct tm calendar;
   gmtime_r(&seconds, &calendar);
   char value[20];
-  snprintf_P(value, sizeof(value), PSTR("%04u-%02u-%02u %02u:%02u:%02u"),
+  formatText_P(value, sizeof(value), PSTR("%04u-%02u-%02u %02u:%02u:%02u"),
              (unsigned)(calendar.tm_year + 1900), (unsigned)(calendar.tm_mon + 1),
              (unsigned)calendar.tm_mday, (unsigned)calendar.tm_hour,
              (unsigned)calendar.tm_min, (unsigned)calendar.tm_sec);
@@ -2050,35 +2051,23 @@ bool HybridSdFs::chdir(const char* path) {
   }
   return ok;
 }
-// One absolute path buffer for each local operation. Remote paths bypass it.
-enum class RootOp : uint8_t { Mkdir, Exists, Remove };
-static bool __attribute__((noinline, noclone)) physicalRootAction(
-    PhysicalSdFs& volume, const char* path, RootOp op, bool parents) {
-  char absolute[260];
-  if (!physicalRootPath(absolute, sizeof(absolute), path)) return false;
-  if (op == RootOp::Mkdir) {
-    const bool ok = volume.mkdir(absolute, parents);
-    if (!ok && PcLink::connected()) {
-      PcConsole.print(F("[SD] mkdir failed path="));
-      PcConsole.println(absolute);
-    }
-    return ok;
-  }
-  if (op == RootOp::Exists) return volume.exists(absolute);
-  return volume.remove(absolute);
-}
-
 bool HybridSdFs::mkdir(const char* path,bool parents) {
   if(PcLink::usingPcStorage()) return remote.mkdir(path,parents);
-  return physicalRootAction(local, path, RootOp::Mkdir, parents);
+  char absolute[260];
+  if(!physicalRootPath(absolute,sizeof(absolute),path)) return false;
+  bool ok=local.mkdir(absolute,parents);
+  if(!ok && PcLink::connected()) { PcConsole.print(F("[SD] mkdir failed path=")); PcConsole.println(absolute); }
+  return ok;
 }
 bool HybridSdFs::exists(const char* path) {
   if(PcLink::usingPcStorage()) return remote.exists(path);
-  return physicalRootAction(local, path, RootOp::Exists, false);
+  char absolute[260];
+  return physicalRootPath(absolute,sizeof(absolute),path) && local.exists(absolute);
 }
 bool HybridSdFs::remove(const char* path) {
   if(PcLink::usingPcStorage()) return remote.remove(path);
-  return physicalRootAction(local, path, RootOp::Remove, false);
+  char absolute[260];
+  return physicalRootPath(absolute,sizeof(absolute),path) && local.remove(absolute);
 }
 bool HybridSdFs::selectPhysical(uint8_t chipSelect) {
   if(!beginPhysical(chipSelect)) return false;

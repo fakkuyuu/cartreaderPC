@@ -299,8 +299,8 @@ void printSdBuffer(word startByte, word numBytes) {
   for (word currByte = 0; currByte < numBytes; currByte += 10) {
     for (byte c = 0; c < 10; c++) {
       // Convert to char array so we don't lose leading zeros
-      char currByteStr[2];
-      sprintf(currByteStr, "%02X", sdBuffer[startByte + currByte + c]);
+      char currByteStr[3];
+      formatFixedHex(currByteStr, sdBuffer[startByte + currByte + c], 2);
       print_Msg(currByteStr);
     }
     // Add a new line every 10 bytes
@@ -315,7 +315,7 @@ void readROM_GBM(word numBanks) {
 
   // Get name, add extension and convert to char array for sd lib
   EEPROM_readAnything(0, foldern);
-  sprintf(fileName, "GBM%d", foldern);
+  formatText_P(fileName, sizeof(fileName), PSTR("GBM%d"), foldern);
   strcat(fileName, ".bin");
   sd.mkdir("NP", true);
   sd.chdir("NP");
@@ -491,7 +491,7 @@ boolean readFlashID_GBM() {
   // Read the two id bytes into a string
   flashid = readByte_GBM(0) << 8;
   flashid |= readByte_GBM(1);
-  sprintf(flashid_str, "%04X", flashid);
+  formatFlashId();
   print_Msg(FS(SharedFlashText::textFlashID));
   println_Msg(flashid_str);
   if (flashid == 0xC289) {
@@ -693,7 +693,7 @@ void readMapping_GBM() {
 
   // Get name, add extension and convert to char array for sd lib
   EEPROM_readAnything(0, foldern);
-  sprintf(fileName, "GBM%d", foldern);
+  formatText_P(fileName, sizeof(fileName), PSTR("GBM%d"), foldern);
   strcat(fileName, ".map");
   sd.mkdir("NP", true);
   sd.chdir("NP");

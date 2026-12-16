@@ -662,7 +662,7 @@ void readRAM_MSX() {
     if (msxsize == 0) {
       // create a new folder for storing ram file
       EEPROM_readAnything(0, foldern);
-      sprintf(folder, "MSX/RAM/%d", foldern);
+      formatText_P(folder, sizeof(folder), PSTR("MSX/RAM/%d"), foldern);
       sd.mkdir(folder, true);
       sd.chdir(folder);
     }

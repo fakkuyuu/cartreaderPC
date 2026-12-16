@@ -45,7 +45,7 @@ bool openFileOnSD() {
 
 bool openFlashFile() {
   // Create filepath
-  sprintf(filePath, "%s/%s", filePath, fileName);
+  appendSelectedFilePath();
   print_STR(flashing_file_STR, 0);
   print_Msg(filePath);
   println_Msg(FS(SharedFlashText::ellipsis));

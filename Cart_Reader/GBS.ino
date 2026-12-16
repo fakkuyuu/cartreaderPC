@@ -55,10 +55,10 @@ boolean compare_checksum_GBS() {
 
   // last used rom folder
   EEPROM_readAnything(0, foldern);
-  sprintf(folder, "GB/ROM/%s/%d", romName, foldern - 1);
+  formatText_P(folder, sizeof(folder), PSTR("GB/ROM/%s/%d"), romName, foldern - 1);
 
   char calcsumStr[5];
-  sprintf(calcsumStr, "%04X", calc_checksum_GB(fileName));
+  formatFixedHex(calcsumStr, calc_checksum_GB(fileName), 4);
 
   if (strcmp(calcsumStr, checksumStr) == 0) {
     print_Msg(FS(SharedFlashText::textResult));
@@ -285,7 +285,7 @@ void gbSmartFlashMenu() {
         changeToStorageRoot();
 
         EEPROM_readAnything(0, foldern);
-        sprintf(fileName, "GBS%d.bin", foldern);
+        formatText_P(fileName, sizeof(fileName), PSTR("GBS%d.bin"), foldern);
         sd.mkdir("GB/GBS", true);
         sd.chdir("GB/GBS");
         foldern = foldern + 1;
@@ -312,7 +312,7 @@ void gbSmartFlashMenu() {
         changeToStorageRoot();
         fileBrowser(FS(SharedFlashText::textSelect4MBFile));
 
-        sprintf(filePath, "%s/%s", filePath, fileName);
+        appendSelectedFilePath();
         gbSmartWriteFlash();
         break;
       }

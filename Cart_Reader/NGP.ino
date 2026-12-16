@@ -195,7 +195,7 @@ void readROM_NGP(char* outPathBuf, size_t bufferSize) {
 
   // filling output file path to buffer
   if (outPathBuf != NULL && bufferSize > 0)
-    snprintf(outPathBuf, bufferSize, "%s/%s", folder, fileName);
+    formatText_P(outPathBuf, bufferSize, PSTR("%s/%s"), folder, fileName);
 
   printAndIncrementFolder(true);
 

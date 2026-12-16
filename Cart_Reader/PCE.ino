@@ -767,12 +767,12 @@ void read_tennokoe_bank_PCE(int bank_index) {
   println_Msg(F("RAM bank size: 2KB"));
 
   // Get name, add extension and convert to char array for sd lib
-  sprintf_P(fileName, PSTR("BANKRAM%d.sav"), bank_index + 1);
+  formatText_P(fileName, sizeof(fileName), PSTR("BANKRAM%d.sav"), bank_index + 1);
 
   // create a new folder for the save file
   EEPROM_readAnything(0, foldern);
   changeToStorageRoot();
-  sprintf_P(folder, PSTR("PCE/RAM/%d"), foldern);
+  formatText_P(folder, sizeof(folder), PSTR("PCE/RAM/%d"), foldern);
   sd.mkdir(folder, true);
   sd.chdir(folder);
 
@@ -1197,14 +1197,14 @@ void pceMenu() {
 
   if (pce_internal_mode == HUCARD || pce_internal_mode == HUCARD_NOSWAP) {
     strcpy_P(menuOptions[0], FSTRING_READ_ROM);
-    sprintf_P(menuOptions[1], menuOptionspceCart_1, tennokoe_bank_index + 1);
-    sprintf_P(menuOptions[2], menuOptionspceCart_2, tennokoe_bank_index + 1);
+    formatText_P(menuOptions[1], sizeof(menuOptions[1]), menuOptionspceCart_1, tennokoe_bank_index + 1);
+    formatText_P(menuOptions[2], sizeof(menuOptions[2]), menuOptionspceCart_2, tennokoe_bank_index + 1);
     strcpy_P(menuOptions[3], menuOptionspceCart_3);
     strcpy_P(menuOptions[4], menuOptionspceCart_4);
     if (pce_force_rom_size > 0) {
-      sprintf_P(menuOptions[5], menuOptionspceCart_5_fmt, pce_force_rom_size);
+      formatText_P(menuOptions[5], sizeof(menuOptions[5]), menuOptionspceCart_5_fmt, (int)pce_force_rom_size);
     } else {
-      sprintf_P(menuOptions[5], menuOptionspceCart_5, FORCED_SIZE);
+      formatText_P(menuOptions[5], sizeof(menuOptions[5]), menuOptionspceCart_5, FORCED_SIZE);
     }
     strcpy_P(menuOptions[6], FSTRING_RESET);
     mainMenu = chooseMenuOption(FS(SharedFlashText::textPCEHuCARDMenu), 7);

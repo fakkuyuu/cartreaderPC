@@ -107,6 +107,7 @@ static void finishSdOtherPrefetch(SdRomPairPipeline& pipeline, const SdRomFastSt
 #include "SdLogBulk.h"
 #include "SdProgressPanel.h"
 #include "SdDumpDirectory.h"
+#include "CompactText.h"
 #include "BootDumpCursor.h"
 #include "IndexedTextDbP55.h"
 
@@ -1159,7 +1160,7 @@ static void reportControlMode(const __FlashStringHelper* mode) {
 #endif
 
 static void setOutputFileName(const char* title, const char* suffix) {
-  snprintf_P(fileName, FILENAME_LENGTH, PSTR("%s.%s"), title, suffix);
+  formatText_P(fileName, FILENAME_LENGTH, PSTR("%s.%s"), title, suffix);
 }
 
 #if defined(ENABLE_GBX) || defined(ENABLE_SNES)
@@ -1171,7 +1172,7 @@ void createDbSaveFolder(const char* system, const char* suffix) {
   if (foldern < 0)
     foldern = 0;
   for (uint8_t attempt = 0; attempt < 100; ++attempt) {
-    snprintf_P(filePath, FILEPATH_LENGTH, PSTR("%s/SAVE/%s/%d"), system, romName, foldern);
+    formatText_P(filePath, FILEPATH_LENGTH, PSTR("%s/SAVE/%s/%d"), system, romName, foldern);
     const bool available = !sd.exists(filePath);
     if (available && (!sd.mkdir(filePath, true) || !sd.chdir(filePath)))
       break;
@@ -1264,16 +1265,16 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
   const bool romFolder = subfolder && !strcmp(subfolder, "ROM");
 #endif
   if (subfolder == NULL) {
-    sprintf_P(folder, PSTR("%s/%s/%d"), system, gameName, foldern);
+    formatText_P(folder, sizeof(folder), PSTR("%s/%s/%d"), system, gameName, foldern);
   } else {
 #if OPTION_SD_ROM_COMMON_SETUP
     if (!PcLink::usingPcStorage() && romFolder) {
-      const int len = snprintf_P(folder, sizeof(folder), SdSharedFlashText::folderFormat,
+      const int len = formatText_P(folder, sizeof(folder), SdSharedFlashText::folderFormat,
                                  system, subfolder, gameName, foldern);
       if (len < 0 || len >= (int)sizeof(folder)) fatalSdError();
     } else
 #endif
-      sprintf_P(folder, SdSharedFlashText::folderFormat, system, subfolder, gameName, foldern);
+      formatText_P(folder, sizeof(folder), SdSharedFlashText::folderFormat, system, subfolder, gameName, foldern);
   }
 #ifdef ENABLE_GLOBAL_LOG
   if (romFolder)
@@ -3254,7 +3255,7 @@ void setup() {
     // Start new log if file is too big
     EEPROM_readAnything(0, foldern);
     if ((myLog.fileSize() > 262144) && (foldern < 9999) && (foldern > 0)) {
-      sprintf_P(folder, PSTR("OSCR_LOG_%d.txt"), foldern);
+      formatText_P(folder, sizeof(folder), PSTR("OSCR_LOG_%d.txt"), foldern);
       advanceDumpFolderNumber();
       myLog.rename(folder);
       myLog.close();
@@ -3919,7 +3920,7 @@ void __attribute__((noinline)) browseRootFileWithPathAndClear(const __FlashStrin
 }
 
 void __attribute__((noinline)) appendSelectedFilePath() {
-  sprintf(filePath, "%s/%s", filePath, fileName);
+  formatText_P(filePath, sizeof(filePath), PSTR("%s/%s"), filePath, fileName);
 }
 
 void __attribute__((noinline)) clearAndRootDirectory() {
@@ -5150,7 +5151,7 @@ browserstart:
     myFile.getName(name, sizeof(sdBuffer));
     ordinals[row] = ordinal;
     nameIds[row] = browserNameId(name, directory);
-    snprintf(answers[row], FILEOPTS_LENGTH, directory ? "/%s" : "%s", name);
+    formatText_P(answers[row], FILEOPTS_LENGTH, directory ? PSTR("/%s") : PSTR("%s"), name);
   };
 
 page:

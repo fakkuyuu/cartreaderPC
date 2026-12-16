@@ -1304,7 +1304,7 @@ static void __attribute__((noinline)) createRomFile_GBA() {
   setOutputFileName(romName, "gba");
   EEPROM_readAnything(0, foldern);
   // The fixed directory components stay in flash, not AVR SRAM.
-  const int pathLength = snprintf_P(folder, sizeof(folder),
+  const int pathLength = formatText_P(folder, sizeof(folder),
                                     gbaRomFolderFormat, romName, foldern);
   if (pathLength < 0 || pathLength >= (int)sizeof(folder)) {
     print_FatalError(F("GBA ROM path too long"));
@@ -1374,7 +1374,7 @@ static void __attribute__((noinline)) createRomFile_GBA() {
 static void showRomPadding_GBA(byte value) __attribute__((noinline));
 static void showRomPadding_GBA(byte value) {
   char message[sizeof("Fixing ROM padding (0x00)")];
-  sprintf_P(message, PSTR("Fixing ROM padding (0x%02X)"), static_cast<unsigned>(value));
+  formatText_P(message, sizeof(message), PSTR("Fixing ROM padding (0x%02X)"), static_cast<unsigned>(value));
   println_Msg(message);
 }
 
@@ -1818,7 +1818,7 @@ boolean compare_checksum_GBA() {
 
   // last used rom folder
   EEPROM_readAnything(0, foldern);
-  sprintf_P(folder, gbaRomFolderFormat, romName, foldern - 1);
+  formatText_P(folder, sizeof(folder), gbaRomFolderFormat, romName, foldern - 1);
 #if OPTION_GBA_SD_CRC_MODE == 0
   sd.chdir(folder);
 #else
@@ -2057,7 +2057,7 @@ void writeFRAM_GBA(boolean browseFile, unsigned long framSize) {
   if (browseFile) {
     browseRootFileWithPathAndClear(FS(SharedFlashText::textSelectSrmFile));
   } else
-    sprintf(filePath, "%s", fileName);
+    strcpy(filePath, fileName);
 
   //open file on sd card
   if (openSelectedFileForRead()) {
@@ -3231,8 +3231,8 @@ void read369in1(byte blockNumber, byte fileSizeByte) {
   strcpy(romName, "369in1");
 
   if (blockNumber != 0) {
-    char ext[4];
-    sprintf(ext, "B%d", blockNumber);
+    char ext[5];
+    formatText_P(ext, sizeof(ext), PSTR("B%d"), blockNumber);
     createFolderAndOpenFile("GBA", "ROM", romName, ext);
   } else
     createFolderAndOpenFile("GBA", "ROM", romName, "gba");

@@ -376,19 +376,19 @@ void gbxMenu() {
                 break;
               }
             }
-            sprintf(filePath, "/GB/SAVE/%s/", fileName);
+            formatText_P(filePath, sizeof(filePath), PSTR("/GB/SAVE/%s/"), fileName);
             bool saveFound = false;
             if (sd.exists(filePath)) {
               EEPROM_readAnything(0, foldern);
               for (int i = foldern; i >= 0; i--) {
-                sprintf(filePath, "/GB/SAVE/%s/%d/%s.SAV", fileName, i, fileName);
+                formatText_P(filePath, sizeof(filePath), PSTR("/GB/SAVE/%s/%d/%s.SAV"), fileName, i, fileName);
                 if (sd.exists(filePath)) {
                   print_Msg(F("Save number "));
                   print_Msg(i);
                   println_Msg(F(" found."));
                   saveFound = true;
-                  sprintf(filePath, "/GB/SAVE/%s/%d", fileName, i);
-                  sprintf(fileName, "%s.SAV", fileName);
+                  formatText_P(filePath, sizeof(filePath), PSTR("/GB/SAVE/%s/%d"), fileName, i);
+                  formatText_P(fileName, sizeof(fileName), PSTR("%s.SAV"), fileName);
                   writeSRAM_GB();
                   unsigned long wrErrors;
                   wrErrors = verifySRAM_GB();
@@ -1398,7 +1398,7 @@ void compare_checksums_GB() {
 
   // last used rom folder
   EEPROM_readAnything(0, foldern);
-  sprintf_P(folder, PSTR("GB/ROM/%s/%d"), romName, foldern - 1);
+  formatText_P(folder, sizeof(folder), PSTR("GB/ROM/%s/%d"), romName, foldern - 1);
 
   sd.chdir(folder);
 

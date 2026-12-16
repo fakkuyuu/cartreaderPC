@@ -215,7 +215,7 @@ void sfmFlashMenu() {
 
         // Get name, add extension and convert to char array for sd lib
         EEPROM_readAnything(0, foldern);
-        sprintf(fileName, "SFM%d", foldern);
+        formatText_P(fileName, sizeof(fileName), PSTR("SFM%d"), foldern);
         strcat(fileName, ".bin");
         sd.mkdir("NP", true);
         sd.chdir("NP");
@@ -680,7 +680,7 @@ boolean checkcart_SFM() {
   formatFixedHex(crcStr, calculateCRC(snesHeader, 80), 8);
 
   // Get Checksum as string
-  sprintf(checksumStr, "%02X%02X", readBank_SFM(0, 65503), readBank_SFM(0, 65502));
+  formatText_P(checksumStr, sizeof(checksumStr), PSTR("%02X%02X"), (unsigned)readBank_SFM(0, 65503), (unsigned)readBank_SFM(0, 65502));
 
   romType = readBank_SFM(0, 0xFFD5);
   if ((romType >> 5) != 1) {  // Detect invalid romType byte due to too long ROM name (22 chars)
@@ -850,7 +850,7 @@ void idFlash_SFM(int startBank) {
     // Read the two id bytes into a string
     flashid = readBank_SFM(startBank, 0x00) << 8;
     flashid |= readBank_SFM(startBank, 0x02);
-    sprintf(flashid_str, "%04x", flashid);
+    formatText_P(flashid_str, sizeof(flashid_str), PSTR("%04x"), flashid);
   } else {
     writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0xaa);
     writeBank_SFM(0, 0x8000 + 0x2AAAL * 2, 0x55);
@@ -864,7 +864,7 @@ void idFlash_SFM(int startBank) {
     // Read the two id bytes into a string
     flashid = readBank_SFM(0, 0x8000) << 8;
     flashid |= readBank_SFM(0, 0x8000 + 0x02);
-    sprintf(flashid_str, "%04x", flashid);
+    formatText_P(flashid_str, sizeof(flashid_str), PSTR("%04x"), flashid);
   }
 }
 
@@ -1246,7 +1246,7 @@ void readMapping() {
 
   // Get name, add extension and convert to char array for sd lib
   EEPROM_readAnything(0, foldern);
-  sprintf(fileName, "NP%d", foldern);
+  formatText_P(fileName, sizeof(fileName), PSTR("NP%d"), foldern);
   strcat(fileName, ".MAP");
   sd.mkdir("NP", true);
   sd.chdir("NP");
