@@ -3348,8 +3348,9 @@ void idFlashrom_N64() {
     setAddress_N64(romBase + 0x2000000);
     readWord_N64();
     // Read flashrom ID
-    formatFixedHex(cartID, readWord_N64(), 4);
-    if (strcmp(cartID, "8813") == 0) {
+    const word secondId = readWord_N64();
+    formatFixedHex(cartID, secondId, 4);
+    if (secondId == 0x8813) {
       cartSize = 64;
       flashid = 0x8813;
       strncpy(flashid_str, cartID, 5);
@@ -3384,9 +3385,10 @@ void idFlashrom_N64() {
     // Read 1 byte vendor ID
     readWord_N64();
     // Read 2 bytes flashrom ID
-    formatFixedHex(cartID, readWord_N64(), 4);
+    const word secondId = readWord_N64();
+    formatFixedHex(cartID, secondId, 4);
 
-    if (strcmp(cartID, "7E7E") == 0) {
+    if (secondId == 0x7E7E) {
       resetMSP55LV100_N64(romBase);
       cartSize = 64;
       flashid = 0x7E7E;
@@ -3427,6 +3429,15 @@ static void eraseIntel4400Block_N64(unsigned long blockAddress) {
   waitReproReady_N64(blockAddress);
 }
 
+// Preserve original block offsets, stride, and LED cadence.
+static void eraseIntelRangeR12_N64(unsigned long base, unsigned long first, unsigned long end, unsigned long step, bool led) __attribute__((noinline,noclone));
+static void eraseIntelRangeR12_N64(unsigned long base, unsigned long first, unsigned long end, unsigned long step, bool led) {
+  for (unsigned long block = first; block < end; block += step) {
+    eraseIntel4400Block_N64(base + block);
+    if (led) blinkLED();
+  }
+}
+
 void eraseIntel4400_N64() {
   unsigned long flashBase = romBase;
 
@@ -3438,17 +3449,10 @@ void eraseIntel4400_N64() {
     lastBlock = fileSize;
 
   // Erase 4 blocks with 16kwords each
-  for (unsigned long currBlock = 0x0; currBlock < 0x1FFFF; currBlock += 0x8000) {
-    eraseIntel4400Block_N64(flashBase + currBlock);
-  }
+  eraseIntelRangeR12_N64(flashBase, 0, 0x1FFFF, 0x8000, false);
 
   // Erase up to 255 blocks with 64kwords each
-  for (unsigned long currBlock = 0x20000; currBlock < lastBlock; currBlock += 0x1FFFF) {
-    eraseIntel4400Block_N64(flashBase + currBlock);
-
-    // Blink led
-    blinkLED();
-  }
+  eraseIntelRangeR12_N64(flashBase, 0x20000, lastBlock, 0x1FFFF, true);
 
   // Check if we should erase the second chip too
   if ((cartSize = 64) && (fileSize > 0x2000000)) {
@@ -3456,56 +3460,59 @@ void eraseIntel4400_N64() {
     flashBase = romBase + 0x2000000;
 
     // 255 blocks with 64kwords each
-    for (unsigned long currBlock = 0x0; currBlock < 0x1FDFFFF; currBlock += 0x1FFFF) {
-      eraseIntel4400Block_N64(flashBase + currBlock);
-
-      // Blink led
-      blinkLED();
-    }
+    eraseIntelRangeR12_N64(flashBase, 0, 0x1FDFFFF, 0x1FFFF, true);
 
     // 4 blocks with 16kword each
-    for (unsigned long currBlock = 0x1FE0000; currBlock < 0x1FFFFFF; currBlock += 0x8000) {
-      eraseIntel4400Block_N64(flashBase + currBlock);
-    }
+    eraseIntelRangeR12_N64(flashBase, 0x1FE0000, 0x1FFFFFF, 0x8000, false);
   }
 }
 
 // Erase Fujutsu MSP55LV100S
-void eraseMSP55LV100_N64() {
+// Share AMD sector traversal while retaining dual-x8 command words and
+// the separate high-byte ready poll. Only single-width carts switch chips.
+static void eraseAmdRangeR12_N64(unsigned long sectorSize, bool dual) __attribute__((noinline,noclone));
+static void eraseAmdRangeR12_N64(unsigned long sectorSize, bool dual) {
   unsigned long flashBase = romBase;
-  unsigned long sectorSize = 0x20000;
-
-  showEraseLabelAndUpdate();
-
+  const word aa = dual ? 0xAAAA : 0xAA;
+  const word bb = dual ? 0x5555 : 0x55;
+  const word erase = dual ? 0x8080 : 0x80;
+  const word confirm = dual ? 0x3030 : 0x30;
   for (unsigned long currSector = 0; currSector < fileSize; currSector += sectorSize) {
-    // Blink led
     blinkLED();
-
-    // Send Erase Command
+    if (!dual) {
+      if ((currSector == 0x2000000) && (strcmp(cartID, "2201") == 0) && (flashid == 0x227E)) {
+        flashBase = romBase + 0x2000000;
+      } else if ((currSector == 0x800000) && ((flashid == 0x22C9) || (flashid == 0x22CB))) {
+        flashBase = romBase + 0x800000;
+      }
+    }
     setAddress_N64(flashBase + (0x555 << 1));
-    writeWord_N64(0xAAAA);
+    writeWord_N64(aa);
     setAddress_N64(flashBase + (0x2AA << 1));
-    writeWord_N64(0x5555);
+    writeWord_N64(bb);
     setAddress_N64(flashBase + (0x555 << 1));
-    writeWord_N64(0x8080);
+    writeWord_N64(erase);
     setAddress_N64(flashBase + (0x555 << 1));
-    writeWord_N64(0xAAAA);
+    writeWord_N64(aa);
     setAddress_N64(flashBase + (0x2AA << 1));
-    writeWord_N64(0x5555);
+    writeWord_N64(bb);
     setAddress_N64(romBase + currSector);
-    writeWord_N64(0x3030);
-
-    // Read the status register
+    writeWord_N64(confirm);
     waitReproReady_N64(romBase + currSector);
-
-    // Read the status register
-    setAddress_N64(romBase + currSector);
-    word statusReg = readWord_N64();
-    while ((statusReg | 0x7FFF) != 0xFFFF) {
+    if (dual) {
       setAddress_N64(romBase + currSector);
-      statusReg = readWord_N64();
+      word statusReg = readWord_N64();
+      while ((statusReg | 0x7FFF) != 0xFFFF) {
+        setAddress_N64(romBase + currSector);
+        statusReg = readWord_N64();
+      }
     }
   }
+}
+
+void eraseMSP55LV100_N64() {
+  showEraseLabelAndUpdate();
+  eraseAmdRangeR12_N64(0x20000, true);
 }
 
 // Common chip erase command
@@ -3531,38 +3538,9 @@ void eraseFlashrom_N64() {
 
 // Common sector erase command
 void eraseSector_N64(unsigned long sectorSize) {
-  unsigned long flashBase = romBase;
-
   print_Msg(F("Sector erase..."));
   display_Update();
-
-  for (unsigned long currSector = 0; currSector < fileSize; currSector += sectorSize) {
-    // Blink led
-    blinkLED();
-
-    // Spansion S29GL256N(32MB/64MB) with two flashrom chips
-    if ((currSector == 0x2000000) && (strcmp(cartID, "2201") == 0) && (flashid == 0x227E)) {
-      // Change to second chip
-      flashBase = romBase + 0x2000000;
-    }
-    // Macronix MX29LV640(8MB/16MB) with two flashrom chips
-    else if ((currSector == 0x800000) && ((flashid == 0x22C9) || (flashid == 0x22CB))) {
-      flashBase = romBase + 0x800000;
-    }
-
-    // Send Erase Command
-    sendFlashromCommand_N64(flashBase, 0x80);
-    setAddress_N64(flashBase + (0x555 << 1));
-    writeWord_N64(0xAA);
-    setAddress_N64(flashBase + (0x2AA << 1));
-    writeWord_N64(0x55);
-    setAddress_N64(romBase + currSector);
-    writeWord_N64(0x30);
-
-
-    // Read the status register
-    waitReproReady_N64(romBase + currSector);
-  }
+  eraseAmdRangeR12_N64(sectorSize, false);
 }
 
 boolean blankcheckFlashrom_N64() {

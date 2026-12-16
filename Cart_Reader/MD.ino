@@ -1930,15 +1930,15 @@ static void sendReproCommand_MD(byte command) {
   writeFlash_MD(0x5555, command);
 }
 
-void resetFlash_MD() {
-  // Set data pins to output
+static void sendReproModeR12_MD(byte command) __attribute__((noinline,noclone));
+static void sendReproModeR12_MD(byte command) {
   dataOut_MD();
-
-  // Reset command sequence
-  sendReproCommand_MD(0xf0);
-
-  // Set data pins to input again
+  sendReproCommand_MD(command);
   dataIn_MD();
+}
+
+void resetFlash_MD() {
+  sendReproModeR12_MD(0xf0);
 }
 
 static bool openReproWrite_MD() __attribute__((noinline));
@@ -2015,14 +2015,7 @@ void write29GL_MD() {
 }
 
 void idFlash_MD() {
-  // Set data pins to output
-  dataOut_MD();
-
-  // ID command sequence
-  sendReproCommand_MD(0x90);
-
-  // Set data pins to input again
-  dataIn_MD();
+  sendReproModeR12_MD(0x90);
 
   // Read the two id bytes into a string
   flashid = (readFlash_MD(0) & 0xFF) << 8;
@@ -2031,14 +2024,7 @@ void idFlash_MD() {
 }
 
 byte readStatusReg_MD() {
-  // Set data pins to output
-  dataOut_MD();
-
-  // Status reg command sequence
-  sendReproCommand_MD(0x70);
-
-  // Set data pins to input again
-  dataIn_MD();
+  sendReproModeR12_MD(0x70);
 
   // Read the status register
   byte statusReg = readFlash_MD(0);

@@ -2944,14 +2944,17 @@ static void eraseIntelBlock_GBA(unsigned long currBlock) {
 
 // Keep the original block boundaries, including the existing 0x1FFFF step.
 static void eraseIntelPrefix_GBA(unsigned long lastBlock) __attribute__((noinline));
+static void eraseIntelRangeR12_GBA(unsigned long first, unsigned long end, unsigned long step, bool led) __attribute__((noinline,noclone));
+static void eraseIntelRangeR12_GBA(unsigned long first, unsigned long end, unsigned long step, bool led) {
+  for (unsigned long block = first; block < end; block += step) {
+    eraseIntelBlock_GBA(block);
+    if (led) blinkLED();
+  }
+}
+
 static void eraseIntelPrefix_GBA(unsigned long lastBlock) {
-  for (unsigned long currBlock = 0x0; currBlock < 0x1FFFF; currBlock += 0x8000) {
-    eraseIntelBlock_GBA(currBlock);
-  }
-  for (unsigned long currBlock = 0x20000; currBlock < lastBlock; currBlock += 0x1FFFF) {
-    eraseIntelBlock_GBA(currBlock);
-    blinkLED();
-  }
+  eraseIntelRangeR12_GBA(0, 0x1FFFF, 0x8000, false);
+  eraseIntelRangeR12_GBA(0x20000, lastBlock, 0x1FFFF, true);
 }
 
 void eraseIntel4000_GBA() {
@@ -2965,18 +2968,10 @@ void eraseIntel4000_GBA() {
   // Erase the second chip
   if (fileSize > 0xFFFFFF) {
     // 126 blocks with 64kwords each
-    for (unsigned long currBlock = 0x1000000; currBlock < 0x1FDFFFF; currBlock += 0x1FFFF) {
-      eraseIntelBlock_GBA(currBlock);
-      // Blink led
-      blinkLED();
-    }
+    eraseIntelRangeR12_GBA(0x1000000, 0x1FDFFFF, 0x1FFFF, true);
 
     // 4 blocks with 16kword each
-    for (unsigned long currBlock = 0x1FE0000; currBlock < 0x1FFFFFF; currBlock += 0x8000) {
-      eraseIntelBlock_GBA(currBlock);
-      // Blink led
-      blinkLED();
-    }
+    eraseIntelRangeR12_GBA(0x1FE0000, 0x1FFFFFF, 0x8000, true);
   }
 }
 
