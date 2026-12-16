@@ -124,5 +124,11 @@ if ($env:PC136_GENERAL) {
     python .github/scripts/pc136-linked.py $base $dir $profile
     $guard = Get-Content "$dir/protected-comparison.json" -Raw | ConvertFrom-Json
     Add-Content $env:GITHUB_STEP_SUMMARY "$ref protected path comparison $($guard.status)  "
+    if ($env:PC136_GENERAL -eq 'final') {
+      if ($guard.status -ne 'ok') { throw 'Review changed protected instructions' }
+      if ($results[1].flash -ge $results[0].flash -or $results[1].ram -gt $results[0].ram -or !$results[1].fitsMega -or $results[1].exitCode -ne 0) {
+        throw 'Failed size or compile requirement'
+      }
+    }
   }
 }

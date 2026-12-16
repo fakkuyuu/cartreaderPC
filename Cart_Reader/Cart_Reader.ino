@@ -1264,18 +1264,11 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
 #if OPTION_SD_ROM_COMMON_SETUP || defined(ENABLE_GLOBAL_LOG)
   const bool romFolder = subfolder && !strcmp(subfolder, "ROM");
 #endif
-  if (subfolder == NULL) {
-    formatText_P(folder, sizeof(folder), PSTR("%s/%s/%d"), system, gameName, foldern);
-  } else {
-#if OPTION_SD_ROM_COMMON_SETUP
-    if (!PcLink::usingPcStorage() && romFolder) {
-      const int len = formatText_P(folder, sizeof(folder), SdSharedFlashText::folderFormat,
-                                 system, subfolder, gameName, foldern);
-      if (len < 0 || len >= (int)sizeof(folder)) fatalSdError();
-    } else
-#endif
-      formatText_P(folder, sizeof(folder), SdSharedFlashText::folderFormat, system, subfolder, gameName, foldern);
-  }
+  const int len = subfolder
+      ? formatText_P(folder, sizeof(folder), SdSharedFlashText::folderFormat,
+                     system, subfolder, gameName, foldern)
+      : formatText_P(folder, sizeof(folder), PSTR("%s/%s/%d"), system, gameName, foldern);
+  if (len < 0 || len >= (int)sizeof(folder)) fatalSdError();
 #ifdef ENABLE_GLOBAL_LOG
   if (romFolder)
     logRomDumpStart();
@@ -3920,7 +3913,8 @@ void __attribute__((noinline)) browseRootFileWithPathAndClear(const __FlashStrin
 }
 
 void __attribute__((noinline)) appendSelectedFilePath() {
-  formatText_P(filePath, sizeof(filePath), PSTR("%s/%s"), filePath, fileName);
+  if (formatText_P(filePath, sizeof(filePath), PSTR("%s/%s"), filePath, fileName) >= (int)sizeof(filePath))
+    fatalSdError();
 }
 
 void __attribute__((noinline)) clearAndRootDirectory() {

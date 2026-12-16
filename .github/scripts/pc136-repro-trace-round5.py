@@ -95,8 +95,15 @@ with tempfile.TemporaryDirectory() as d:
             gb+='void gbInit(){prepareGbmWriteR5();}\nvoid gbBank(byte bank){selectGbmWriteBankR5(bank);}\nvoid gbErase(bool mapping){if(mapping)eraseGbmCommandR5(0x60,0x04);else eraseGbmCommandR5(0x80,0x10);}\n'
             nc=span(n,'// Reset to read mode\nvoid resetIntel4400_N64() {','// Erase Intel flashrom')
         cpp=d/(label+'.cpp'); exe=d/label
+        libs=[]
+        if 'formatText_P(' in nc:
+            # Exercise the actual formatter for N64 IDs. Only AVR storage and libc primitives are shimmed.
+            (d/'CompactText.h').write_text(read(ref,'CompactText.h'))
+            (d/'CompactText.cpp').write_text(read(ref,'CompactText.cpp'))
+            nc='#include <avr/pgmspace.h>\n#include "CompactText.h"\n'+nc
+            libs=['-I.github/scripts/pc136-host',str(d/'CompactText.cpp')]
         cpp.write_text(common+gb+nc+main)
-        subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
+        subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wextra',*libs,str(cpp),'-o',str(exe)],check=True)
         results.append(subprocess.check_output([str(exe)],text=True,timeout=60).splitlines())
     a,b=results
     assert len(a)==len(b)==309, (len(a),len(b))

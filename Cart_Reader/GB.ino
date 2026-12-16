@@ -381,7 +381,8 @@ void gbxMenu() {
             if (sd.exists(filePath)) {
               EEPROM_readAnything(0, foldern);
               for (int i = foldern; i >= 0; i--) {
-                formatText_P(filePath, sizeof(filePath), PSTR("/GB/SAVE/%s/%d/%s.SAV"), fileName, i, fileName);
+                if (formatText_P(filePath, sizeof(filePath), PSTR("/GB/SAVE/%s/%d/%s.SAV"),
+                                 fileName, i, fileName) >= (int)sizeof(filePath)) continue;
                 if (sd.exists(filePath)) {
                   print_Msg(F("Save number "));
                   print_Msg(i);

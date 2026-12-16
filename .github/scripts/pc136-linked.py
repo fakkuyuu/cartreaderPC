@@ -24,12 +24,12 @@ SUPPORT_FUNCTIONS = {"prefetchWordGBA(unsigned char*)"}
 PC_HOT = re.compile(r"PcFsFile::romRetry2M|PcLink::(?:sendGba|sendMd|sendGeneric|sendCallback|sendCommonFast|sendFastCrc|sendCompactRetry|sendInlineRetry|sendLegacy|gbaRetryTransfer|gbaRetryMask|writePayloadBytes|writePrefetchedSpan|streamWrite)")
 FRAME_SIGNATURE = "(unsigned long, unsigned char, bool, void (*)(unsigned long), void (*)(unsigned char*))"
 CODE_POINTER_TARGETS = {"prefetchWordGBA(unsigned char*)", "PcLink::sendCommonFastFrame512" + FRAME_SIGNATURE}
-CODE_POINTER_TARGETS.update("void PcLink::sendGbaRetryFrame<" + option + ">" + FRAME_SIGNATURE for option in ("1024u, false", "256u, true"))
+CODE_POINTER_TARGETS.update("void PcLink::sendGbaRetryFrame<" + option + ">" + FRAME_SIGNATURE for option in ("128u, false", "256u, false", "512u, false", "1024u, false", "256u, true"))
 CODE_POINTER_TARGETS.update("void PcLink::sendGbaCompactFastFrame<" + option + ">" + FRAME_SIGNATURE for option in ("false", "true"))
 RETRY_TRANSFER = "PcLink::gbaRetryTransfer(unsigned char, unsigned long, void (*)(unsigned long), void (*)(unsigned char*), unsigned char, unsigned long*, void (*)(unsigned char), bool, void (*)(unsigned long), unsigned long (*)(unsigned long, unsigned long const*))"
 SRAM_POINTER_CALLS = {
     "Serial": {"HardwareSerial::read()", "HardwareSerial::write(unsigned char)", "HardwareSerial::flush()", "HardwareSerial::available()"},
-    "PcConsole": {"Print::println(__FlashStringHelper const*)"},
+    "PcConsole": {"Print::println(__FlashStringHelper const*)", "Print::print(__FlashStringHelper const*)", "Print::print(unsigned char, int)"},
 }
 
 
@@ -227,7 +227,7 @@ def disassembly(path: Path, relocation_evidence=None, pointer_evidence=None, sra
                 relocation_evidence.append({"function": name, "pair_address": address, "loaded_byte_address": loaded,
                                             "return_byte_address": following, "helper": helper, "kind": kind})
         pointer_operands = {}
-        if symbol_name(name) in (RETRY_TRANSFER, RETRY_TRANSFER + " [clone .constprop.N]"):
+        if name.startswith("PcFsFile::romRetry2M(") or symbol_name(name) in (RETRY_TRANSFER, RETRY_TRANSFER + " [clone .constprop.N]"):
             for address, raw, mnemonic, _ in instructions:
                 if not start <= address < start + length or mnemonic not in ("ldi", "subi") or address in prologue_operands:
                     continue
@@ -379,7 +379,7 @@ def compare(before: Path, after: Path, output: Path):
               "compared_kernel_count": sum(name in KERNELS for name in left["functions"]),
               "compared_pc_function_count": left["pc_functions"],
               "compared_support_function_count": sum(name in SUPPORT_FUNCTIONS for name in left["functions"]),
-              "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, six reviewed code pointers in gbaRetryTransfer, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."}
+              "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."}
     write_json(output / "protected-comparison.json", report)
     return report
 

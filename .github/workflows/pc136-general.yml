@@ -1,7 +1,7 @@
 name: PC136 common code measurements R13
 on:
   push:
-    branches: [experiment/pc136-size-13-matrix]
+    branches: [experiment/pc136-size-13-integrated]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,7 @@ jobs:
       - run: python3 .github/scripts/pc136-repro-trace-round11.py c5e85874197ffbcd3b1e7ec7f8752034990b9242 HEAD
       - run: python3 .github/scripts/pc136-repro-trace-round13.py
       - run: python3 .github/scripts/pc136-text-test.py
+      - run: python3 .github/scripts/pc136-sd-path-test.py
   measure:
     runs-on: windows-latest
     timeout-minutes: 35
@@ -40,7 +41,7 @@ jobs:
       - name: Compare using PC136 Portable AVR GCC 15.2
         shell: pwsh
         env:
-          PC136_GENERAL: matrix
+          PC136_GENERAL: final
           CORE_PROFILE: ${{ matrix.profile }}
           REPRO_FLASH: ${{ matrix.flash }}
         run: ./.github/scripts/pc136-repro-size.ps1

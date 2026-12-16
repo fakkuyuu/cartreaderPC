@@ -5,14 +5,6 @@ import tempfile
 
 with tempfile.TemporaryDirectory() as filename:
     tmp = Path(filename)
-    (tmp/"avr").mkdir()
-    (tmp/"avr/pgmspace.h").write_text(r"""
-#include <cstdio>
-#include <cctype>
-#define pgm_read_byte(p) (*(p))
-inline void utoa(unsigned v,char* s,int radix) {sprintf(s,radix==16?"%x":"%u",v);}
-inline void strupr(char* s) {for(;*s;++s)*s=toupper(*s);}
-""")
     test = tmp/"main.cpp"
     test.write_text(r"""
 #include <cstdio>
@@ -55,6 +47,6 @@ int main(){
 }
 """)
     exe = tmp/"test"
-    subprocess.run(["g++","-std=c++11","-O2","-I"+str(tmp),"-ICart_Reader",str(test),
+    subprocess.run(["g++","-std=c++11","-O2","-I.github/scripts/pc136-host","-ICart_Reader",str(test),
                     "Cart_Reader/CompactText.cpp","-o",str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
