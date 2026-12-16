@@ -1,0 +1,53 @@
+name: PC136 common code measurements R13
+on:
+  push:
+    branches: [experiment/pc136-size-13-matrix]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  traces:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 .github/scripts/pc136-repro-trace.py 3ffdce1528bc934a7685495340ccbd3866c2cd86 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round2.py e84798399e530cf337160919603519326322dbc2 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round3.py fdb1ffb9e6deaa1268180ff089244ead6eea741a HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round4.py ba1aec5383e17a8db8f46a2dac99f19856185d47 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round5.py ab87b3e24347e6f8b849b160300384b63d9ff7ed HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round6.py 44bacdbc83abb321989f4873233e7943cbbac2e5 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round7.py 4ffb91d507704cfc19a43fef9bfd93906b609398 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round8.py a7e3401ff82603ccd12c87933f271ee43dca92c8 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round9.py 422d14c4340a271d66991168fba24955a7af369d HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round10.py 7eb5482d2f0c2328f3858dce4b20889539f77e2b HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round11.py c5e85874197ffbcd3b1e7ec7f8752034990b9242 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round13.py
+      - run: python3 .github/scripts/pc136-text-test.py
+  measure:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [standard6, fast14]
+        flash: ['off', 'on']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare using PC136 Portable AVR GCC 15.2
+        shell: pwsh
+        env:
+          PC136_GENERAL: matrix
+          CORE_PROFILE: ${{ matrix.profile }}
+          REPRO_FLASH: ${{ matrix.flash }}
+        run: ./.github/scripts/pc136-repro-size.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: repro-size-${{ matrix.profile }}-${{ matrix.flash }}
+          path: ${{ runner.temp }}/pc136-repro-results/
+          if-no-files-found: error
+          retention-days: 7

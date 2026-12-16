@@ -31,7 +31,13 @@ $features = @('HW3')
 if ($profile -eq 'fast14') { $features += @('ENABLE_NGP','ENABLE_MSX','ENABLE_PCE','ENABLE_SFM','ENABLE_SV','ENABLE_ST','ENABLE_VBOY','ENABLE_WS') }
 if ($repro -eq 'on') { $features += 'ENABLE_FLASH' }
 $results = @()
-foreach ($ref in @('2e51adca3a4a4f4420d80e9fedf9895ee2926caa', $env:GITHUB_SHA)) {
+$refs = @('2e51adca3a4a4f4420d80e9fedf9895ee2926caa', $env:GITHUB_SHA)
+if ($env:PC136_GENERAL -eq 'matrix') {
+  $refs = @('a6f11da96675fb79513602f2ec5fad2e236691e9',
+            '50cc0a5a04ddf903ffb98ce58354e3136908b808',
+            '6a01355277c27f0f6aea2e2520bd84acac7d8fd8', $env:GITHUB_SHA)
+}
+foreach ($ref in $refs) {
   $short = $ref.Substring(0,8)
   $src = Join-Path $temp "src-$short"
   $build = Join-Path $temp "build-$short"
@@ -94,10 +100,29 @@ foreach ($ref in @('2e51adca3a4a4f4420d80e9fedf9895ee2926caa', $env:GITHUB_SHA))
     $flashSha256 = (Get-FileHash -LiteralPath $bin -Algorithm SHA256).Hash
     Write-Host "Protected program SHA256: $flashSha256"
   }
+  if ($env:PC136_GENERAL) {
+    $dir = Join-Path $out $short
+    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    Copy-Item $elf "$dir/firmware.elf"
+    & $nmTool -S --size-sort -C $elf | Set-Content "$dir/avr-nm.txt"
+    & (Join-Path $gcc[0].DirectoryName 'avr-objdump.exe') -d -z -C $elf | Set-Content "$dir/avr-objdump.txt"
+    @{board='HW3';commit=$ref} | ConvertTo-Json | Set-Content "$dir/size.json"
+  }
   $result = [pscustomobject]@{commit=$ref;flash=$flash;ram=$ram;source=$source;exitCode=$code;fitsMega=($flash -le 253952);flashSha256=$flashSha256}
   $results += $result
   Write-Host "REPRO_SIZE_RESULT $profile $repro $short flash=$flash ram=$ram source=$source"
 }
 [pscustomobject]@{profile=$profile;repro=$repro;builds=$results} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $out 'result.json')
 $results | Format-Table | Out-Host
-Add-Content $env:GITHUB_STEP_SUMMARY "Repro size: $profile / $repro : $($results[0].flash) -> $($results[1].flash) B, delta $($results[1].flash - $results[0].flash) B; RAM $($results[0].ram) -> $($results[1].ram) B."
+foreach ($v in $results) {
+  Add-Content $env:GITHUB_STEP_SUMMARY "$profile / $repro $($v.commit) Flash $($v.flash) RAM $($v.ram) B  "
+}
+if ($env:PC136_GENERAL) {
+  $base = Join-Path $out $refs[0].Substring(0,8)
+  foreach ($ref in $refs[1..($refs.Count-1)]) {
+    $dir = Join-Path $out $ref.Substring(0,8)
+    python .github/scripts/pc136-linked.py $base $dir $profile
+    $guard = Get-Content "$dir/protected-comparison.json" -Raw | ConvertFrom-Json
+    Add-Content $env:GITHUB_STEP_SUMMARY "$ref protected path comparison $($guard.status)  "
+  }
+}
