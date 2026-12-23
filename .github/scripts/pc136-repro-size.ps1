@@ -61,6 +61,8 @@ foreach ($ref in $refs) {
   $cfg = [IO.File]::ReadAllText($config)
   foreach ($feature in $features) {
     $pattern = '(?m)^([ \t]*)//[ \t]*(#define[ \t]+' + [regex]::Escape($feature) + '\b)'
+    # The explanatory comment also has an indented example for HW5.
+    if ($feature -eq 'HW5') { $pattern = '(?m)^()//[ \t]*(#define[ \t]+HW5\b)' }
     if ([regex]::Matches($cfg,$pattern).Count -ne 1) { throw "Expected commented definition: $feature" }
     $cfg = [regex]::Replace($cfg,$pattern,'$1$2')
   }
