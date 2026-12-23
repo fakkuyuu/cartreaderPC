@@ -1,0 +1,47 @@
+{
+  "run": 51243629613,
+  "commit": "b7aa3f94e064ac51d032e83f9bceab99b5730741",
+  "firmware": "c6878df4a7d48032556e08e31522dceaa57949e3",
+  "profiles": {
+    "basic-HW5-0": {
+      "before": 177394,
+      "after": 177208,
+      "ram": 4858
+    },
+    "usual-HW3-1": {
+      "before": 242550,
+      "after": 242230,
+      "ram": 4852
+    },
+    "basic-HW5-1": {
+      "before": 205712,
+      "after": 205500,
+      "ram": 5054
+    },
+    "usual-HW3-0": {
+      "before": 208834,
+      "after": 208540,
+      "ram": 4655
+    },
+    "basic-HW3-0": {
+      "before": 178162,
+      "after": 177922,
+      "ram": 4480
+    },
+    "usual-HW5-1": {
+      "before": 239136,
+      "after": 238896,
+      "ram": 5230
+    },
+    "usual-HW5-0": {
+      "before": 205402,
+      "after": 205188,
+      "ram": 5035
+    },
+    "basic-HW3-1": {
+      "before": 206212,
+      "after": 205946,
+      "ram": 4676
+    }
+  }
+}

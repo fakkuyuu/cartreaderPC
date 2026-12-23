@@ -19,13 +19,26 @@ def linked(before, after):
     for field in ('size','ldd','std'):
         assert head['total'][field] <= base['total'][field], field
     print('PRG',base['total'],head['total'])
+    from policy import decisions
+    data = json.loads((after.parent/'result.json').read_text(encoding='utf-8-sig'))
+    label = {'standard6':'basic','fast14':'usual'}[data['profile']]
+    key = f"{label}-{data['board']}-{int(data['repro']=='on')}"
+    rule = decisions()[key]
+    for image, variant in zip(data['builds'], ('baseline',rule['winner'])):
+        actual = (image['endExclusive'],image['ram'])
+        assert actual == rule[variant], (key,variant,actual,rule[variant])
+    print('R18_POLICY',key,rule['winner'],rule[rule['winner']])
 
 
 def host():
     from sweep import plan, configure, CONFIG, BASIC, USUAL, CORES
-    from policy import render, HEADER
+    from policy import render, HEADER, select, decisions
     from report import report
     assert HEADER.read_text()==render()
+    assert select((200,10),(190,11),(195,10),250)=='focused'
+    assert select((200,10),(200,10),(200,10),250)=='baseline'
+    assert select((200,10),(185,10),(195,10),250)=='all'
+    assert len(decisions())==8
     for mode in ['survey','pairs']:
         rows = plan(mode)
         for r in rows:
@@ -53,6 +66,8 @@ def host():
         names = {'dispatchPrg_NES'} if 'NES' in group and minor==2 and not disabled else set()
         if group-{'FLASH'} in (BASIC,USUAL) and minor==2 and driver==3 and not disabled and board in ('HW3','HW5'):
             names.update('gbaMenu gbxMenu n64Menu nesMenu readCHR smsMenu snesMenu'.split())
+            if group == BASIC:
+                names.update('gbMenu n64CartMenu mdMenu mdCartMenu'.split())
             if 'WS' in group:
                 names.add('wsMenu')
         return '\n'.join(lines),names
