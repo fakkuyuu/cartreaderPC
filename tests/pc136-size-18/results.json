@@ -1,0 +1,618 @@
+{
+  "run": 51259616293,
+  "ci": 51259616248,
+  "measurement_commit": "148cb23bd207d84bbff753357e593e06b2519d3c",
+  "baseline": "2590edeaff643e61c33166dd28ccfcca93b92bd7",
+  "baselineFirmware": "699cb790a120f40552850edb69837864d507d955",
+  "surveyRun": 51243222355,
+  "surveyRetryRun": 51244309685,
+  "focusedComparisonRun": 51244309662,
+  "firmware": "2b45fe9d6b07d307a74162a126aaf2ac4d52dbd6",
+  "order": [
+    "baseline",
+    "head"
+  ],
+  "hw3_loader_limit_exclusive": 245760,
+  "hardware_tested": false,
+  "profiles": [
+    {
+      "board": "HW3",
+      "profile": "standard6",
+      "ENABLE_FLASH": "off",
+      "flash": [
+        178162,
+        177902
+      ],
+      "ram": [
+        4480,
+        4480
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "2590edeaff643e61c33166dd28ccfcca93b92bd7",
+        "head": "2b45fe9d6b07d307a74162a126aaf2ac4d52dbd6",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 11,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 67858,
+      "endExclusive": 177902,
+      "imageSha256": "26ae3138aea8e639cb42d89b2a60ea3475043fe3312af25f48de116cf0dad647",
+      "baselineImageMatchesR17": true,
+      "prg": {
+        "base": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        },
+        "head": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        }
+      },
+      "job": "158338439797",
+      "winner": "all"
+    },
+    {
+      "board": "HW3",
+      "profile": "standard6",
+      "ENABLE_FLASH": "on",
+      "flash": [
+        206212,
+        205946
+      ],
+      "ram": [
+        4676,
+        4676
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "2590edeaff643e61c33166dd28ccfcca93b92bd7",
+        "head": "2b45fe9d6b07d307a74162a126aaf2ac4d52dbd6",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 11,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 39814,
+      "endExclusive": 205946,
+      "imageSha256": "d290313f14185ceb7a2852eadedfff944e2d8ca857600fd5e25cb79a3f4285a5",
+      "baselineImageMatchesR17": true,
+      "prg": {
+        "base": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        },
+        "head": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        }
+      },
+      "job": "158338439732",
+      "winner": "focused"
+    },
+    {
+      "board": "HW3",
+      "profile": "fast14",
+      "ENABLE_FLASH": "off",
+      "flash": [
+        208834,
+        208540
+      ],
+      "ram": [
+        4655,
+        4655
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "2590edeaff643e61c33166dd28ccfcca93b92bd7",
+        "head": "2b45fe9d6b07d307a74162a126aaf2ac4d52dbd6",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 11,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 37220,
+      "endExclusive": 208540,
+      "imageSha256": "d8a05fadabe1c8454787af809dfd74cd1faa41dff07be146c659f657ab67eed4",
+      "baselineImageMatchesR17": true,
+      "prg": {
+        "base": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        },
+        "head": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        }
+      },
+      "hexName": "PC136-HW3-14-NoFlash-R18-2b45fe9d.hex",
+      "hexSha256": "099bc8e8da87835fcb8771b879146dfb7892596f5a9b6365f7d6369836a1ea83",
+      "job": "158338439784",
+      "winner": "focused"
+    },
+    {
+      "board": "HW3",
+      "profile": "fast14",
+      "ENABLE_FLASH": "on",
+      "flash": [
+        242550,
+        242230
+      ],
+      "ram": [
+        4852,
+        4852
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "2590edeaff643e61c33166dd28ccfcca93b92bd7",
+        "head": "2b45fe9d6b07d307a74162a126aaf2ac4d52dbd6",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 11,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 3530,
+      "endExclusive": 242230,
+      "imageSha256": "a4cb102f0345d8202fdb2a313c5fe76db89306fb916b3aca5a4acf20fdba63f7",
+      "baselineImageMatchesR17": true,
+      "prg": {
+        "base": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        },
+        "head": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        }
+      },
+      "hexName": "PC136-HW3-14-Flash-R18-2b45fe9d.hex",
+      "hexSha256": "5dd8ec29ef7ca17f5399dfeb137194f73481ee7d2474bb7048e41b7875fe6bf0",
+      "job": "158338439848",
+      "winner": "focused"
+    }
+  ],
+  "hw5Profiles": [
+    {
+      "board": "HW5",
+      "profile": "standard6",
+      "ENABLE_FLASH": "off",
+      "flash": [
+        177394,
+        177196
+      ],
+      "ram": [
+        4858,
+        4858
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "2590edeaff643e61c33166dd28ccfcca93b92bd7",
+        "head": "2b45fe9d6b07d307a74162a126aaf2ac4d52dbd6",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 11,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 68564,
+      "endExclusive": 177196,
+      "imageSha256": "e776a5ad6dc55c60a33dd964c266a8af7ce064fc21caf5acb680ea066bb22e9b",
+      "baselineImageMatchesR17": null,
+      "prg": {
+        "base": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        },
+        "head": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        }
+      },
+      "job": "158338439753",
+      "winner": "all"
+    },
+    {
+      "board": "HW5",
+      "profile": "standard6",
+      "ENABLE_FLASH": "on",
+      "flash": [
+        205712,
+        205500
+      ],
+      "ram": [
+        5054,
+        5054
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "2590edeaff643e61c33166dd28ccfcca93b92bd7",
+        "head": "2b45fe9d6b07d307a74162a126aaf2ac4d52dbd6",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 11,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 40260,
+      "endExclusive": 205500,
+      "imageSha256": "589a039b9c3115d270590c18235d93a9ca8739ab0daf68af7f8e0d1b04bc80c7",
+      "baselineImageMatchesR17": null,
+      "prg": {
+        "base": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        },
+        "head": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        }
+      },
+      "job": "158338439890",
+      "winner": "focused"
+    },
+    {
+      "board": "HW5",
+      "profile": "fast14",
+      "ENABLE_FLASH": "off",
+      "flash": [
+        205402,
+        205188
+      ],
+      "ram": [
+        5035,
+        5035
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "2590edeaff643e61c33166dd28ccfcca93b92bd7",
+        "head": "2b45fe9d6b07d307a74162a126aaf2ac4d52dbd6",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 11,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 40572,
+      "endExclusive": 205188,
+      "imageSha256": "af6143b7d1f961762e7f5d6c499059ae2323fede2dc9fc4d8cd9c36da8d2aee5",
+      "baselineImageMatchesR17": true,
+      "prg": {
+        "base": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        },
+        "head": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        }
+      },
+      "job": "158338439760",
+      "winner": "focused"
+    },
+    {
+      "board": "HW5",
+      "profile": "fast14",
+      "ENABLE_FLASH": "on",
+      "flash": [
+        239136,
+        238896
+      ],
+      "ram": [
+        5230,
+        5230
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "2590edeaff643e61c33166dd28ccfcca93b92bd7",
+        "head": "2b45fe9d6b07d307a74162a126aaf2ac4d52dbd6",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 11,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 6864,
+      "endExclusive": 238896,
+      "imageSha256": "d5402dd4889563ccbefd3376dbfd86b19b0916a9f5beeda6e07d8e791467c72d",
+      "baselineImageMatchesR17": true,
+      "prg": {
+        "base": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        },
+        "head": {
+          "readPRG(bool)": {
+            "size": 166,
+            "ldd": 4,
+            "std": 3
+          },
+          "dispatchPrg_NES(unsigned char, int)": {
+            "size": 4648,
+            "ldd": 0,
+            "std": 0
+          },
+          "total": {
+            "size": 4814,
+            "ldd": 4,
+            "std": 3
+          }
+        }
+      },
+      "job": "158338439835",
+      "winner": "focused"
+    }
+  ],
+  "survey": {
+    "profiles": 101,
+    "singles": 45,
+    "pairs_covered": 990,
+    "isolated_pairs_run": false,
+    "smaller": 77,
+    "unchanged": 24,
+    "larger": 0
+  }
+}
