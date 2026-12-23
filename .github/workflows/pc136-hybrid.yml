@@ -31,7 +31,41 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [basic-HW3-0, usual-HW3-1, custom13, custom7]
+        profile: [basic-HW3-0, basic-HW3-1, usual-HW3-0, usual-HW3-1,
+                  basic-HW5-0, basic-HW5-1, usual-HW5-0, usual-HW5-1,
+                  single-WSV, single-CPS3, custom13, custom7]
     steps:
       - uses: actions/checkout@v4
       - run: ./tests/pc136-size-19/probe.ps1 -Profile ${{ matrix.profile }}
+  package:
+    needs: precheck
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare the trial distribution
+        run: |
+          python -m pip install -r pc/requirements.txt pyinstaller==6.16.0
+          ./.github/scripts/package-portable.ps1
+          $log = Get-Content "$env:RUNNER_TEMP/ide-check/avr-build/pc136-local/report.txt"
+          $log
+          if (!($log -match '^known basic-HW3-0 ') -or !($log -match '^linked 177902 4480 ')) {
+            throw 'Expected verified R18 image from the packaged IDE'
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PC136-R19-Portable-Windows
+          path: ${{ runner.temp }}/CartReaderPC-PC136-Portable.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PC136-R19-Sketch
+          path: ${{ runner.temp }}/sketch.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30

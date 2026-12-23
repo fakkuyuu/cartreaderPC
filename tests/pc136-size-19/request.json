@@ -15,7 +15,7 @@
         "readCHR"
       ],
       "description": "Retain R18 measured selectors on complete matches. Compare three linked AVR images on unknown local configurations, validate RAM, Flash boundary and linked image, cache by firmware, config and build tools. No change to PC or loader.",
-      "head": "0e2f61a4e32f3d76f2e48adeb190eeb05ea69047"
+      "head": "9b11a215da131f1adb04c34cb9490d5a6e932ee9"
     }
   ]
 }
