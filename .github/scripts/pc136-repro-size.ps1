@@ -32,8 +32,8 @@ if ($profile -eq 'fast14') { $features += @('ENABLE_NGP','ENABLE_MSX','ENABLE_PC
 if ($repro -eq 'on') { $features += 'ENABLE_FLASH' }
 $results = @()
 $refs = @('2e51adca3a4a4f4420d80e9fedf9895ee2926caa', $env:GITHUB_SHA)
-if ($env:PC136_ROUND14 -eq '1') {
-  $request = Get-Content 'tests/pc136-size-14/request.json' -Raw | ConvertFrom-Json
+if ($env:PC136_ROUND15 -eq '1') {
+  $request = Get-Content 'tests/pc136-size-15/request.json' -Raw | ConvertFrom-Json
   $refs = @($request.base, $request.candidates[0].head)
 } elseif ($env:PC136_GENERAL -eq 'matrix') {
   $refs = @('a6f11da96675fb79513602f2ec5fad2e236691e9',
@@ -112,7 +112,7 @@ foreach ($ref in $refs) {
     @{board='HW3';commit=$ref} | ConvertTo-Json | Set-Content "$dir/size.json"
   }
   $result = [pscustomobject]@{commit=$ref;flash=$flash;ram=$ram;source=$source;exitCode=$code;fitsMega=($flash -le 253952);flashSha256=$flashSha256}
-  if ($env:PC136_ROUND14 -eq '1') {
+  if ($env:PC136_ROUND15 -eq '1') {
     # The user's existing USB bootloader stops at byte 0x3c000, below the IDE limit.
     # Include load-address gaps, not just the sum of .text and .data sizes.
     $image = Join-Path $out "$short-loader-check.bin"
@@ -131,21 +131,21 @@ $results | Format-Table | Out-Host
 foreach ($v in $results) {
   Add-Content $env:GITHUB_STEP_SUMMARY "$profile / $repro $($v.commit) Flash $($v.flash) RAM $($v.ram) B  "
 }
-if ($env:PC136_ROUND14 -eq '1') {
+if ($env:PC136_ROUND15 -eq '1') {
   $before, $after = $results
   $delta = $after.flash - $before.flash
   $deltaRam = $after.ram - $before.ram
-  $message = "$profile/$repro R14 Flash=$($after.flash) ($delta B) RAM=$($after.ram) ($deltaRam B) HW3 limit=245760 margin=$($after.hw3Margin) B"
-  Write-Host "R14_RESULT $message"
+  $message = "$profile/$repro R15 Flash=$($after.flash) ($delta B) RAM=$($after.ram) ($deltaRam B) HW3 limit=245760 margin=$($after.hw3Margin) B"
+  Write-Host "R15_RESULT $message"
   Add-Content $env:GITHUB_STEP_SUMMARY "$message  "
   if (!$after.fitsHw3Loader) {
     Write-Host "::warning::HW3 USB upload blocked: $message"
     Add-Content $env:GITHUB_STEP_SUMMARY '**OVER HW3 BOOTLOADER LIMIT. Measurement only. Do not upload.**'
   }
-  $record = Get-Content 'tests/pc136-size-13/results.json' -Raw | ConvertFrom-Json
+  $record = Get-Content 'tests/pc136-size-14/results.json' -Raw | ConvertFrom-Json
   $expected = @($record.profiles | Where-Object { $_.profile -eq $profile -and $_.ENABLE_FLASH -eq $repro })
   if ($expected.Count -ne 1 -or $before.flash -ne $expected[0].flash[1] -or $before.ram -ne $expected[0].ram[1]) {
-    throw 'Round 13 size baseline mismatch'
+    throw 'Round 14 size baseline mismatch'
   }
 }
 if ($env:PC136_GENERAL) {

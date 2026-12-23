@@ -1,0 +1,20 @@
+{
+  "id": "pc136-size-15",
+  "base": "66a3fd53c23b9fa76845a907244fdc7499bbdff8",
+  "candidates": [
+    {
+      "id": "pc136-r15-hw3-oled",
+      "target": "HW3 128x64 SSD1306 full-buffer drawing and I2C transfer",
+      "functions": [
+        "Hw3Oled::begin",
+        "Hw3Oled::updateDisplay",
+        "Hw3Oled::write",
+        "Hw3Oled::drawBox",
+        "Hw3Oled::drawLine",
+        "Hw3Oled::clearDisplay"
+      ],
+      "description": "Use the fixed HW3 SSD1306 layout, ASCII font and horizontal UI lines while retaining the full U8g2 backend for controller tests and other boards.",
+      "head": "706a93f3e955c583f1d962480a1a7ef53a2d247c"
+    }
+  ]
+}

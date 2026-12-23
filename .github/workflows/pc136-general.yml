@@ -1,7 +1,7 @@
-name: PC136 HW3 clock presets R14
+name: PC136 HW3 SSD1306 R15
 on:
   push:
-    branches: [experiment/pc136-size-14]
+    branches: [experiment/pc136-size-15]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,10 +12,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Check R14 firmware identity and candidate ledger
+      - name: Check R15 firmware identity and candidate ledger
         run: |
           set -eo pipefail
-          request=tests/pc136-size-14/request.json
+          request=tests/pc136-size-15/request.json
           candidate=$(jq -er '.candidates[0].head' "$request")
           git merge-base --is-ancestor "$candidate" HEAD
           git diff --exit-code "$candidate" HEAD -- Cart_Reader/
@@ -64,7 +64,7 @@ jobs:
         shell: pwsh
         env:
           PC136_GENERAL: final
-          PC136_ROUND14: '1'
+          PC136_ROUND15: '1'
           CORE_PROFILE: ${{ matrix.profile }}
           REPRO_FLASH: ${{ matrix.flash }}
         run: ./.github/scripts/pc136-repro-size.ps1
@@ -76,6 +76,13 @@ jobs:
           $driver = @(Get-ChildItem $lib -Filter si5351.cpp -Recurse -File)
           if ($driver.Count -ne 1) { throw 'Expected one Si5351 driver' }
           python tests/pc136-size-14/check-clock.py $driver[0].DirectoryName
+      - name: Compare HW3 framebuffer, cursor and I2C traces with bundled U8g2
+        if: matrix.profile == 'fast14' && matrix.flash == 'on' && !cancelled()
+        shell: pwsh
+        run: |
+          $lib = Join-Path $env:RUNNER_TEMP 'pc136-repro/V15.5_Portable/Arduino IDE/portable/sketchbook/libraries/U8g2/src/clib'
+          $results = Join-Path $env:RUNNER_TEMP 'pc136-repro-results'
+          python tests/pc136-size-15/check-oled.py $lib $results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
