@@ -1,12 +1,31 @@
-name: PC136 common code measurements R13
+name: PC136 HW3 clock presets R14
 on:
   push:
-    branches: [experiment/pc136-size-13-integrated]
+    branches: [experiment/pc136-size-14]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  precheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check R14 firmware identity and candidate ledger
+        run: |
+          set -eo pipefail
+          request=tests/pc136-size-14/request.json
+          candidate=$(jq -er '.candidates[0].head' "$request")
+          git merge-base --is-ancestor "$candidate" HEAD
+          git diff --exit-code "$candidate" HEAD -- Cart_Reader/
+          git diff --exit-code "$(jq -er .base "$request")" HEAD -- Cart_Reader/Config.h
+          git show origin/experiment/size-measurement-results:size-measurements/candidate-ledger.json > "$RUNNER_TEMP/ledger.json"
+          python3 .github/scripts/size-candidate-ledger.py precheck --repo . --request "$request" \
+            --ledger "$RUNNER_TEMP/ledger.json" --out "$RUNNER_TEMP/precheck.json"
+          jq -e '.eligible_count == 1 and .candidate_count == 1 and .ledger_entries_seen > 0' "$RUNNER_TEMP/precheck.json"
   traces:
+    needs: precheck
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +48,7 @@ jobs:
       - if: success() || failure()
         run: python3 .github/scripts/pc136-sd-path-test.py
   measure:
+    needs: precheck
     runs-on: windows-latest
     timeout-minutes: 35
     strategy:
@@ -44,9 +64,18 @@ jobs:
         shell: pwsh
         env:
           PC136_GENERAL: final
+          PC136_ROUND14: '1'
           CORE_PROFILE: ${{ matrix.profile }}
           REPRO_FLASH: ${{ matrix.flash }}
         run: ./.github/scripts/pc136-repro-size.ps1
+      - name: Compare Wire traffic with the bundled Etherkit library
+        if: matrix.profile == 'fast14' && matrix.flash == 'on' && !cancelled()
+        shell: pwsh
+        run: |
+          $lib = Join-Path $env:RUNNER_TEMP 'pc136-repro/V15.5_Portable/Arduino IDE/portable/sketchbook/libraries/Etherkit_Si5351'
+          $driver = @(Get-ChildItem $lib -Filter si5351.cpp -Recurse -File)
+          if ($driver.Count -ne 1) { throw 'Expected one Si5351 driver' }
+          python tests/pc136-size-14/check-clock.py $driver[0].DirectoryName
       - uses: actions/upload-artifact@v4
         if: always()
         with:
