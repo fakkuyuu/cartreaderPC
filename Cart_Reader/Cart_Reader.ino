@@ -59,6 +59,7 @@
 
 #include "SharedFlashText.h"
 #include "OSCR.h"
+#include "AutoOptimize.h"
 #include "StandaloneAuto.h"
 #include "ConnectedReaderDisplay.h"
 #include "SdCrcReadback.h"
