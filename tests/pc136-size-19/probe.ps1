@@ -11,7 +11,7 @@ class Probe {
     }
 }
 '@ | Set-Content "$root/probe.cs" -Encoding ascii
-& "$env:windir\Microsoft.NET\Framework\v4.0.30319\csc.exe" /nologo "/out:$avr/probe.exe" "$root/probe.cs" "$src/data/PC136/Identity.cs"
+& "$env:windir\Microsoft.NET\Framework\v4.0.30319\csc.exe" /nologo "/out:$avr\probe.exe" "$root\probe.cs" "$src\data\PC136\Identity.cs"
 & "$avr/probe.exe" $ide
 $file="$avr/platform.local.txt"
 $lines = (Get-Content $file -Raw) -replace '(?m)^(compiler.cpp.extra_flags=.+?)(\r?)$', '$1 "-I{build.path}"$2'
