@@ -1,0 +1,23 @@
+{
+  "id": "pc136-size-18",
+  "base": "2590edeaff643e61c33166dd28ccfcca93b92bd7",
+  "candidates": [
+    {
+      "id": "pc136-r18-per-profile-auto-optimize",
+      "target": "PC136 automatic selection of per-function AVR loop optimization by console profile",
+      "functions": [
+        "dispatchPrg_NES",
+        "readCHR",
+        "nesMenu",
+        "n64Menu",
+        "gbxMenu",
+        "gbaMenu",
+        "snesMenu",
+        "smsMenu",
+        "wsMenu"
+      ],
+      "description": "Move R17 dispatch selection into AutoOptimize.h, gate by compiler and MCU, select menu and CHR attributes from measured trials for standard6 and fast14 on HW3/HW5, leave untested mixes at the R17 baseline.",
+      "head": "c6878df4a7d48032556e08e31522dceaa57949e3"
+    }
+  ]
+}

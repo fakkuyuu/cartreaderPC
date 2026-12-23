@@ -1,0 +1,172 @@
+{
+  "run": 51242788409,
+  "commit": "2d12b3eed8831b4c22884b0d6cfc9519dfb6c178",
+  "board": "HW3",
+  "profile": "fast14",
+  "ENABLE_FLASH": "on",
+  "base": "3a004921d2ad3103b21780c9032224b574e33f48",
+  "flash": 242550,
+  "ram": 4852,
+  "trials": [
+    {
+      "label": "nesMenu",
+      "flash": 242510,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "readCHR",
+      "flash": 242496,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "nesMenu+readCHR",
+      "flash": 242456,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "nesMenu+readCHR+gbxMenu+gbaMenu",
+      "flash": 242368,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "n64Menu",
+      "flash": 242524,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "n64CartMenu",
+      "flash": 242550,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "n64Menu+n64CartMenu",
+      "flash": 242524,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "snesMenu",
+      "flash": 242508,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "all",
+      "flash": 242308,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "no-tree-pre",
+      "flash": 242534,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "no-tree-ter",
+      "flash": 242584,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "no-ivopts",
+      "flash": 244170,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "gbxMenu",
+      "flash": 242494,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "gbaMenu",
+      "flash": 242518,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "gbMenu",
+      "flash": 242550,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "gbxMenu+gbMenu+gbaMenu",
+      "flash": 242462,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "mdMenu+mdCartMenu",
+      "flash": 242554,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "smsMenu",
+      "flash": 242534,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "wsMenu",
+      "flash": 242496,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    },
+    {
+      "label": "ngpMenu+msxMenu+pceMenu+sfmMenu+svMenu+stMenu+vboyMenu",
+      "flash": 242624,
+      "ram": 4852,
+      "prg": 4648,
+      "ldd": 0,
+      "std": 0
+    }
+  ]
+}

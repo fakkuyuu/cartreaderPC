@@ -38,8 +38,8 @@ if ($profile -eq 'fast14') { $features += @('ENABLE_NGP','ENABLE_MSX','ENABLE_PC
 if ($repro -eq 'on') { $features += 'ENABLE_FLASH' }
 $results = @()
 $refs = @('2e51adca3a4a4f4420d80e9fedf9895ee2926caa', $env:GITHUB_SHA)
-if ($env:PC136_ROUND17 -eq '1') {
-  $request = Get-Content 'tests/pc136-size-17/request.json' -Raw | ConvertFrom-Json
+if ($env:PC136_ROUND18 -eq '1') {
+  $request = Get-Content 'tests/pc136-size-18/request.json' -Raw | ConvertFrom-Json
   $refs = @($request.base, $request.candidates[0].head)
 } elseif ($env:PC136_GENERAL -eq 'matrix') {
   $refs = @('a6f11da96675fb79513602f2ec5fad2e236691e9',
@@ -120,9 +120,12 @@ foreach ($ref in $refs) {
     @{board=$board;commit=$ref} | ConvertTo-Json | Set-Content "$dir/size.json"
   }
   $result = [pscustomobject]@{commit=$ref;flash=$flash;ram=$ram;source=$source;exitCode=$code;fitsMega=($flash -le 253952);flashSha256=$flashSha256}
-  if ($env:PC136_ROUND17 -eq '1') {
+  if ($env:PC136_ROUND18 -eq '1') {
     # Use the HW3 loader boundary as a conservative comparison for both boards.
     # Include load-address gaps, not just the sum of .text and .data sizes.
+    if ($ref -eq $refs[1]) {
+      Copy-Item "$build/Cart_Reader.ino.hex" "$out/$short.hex"
+    }
     $image = Join-Path $out "$short-loader-check.bin"
     & $objcopy -O binary -j .text -j .data $elf $image
     $end = (Get-Item -LiteralPath $image).Length
@@ -139,39 +142,44 @@ $results | Format-Table | Out-Host
 foreach ($v in $results) {
   Add-Content $env:GITHUB_STEP_SUMMARY "$profile / $repro $($v.commit) Flash $($v.flash) RAM $($v.ram) B  "
 }
-if ($env:PC136_ROUND17 -eq '1') {
+if ($env:PC136_ROUND18 -eq '1') {
   $before, $after = $results
   $delta = $after.flash - $before.flash
   $deltaRam = $after.ram - $before.ram
-  $message = "$board $profile/$repro R17 Flash=$($after.flash) ($delta B) RAM=$($after.ram) ($deltaRam B) limit=245760 margin=$($after.hw3Margin) B"
-  Write-Host "R17_RESULT $message"
+  $message = "$board $profile/$repro R18 Flash=$($after.flash) ($delta B) RAM=$($after.ram) ($deltaRam B) limit=245760 margin=$($after.hw3Margin) B"
+  Write-Host "R18_RESULT $message"
   Add-Content $env:GITHUB_STEP_SUMMARY "$message  "
   if (!$after.fitsHw3Loader) {
     Write-Host "::warning::Over 245760-byte boundary: $message"
     Add-Content $env:GITHUB_STEP_SUMMARY '**OVER HW3 BOOTLOADER LIMIT. Measurement only. Do not upload.**'
   }
-  $record = Get-Content 'tests/pc136-size-16/results.json' -Raw | ConvertFrom-Json
+  $record = Get-Content 'tests/pc136-size-17/results.json' -Raw | ConvertFrom-Json
   $profiles = if ($board -eq 'HW3') { $record.profiles } else { $record.hw5Profiles }
   $expected = @($profiles | Where-Object { $_.board -eq $board -and $_.profile -eq $profile -and $_.ENABLE_FLASH -eq $repro })
-  if ($expected.Count -ne 1) { throw 'Missing R16 profile' }
-  $expectedFlash = $expected[0].flash[1]
-  $expectedRam = $expected[0].ram[1]
-  $baselineImage = Join-Path $out ($refs[0].Substring(0,8) + '-loader-check.bin')
-  if ((Get-FileHash -LiteralPath $baselineImage).Hash -ne $expected[0].imageSha256) {
-    throw 'Round 16 load image mismatch'
-  }
   if (!$after.fitsHw3Loader) { throw 'Exceeded reference loader boundary' }
-  if ($before.flash -ne $expectedFlash -or $before.ram -ne $expectedRam) {
-    throw 'Round 16 size baseline mismatch'
+  # R17 did not publish HW5 standard6. Build both refs for that pair too.
+  if ($board -eq 'HW5' -and $profile -eq 'standard6') {
+    if ($before.exitCode -ne 0 -or !$before.fitsMega) { throw 'Invalid HW5 reference' }
+  } else {
+    if ($expected.Count -ne 1) { throw 'Missing R17 profile' }
+    $expectedFlash = $expected[0].flash[1]
+    $expectedRam = $expected[0].ram[1]
+    $baselineImage = Join-Path $out ($refs[0].Substring(0,8) + '-loader-check.bin')
+    if ((Get-FileHash -LiteralPath $baselineImage).Hash -ne $expected[0].imageSha256) {
+      throw 'Round 17 load image mismatch'
+    }
+    if ($before.flash -ne $expectedFlash -or $before.ram -ne $expectedRam) {
+      throw 'Round 17 size baseline mismatch'
+    }
   }
 }
 if ($env:PC136_GENERAL) {
   $base = Join-Path $out $refs[0].Substring(0,8)
   foreach ($ref in $refs[1..($refs.Count-1)]) {
     $dir = Join-Path $out $ref.Substring(0,8)
-    if ($env:PC136_ROUND17 -eq '1') {
+    if ($env:PC136_ROUND18 -eq '1') {
       python .github/scripts/pc136-linked.py $base $dir $profile --nes
-      python tests/pc136-size-17/check-prg.py $base $dir
+      python tests/pc136-size-18/check.py $base $dir
     } else {
       python .github/scripts/pc136-linked.py $base $dir $profile
     }
