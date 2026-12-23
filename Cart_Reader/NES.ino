@@ -2186,7 +2186,9 @@ static void __attribute__((noinline,noclone)) sharedBusConflict_NES(
 
 // Keep file lifecycle and recipe selection outside the mapper switch.
 // Otherwise AVR GCC spills the bank count and loop counters in many cases.
-static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int prgBanks16K) {
+// AVR GCC 15.2 hoists values across this large switch and spills bank
+// counters. Keep the RTL loop motion change local to this dispatcher.
+static void __attribute__((noinline,noclone,optimize("no-move-loop-invariants"))) dispatchPrg_NES(uint8_t index, int prgBanks16K) {
   word base = 0x8000;
 #if !OPTION_NES_SHARED_OUTER_BANKS
   bool busConflict = false;
