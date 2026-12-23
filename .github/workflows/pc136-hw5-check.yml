@@ -1,0 +1,32 @@
+name: PC136 R15 HW5 capacity check
+on:
+  push:
+    branches: [experiment/pc136-size-15-hw5-check]
+permissions:
+  contents: read
+jobs:
+  capacity:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        flash: ['on', 'off']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Measure HW5 with the R15 toolchain and 14 systems
+        shell: pwsh
+        env:
+          PC136_HW5_CHECK: '1'
+          CORE_PROFILE: fast14
+          REPRO_FLASH: ${{ matrix.flash }}
+        run: ./.github/scripts/pc136-repro-size.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pc136-r15-hw5-fast14-${{ matrix.flash }}
+          path: ${{ runner.temp }}/pc136-repro-results/
+          retention-days: 7
+          if-no-files-found: error

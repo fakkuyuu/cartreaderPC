@@ -27,12 +27,21 @@ $objcopy = Join-Path $gcc[0].DirectoryName 'avr-objcopy.exe'
 $profile = $env:CORE_PROFILE
 $repro = $env:REPRO_FLASH
 if ($profile -notin @('standard6','fast14') -or $repro -notin @('on','off')) { throw 'Invalid matrix' }
+$checkHW5 = $env:PC136_HW5_CHECK -eq '1'
 $features = @('HW3')
+if ($checkHW5) {
+  if ($env:PC136_GENERAL -or $env:PC136_ROUND15) { throw 'HW5 check is standalone' }
+  $features = @('HW5')
+}
 if ($profile -eq 'fast14') { $features += @('ENABLE_NGP','ENABLE_MSX','ENABLE_PCE','ENABLE_SFM','ENABLE_SV','ENABLE_ST','ENABLE_VBOY','ENABLE_WS') }
 if ($repro -eq 'on') { $features += 'ENABLE_FLASH' }
 $results = @()
 $refs = @('2e51adca3a4a4f4420d80e9fedf9895ee2926caa', $env:GITHUB_SHA)
-if ($env:PC136_ROUND15 -eq '1') {
+if ($checkHW5) {
+  $request = Get-Content 'tests/pc136-size-15/request.json' -Raw | ConvertFrom-Json
+  $refs = @($request.candidates[0].head)
+  git diff --exit-code $refs[0] HEAD -- Cart_Reader/
+} elseif ($env:PC136_ROUND15 -eq '1') {
   $request = Get-Content 'tests/pc136-size-15/request.json' -Raw | ConvertFrom-Json
   $refs = @($request.base, $request.candidates[0].head)
 } elseif ($env:PC136_GENERAL -eq 'matrix') {
@@ -122,6 +131,20 @@ foreach ($ref in $refs) {
     $result | Add-Member -NotePropertyName endExclusive -NotePropertyValue $end
     $result | Add-Member -NotePropertyName fitsHw3Loader -NotePropertyValue ($end -le 245760 -and $code -eq 0)
     $result | Add-Member -NotePropertyName hw3Margin -NotePropertyValue (245760 - $end)
+  }
+  if ($checkHW5) {
+    $result | Add-Member -NotePropertyName board -NotePropertyValue 'HW5'
+    if (Test-Path -LiteralPath $elf) {
+      $image = Join-Path $out "$short-load.bin"
+      & $objcopy -O binary -j .text -j .data $elf $image
+      $end = (Get-Item -LiteralPath $image).Length
+      if ($end -lt $flash) { throw 'Incomplete load image' }
+      Copy-Item $elf "$out/firmware.elf"
+      $result | Add-Member -NotePropertyName endExclusive -NotePropertyValue $end
+      $message = "HW5 $profile/$repro $short Flash=$flash RAM=$ram End=$end Margin245760=$(245760 - $end) Margin253952=$(253952 - $end) exit=$code"
+      Write-Host $message
+      Add-Content $env:GITHUB_STEP_SUMMARY "$message  "
+    }
   }
   $results += $result
   Write-Host "REPRO_SIZE_RESULT $profile $repro $short flash=$flash ram=$ram source=$source"
