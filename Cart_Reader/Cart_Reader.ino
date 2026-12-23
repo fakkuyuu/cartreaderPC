@@ -280,7 +280,8 @@ void pcVerificationResult(uint8_t code) {
 
 // Etherkit Clock Generator
 #include <si5351.h>
-Si5351 clockgen;
+#include "ReaderClock.h"
+ReaderClock clockgen;
 static void setFixedClockPlls() __attribute__((noinline));
 static void setFixedClockPlls() {
   clockgen.set_pll(SI5351_PLL_FIXED, SI5351_PLLA);
