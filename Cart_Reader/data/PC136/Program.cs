@@ -34,16 +34,16 @@ internal static class Program {
         File.Delete(state);
         if (trial>=0) { Choice(dir,trial); return; }
         File.Delete(Path.Combine(dir,"report.txt"));
-        Choice(dir,-1);
         try {
             string config=Identity.Read(Path.Combine(src,"Config.h"));
             bool hw3=IsBoard(config,"HW3");
             if (hw3==IsBoard(config,"HW5") || !IsBoard(config,"PC_MENU") || !IsBoard(config,"PC_DUAL_STORAGE"))
-                return;
+            { Choice(dir,-1); return; }
             int limit=hw3?245760:253952;
             Write(state,limit+"\n");
             if (File.Exists(Path.Combine(src,@"data\PC136\disable.txt")) ||
                 IsBoard(config,"PC136_DISABLE_AUTO_OPTIMIZE") || IsBoard(config,"PC136_DISABLE_LOCAL_MEASURE")) {
+                Choice(dir,-1);
                 Note(dir,"disabled"); return;
             }
             string platform=Identity.Read(Path.Combine(ide,Portable.Platform));
@@ -59,6 +59,7 @@ internal static class Program {
                 string[] k=known.Split(' ');
                 Image result=Image.Parse(String.Join(" ",k,2,3));
                 if (!result.Fits(limit)) throw new InvalidDataException("Profile exceeds loader limit");
+                Choice(dir,-1);
                 Note(dir,"known "+known);
                 Write(state,limit+"\n"+key+"\n"+result);
                 return; // Leave the R18 mask active, including its dependency-only rules.
@@ -73,6 +74,8 @@ internal static class Program {
             if (fresh) {
                 Note(dir,"measuring "+key+" settings="+settings+" source="+firmware+" tools="+tools);
                 trials=new Builder(ide).Compare(src);
+                for (int i=0; i<trials.Length; i++)
+                    File.AppendAllText(Path.Combine(dir,"report.txt"),"trial "+i+" "+trials[i]+"\n");
                 if (Identity.Read(Path.Combine(src,"Config.h"))!=config || Identity.Firmware(src)!=firmware)
                     throw new IOException("Sketch changed during measurement");
             }
@@ -116,12 +119,19 @@ internal static class Program {
                 return 0;
             }
             if (args.Length!=5) throw new ArgumentException("Expected a PC136 build hook");
-            if (args[3]!="Cart_Reader.ino" || args[4]!=Board) return 0;
+            if (args[3]!="Cart_Reader.ino") return 0;
             string ide=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),@"..\..\.."));
             string build=Path.GetFullPath(args[1]);
             string src=Path.GetFullPath(args[2]);
             if (!File.Exists(Path.Combine(src,"AutoOptimize.h"))) return 0;
             string dir=Path.Combine(build,"pc136-local");
+            if (args[4]!=Board) {
+                if (args[0]=="prepare") {
+                    Directory.CreateDirectory(dir);
+                    Choice(dir,-1);
+                }
+                return 0;
+            }
             string tag=Environment.GetEnvironmentVariable("PC136_PRIVATE_TRIAL");
             int trial=(tag=="0" || tag=="1" || tag=="2") ? int.Parse(tag) : -1;
             if (args[0]=="prepare") Prepare(ide,src,dir,trial);

@@ -57,6 +57,7 @@ if ($LASTEXITCODE -ne 0 -or !(Test-Path "$ide/hardware/arduino/avr/PC136Local.ex
     throw 'PC136 hybrid setup failed.'
 }
 
+Copy-Item "$sketch/data/PC136/README.md" "$stage/PC136-AutoOptimize.md"
 $native = New-Item -Path "$temp/native" -ItemType Directory
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
