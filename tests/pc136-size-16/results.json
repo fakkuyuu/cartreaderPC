@@ -1,0 +1,244 @@
+{
+  "run": 51235570353,
+  "ci": 51235570357,
+  "firmware": "d56356607bf28291fa4e1f3a677247ae05281b17",
+  "measurement_commit": "66b5ed239dd92e7ddf9f96dfb61801ded761edfe",
+  "order": [
+    "baseline",
+    "head"
+  ],
+  "hw3_loader_limit_exclusive": 245760,
+  "hardware_tested": false,
+  "profiles": [
+    {
+      "board": "HW3",
+      "profile": "standard6",
+      "ENABLE_FLASH": "off",
+      "flash": [
+        180648,
+        179196
+      ],
+      "ram": [
+        4480,
+        4480
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "14d0e780e57d6ef71a3e401938e6f3fee0732765",
+        "head": "d56356607bf28291fa4e1f3a677247ae05281b17",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 66564,
+      "endExclusive": 179196,
+      "imageSha256": "7fa28d512e49e1b49d081ea90af8308f084ffa79be434f3fdb481edf82309443",
+      "job": "158259330234"
+    },
+    {
+      "board": "HW3",
+      "profile": "standard6",
+      "ENABLE_FLASH": "on",
+      "flash": [
+        208926,
+        207254
+      ],
+      "ram": [
+        4676,
+        4676
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "14d0e780e57d6ef71a3e401938e6f3fee0732765",
+        "head": "d56356607bf28291fa4e1f3a677247ae05281b17",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 12,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 38506,
+      "endExclusive": 207254,
+      "imageSha256": "9aced1d40f04663500e1cd0dcc628fa933bbb4812a0cb005eaacb9ce2ef9d7a5",
+      "job": "158259330348"
+    },
+    {
+      "board": "HW3",
+      "profile": "fast14",
+      "ENABLE_FLASH": "off",
+      "flash": [
+        211400,
+        209880
+      ],
+      "ram": [
+        4655,
+        4655
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "14d0e780e57d6ef71a3e401938e6f3fee0732765",
+        "head": "d56356607bf28291fa4e1f3a677247ae05281b17",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 35880,
+      "endExclusive": 209880,
+      "imageSha256": "ed4c4f224c1c2e42a2bdac174bdcd911164b8c33d80debafa32973ae121dbd8a",
+      "baselineImageMatchesR15": true,
+      "hexName": "PC136-HW3-14-NoFlash-R16-d5635660.hex",
+      "hexSha256": "3c75bd5600df3c79444e6a2a06d426650bc2c4ebea0fb2d36f8d8f8ccc0d7460",
+      "job": "158259330225"
+    },
+    {
+      "board": "HW3",
+      "profile": "fast14",
+      "ENABLE_FLASH": "on",
+      "flash": [
+        245278,
+        243592
+      ],
+      "ram": [
+        4852,
+        4852
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "14d0e780e57d6ef71a3e401938e6f3fee0732765",
+        "head": "d56356607bf28291fa4e1f3a677247ae05281b17",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 18,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 2168,
+      "endExclusive": 243592,
+      "imageSha256": "af27539f08556ce0d00153d44543a12e498e19e56f05338292dcc1e61df9f138",
+      "baselineImageMatchesR15": true,
+      "hexName": "PC136-HW3-14-Flash-R16-d5635660.hex",
+      "hexSha256": "66c510aecdca4296fda73acacf5098f439b23cbf13c99e4f28abe65514e55a51",
+      "job": "158259330300"
+    }
+  ],
+  "first_trial": {
+    "run": 51234772556,
+    "firmware": "0319f8d948f9b892d756b49a454f48261d9ef81e",
+    "flash": {
+      "HW3-standard6-on": 207592,
+      "HW5-fast14-off": 206774,
+      "HW3-standard6-off": 179250,
+      "HW3-fast14-on": 243930,
+      "HW5-fast14-on": 240508,
+      "HW3-fast14-off": 210222
+    }
+  },
+  "hw5Profiles": [
+    {
+      "board": "HW5",
+      "profile": "fast14",
+      "ENABLE_FLASH": "off",
+      "flash": [
+        207366,
+        206440
+      ],
+      "ram": [
+        5035,
+        5035
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "14d0e780e57d6ef71a3e401938e6f3fee0732765",
+        "head": "d56356607bf28291fa4e1f3a677247ae05281b17",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 39320,
+      "endExclusive": 206440,
+      "imageSha256": "284b4ebc7057f87b6517eccc0def356851d617d052263d8182b491d3a8dab802",
+      "job": "158259330283"
+    },
+    {
+      "board": "HW5",
+      "profile": "fast14",
+      "ENABLE_FLASH": "on",
+      "flash": [
+        241268,
+        240178
+      ],
+      "ram": [
+        5230,
+        5230
+      ],
+      "source": [
+        "ELF",
+        "ELF"
+      ],
+      "guard": {
+        "status": "ok",
+        "baseline": "14d0e780e57d6ef71a3e401938e6f3fee0732765",
+        "head": "d56356607bf28291fa4e1f3a677247ae05281b17",
+        "kernel_changes": [],
+        "pc_changes": [],
+        "baseline_build_valid": true,
+        "head_build_valid": true,
+        "support_changes": [],
+        "compared_kernel_count": 0,
+        "compared_pc_function_count": 24,
+        "compared_support_function_count": 1,
+        "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+      },
+      "hw3Margin": 5582,
+      "endExclusive": 240178,
+      "imageSha256": "3b0483fd334d3701a213ff58c0aac17817ebd269b32966ed86e3b48453e7f127",
+      "job": "158259330145"
+    }
+  ]
+}
