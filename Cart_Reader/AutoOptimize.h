@@ -37,6 +37,19 @@ static void dispatchPrg_NES(uint8_t, int) __attribute__((optimize("no-move-loop-
 #define PC136_OPT_PROFILE 6
 #endif
 #ifdef PC136_OPT_PROFILE
+#if PC136_OPT_PROFILE == 6 && !defined(ENABLE_FLASH)
+void gbxMenu() __attribute__((optimize("no-move-loop-invariants")));
+void gbMenu() __attribute__((optimize("no-move-loop-invariants")));
+void gbaMenu() __attribute__((optimize("no-move-loop-invariants")));
+void mdMenu() __attribute__((optimize("no-move-loop-invariants")));
+void mdCartMenu() __attribute__((optimize("no-move-loop-invariants")));
+void n64Menu() __attribute__((optimize("no-move-loop-invariants")));
+void n64CartMenu() __attribute__((optimize("no-move-loop-invariants")));
+void nesMenu() __attribute__((optimize("no-move-loop-invariants")));
+void readCHR(bool) __attribute__((optimize("no-move-loop-invariants")));
+void smsMenu() __attribute__((optimize("no-move-loop-invariants")));
+void snesMenu() __attribute__((optimize("no-move-loop-invariants")));
+#elif PC136_OPT_PROFILE == 6 && defined(ENABLE_FLASH)
 void gbaMenu() __attribute__((optimize("no-move-loop-invariants")));
 void gbxMenu() __attribute__((optimize("no-move-loop-invariants")));
 void n64Menu() __attribute__((optimize("no-move-loop-invariants")));
@@ -44,7 +57,14 @@ void nesMenu() __attribute__((optimize("no-move-loop-invariants")));
 void readCHR(bool) __attribute__((optimize("no-move-loop-invariants")));
 void smsMenu() __attribute__((optimize("no-move-loop-invariants")));
 void snesMenu() __attribute__((optimize("no-move-loop-invariants")));
-#if PC136_OPT_PROFILE == 14
+#elif PC136_OPT_PROFILE == 14
+void gbaMenu() __attribute__((optimize("no-move-loop-invariants")));
+void gbxMenu() __attribute__((optimize("no-move-loop-invariants")));
+void n64Menu() __attribute__((optimize("no-move-loop-invariants")));
+void nesMenu() __attribute__((optimize("no-move-loop-invariants")));
+void readCHR(bool) __attribute__((optimize("no-move-loop-invariants")));
+void smsMenu() __attribute__((optimize("no-move-loop-invariants")));
+void snesMenu() __attribute__((optimize("no-move-loop-invariants")));
 void wsMenu() __attribute__((optimize("no-move-loop-invariants")));
 #endif
 #undef PC136_OPT_PROFILE
