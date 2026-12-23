@@ -4,10 +4,28 @@ import csv
 import json
 from pathlib import Path
 import sys
-from sweep import BASE, CORES, FLAG, plan
+from sweep import BASE, CORES, FLAG, VIC20_FIX, plan, retry
+
+
+def reuse():
+    # Whole-image measurements from run 51243222355, with the failed HW3
+    # VIC-20 rows removed. Verify the original build selection before reuse.
+    expected = {r['key']:r for r in plan() if not retry(r)}
+    rows = []
+    with Path(__file__).with_name('reference.csv').open() as f:
+        for r in csv.DictReader(f):
+            spec = expected.pop(r['key'])
+            assert spec['board']==r['board'] and spec['systems']==r['systems'].split('+')
+            assert spec['flash']==bool(int(r['flash_write']))
+            rows.append(dict(**spec, base=dict(flash=int(r['before']),ram=int(r['ram_before'])),
+                             trial=dict(flash=int(r['after']),ram=int(r['ram_after']))))
+    assert not expected
+    return rows
 
 
 def report(records, mode):
+    if mode == 'repair':
+        records = reuse() + records
     wanted = plan(mode)
     index = {r['key']:r for r in records}
     assert len(records) == len(index) == len(wanted), 'missing or duplicate rows'
@@ -36,7 +54,7 @@ def report(records, mode):
             if key.startswith(('cover-','pair-')):
                 covered.update(combinations(r['systems'],2))
         rows.append(item)
-    return dict(base=BASE,mode=mode,flag=FLAG,singles=len(tested),pairs=len(covered),
+    return dict(base=BASE,vic20_fix=VIC20_FIX,mode=mode,flag=FLAG,singles=len(tested),pairs=len(covered),
                 missing_pairs=sorted(set(combinations(CORES,2))-covered),
                 failures=[r['key'] for r in rows if r['decision']=='error'],
                 smaller=sum(r['decision']=='shortlist' for r in rows), rows=rows)

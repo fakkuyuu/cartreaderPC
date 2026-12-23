@@ -4,7 +4,6 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
-import os
 import random
 import re
 import shutil
@@ -13,6 +12,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = '3a004921d2ad3103b21780c9032224b574e33f48'
+VIC20_FIX = '9af5646323007e509c803bbc0a421acb3e193819'
 BASIC = set('GBX N64 NES SMS MD SNES'.split())
 USUAL = BASIC | set('NGP MSX PCE SFM SV ST VBOY WS'.split())
 ADDONS = {'SFM', 'SV', 'ST', 'GPC'}
@@ -68,6 +68,11 @@ def plan(mode='survey'):
     return rows
 
 
+def retry(row):
+    # Only these R17 builds failed. The LCD branch does not read the OLED button.
+    return row['board']=='HW3' and 'VIC20' in row['systems']
+
+
 def configure(row, config):
     active = set(row['systems'])
     if 'CPS3' in active:
@@ -104,6 +109,12 @@ def measure(ide, gcc, out, shard, total, mode):
     with zipfile.ZipFile(archive) as z:
         z.extractall(work)
     src = work/'Cart_Reader'
+    # Apply the same one-line fix to both arms, independent of menu options.
+    vic = 'Cart_Reader/VIC20.ino'
+    fixed = subprocess.check_output(['git','show',VIC20_FIX+':'+vic])
+    original_vic = (work/vic).read_bytes().replace(b'\r\n',b'\n')
+    assert fixed.replace(b'\r\n',b'\n').replace(b'  boolean& buttonVal1 = oledButton1.buttonVal;\n',b'') == original_vic
+    (work/vic).write_bytes(fixed)
     main = src/'Cart_Reader.ino'
     config = src/'Config.h'
     original = main.read_bytes()
@@ -136,7 +147,10 @@ def measure(ide, gcc, out, shard, total, mode):
         return dict(flash=len(data),ram=sizes['.data']+sizes['.bss']+sizes.get('.noinit',0),
                     sha256=hashlib.sha256(data).hexdigest())
     results = []
-    for row in plan(mode)[shard::total]:
+    profiles = plan(mode)
+    if mode=='repair':
+        profiles = [r for r in profiles if retry(r)]
+    for row in profiles[shard::total]:
         config.write_bytes(configure(row, CONFIG).replace('\n','\r\n').encode())
         functions = [fn for k in row['targets'] for fn in NAMES[k].split()]
         base = compile_one('')
@@ -154,5 +168,5 @@ if __name__ == '__main__':
     parser.add_argument('out',type=Path)
     parser.add_argument('shard',type=int)
     parser.add_argument('total',type=int)
-    parser.add_argument('mode',choices=['survey','pairs'])
+    parser.add_argument('mode',choices=['survey','pairs','repair'])
     measure(**vars(parser.parse_args()))

@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 env:
-  PC136_SURVEY18: ${{ inputs.mode || 'survey' }}
+  PC136_SURVEY18: ${{ inputs.mode || (github.event.before == 'b7aa3f94e064ac51d032e83f9bceab99b5730741' && 'repair' || 'survey') }}
 jobs:
   measure:
     runs-on: windows-latest
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+        shard: ${{ fromJSON(github.event.before == 'b7aa3f94e064ac51d032e83f9bceab99b5730741' && '[0,1,2]' || '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,7 +28,7 @@ jobs:
       - shell: pwsh
         env:
           SURVEY_SHARD: ${{ matrix.shard }}
-          SURVEY_TOTAL: '16'
+          SURVEY_TOTAL: ${{ strategy.job-total }}
         run: ./.github/scripts/pc136-repro-size.ps1
       - uses: actions/upload-artifact@v4
         if: always()

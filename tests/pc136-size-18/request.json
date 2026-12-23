@@ -14,10 +14,11 @@
         "gbaMenu",
         "snesMenu",
         "smsMenu",
-        "wsMenu"
+        "wsMenu",
+        "setROMMap_VIC20"
       ],
-      "description": "Move R17 dispatch selection into AutoOptimize.h, gate by compiler and MCU, select menu and CHR attributes from measured trials for standard6 and fast14 on HW3/HW5, leave untested mixes at the R17 baseline.",
-      "head": "c6878df4a7d48032556e08e31522dceaa57949e3"
+      "description": "Move R17 dispatch selection into AutoOptimize.h, gate by compiler and MCU, select menu and CHR attributes from measured trials for standard6 and fast14 on HW3/HW5, leave untested mixes at the R17 baseline. Restore the missing OLED button reference in VIC-20 exposed by the survey.",
+      "head": "9af5646323007e509c803bbc0a421acb3e193819"
     }
   ]
 }
