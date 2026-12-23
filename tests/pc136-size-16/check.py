@@ -69,6 +69,15 @@ std::vector<int> bounds() {
     for label in ["PRG","CHR"]:
         marker="void read"+label+"(bool readrom) {"
         block = fn(data, marker)
+        if label == "PRG" and ns == "after":
+            # Reassemble the split switch and wrapper for a full source comparison.
+            helper = fn(now, "static void __attribute__((noinline,noclone)) dispatchPrg_NES(")
+            locals_, cases = helper.split("  if (index != mapcount) {\n")
+            locals_ = locals_[locals_.index("  word base = 0x8000;"):]
+            cases = cases.removesuffix("  }\n}").replace("switch (index)", "switch (mapperIndex_NES(mapper))")
+            block = block.replace("  if (myFile) {", locals_+"  if (myFile) {", 1)
+            block = block.replace("prgBanks16K, 0x8000", "prgBanks16K, base")
+            block = block.replace("      dispatchPrg_NES(mapperIndex_NES(mapper), prgBanks16K);\n", cases)
         # Normalization ensures every bank write, loop and case body survives.
         normalized = re.sub(r"case nesCase\((\d+)\):",r"case \1:",block)
         normalized = normalized.replace("switch (mapperIndex_NES(mapper))","switch (mapper)")
