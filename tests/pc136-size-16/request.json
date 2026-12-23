@@ -1,0 +1,22 @@
+{
+  "id": "pc136-size-16",
+  "base": "14d0e780e57d6ef71a3e401938e6f3fee0732765",
+  "candidates": [
+    {
+      "id": "pc136-r16-nes-dispatch-files-hw3-rgb",
+      "target": "NES ROM mapper dispatch and output file handles, shared HW3 RGB indicators",
+      "functions": [
+        "readPRG",
+        "readCHR",
+        "checkMapperSize",
+        "mapperIndex_NES",
+        "setMapper",
+        "createChipFile_NES",
+        "CreateRAMFileInSD",
+        "rgbLed"
+      ],
+      "description": "Dispatch PRG/CHR using dense indexes of the existing mapper table, avoid temporary NES file handles, use the verified chip dump name, and use digital endpoints on Mega HW3 status LEDs.",
+      "head": "0319f8d948f9b892d756b49a454f48261d9ef81e"
+    }
+  ]
+}

@@ -27,13 +27,15 @@ $objcopy = Join-Path $gcc[0].DirectoryName 'avr-objcopy.exe'
 $profile = $env:CORE_PROFILE
 $repro = $env:REPRO_FLASH
 if ($profile -notin @('standard6','fast14') -or $repro -notin @('on','off')) { throw 'Invalid matrix' }
-$features = @('HW3')
+$board = if ($env:REPRO_BOARD) { $env:REPRO_BOARD } else { 'HW3' }
+if ($board -notin @('HW3','HW5')) { throw 'Invalid board' }
+$features = @($board)
 if ($profile -eq 'fast14') { $features += @('ENABLE_NGP','ENABLE_MSX','ENABLE_PCE','ENABLE_SFM','ENABLE_SV','ENABLE_ST','ENABLE_VBOY','ENABLE_WS') }
 if ($repro -eq 'on') { $features += 'ENABLE_FLASH' }
 $results = @()
 $refs = @('2e51adca3a4a4f4420d80e9fedf9895ee2926caa', $env:GITHUB_SHA)
-if ($env:PC136_ROUND15 -eq '1') {
-  $request = Get-Content 'tests/pc136-size-15/request.json' -Raw | ConvertFrom-Json
+if ($env:PC136_ROUND16 -eq '1') {
+  $request = Get-Content 'tests/pc136-size-16/request.json' -Raw | ConvertFrom-Json
   $refs = @($request.base, $request.candidates[0].head)
 } elseif ($env:PC136_GENERAL -eq 'matrix') {
   $refs = @('a6f11da96675fb79513602f2ec5fad2e236691e9',
@@ -52,6 +54,8 @@ foreach ($ref in $refs) {
   $cfg = [IO.File]::ReadAllText($config)
   foreach ($feature in $features) {
     $pattern = '(?m)^([ \t]*)//[ \t]*(#define[ \t]+' + [regex]::Escape($feature) + '\b)'
+    # Ignore the indented example in the Config.h explanatory comment.
+    if ($feature -eq 'HW5') { $pattern = '(?m)^()//[ \t]*(#define[ \t]+HW5\b)' }
     if ([regex]::Matches($cfg,$pattern).Count -ne 1) { throw "Expected commented definition: $feature" }
     $cfg = [regex]::Replace($cfg,$pattern,'$1$2')
   }
@@ -109,16 +113,16 @@ foreach ($ref in $refs) {
     Copy-Item $elf "$dir/firmware.elf"
     & $nmTool -S --size-sort -C $elf | Set-Content "$dir/avr-nm.txt"
     & (Join-Path $gcc[0].DirectoryName 'avr-objdump.exe') -d -z -C $elf | Set-Content "$dir/avr-objdump.txt"
-    @{board='HW3';commit=$ref} | ConvertTo-Json | Set-Content "$dir/size.json"
+    @{board=$board;commit=$ref} | ConvertTo-Json | Set-Content "$dir/size.json"
   }
   $result = [pscustomobject]@{commit=$ref;flash=$flash;ram=$ram;source=$source;exitCode=$code;fitsMega=($flash -le 253952);flashSha256=$flashSha256}
-  if ($env:PC136_ROUND15 -eq '1') {
-    # The user's existing USB bootloader stops at byte 0x3c000, below the IDE limit.
+  if ($env:PC136_ROUND16 -eq '1') {
+    # Use the HW3 loader boundary as a conservative comparison for both boards.
     # Include load-address gaps, not just the sum of .text and .data sizes.
     $image = Join-Path $out "$short-loader-check.bin"
     & $objcopy -O binary -j .text -j .data $elf $image
     $end = (Get-Item -LiteralPath $image).Length
-    if ($end -lt $flash) { throw 'Incomplete HW3 load image' }
+    if ($end -lt $flash) { throw 'Incomplete load image' }
     $result | Add-Member -NotePropertyName endExclusive -NotePropertyValue $end
     $result | Add-Member -NotePropertyName fitsHw3Loader -NotePropertyValue ($end -le 245760 -and $code -eq 0)
     $result | Add-Member -NotePropertyName hw3Margin -NotePropertyValue (245760 - $end)
@@ -126,26 +130,39 @@ foreach ($ref in $refs) {
   $results += $result
   Write-Host "REPRO_SIZE_RESULT $profile $repro $short flash=$flash ram=$ram source=$source"
 }
-[pscustomobject]@{profile=$profile;repro=$repro;builds=$results} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $out 'result.json')
+[pscustomobject]@{board=$board;profile=$profile;repro=$repro;builds=$results} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $out 'result.json')
 $results | Format-Table | Out-Host
 foreach ($v in $results) {
   Add-Content $env:GITHUB_STEP_SUMMARY "$profile / $repro $($v.commit) Flash $($v.flash) RAM $($v.ram) B  "
 }
-if ($env:PC136_ROUND15 -eq '1') {
+if ($env:PC136_ROUND16 -eq '1') {
   $before, $after = $results
   $delta = $after.flash - $before.flash
   $deltaRam = $after.ram - $before.ram
-  $message = "$profile/$repro R15 Flash=$($after.flash) ($delta B) RAM=$($after.ram) ($deltaRam B) HW3 limit=245760 margin=$($after.hw3Margin) B"
-  Write-Host "R15_RESULT $message"
+  $message = "$board $profile/$repro R16 Flash=$($after.flash) ($delta B) RAM=$($after.ram) ($deltaRam B) limit=245760 margin=$($after.hw3Margin) B"
+  Write-Host "R16_RESULT $message"
   Add-Content $env:GITHUB_STEP_SUMMARY "$message  "
   if (!$after.fitsHw3Loader) {
-    Write-Host "::warning::HW3 USB upload blocked: $message"
+    Write-Host "::warning::Over 245760-byte boundary: $message"
     Add-Content $env:GITHUB_STEP_SUMMARY '**OVER HW3 BOOTLOADER LIMIT. Measurement only. Do not upload.**'
   }
-  $record = Get-Content 'tests/pc136-size-14/results.json' -Raw | ConvertFrom-Json
-  $expected = @($record.profiles | Where-Object { $_.profile -eq $profile -and $_.ENABLE_FLASH -eq $repro })
-  if ($expected.Count -ne 1 -or $before.flash -ne $expected[0].flash[1] -or $before.ram -ne $expected[0].ram[1]) {
-    throw 'Round 14 size baseline mismatch'
+  if ($board -eq 'HW3') {
+    $record = Get-Content 'tests/pc136-size-15/results.json' -Raw | ConvertFrom-Json
+    $expected = @($record.profiles | Where-Object { $_.profile -eq $profile -and $_.ENABLE_FLASH -eq $repro })
+    if ($expected.Count -ne 1) { throw 'Missing R15 HW3 profile' }
+    $expectedFlash = $expected[0].flash[1]
+    $expectedRam = $expected[0].ram[1]
+  } else {
+    # R15 HW5 14-system measurements from Actions run 51232410398.
+    if ($profile -ne 'fast14') { throw 'Missing R15 HW5 profile' }
+    if ($repro -eq 'on') {
+      $expectedFlash, $expectedRam = 241268, 5230
+    } else {
+      $expectedFlash, $expectedRam = 207366, 5035
+    }
+  }
+  if ($before.flash -ne $expectedFlash -or $before.ram -ne $expectedRam) {
+    throw 'Round 15 size baseline mismatch'
   }
 }
 if ($env:PC136_GENERAL) {

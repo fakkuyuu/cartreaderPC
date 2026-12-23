@@ -1,7 +1,7 @@
-name: PC136 HW3 SSD1306 R15
+name: PC136 R16 NES and HW3 status LEDs
 on:
   push:
-    branches: [experiment/pc136-size-15]
+    branches: [experiment/pc136-size-16]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,10 +12,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Check R15 firmware identity and candidate ledger
+      - name: Check R16 firmware identity and candidate ledger
         run: |
           set -eo pipefail
-          request=tests/pc136-size-15/request.json
+          request=tests/pc136-size-16/request.json
           candidate=$(jq -er '.candidates[0].head' "$request")
           git merge-base --is-ancestor "$candidate" HEAD
           git diff --exit-code "$candidate" HEAD -- Cart_Reader/
@@ -43,6 +43,7 @@ jobs:
       - run: python3 .github/scripts/pc136-repro-trace-round10.py 7eb5482d2f0c2328f3858dce4b20889539f77e2b HEAD
       - run: python3 .github/scripts/pc136-repro-trace-round11.py c5e85874197ffbcd3b1e7ec7f8752034990b9242 HEAD
       - run: python3 .github/scripts/pc136-repro-trace-round13.py
+      - run: python3 tests/pc136-size-16/check.py "$(jq -er .base tests/pc136-size-16/request.json)"
       - if: success() || failure()
         run: python3 .github/scripts/pc136-text-test.py
       - if: success() || failure()
@@ -54,8 +55,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        board: [HW3, HW5]
         profile: [standard6, fast14]
         flash: ['off', 'on']
+        exclude:
+          - board: HW5
+            profile: standard6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,12 +69,13 @@ jobs:
         shell: pwsh
         env:
           PC136_GENERAL: final
-          PC136_ROUND15: '1'
+          PC136_ROUND16: '1'
+          REPRO_BOARD: ${{ matrix.board }}
           CORE_PROFILE: ${{ matrix.profile }}
           REPRO_FLASH: ${{ matrix.flash }}
         run: ./.github/scripts/pc136-repro-size.ps1
       - name: Compare Wire traffic with the bundled Etherkit library
-        if: matrix.profile == 'fast14' && matrix.flash == 'on' && !cancelled()
+        if: matrix.board == 'HW3' && matrix.profile == 'fast14' && matrix.flash == 'on' && !cancelled()
         shell: pwsh
         run: |
           $lib = Join-Path $env:RUNNER_TEMP 'pc136-repro/V15.5_Portable/Arduino IDE/portable/sketchbook/libraries/Etherkit_Si5351'
@@ -77,16 +83,17 @@ jobs:
           if ($driver.Count -ne 1) { throw 'Expected one Si5351 driver' }
           python tests/pc136-size-14/check-clock.py $driver[0].DirectoryName
       - name: Compare HW3 framebuffer, cursor and I2C traces with bundled U8g2
-        if: matrix.profile == 'fast14' && matrix.flash == 'on' && !cancelled()
+        if: matrix.board == 'HW3' && matrix.profile == 'fast14' && matrix.flash == 'on' && !cancelled()
         shell: pwsh
         run: |
           $lib = Join-Path $env:RUNNER_TEMP 'pc136-repro/V15.5_Portable/Arduino IDE/portable/sketchbook/libraries/U8g2/src/clib'
           $results = Join-Path $env:RUNNER_TEMP 'pc136-repro-results'
-          python tests/pc136-size-15/check-oled.py $lib $results
+          $base = (Get-Content 'tests/pc136-size-16/request.json' -Raw | ConvertFrom-Json).base.Substring(0,8)
+          python tests/pc136-size-15/check-oled.py $lib $results $base
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: repro-size-${{ matrix.profile }}-${{ matrix.flash }}
+          name: repro-size-${{ matrix.board }}-${{ matrix.profile }}-${{ matrix.flash }}
           path: ${{ runner.temp }}/pc136-repro-results/
           if-no-files-found: error
           retention-days: 7
