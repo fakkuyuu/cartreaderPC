@@ -51,6 +51,12 @@ if (@(Get-ChildItem -LiteralPath $ide -Filter Cart_Reader.ino -File -Recurse).Co
     throw 'The staged IDE must contain exactly one Cart_Reader sketch.'
 }
 
+# Install the local picker only in this freshly staged portable copy.
+& "$sketch/data/PC136/Setup.cmd" --install --quiet
+if ($LASTEXITCODE -ne 0 -or !(Test-Path "$ide/hardware/arduino/avr/PC136Local.exe")) {
+    throw 'PC136 hybrid setup failed.'
+}
+
 $native = New-Item -Path "$temp/native" -ItemType Directory
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -84,7 +90,7 @@ IDE seed: upstream V15.5_Portable.zip
 IDE seed SHA256: $expected
 Indexed database files: $($indexed.Name -join ', ')
 AVR GCC 15.2 / Arduino IDE/hardware/arduino/avr/platform.local.txt
-$(Get-Content "$PSScriptRoot/portable-platform.local.txt" -Raw)
+$(Get-Content "$ide/hardware/arduino/avr/platform.local.txt" -Raw)
 "@ | Set-Content -LiteralPath "$stage/BUILD.txt" -Encoding utf8
 Copy-Item "$repo/$version.md" "$temp/portable-release-notes.md"
 Add-Content "$temp/portable-release-notes.md" -Value ("`nSource commit $commit") -Encoding utf8

@@ -13,6 +13,30 @@ internal static class Identity {
         using (var sha = SHA256.Create()) return Hex(sha.ComputeHash(Encoding.UTF8.GetBytes(value)));
     }
 
+    internal static string Read(string path) {
+        return File.ReadAllText(path).Replace("\r\n","\n").Replace('\r','\n');
+    }
+
+    internal static string Firmware(string sketch) {
+        var files = new List<string>(Directory.GetFiles(sketch));
+        foreach (string sub in new[] {"src","utility"}) {
+            string path = Path.Combine(sketch,sub);
+            if (Directory.Exists(path)) files.AddRange(Directory.GetFiles(path,"*",SearchOption.AllDirectories));
+        }
+        files.Sort(StringComparer.Ordinal);
+        var list = new StringBuilder();
+        foreach (var path in files) {
+            string name = path.Substring(sketch.Length+1).Replace('\\','/');
+            if (name=="Config.h") continue;
+            switch (Path.GetExtension(name).ToLowerInvariant()) {
+                case ".ino": case ".cpp": case ".c": case ".s": case ".h": case ".hpp": case ".inc":
+                    list.Append(name).Append('\0').Append(Hash(Read(path))).Append('\n');
+                    break;
+            }
+        }
+        return Hash(list.ToString());
+    }
+
     // Hash the files the portable toolchain can consume, independent of its location.
     internal static string Tools(string ide) {
         var files = new List<string>();

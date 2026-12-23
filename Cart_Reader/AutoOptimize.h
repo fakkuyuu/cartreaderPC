@@ -11,6 +11,20 @@ static void dispatchPrg_NES(uint8_t, int) __attribute__((optimize("no-move-loop-
 
 #if (defined(HW3) || defined(HW5)) && defined(PC_MENU) && defined(PC_DUAL_STORAGE) && \
     defined(SPI_DRIVER_SELECT) && SPI_DRIVER_SELECT == 3
+// R19 only supplies this file inside the current build directory. With no
+// local result (including the original IDE) the measured R18 rules still apply.
+#ifdef PC136_PORTABLE_LOCAL
+#include <PC136Choice.h>
+#endif
+#if defined(PC136_LOCAL_CHOICE)
+#if PC136_LOCAL_CHOICE == 1
+#define PC136_AUTO_FOCUSED
+#elif PC136_LOCAL_CHOICE == 2
+#define PC136_AUTO_ALL
+#elif PC136_LOCAL_CHOICE != 0
+#error Invalid PC136 local selection
+#endif
+#else
 // A new combination falls back to R17. Compare the entire key including
 // HW5, Flash, programmer and controller options, even for a single system.
 #ifdef ENABLE_2600
@@ -410,6 +424,7 @@ static void dispatchPrg_NES(uint8_t, int) __attribute__((optimize("no-move-loop-
 #undef PC136_OPT_47
 #undef PC136_OPT_48
 #undef PC136_OPT_49
+#endif  // PC136_LOCAL_CHOICE
 
 // ADDON includes SNES as a dependency without changing its menu.
 #if defined(PC136_AUTO_ALL) || defined(PC136_AUTO_ADDON) || defined(PC136_AUTO_FOCUSED)
