@@ -111,7 +111,18 @@ jobs:
               foreach ($line in $sections) {
                 if ($line -match '^\s*(\.[\w.]+)\s+(\d+)\s+') { $sizes[$Matches[1]] = [int64]$Matches[2] }
               }
-              $nm = @(& $nmTool -S --radix=d --demangle $elf | Select-String ' [tT] dispatchPrg_NES\(')
+              $nm = @(& $nmTool -S --radix=d --demangle $elf | Select-String ' [tT] dispatchPrg_NES\([^:]*
+              if ($nm.Count -ne 1) { throw 'dispatch mismatch' }
+              $fields = $nm[0].Line -split ' +'
+              $start = [int]$fields[0]
+              $size = [int]$fields[1]
+              $dis = & (Join-Path $gcc[0].DirectoryName 'avr-objdump.exe') -d "--start-address=$start" "--stop-address=$($start+$size)" $elf
+              $ld = @($dis | Select-String '\sldd\s.*Y\+').Count
+              $st = @($dis | Select-String '\sstd\s.*Y\+').Count
+              Write-Host "DIAG $opt flash=$($sizes['.text']+$sizes['.data']) function=$size ldd=$ld std=$st"
+            } else { throw "No ELF for $opt" }
+          }
+)
               if ($nm.Count -ne 1) { throw 'dispatch mismatch' }
               $fields = $nm[0].Line -split ' +'
               $start = [int]$fields[0]
