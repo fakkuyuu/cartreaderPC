@@ -460,6 +460,7 @@ void setROMMap_VIC20()
   int i = 0;
   // Check Button Status
 #     if defined(ENABLE_OLED)
+  boolean& buttonVal1 = oledButton1.buttonVal;
   buttonVal1 = (PIND & (1 << 7));  // PD7
 #     elif defined(ENABLE_LCD)
   boolean buttonVal1 = (PING & (1 << 2));  //PG2
