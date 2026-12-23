@@ -1,7 +1,7 @@
-name: PC136 R16 NES and HW3 status LEDs
+name: PC136 R17 NES PRG register use
 on:
   push:
-    branches: [experiment/pc136-size-16]
+    branches: [experiment/pc136-size-17]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,10 +12,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Check R16 firmware identity and candidate ledger
+      - name: Check R17 firmware identity and candidate ledger
         run: |
           set -eo pipefail
-          request=tests/pc136-size-16/request.json
+          request=tests/pc136-size-17/request.json
           candidate=$(jq -er '.candidates[0].head' "$request")
           git merge-base --is-ancestor "$candidate" HEAD
           git diff --exit-code "$candidate" HEAD -- Cart_Reader/
@@ -69,7 +69,7 @@ jobs:
         shell: pwsh
         env:
           PC136_GENERAL: final
-          PC136_ROUND16: '1'
+          PC136_ROUND17: '1'
           REPRO_BOARD: ${{ matrix.board }}
           CORE_PROFILE: ${{ matrix.profile }}
           REPRO_FLASH: ${{ matrix.flash }}
@@ -88,7 +88,7 @@ jobs:
         run: |
           $lib = Join-Path $env:RUNNER_TEMP 'pc136-repro/V15.5_Portable/Arduino IDE/portable/sketchbook/libraries/U8g2/src/clib'
           $results = Join-Path $env:RUNNER_TEMP 'pc136-repro-results'
-          $base = (Get-Content 'tests/pc136-size-16/request.json' -Raw | ConvertFrom-Json).base.Substring(0,8)
+          $base = (Get-Content 'tests/pc136-size-17/request.json' -Raw | ConvertFrom-Json).base.Substring(0,8)
           python tests/pc136-size-15/check-oled.py $lib $results $base
       - uses: actions/upload-artifact@v4
         if: always()

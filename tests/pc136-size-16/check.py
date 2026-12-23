@@ -71,7 +71,8 @@ std::vector<int> bounds() {
         block = fn(data, marker)
         if label == "PRG" and ns == "after":
             # Reassemble the split switch and wrapper for a full source comparison.
-            helper = fn(now, "static void __attribute__((noinline,noclone)) dispatchPrg_NES(")
+            # Match both R16 and the R17 per-function compiler attribute.
+            helper = fn(now, "dispatchPrg_NES(uint8_t index, int prgBanks16K) {")
             locals_, cases = helper.split("  if (index != mapcount) {\n")
             locals_ = locals_[locals_.index("  word base = 0x8000;"):]
             cases = cases.removesuffix("  }\n}").replace("switch (index)", "switch (mapperIndex_NES(mapper))")

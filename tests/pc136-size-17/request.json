@@ -1,0 +1,15 @@
+{
+  "id": "pc136-size-17",
+  "base": "114e863c70740db10accc3e9bde4e1f427430f1b",
+  "candidates": [
+    {
+      "id": "pc136-r17-nes-prg-loop-invariants",
+      "target": "NES PRG bank dispatch register allocation on AVR",
+      "functions": [
+        "dispatchPrg_NES"
+      ],
+      "description": "Disable RTL loop invariant motion only for the NES PRG switch to prevent per-bank stack spills with Portable AVR GCC 15.2. Keep mapper cases, ROM I/O and global build flags unchanged.",
+      "head": "699cb790a120f40552850edb69837864d507d955"
+    }
+  ]
+}

@@ -392,6 +392,19 @@ if __name__ == "__main__":
     if sys.argv[3] == "fast14":
         KERNELS += [core + "SdFastCrc" + ram + "Send512"
                     for core in ("pceRaw", "pceSwap", "ws") for ram in ("", "Ram")]
+    if "--nes" in sys.argv[4:]:
+        SUPPORT_FUNCTIONS.update({
+            "read_prg_byte(unsigned int)",
+            "read_chr_byte(unsigned int)",
+            "write_prg_byte(unsigned int, unsigned char)",
+            "dumpPRG(unsigned int, unsigned int)",
+            "dumpBankPRG(unsigned int, unsigned int, unsigned int)",
+            "dumpBankCHR(unsigned int, unsigned int)",
+            "dumpPRG8KiB(unsigned int)",
+            "dumpPRG16KiB(unsigned int)",
+            "dumpPRG32KiB(unsigned int)",
+            "sharedMmc3Outer_NES(bool, unsigned int, unsigned int, unsigned int)",
+        })
     result = compare(base, candidate, candidate)
     print(json.dumps(result))
     if not result["head_build_valid"] or not result["baseline_build_valid"]:
