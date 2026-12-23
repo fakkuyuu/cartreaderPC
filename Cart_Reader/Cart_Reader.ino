@@ -251,7 +251,12 @@ typedef enum COLOR_T {
 // Graphic I2C OLED
 #ifdef ENABLE_OLED
 #include <U8g2lib.h>
+#if defined(HW3) && !defined(ENABLE_CONTROLLERTEST)
+#include "Hw3Oled.h"
+ConnectedReaderDisplay<Hw3Oled, false> display;
+#else
 ConnectedReaderDisplay<U8G2_SSD1306_128X64_NONAME_F_HW_I2C, false> display(U8G2_R0, /* reset=*/U8X8_PIN_NONE);
+#endif
 #endif
 
 extern bool errorLvl;
