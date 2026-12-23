@@ -24,6 +24,10 @@ if (($version -join ' ') -notmatch '15\.2') { throw 'Expected AVR GCC 15.2' }
 $sizeTool = Join-Path $gcc[0].DirectoryName 'avr-size.exe'
 $nmTool = Join-Path $gcc[0].DirectoryName 'avr-nm.exe'
 $objcopy = Join-Path $gcc[0].DirectoryName 'avr-objcopy.exe'
+if ($env:PC136_SURVEY18) {
+  python -B tests/pc136-size-18/sweep.py $ide $gcc[0].DirectoryName $out $env:SURVEY_SHARD $env:SURVEY_TOTAL $env:PC136_SURVEY18
+  exit $LASTEXITCODE
+}
 $profile = $env:CORE_PROFILE
 $repro = $env:REPRO_FLASH
 if ($profile -notin @('standard6','fast14') -or $repro -notin @('on','off')) { throw 'Invalid matrix' }
