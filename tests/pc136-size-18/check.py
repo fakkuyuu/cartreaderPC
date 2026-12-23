@@ -31,14 +31,32 @@ def linked(before, after):
 
 
 def host():
-    from sweep import plan, configure, CONFIG, BASIC, USUAL, CORES
-    from policy import render, HEADER, select, decisions
+    from sweep import plan, configure, CONFIG, BASIC, USUAL, CORES, NAMES
+    from policy import render, HEADER, select, decisions, samples
     from report import report
     assert HEADER.read_text()==render()
     assert select((200,10),(190,11),(195,10),250)=='focused'
     assert select((200,10),(200,10),(200,10),250)=='baseline'
     assert select((200,10),(185,10),(195,10),250)=='all'
-    assert len(decisions())==8
+    picks = decisions()
+    assert len(picks)==101
+    def modules(r):
+        return (set(r['systems']) | ({'FLASH'} if r['flash'] else set())
+                | ({'FLASH8','FLASH16'} if 'CPS3' in r['systems'] else set()))
+
+    expected = {}
+    for row, measurement in samples():
+        mode = picks[row['key']]['winner']
+        names = set()
+        if mode=='all':
+            names.update(fn for k in row['targets'] for fn in NAMES[k].split())
+        elif mode=='focused':
+            names.update('gbaMenu gbxMenu n64Menu nesMenu readCHR smsMenu snesMenu'.split())
+            if 'WS' in row['systems']:
+                names.add('wsMenu')
+        assert bool(names)==(measurement['decision']=='shortlist')
+        expected[(row['board'],frozenset(modules(row)))] = names
+    assert len(expected)==101
     for mode in ['survey','pairs']:
         rows = plan(mode)
         for r in rows:
@@ -64,18 +82,14 @@ def host():
                   HEADER.read_text().replace('#pragma once','')]
         lines += ['#undef '+k for k in sorted(flags|{'SPI_DRIVER_SELECT','__GNUC_MINOR__'})]
         names = {'dispatchPrg_NES'} if 'NES' in group and minor==2 and not disabled else set()
-        if group-{'FLASH'} in (BASIC,USUAL) and minor==2 and driver==3 and not disabled and board in ('HW3','HW5'):
-            names.update('gbaMenu gbxMenu n64Menu nesMenu readCHR smsMenu snesMenu'.split())
-            if group == BASIC:
-                names.update('gbMenu n64CartMenu mdMenu mdCartMenu'.split())
-            if 'WS' in group:
-                names.add('wsMenu')
+        if minor==2 and driver==3 and not disabled:
+            names.update(expected.get((board,frozenset(group)),set()))
         return '\n'.join(lines),names
-    tests = [sample(set(r['systems'])|({'FLASH'} if r['flash'] else set()),r['board'])
-             for r in plan()+plan('pairs')]
+    tests = [sample(modules(r),r['board']) for r in plan()+plan('pairs')]
     tests += [sample(USUAL, minor=1),sample(USUAL,driver=0),sample(BASIC,disabled=True),
               sample(BASIC,board='HW4'),sample(USUAL|{'FLASH8'}),sample(BASIC-{'NES'})]
     tests.extend(sample(USUAL^{k}) for k in CORES)
+    tests.extend(sample(BASIC|{k}) for k in ['FLASH8','FLASH16','CONTROLLERTEST'])
     code = '#define __GNUC__ 15\n'+'\nNEXT_CASE\n'.join(x for x,_ in tests)
     actual = subprocess.check_output(['cpp','-undef','-P','-'],input=code,text=True).split('NEXT_CASE')
     assert len(actual)==len(tests)

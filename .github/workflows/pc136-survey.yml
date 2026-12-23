@@ -2,7 +2,7 @@ name: PC136 R18 console survey
 on:
   push:
     branches: [experiment/pc136-size-18]
-    paths: ['tests/pc136-size-18/sweep.py', '.github/workflows/pc136-survey.yml']
+    paths: ['tests/pc136-size-18/survey-request.json']
   workflow_dispatch:
     inputs:
       mode:
@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 env:
-  PC136_SURVEY18: ${{ inputs.mode || (github.event.before == 'b7aa3f94e064ac51d032e83f9bceab99b5730741' && 'repair' || 'survey') }}
+  PC136_SURVEY18: ${{ inputs.mode || 'survey' }}
 jobs:
   measure:
     runs-on: windows-latest
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(github.event.before == 'b7aa3f94e064ac51d032e83f9bceab99b5730741' && '[0,1,2]' || '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]') }}
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
     steps:
       - uses: actions/checkout@v4
         with:

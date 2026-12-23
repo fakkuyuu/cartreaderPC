@@ -95,3 +95,51 @@ jobs:
           path: ${{ runner.temp }}/pc136-repro-results/
           if-no-files-found: error
           retention-days: 7
+
+  replay:
+    needs: precheck
+    runs-on: windows-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare generated firmware with measured winners
+        shell: pwsh
+        env:
+          PC136_SURVEY18: verify
+          SURVEY_SHARD: ${{ matrix.shard }}
+          SURVEY_TOTAL: ${{ strategy.job-total }}
+        run: ./.github/scripts/pc136-repro-size.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay-${{ matrix.shard }}
+          path: ${{ runner.temp }}/pc136-repro-results/verify-*.json
+          if-no-files-found: error
+          retention-days: 7
+  results:
+    needs: [measure, replay, traces]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: replay-*
+          merge-multiple: true
+          path: replay
+      - name: Check all 93 extra images
+        run: |
+          set -eo pipefail
+          python3 -B tests/pc136-size-18/verify.py replay | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: R18-replay-summary
+          path: replay/
+          retention-days: 30

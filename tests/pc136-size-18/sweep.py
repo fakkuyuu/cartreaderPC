@@ -105,16 +105,21 @@ def measure(ide, gcc, out, shard, total, mode):
     build = work/'build'
     build.mkdir()
     archive = work/'base.zip'
-    subprocess.run(['git','archive','-o',str(archive),BASE,'Cart_Reader'],check=True)
+    revision = BASE
+    if mode=='verify':
+        request = json.loads(Path(__file__).with_name('request.json').read_text())
+        revision = request['candidates'][0]['head']
+    subprocess.run(['git','archive','-o',str(archive),revision,'Cart_Reader'],check=True)
     with zipfile.ZipFile(archive) as z:
         z.extractall(work)
     src = work/'Cart_Reader'
-    # Apply the same one-line fix to both arms, independent of menu options.
-    vic = 'Cart_Reader/VIC20.ino'
-    fixed = subprocess.check_output(['git','show',VIC20_FIX+':'+vic])
-    original_vic = (work/vic).read_bytes().replace(b'\r\n',b'\n')
-    assert fixed.replace(b'\r\n',b'\n').replace(b'  boolean& buttonVal1 = oledButton1.buttonVal;\n',b'') == original_vic
-    (work/vic).write_bytes(fixed)
+    if mode!='verify':
+        # Apply the same one-line fix to both arms, independent of menu options.
+        vic = 'Cart_Reader/VIC20.ino'
+        fixed = subprocess.check_output(['git','show',VIC20_FIX+':'+vic])
+        original_vic = (work/vic).read_bytes().replace(b'\r\n',b'\n')
+        assert fixed.replace(b'\r\n',b'\n').replace(b'  boolean& buttonVal1 = oledButton1.buttonVal;\n',b'') == original_vic
+        (work/vic).write_bytes(fixed)
     main = src/'Cart_Reader.ino'
     config = src/'Config.h'
     original = main.read_bytes()
@@ -148,10 +153,29 @@ def measure(ide, gcc, out, shard, total, mode):
                     sha256=hashlib.sha256(data).hexdigest())
     results = []
     profiles = plan(mode)
+    if mode=='verify':
+        # The eight main profiles have their own paired build jobs.
+        from policy import decisions, samples
+        picks = decisions()
+        evidence = {r['key']:m for r,m in samples()}
+        profiles = profiles[8:]
     if mode=='repair':
         profiles = [r for r in profiles if retry(r)]
     for row in profiles[shard::total]:
         config.write_bytes(configure(row, CONFIG).replace('\n','\r\n').encode())
+        if mode=='verify':
+            actual = compile_one('')
+            key = row['key']
+            winner = picks[key]['winner']
+            assert winner in ('all','baseline')
+            flash, ram = picks[key][winner]
+            digest = evidence[key]['trial_sha256' if winner=='all' else 'base_sha256']
+            expected = dict(flash=flash,ram=ram,sha256=digest)
+            match = actual==expected
+            print('R18_VERIFY',key,winner,actual.get('flash'),match,flush=True)
+            results.append(dict(key=key,winner=winner,expected=expected,actual=actual,match=match))
+            (out/f'verify-{shard}.json').write_text(json.dumps(results,indent=2))
+            continue
         functions = [fn for k in row['targets'] for fn in NAMES[k].split()]
         base = compile_one('')
         trial = compile_one(declarations(functions)) if 'error' not in base else dict(error='baseline failed')
@@ -161,6 +185,10 @@ def measure(ide, gcc, out, shard, total, mode):
         (out/f'shard-{shard}.json').write_text(json.dumps(results,indent=2))
 
 
+    if mode=='verify' and not all(r['match'] for r in results):
+        raise SystemExit('Some images differ from measured winners. See the shard report.')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('ide',type=Path)
@@ -168,5 +196,5 @@ if __name__ == '__main__':
     parser.add_argument('out',type=Path)
     parser.add_argument('shard',type=int)
     parser.add_argument('total',type=int)
-    parser.add_argument('mode',choices=['survey','pairs','repair'])
+    parser.add_argument('mode',choices=['survey','pairs','repair','verify'])
     measure(**vars(parser.parse_args()))
