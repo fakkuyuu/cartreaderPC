@@ -140,6 +140,13 @@ def measure(ide, gcc, out, shard, total, mode):
             shutil.rmtree(build/'sketch')
         elf.unlink(missing_ok=True)
         proc = subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=300)
+        if proc.returncode and b'runtime: unknown pc' in proc.stdout:
+            # The Windows Go runtime can crash inside arduino-builder. Retry once
+            # from an empty build directory. Keep compiler errors and mismatches fatal.
+            print('arduino-builder runtime crash, retrying clean build', row['key'], flush=True)
+            shutil.rmtree(build)
+            build.mkdir()
+            proc = subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=300)
         if proc.returncode or not elf.exists():
             log = proc.stdout.decode(errors='replace')
             return dict(error=log[-1150:])

@@ -1,6 +1,8 @@
 """Reconcile the nonstandard console builds with the frozen trial digests."""
 import json
 from pathlib import Path
+import re
+import shutil
 import sys
 
 from policy import decisions, samples
@@ -29,5 +31,19 @@ def check(records):
         raise ValueError(f'Changed images: {failures}')
 
 
+def collect(directory):
+    # A rerun may replace only failed shards. Artifact IDs are not chronological.
+    latest = {}
+    for artifact in directory.glob('replay-*-attempt-*'):
+        shard, attempt = map(int, re.fullmatch(r'replay-(\d+)-attempt-(\d+)', artifact.name).groups())
+        if shard not in latest or attempt > latest[shard][0]:
+            latest[shard] = (attempt, artifact)
+    if latest:
+        for shard, (_, artifact) in sorted(latest.items()):
+            name = f'verify-{shard}.json'
+            shutil.copyfile(artifact/name, directory/name)
+    return [r for f in directory.glob('verify-*.json') for r in json.loads(f.read_text())]
+
+
 if __name__=='__main__':
-    check([r for f in Path(sys.argv[1]).glob('verify-*.json') for r in json.loads(f.read_text())])
+    check(collect(Path(sys.argv[1])))

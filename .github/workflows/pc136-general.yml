@@ -118,7 +118,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: replay-${{ matrix.shard }}
+          name: replay-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pc136-repro-results/verify-*.json
           if-no-files-found: error
           retention-days: 7
@@ -131,7 +131,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: replay-*
-          merge-multiple: true
           path: replay
       - name: Check all 93 extra images
         run: |
@@ -140,6 +139,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: R18-replay-summary
-          path: replay/
+          name: R18-replay-summary-${{ github.run_attempt }}
+          path: replay/verify-*.json
           retention-days: 30
