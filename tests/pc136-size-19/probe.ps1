@@ -1,37 +1,40 @@
+param([string]$Profile="basic-HW3-0")
 . "$PSScriptRoot/stage.ps1"
-@'
-using System;
-using System.IO;
-class Probe {
-    static void Main(string[] args) {
-        if (args.Length==1) {Console.WriteLine("ENVHASH "+Identity.Tools(args[0]));return;}
-        File.AppendAllText(Path.Combine(args[0],"hooks.txt"),"HOOK19 "+String.Join(" | ", args)+"\n");
-        File.AppendAllText(Path.Combine(args[0],"hooks.txt"),"BEFORE19 "+String.Join(" | ", Directory.GetFileSystemEntries(args[0]))+"\n");
-        File.WriteAllText(Path.Combine(args[0],"Selected19.h"),"#define SEEN_19 1\n");
-    }
-}
-'@ | Set-Content "$root/probe.cs" -Encoding ascii
-& "$env:windir\Microsoft.NET\Framework\v4.0.30319\csc.exe" /nologo "/out:$avr\probe.exe" "$root\probe.cs" "$src\data\PC136\Identity.cs"
-& "$avr/probe.exe" $ide
-$file="$avr/platform.local.txt"
-$lines = (Get-Content $file -Raw) -replace '(?m)^(compiler.cpp.extra_flags=.+?)(\r?)$', '$1 "-I{build.path}"$2'
-$lines += "`n"+'recipe.hooks.prebuild.91.pattern="{runtime.platform.path}/probe.exe" "{build.path}" "{build.source.path}" "{build.project_name}" "{build.mcu}" "{build.fqbn}" "{runtime.ide.path}"'
-[IO.File]::WriteAllText($file,$lines)
-[IO.File]::WriteAllText("$src/Config.h",([IO.File]::ReadAllText("$src/Config.h") -replace '(?m)^//#define HW3','#define HW3'))
-Add-Content "$src/Cart_Reader.ino" @'
-
-#if __has_include(<Selected19.h>)
-#include <Selected19.h>
-#endif
-#ifndef SEEN_19
-#error Missing hook
-#endif
-'@
-$build="$root/probe build"
+$setup="$src/data/PC136/Setup.cmd"
+$original=(Get-FileHash "$avr/platform.local.txt").Hash
+& $setup --install --quiet
+if ($LASTEXITCODE -ne 0) {throw "Portable installation failed"}
+$build="$root/profile build"
 New-Item -Type Directory $build | Out-Null
-$verifyArgs = @('--verify', '--verbose-build', '--pref', ('"build.path=' + $build + '"'), ('"' + $src + '\Cart_Reader.ino"'))
-$p = Start-Process -FilePath "$ide/arduino_debug.exe" -WorkingDirectory $ide -ArgumentList $verifyArgs -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput "$root/ide.log" -RedirectStandardError "$root/ide.err"
-Get-Content "$root/ide.err" -Tail 10
-Get-Content "$build/hooks.txt"
-Get-Content "$root/ide.log" -Tail 3
-if ($p.ExitCode -ne 0) { throw "IDE verification failed" }
+function Test-Profile([string]$case,[string]$expected,[switch]$IDEVerify) {
+    python -B "$PSScriptRoot/configure.py" $case "$src/Config.h"
+    $saved=(Get-FileHash "$src/Config.h").Hash
+    $report="$build/pc136-local/report.txt"
+    if (Test-Path $report) {Remove-Item $report}
+    try {
+        if ($IDEVerify) {
+            $verifyArgs = @('--verify', '--verbose-build', '--pref', ('"build.path=' + $build + '"'), ('"' + $src + '\Cart_Reader.ino"'))
+            $p = Start-Process -FilePath "$ide/arduino_debug.exe" -WorkingDirectory $ide -ArgumentList $verifyArgs -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput "$root/ide.log" -RedirectStandardError "$root/ide.err"
+            Get-Content "$root/ide.err" -Tail 14
+            Get-Content "$root/ide.log" -Tail 3
+            if ($p.ExitCode -ne 0) {throw "IDE build failed"}
+        } else {
+            & "$ide/arduino-builder.exe" -compile -hardware "$ide/hardware" -tools "$ide/tools-builder" -tools "$ide/hardware/tools/avr" -built-in-libraries "$ide/libraries" -libraries "$ide/portable/sketchbook/libraries" -fqbn arduino:avr:mega:cpu=atmega2560 -build-path $build "$src/Cart_Reader.ino"
+        }
+    } finally {
+        if (Test-Path $report) {Get-Content $report | ForEach-Object {Write-Host "R19 $case $_"}}
+    }
+    if ((Get-FileHash "$src/Config.h").Hash -ne $saved) {throw "Changed user configuration"}
+    if (!(Test-Path "$build/Cart_Reader.ino.hex")) {throw "Missing HEX"}
+    $lines=Get-Content $report
+    if (!($lines -match "^$expected ") -or !($lines -match '^linked ')) {throw "Expected $expected and verified ELF"}
+    if ($expected -eq 'known' -and ($lines -match '^measuring ')) {throw "Unexpected local trials"}
+}
+if ($Profile -like 'custom*') {
+    Test-Profile $Profile measured -IDEVerify:($Profile -eq 'custom13')
+    Test-Profile $Profile cached
+} else {
+    Test-Profile $Profile known -IDEVerify:($Profile -eq 'basic-HW3-0')
+}
+& $setup --restore --quiet
+if ((Get-FileHash "$avr/platform.local.txt").Hash -ne $original) {throw "Restore failed"}

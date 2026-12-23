@@ -1,0 +1,21 @@
+{
+  "id": "pc136-size-19",
+  "base": "d989aa187cb603831bb586a8027572266c42d34f",
+  "candidates": [
+    {
+      "id": "pc136-r19-hybrid-local",
+      "target": "PC136 portable build-time profile selection",
+      "functions": [
+        "Prepare",
+        "Compare",
+        "Verify",
+        "Select",
+        "Identity.Tools",
+        "dispatchPrg_NES",
+        "readCHR"
+      ],
+      "description": "Retain R18 measured selectors on complete matches. Compare three linked AVR images on unknown local configurations, validate RAM, Flash boundary and linked image, cache by firmware, config and build tools. No change to PC or loader.",
+      "head": "0e2f61a4e32f3d76f2e48adeb190eeb05ea69047"
+    }
+  ]
+}

@@ -6,9 +6,32 @@ on:
 permissions:
   contents: read
 jobs:
-  portable:
-    runs-on: windows-latest
-    timeout-minutes: 20
+  precheck:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: ./tests/pc136-size-19/probe.ps1
+        with:
+          fetch-depth: 0
+      - run: |
+          set -eo pipefail
+          request=tests/pc136-size-19/request.json
+          ref=$(jq -er .candidates[0].head "$request")
+          git merge-base --is-ancestor "$ref" HEAD
+          git diff --exit-code "$ref" HEAD -- Cart_Reader/
+          git diff --exit-code "$(jq -er .base "$request")" HEAD -- Cart_Reader/Config.h
+          git show origin/experiment/size-measurement-results:size-measurements/candidate-ledger.json > "$RUNNER_TEMP/ledger.json"
+          python3 .github/scripts/size-candidate-ledger.py precheck --repo . --request "$request" --ledger "$RUNNER_TEMP/ledger.json" --out "$RUNNER_TEMP/check.json"
+          jq -e '.eligible_count == 1 and .ledger_entries_seen > 0' "$RUNNER_TEMP/check.json"
+          python3 -B tests/pc136-size-18/check.py
+          python3 -B tests/pc136-size-19/manifest.py
+  portable:
+    needs: precheck
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [basic-HW3-0, usual-HW3-1, custom13, custom7]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./tests/pc136-size-19/probe.ps1 -Profile ${{ matrix.profile }}
