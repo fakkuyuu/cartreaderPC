@@ -1,0 +1,14 @@
+name: PC136 R19 portable hybrid
+on:
+  push:
+    branches: [experiment/pc136-size-19]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./tests/pc136-size-19/probe.ps1
