@@ -2184,29 +2184,17 @@ static void __attribute__((noinline,noclone)) sharedBusConflict_NES(
 }
 #endif
 
-void readPRG(bool readrom) {
-  if (!readrom) {
-    clearAndUpdateDisplay();
-
-    rgbLed(blue_color);
-  }
-  set_address(0);
-  _delay_us(1);
-  if (!readrom)
-    createChipFile_NES("PRG");
-
+// Keep file lifecycle and recipe selection outside the mapper switch.
+// Otherwise AVR GCC spills the bank count and loop counters in many cases.
+static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int prgBanks16K) {
   word base = 0x8000;
 #if !OPTION_NES_SHARED_OUTER_BANKS
   bool busConflict = false;
 #endif
   uint16_t banks;
 
-  if (myFile) {
-    const int prgBanks16K = int_pow(2, prgsize);
-#if OPTION_NES_PACKED_BANK_RECIPES
-    if (!trySimpleNesRomBanks(false, mapper, prgBanks16K, base))
-#endif
-    switch (mapperIndex_NES(mapper)) {
+  if (index != mapcount) {
+    switch (index) {
       case nesCase(0):
       case nesCase(3):
       case nesCase(13):
@@ -3412,6 +3400,26 @@ void readPRG(bool readrom) {
         }
         break;
     }
+  }
+}
+
+void readPRG(bool readrom) {
+  if (!readrom) {
+    clearAndUpdateDisplay();
+
+    rgbLed(blue_color);
+  }
+  set_address(0);
+  _delay_us(1);
+  if (!readrom)
+    createChipFile_NES("PRG");
+
+  if (myFile) {
+    const int prgBanks16K = int_pow(2, prgsize);
+#if OPTION_NES_PACKED_BANK_RECIPES
+    if (!trySimpleNesRomBanks(false, mapper, prgBanks16K, 0x8000))
+#endif
+      dispatchPrg_NES(mapperIndex_NES(mapper), prgBanks16K);
     if (!readrom) {
       myFile.flush();
       closeCurrentFile();
