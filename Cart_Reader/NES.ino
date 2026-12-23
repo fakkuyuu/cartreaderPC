@@ -60,7 +60,7 @@ constexpr mapper_NES nesMapperRow(uint16_t id, uint8_t prgIndex, uint8_t chrInde
  *****************************************/
 // Supported Mapper Array (iNES Mapper #s)
 // Format = {mapper,prglo,prghi,chrlo,chrhi,ramlo,ramhi}
-static const struct mapper_NES PROGMEM mapsize[] = {
+static constexpr mapper_NES mapsize[] PROGMEM = {
   nesMapperRow(0, 1, 1, 2),  // Nintendo NROM                                       [sram r/w]
   nesMapperRow(1, 13, 6, 3),  // Nintendo SxROM (MMC1B)                              [sram r/w]
   nesMapperRow(2, 18, 0, 0),  // Nintendo UxROM
@@ -363,9 +363,6 @@ static const struct mapper_NES PROGMEM mapsize[] = {
   nesMapperRow(999, 7, 7, 0)    // [placeholder for 268.10-11]
 };
 
-const char _file_name_no_number_fmt[] PROGMEM = "%s.%s";
-const char _file_name_with_number_fmt[] PROGMEM = "%s.%02d.%s";
-
 /******************************************
   Defines
  *****************************************/
@@ -396,7 +393,24 @@ const char _file_name_with_number_fmt[] PROGMEM = "%s.%02d.%s";
   Variables
 *****************************************/
 // Mapper
-uint8_t mapcount = (sizeof(mapsize) / sizeof(mapsize[0]));
+static_assert(sizeof(mapsize) / sizeof(mapsize[0]) <= 255, "NES mapper index needs a sentinel");
+static constexpr uint8_t mapcount = sizeof(mapsize) / sizeof(mapsize[0]);
+
+// Dense case labels let both ROM switches share the existing mapper table.
+// Only used as constant expressions. A missing ID fails compilation when
+// the search reaches the end of mapsize. No second lookup table in Flash.
+constexpr uint8_t nesCase(uint16_t id, uint8_t i = 0);
+constexpr uint8_t nesCase(uint16_t id, uint8_t i) {
+  return (mapsize[i].idAndPrg & 0x03ffu) == id ? i : nesCase(id, i + 1);
+}
+
+// One lookup per PRG or CHR operation, outside all bank/byte loops.
+// Keep the original mapper ID for hardware-specific checks inside each case.
+static uint8_t __attribute__((noinline)) mapperIndex_NES(uint16_t id) {
+  for (uint8_t i = 0; i < mapcount; ++i)
+    if ((pgm_read_word(&mapsize[i].idAndPrg) & 0x03ffu) == id) return i;
+  return mapcount;
+}
 uint16_t mapselect;
 
 // CHR index zero is empty; PRG starts two positions higher in the same sequence.
@@ -1326,35 +1340,28 @@ void CreateROMFolderInSD() {
   sd.chdir(folder);
 }
 
-FsFile createNewFile(const char* prefix, const char* extension) {
-  char filename[FILENAME_LENGTH];
-  formatText_P(filename, sizeof(filename), _file_name_no_number_fmt, prefix, extension);
-  for (uint8_t i = 0; i < 100; i++) {
+// Open the chosen name on the final handle, as for combined ROM dumps.
+// Each prefix is exactly three characters. Keep the existing search order
+// (plain, .00 through .98) and never open an unrelated global fileName.
+static void __attribute__((noinline)) createChipFile_NES(const char* prefix) {
+  char filename[sizeof("PRG.99.bin")];
+  for (uint8_t attempt = 0; attempt < 100; ++attempt) {
+    if (attempt)
+      formatText_P(filename, sizeof(filename), PSTR("%s.%02d.bin"), prefix, attempt - 1);
+    else
+      formatText_P(filename, sizeof(filename), PSTR("%s.bin"), prefix);
     if (!sd.exists(filename)) {
-      return sd.open(fileName, O_RDWR | O_CREAT);
+      myFile.open(filename, O_RDWR | O_CREAT);
+      return;
     }
-    formatText_P(filename, sizeof(filename), _file_name_with_number_fmt, prefix, i, extension);
   }
-  // Could not find an available name, recompose the original name and error out.
-  formatText_P(filename, sizeof(filename), _file_name_no_number_fmt, prefix, extension);
-
   rgbLed(red_color);
-
   display_Clear();
-  print_Msg(filename);
-  println_Msg(F(": no available name"));
+  print_Msg(prefix);
+  println_Msg(F(".bin: no available name"));
   display_Update();
   fatalSdError();
-
   rgbLed(black_color);
-}
-
-void CreatePRGFileInSD() {
-  myFile = createNewFile("PRG", "bin");
-}
-
-void CreateCHRFileInSD() {
-  myFile = createNewFile("CHR", "bin");
 }
 
 static bool __attribute__((noinline)) validSaveCrcR70_NES(uint32_t crc) {
@@ -1389,9 +1396,7 @@ void CreateRAMFileInSD() {
   for (uint8_t attempt = 0; attempt < 100; ++attempt) {
     formatText_P(filePath, FILEPATH_LENGTH, PSTR("NES/SAVE/%s/%d"), title, foldern);
     if (!sd.exists(filePath) && sd.mkdir(filePath, true) && sd.chdir(filePath)) {
-      if (!sd.exists(fileName))
-        myFile = sd.open(fileName, O_RDWR | O_CREAT);
-      if (myFile) {
+      if (!sd.exists(fileName) && openNamedOutputFile()) {
         print_STR(saving_to_STR, 0);
         print_Msg(filePath);
         println_Msg(FS(SharedFlashText::pathEllipsis));
@@ -1534,15 +1539,7 @@ chooseMapper:
     newmapper = digits[0] * 100 + digits[1] * 10 + digits[2];
 
   // Check if valid
-  bool validMapper = false;
-  for (uint8_t currMaplist = 0; currMaplist < mapcount; currMaplist++) {
-    if ((pgm_read_word(mapsize + currMaplist) & 0x03FFu) == newmapper) {
-      validMapper = true;
-      break;
-    }
-  }
-
-  if (!validMapper) {
+  if (mapperIndex_NES(newmapper) == mapcount) {
     errorLvl = 1;
     display.println(F("Mapper not supported"));
     display.updateDisplay();
@@ -1613,22 +1610,19 @@ setmapper:
 }
 
 void checkMapperSize() {
-  for (uint8_t i = 0; i < mapcount; ++i) {
-    const uint16_t key = pgm_read_word(&mapsize[i].idAndPrg);
-    if (mapper == (key & 0x03FFu)) {
-      const uint8_t indexes = pgm_read_byte(&mapsize[i].chrAndRam);
-      const uint8_t prgBounds = pgm_read_byte(mapperBoundsNES + (key >> 10));
-      const uint8_t chrBounds = pgm_read_byte(mapperBoundsNES + (indexes & 31));
-      const uint8_t ramBounds = pgm_read_byte(mapperBoundsNES + (indexes >> 5));
-      prglo = prgBounds & 15;
-      prghi = prgBounds >> 4;
-      chrlo = chrBounds & 15;
-      chrhi = chrBounds >> 4;
-      ramlo = ramBounds & 15;
-      ramhi = ramBounds >> 4;
-      break;
-    }
-  }
+  const uint8_t i = mapperIndex_NES(mapper);
+  if (i == mapcount) return;
+  const uint16_t key = pgm_read_word(&mapsize[i].idAndPrg);
+  const uint8_t indexes = pgm_read_byte(&mapsize[i].chrAndRam);
+  const uint8_t prgBounds = pgm_read_byte(mapperBoundsNES + (key >> 10));
+  const uint8_t chrBounds = pgm_read_byte(mapperBoundsNES + (indexes & 31));
+  const uint8_t ramBounds = pgm_read_byte(mapperBoundsNES + (indexes >> 5));
+  prglo = prgBounds & 15;
+  prghi = prgBounds >> 4;
+  chrlo = chrBounds & 15;
+  chrhi = chrBounds >> 4;
+  ramlo = ramBounds & 15;
+  ramhi = ramBounds >> 4;
 }
 
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
@@ -2199,7 +2193,7 @@ void readPRG(bool readrom) {
   set_address(0);
   _delay_us(1);
   if (!readrom)
-    CreatePRGFileInSD();
+    createChipFile_NES("PRG");
 
   word base = 0x8000;
 #if !OPTION_NES_SHARED_OUTER_BANKS
@@ -2212,14 +2206,14 @@ void readPRG(bool readrom) {
 #if OPTION_NES_PACKED_BANK_RECIPES
     if (!trySimpleNesRomBanks(false, mapper, prgBanks16K, base))
 #endif
-    switch (mapper) {
-      case 0:
-      case 3:
-      case 13:
-      case 87:  // 16K/32K
-      case 122:
-      case 184:  // 32K
-      case 185:  // 16K/32K
+    switch (mapperIndex_NES(mapper)) {
+      case nesCase(0):
+      case nesCase(3):
+      case nesCase(13):
+      case nesCase(87):  // 16K/32K
+      case nesCase(122):
+      case nesCase(184):  // 32K
+      case nesCase(185):  // 16K/32K
         if (matchesNesHeaderCrc(nesSmallPrgCrcs, sizeof(nesSmallPrgCrcs) / sizeof(uint32_t))) {
           println_Msg(F("DUMPING 8KiB PRG"));
           display_Update();
@@ -2230,8 +2224,8 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 1:
-      case 155:  // 32K/64K/128K/256K/512K
+      case nesCase(1):
+      case nesCase(155):  // 32K/64K/128K/256K/512K
         if (prgsize == 1) {
           writeNESRegister8000(0x80);
           dumpPRG32KiB(base);
@@ -2250,8 +2244,8 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 2:   // bus conflicts - fixed last bank
-      case 30:  // bus conflicts in non-flashable configuration
+      case nesCase(2):   // bus conflicts - fixed last bank
+      case nesCase(30):  // bus conflicts in non-flashable configuration
         banks = prgBanks16K;
 #if OPTION_NES_SHARED_OUTER_BANKS
         sharedBusConflict_NES(false, banks, base, false);
@@ -2273,45 +2267,45 @@ void readPRG(bool readrom) {
 #endif
         break;
 
-      case 4:
-      case 12:
-      case 37:
-      case 44:
-      case 47:
-      case 49:
-      case 52:
-      case 64:
-      case 74:
-      case 76:
-      case 88:
-      case 95:
-      case 115:
-      case 116:
-      case 118:
-      case 119:
-      case 126:
-      case 134:
-      case 154:  // 128K
-      case 158:
-      case 165:  // 512K
-      case 176:
-      case 195:
-      case 196:
-      case 206:  // 32/64/128K
-      case 224:
-      case 245:  // 1024K
-      case 248:
-      case 268:  // submapper 0
-      case 315:
-      case 351:
-      case 366:
-      case 422:
-      case 534:
-      case 995:
-      case 996:
-      case 997:
-      case 998:
-      case 999:
+      case nesCase(4):
+      case nesCase(12):
+      case nesCase(37):
+      case nesCase(44):
+      case nesCase(47):
+      case nesCase(49):
+      case nesCase(52):
+      case nesCase(64):
+      case nesCase(74):
+      case nesCase(76):
+      case nesCase(88):
+      case nesCase(95):
+      case nesCase(115):
+      case nesCase(116):
+      case nesCase(118):
+      case nesCase(119):
+      case nesCase(126):
+      case nesCase(134):
+      case nesCase(154):  // 128K
+      case nesCase(158):
+      case nesCase(165):  // 512K
+      case nesCase(176):
+      case nesCase(195):
+      case nesCase(196):
+      case nesCase(206):  // 32/64/128K
+      case nesCase(224):
+      case nesCase(245):  // 1024K
+      case nesCase(248):
+      case nesCase(268):  // submapper 0
+      case nesCase(315):
+      case nesCase(351):
+      case nesCase(366):
+      case nesCase(422):
+      case nesCase(534):
+      case nesCase(995):
+      case nesCase(996):
+      case nesCase(997):
+      case nesCase(998):
+      case nesCase(999):
         if ((mapper == 206) && (prgsize == 1)) {
           writeMmc3PairR59_NES(6, 0);
           writeMmc3PairR59_NES(7, 1);
@@ -2415,7 +2409,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 5:  // 128K/256K/512K
+      case nesCase(5):  // 128K/256K/512K
         banks = prgBanks16K * 2;
         write_prg_byte(0x5100, 3);               // 8K PRG Banks
         for (size_t i = 0; i < banks; i += 2) {  // 128K/256K/512K
@@ -2424,13 +2418,13 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 7:   // 128K/256K
-      case 34:  // BxROM/NINA
-      case 39:
-      case 77:
-      case 96:   // 128K
-      case 177:  // up to 1024K
-      case 241:
+      case nesCase(7):   // 128K/256K
+      case nesCase(34):  // BxROM/NINA
+      case nesCase(39):
+      case nesCase(77):
+      case nesCase(96):   // 128K
+      case nesCase(177):  // up to 1024K
+      case nesCase(241):
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {  // 32K Banks
           if (mapper == 34) {
@@ -2443,19 +2437,19 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 9:
+      case nesCase(9):
         dumpSequentialPRGBanks(prgBanks16K * 2, 0xA000, 0, 0x2000, base);
         break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 10:
+      case nesCase(10):
         dumpSequentialPRGBanks(prgBanks16K, 0xA000, 0, 0x4000, base);
         break;
 
 #endif
-      case 11:
-      case 144:
+      case nesCase(11):
+      case nesCase(144):
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0xFFB0 + i, i);
@@ -2463,7 +2457,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 15:
+      case nesCase(15):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i += 2) {
           writeNESRegister8000(i);
@@ -2471,8 +2465,8 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 16:
-      case 159:  // 128K/256K
+      case nesCase(16):
+      case nesCase(159):  // 128K/256K
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x6008, i);       // Submapper 4
@@ -2480,7 +2474,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 18:  // 128K/256K
+      case nesCase(18):  // 128K/256K
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i += 2) {
           writeMmc3PairR59_NES(i & 0xF, (i >> 4) & 0xF);
@@ -2489,8 +2483,8 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 19:  // 128K/256K
-      case 532:
+      case nesCase(19):  // 128K/256K
+      case nesCase(532):
         initMapper19Ram_NES();  // PRG Bank 0 ($8000-$9FFF)
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
@@ -2500,17 +2494,17 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 21:  // 256K
+      case nesCase(21):  // 256K
         dumpSequentialPRGBanks(prgBanks16K * 2, 0xA000, 0, 0x4000, base, 0x2000);
         break;
 
 #endif
-      case 22:
-      case 23:
-      case 25:
-      case 65:
-      case 75:  // 128K/256K
-      case 272:
+      case nesCase(22):
+      case nesCase(23):
+      case nesCase(25):
+      case nesCase(65):
+      case nesCase(75):  // 128K/256K
+      case nesCase(272):
         banks = prgBanks16K * 2;
         if (mapper == 23 || mapper == 272) {
           write_prg_byte(0x9002, 0);
@@ -2522,21 +2516,21 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 24:
-      case 26:  // 256K
-      case 29:
-      case 78:  // 128K
+      case nesCase(24):
+      case nesCase(26):  // 256K
+      case nesCase(29):
+      case nesCase(78):  // 128K
         dumpSequentialPRGBanks(prgBanks16K, 0x8000, 0, 0x4000, base);
         break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 27:
+      case nesCase(27):
         dumpSequentialPRGBanks(prgBanks16K * 2, 0xA000, 0, 0x4000, base, 0x2000);
         break;
 
 #endif
-      case 28:  // using 32k mode for inner and outer banks, switching only with outer
+      case nesCase(28):  // using 32k mode for inner and outer banks, switching only with outer
         banks = prgBanks16K / 2;
         for (byte k = 4; k != 0; ) {
           --k;
@@ -2550,7 +2544,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 31:
+      case nesCase(31):
         banks = prgBanks16K * 4;
         for (size_t i = 0; i < banks; i += 8) {
           for (byte bank = 0; bank < 8; ++bank)
@@ -2559,7 +2553,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 32:  // 128K/256K
+      case nesCase(32):  // 128K/256K
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {  // 128K/256K
           write_prg_byte(0x9000, 1);          // PRG Mode 0 - Read $A000-$BFFF to avoid difference between Modes 0 and 1
@@ -2568,8 +2562,8 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 33:
-      case 48:  // 128K/256K
+      case nesCase(33):
+      case nesCase(48):  // 128K/256K
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i += 2) {
           writeMmc3PairR59_NES(i, i + 1);
@@ -2577,10 +2571,10 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 35:
-      case 90:
-      case 209:
-      case 211:
+      case nesCase(35):
+      case nesCase(90):
+      case nesCase(209):
+      case nesCase(211):
         banks = prgBanks16K * 2;
         write_prg_byte(0xD000, 0x02);
         for (uint8_t i = 0; i < banks; i++) {
@@ -2590,7 +2584,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 36:
+      case nesCase(36):
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0xFFA0 + i, (i << 4));
@@ -2605,12 +2599,12 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 38:
+      case nesCase(38):
         dumpSequentialPRGBanks(prgBanks16K / 2, 0x7000, 0, 0x8000, base);
         break;
 
 #endif
-      case 40:
+      case nesCase(40):
         dumpSequentialPRGBanks(prgBanks16K * 2, 0xFFFF, 0, 0x6000, base, 0x4000);
         if (prgsize > 2) {
           write_prg_byte(0xC018, 0);
@@ -2620,7 +2614,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 41:
+      case nesCase(41):
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           writeTwiceR65_NES(0x6000 + i, 0);
@@ -2628,7 +2622,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 42:
+      case nesCase(42):
         banks = prgBanks16K * 2;
         base = 0x6000;  // 8k switchable PRG ROM bank at $6000-$7FFF
         for (size_t i = 0; i < banks - 4; i++) {
@@ -2639,7 +2633,7 @@ void readPRG(bool readrom) {
         dumpPRG32KiB(base);
         break;
 
-      case 43:
+      case nesCase(43):
         base = 0xC000;
         for (size_t i = 0; i < 8; i++) {
           write_prg_byte(0x4022, i);
@@ -2653,7 +2647,7 @@ void readPRG(bool readrom) {
         dumpBankPRG(0x0, 0x1000, base);
         break;
 
-      case 45:                                    // MMC3 Clone with Outer Registers
+      case nesCase(45):                                    // MMC3 Clone with Outer Registers
         banks = ((prgBanks16K * 2)) - 2;  // Set Number of Banks
         for (size_t i = 0; i < banks; i += 2) {   // 128K/256K/512K/1024K
           for (word address = 0x0; address < 0x2000; address += 512) {
@@ -2678,7 +2672,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 46:
+      case nesCase(46):
         banks = prgBanks16K / 2;  // 32k banks
         for (size_t i = 0; i < banks; i++) {
           writePair68R61_NES((i & 0x1E) >> 1, i & 0x01);
@@ -2686,7 +2680,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 50:
+      case nesCase(50):
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x4122, (i & 0x08) | ((i & 0x03) << 1) | ((i & 0x04) >> 2));
@@ -2694,7 +2688,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 55:
+      case nesCase(55):
         dumpPRG32KiB(base);
         base = 0x6000;
         for (size_t i = 0; i < 8; i++) {
@@ -2702,7 +2696,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 56:
+      case nesCase(56):
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
           writeNESRegisterE000( 1);
@@ -2711,7 +2705,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 57:
+      case nesCase(57):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           for (word address = 0; address < 0x4000; address += 512) {
@@ -2723,14 +2717,14 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 58:
-      case 213:
+      case nesCase(58):
+      case nesCase(213):
         banks = prgBanks16K;
         dumpAddrZeroPrg_NES(banks, 0x8000, 0x07, 0, 0x8000, base, 2);
         break;
 
 #endif
-      case 59:
+      case nesCase(59):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i += 2) {
           write_reg_m59(0x8000 + ((i & 0x07) << 4));
@@ -2738,7 +2732,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 60:
+      case nesCase(60):
         dumpPRG16KiB(base);
         for (size_t i = 0; i < 3; i++) {
           write_prg_byte(0x8D8D, i);
@@ -2747,14 +2741,14 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 61:
+      case nesCase(61):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           writePrgBankAndDump16_NES(0x8010 | ((i & 0x01) << 5) | ((i >> 1) & 0x0F), 0, base);
         }
         break;
 
-      case 62:
+      case nesCase(62):
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x8000 + (i * 512) + ((i & 32) << 1), 0);
@@ -2762,7 +2756,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 63:  // 3072K total
+      case nesCase(63):  // 3072K total
         banks = prgBanks16K;
         for (size_t i = 0; i < 192; i++) {
           writePrgBankAndDump16_NES(0x8000 + (i << 2), 0, base);
@@ -2770,12 +2764,12 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 66:  // 64K/128K
+      case nesCase(66):  // 64K/128K
         dumpSequentialPRGBanks(prgBanks16K / 2, 0x8000, 4, 0x8000, base);
         break;
 
 #endif
-      case 67:  // 128K
+      case nesCase(67):  // 128K
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {  // 128K
           write_reg_byte(0xF800, i);          // [WRITE RAM SAFE]
@@ -2784,13 +2778,13 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 68:
-      case 73:  // 128K
+      case nesCase(68):
+      case nesCase(73):  // 128K
         dumpSequentialPRGBanks(prgBanks16K, 0xF000, 0, 0x4000, base);
         break;
 
 #endif
-      case 69:  // 128K/256K
+      case nesCase(69):  // 128K/256K
         banks = prgBanks16K * 2;
         writePair8AR61_NES(8, 0);
         for (size_t i = 0; i < banks; i++) {  // 128K/256K
@@ -2800,21 +2794,21 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 70:
-      case 89:
-      case 152:  // 64K/128K
+      case nesCase(70):
+      case nesCase(89):
+      case nesCase(152):  // 64K/128K
         dumpSequentialPRGBanks(prgBanks16K, 0x8000, 4, 0x4000, base);
         break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 71:  // 64K/128K/256K
+      case nesCase(71):  // 64K/128K/256K
         dumpSequentialPRGBanks(prgBanks16K, 0xC000, 0, 0x4000, base);
         break;
 
 #endif
-      case 72:  // 128K
-      case 92:  // 256K
+      case nesCase(72):  // 128K
+      case nesCase(92):  // 256K
         banks = prgBanks16K;
         writeNESRegister8000(0);            // Reset Register
         for (size_t i = 0; i < banks; i++) {  // 128K
@@ -2828,40 +2822,40 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 79:
-      case 146:
+      case nesCase(79):
+      case nesCase(146):
         dumpSequentialPRGBanks(prgBanks16K / 2, 0x4100, 3, 0x8000, base);
         break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 80:   // 128K
-      case 207:  // 256K [CART SOMETIMES NEEDS POWERCYCLE]
+      case nesCase(80):   // 128K
+      case nesCase(207):  // 256K [CART SOMETIMES NEEDS POWERCYCLE]
         dumpSequentialPRGBanks(prgBanks16K * 2, 0x7EFA, 0, 0x2000, base);
         break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 82:  // 128K
+      case nesCase(82):  // 128K
         dumpSequentialPRGBanks(prgBanks16K * 2, 0x7EFA, 2, 0x2000, base);
         break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 85:  // 128K/512K
-      case 117:
+      case nesCase(85):  // 128K/512K
+      case nesCase(117):
         dumpSequentialPRGBanks(prgBanks16K * 2, 0x8000, 0, 0x2000, base);
         break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 86:
-      case 140:  // 128K
+      case nesCase(86):
+      case nesCase(140):  // 128K
         dumpSequentialPRGBanks(prgBanks16K / 2, 0x6000, 4, 0x8000, base);
         break;
 
 #endif
-      case 91:
+      case nesCase(91):
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x8000 + ((i & 0x30) >> 3), i);  // PRG A18-A17 (submapper 0 only)
@@ -2870,7 +2864,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 93:
+      case nesCase(93):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           writePair68R61_NES(i, i << 4 | 0x01);
@@ -2878,7 +2872,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 94:  // bus conflicts - fixed last bank
+      case nesCase(94):  // bus conflicts - fixed last bank
         banks = prgBanks16K;
 #if OPTION_NES_SHARED_OUTER_BANKS
         sharedBusConflict_NES(false, banks, base, true);
@@ -2900,8 +2894,8 @@ void readPRG(bool readrom) {
 #endif
         break;
 
-      case 97:   // fixed first bank
-      case 180:  // bus conflicts - fixed fist bank
+      case nesCase(97):   // fixed first bank
+      case nesCase(180):  // bus conflicts - fixed fist bank
         banks = prgBanks16K;
         dumpPRG16KiB(base);
         for (size_t i = 1; i < banks; i++) {
@@ -2910,7 +2904,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 104:  // 1280K
+      case nesCase(104):  // 1280K
         for (size_t i = 1; i < 80; i++) {
           writeNESRegister8000((i & 0x70) >> 4);  // outer bank
           writeNESRegisterC000( i & 0x0F);         // inner bank
@@ -2918,7 +2912,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 105:                           // 256K
+      case nesCase(105):                           // 256K
         write_mmc1_byte(0xA000, 0);       // Clear PRG Init/IRQ (Bit 4)
         write_mmc1_byte(0xA000, 0x10);    // Set PRG Init/IRQ (Bit 4) to enable bank swapping
         for (size_t i = 0; i < 4; i++) {  // PRG CHIP 1 128K
@@ -2934,18 +2928,18 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 107:
+      case nesCase(107):
         dumpSequentialPRGBanks(prgBanks16K / 2, 0xC000, 1, 0x8000, base);
         break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 111:
+      case nesCase(111):
         dumpSequentialPRGBanks(prgBanks16K / 2, 0x5000, 0, 0x8000, base);
         break;
 
 #endif
-      case 112:
+      case nesCase(112):
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
           writePair8AR61_NES(0, i);
@@ -2954,13 +2948,13 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 113:
+      case nesCase(113):
         dumpMaskedPrgR67_NES(prgBanks16K / 2, 0x4100, 0x07, 3, 1, 0x8000, base);
         break;
 
 #endif
-      case 114:  // Submapper 0
-      case 182:
+      case nesCase(114):  // Submapper 0
+      case nesCase(182):
         banks = prgBanks16K * 2;
         writeNESRegister6000(0);
         for (size_t i = 0; i < banks; i++) {
@@ -2970,7 +2964,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 120:
+      case nesCase(120):
         base = 0x6000;
         for (size_t i = 0; i < 8; i++) {
           write_prg_byte(0x41FF, i);
@@ -2980,7 +2974,7 @@ void readPRG(bool readrom) {
         dumpPRG32KiB(base);
         break;
 
-      case 125:
+      case nesCase(125):
         base = 0x6000;
         for (size_t i = 0; i < 16; i++) {
           writeNESRegister6000(i);
@@ -2988,7 +2982,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 142:
+      case nesCase(142):
         banks = prgBanks16K * 2;
         base = 0x6000;  // 4x 8k switchable PRG ROM banks at $6000-$DFFF
         for (size_t i = 0; i < banks; i += 4) {
@@ -3001,12 +2995,12 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 148:  // Sachen SA-008-A and Tengen 800008 -- Bus conflicts
+      case nesCase(148):  // Sachen SA-008-A and Tengen 800008 -- Bus conflicts
         dumpSequentialPRGBanks(prgBanks16K / 2, 0x8000, 3, 0x8000, base);
         break;
 
 #endif
-      case 153:  // 512K
+      case nesCase(153):  // 512K
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {  // 512K
           writeMmc3PairR59_NES(i >> 4, i >> 4);
@@ -3017,13 +3011,13 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 157:
+      case nesCase(157):
         dumpSequentialPRGBanks(prgBanks16K, 0x8008, 0, 0x4000, base);
         break;
 
 #endif
-      case 162:
-      case 163:
+      case nesCase(162):
+      case nesCase(163):
         banks = prgBanks16K / 2;
         write_prg_byte(0x5300, mapper == 162 ? 0x07 : 0x04);
         for (size_t i = 0; i < banks; i++) {
@@ -3034,18 +3028,18 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 168:
+      case nesCase(168):
         dumpSequentialPRGBanks(prgBanks16K, 0x8000, 6, 0x4000, base);
         break;
 
 #endif
-      case 174:  // 128K
+      case nesCase(174):  // 128K
         for (size_t i = 0; i < 8; i++) {
           writePrgBankAndDump16_NES(0xFF00 + (i << 4), 0, base);
         }
         break;
 
-      case 175:  // 256K
+      case nesCase(175):  // 256K
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           writeNESRegisterA000(i << 2);
@@ -3054,7 +3048,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 178:
+      case nesCase(178):
         banks = prgBanks16K;
         write_prg_byte(0x4800, 0);  // NROM-256 mode
         write_prg_byte(0x4803, 0);  // set PRG-RAM
@@ -3068,40 +3062,40 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 189:
+      case nesCase(189):
         dumpMaskedPrgR67_NES(prgBanks16K / 2, 0x4132, 0x0F, 4, 1, 0x8000, base);
         break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 200:
-      case 212:
+      case nesCase(200):
+      case nesCase(212):
         banks = prgBanks16K;
         dumpAddrZeroPrg_NES(banks, 0x8000, 7, 0, 0x4000, base);
         break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 201:
+      case nesCase(201):
         banks = prgBanks16K / 2;
         dumpAddrZeroPrg_NES(banks, 0x8000, 0xFF, 0, 0x8000, base);
         break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 202:
+      case nesCase(202):
         banks = prgBanks16K;
         dumpAddrZeroPrg_NES(banks, 0x8000, 0x3FFF, 1, 0x4000, base);
         break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 203:
+      case nesCase(203):
         dumpMaskedPrgR67_NES(prgBanks16K, 0x8000, 0x1F, 2, 1, 0x4000, base);
         break;
 
 #endif
-      case 210:  // 128K/256K
+      case nesCase(210):  // 128K/256K
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i += 2) {
           writeNESRegisterE000( i);      // PRG Bank 0 ($8000-$9FFF) [WRITE NO RAM]
@@ -3110,13 +3104,13 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 214:
+      case nesCase(214):
         banks = prgBanks16K;
         dumpAddrZeroPrg_NES(banks, 0x8000, 0x1FFF, 2, 0x4000, base);
         break;
 
 #endif
-      case 221:
+      case nesCase(221):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x8000 + ((i << 2) & 0xE0) + ((i << 3) & 0x200), 0);
@@ -3124,8 +3118,8 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 225:
-      case 255:
+      case nesCase(225):
+      case nesCase(255):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           writePrgBankAndDump16_NES(0x9000 + ((i & 0x40) << 8) + ((i & 0x3F) << 6), i, base);
@@ -3136,7 +3130,7 @@ void readPRG(bool readrom) {
       // CART REQUIRES PULSING M2 TO ENABLE BANKSWITCH
       // WRITING DATA TO THE SD CARD BREAKS THE M2 PULSING SEQUENCE
       // SET THE BANK USING THE PULSING M2 CODE FOR EACH 512 BYTE BLOCK
-      case 226:  // 1024K/2048K
+      case nesCase(226):  // 1024K/2048K
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i += 2) {
           for (word address = 0x0; address < 0x8000; address += 512) {
@@ -3148,13 +3142,13 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 227:
+      case nesCase(227):
         banks = prgBanks16K / 2;
         dumpAddrZeroPrg_NES(banks, 0x8083, 15, 3, 0x8000, base);
         break;
 
 #endif
-      case 228:
+      case nesCase(228):
         banks = prgBanks16K;
         writeNESRegister8000(0);
         dumpAddrZeroPrg_NES(banks, 0x8000, 0x3F, 6, 0x8000, base, 2);  // up to 1024k PRG
@@ -3163,7 +3157,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 229:
+      case nesCase(229):
         writeNESRegister8000(0);
         dumpPRG32KiB(base);
         for (size_t i = 2; i < 32; i++) {
@@ -3171,7 +3165,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 232:
+      case nesCase(232):
         if (matchesNesHeaderCrc(nesQuattroCrcs, sizeof(nesQuattroCrcs) / sizeof(uint32_t))) {
           println_Msg(F("DUMPING QUATTRO CART"));
           display_Update();
@@ -3196,7 +3190,7 @@ void readPRG(bool readrom) {
       // M2 IS NOT CONNECTED ON THIS CART UNLIKE OTHER RESET-BASED MULTICARTS
       // SWITCHING PRG CHIPS REQUIRES A POWER CYCLE OF THE CART READER
       // COMBINE THE LOWER AND UPPER DUMPS - BE SURE TO REMOVE ANY INES HEADER ON THE UPPER DUMP
-      case 233:  // 1024K
+      case nesCase(233):  // 1024K
         // BMC 22-in-1/20-in-1 (42-in-1)
         // POWER CYCLE TO SWITCH BETWEEN CHIPS
         banks = prgBanks16K / 2;  // 512K/512K
@@ -3218,7 +3212,7 @@ void readPRG(bool readrom) {
         display_Update();
         break;
 
-      case 235:
+      case nesCase(235):
         for (byte region = 0; region < 4; ++region) {
           if (region == 1 && prgsize <= 6) break;
           if (region == 2 && prgsize <= 7) break;
@@ -3228,7 +3222,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 236:
+      case nesCase(236):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x8000 | ((i & 0x38) >> 3), 0);  // A19-A17
@@ -3236,7 +3230,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 237:  // 1024K
+      case nesCase(237):  // 1024K
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_pulsem2(0x8000, i | 0xC0);  // 32K NROM Mode
@@ -3245,17 +3239,17 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 240:
+      case nesCase(240):
         dumpMaskedPrgR67_NES(prgBanks16K / 2, 0x5FFF, 0x0F, 4, 1, 0x8000, base);
         break;
 
 #endif
-      case 242:                            // total size is 640k THIS IS NORMAL
+      case nesCase(242):                            // total size is 640k THIS IS NORMAL
         dumpAddrZeroPrg_NES(32, 0x8400, 0xFFFF, 2, 0x4000, base);  // 512k chip
         dumpAddrZeroPrg_NES(8, 0x8000, 0xFFFF, 2, 0x4000, base);   // 128k chip
         break;
 
-      case 246:
+      case nesCase(246):
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i += 4) {
           for (byte bank = 0; bank < 4; ++bank)
@@ -3264,8 +3258,8 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 252:
-      case 253:
+      case nesCase(252):
+      case nesCase(253):
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0xA010, i);
@@ -3273,14 +3267,14 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 261:
+      case nesCase(261):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           writePrgBankAndDump16_NES(0xF000 + ((i & 0x0E) << 6) + ((i & 0x01) << 5), i, base);
         }
         break;
 
-      case 286:
+      case nesCase(286):
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0xA0F0 + i, i);
@@ -3288,7 +3282,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 288:
+      case nesCase(288):
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x8000 + ((i << 3) & 0x18), i);
@@ -3296,7 +3290,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 289:  // 512K/1024K/2048K
+      case nesCase(289):  // 512K/1024K/2048K
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           for (word address = 0; address < 0x4000; address += 512) {  // 16K
@@ -3307,7 +3301,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 290:
+      case nesCase(290):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           writePrgBankAndDump16_NES(0x8000 | ((i << 10) & 0x7800) | ((i << 6) & 0x40), i, base);
@@ -3315,12 +3309,12 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 312:
+      case nesCase(312):
         dumpSequentialPRGBanks(prgBanks16K, 0x6000, 0, 0x4000, base);
         break;
 
 #endif
-      case 314: // 1024K/2048K
+      case nesCase(314): // 1024K/2048K
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_pulsem2(0x5000, 0x80); // NROM
@@ -3329,7 +3323,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 319:  // 128K
+      case nesCase(319):  // 128K
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x6004, (i << 3) | 0x40);  // PRG A14 = CPU A14 (NROM-256)
@@ -3337,7 +3331,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 331:
+      case nesCase(331):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           writeNESRegisterE000( i >> 3);
@@ -3347,7 +3341,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 332:
+      case nesCase(332):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           for (word address = 0x0; address < 0x4000; address += 512) {
@@ -3357,7 +3351,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 380:
+      case nesCase(380):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           for (word address = 0x0; address < 0x4000; address += 512) {
@@ -3367,7 +3361,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 396:
+      case nesCase(396):
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           writeNESRegisterA000((i >> 3) & 0x07);
@@ -3377,12 +3371,12 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 399:
+      case nesCase(399):
         dumpSequentialPRGBanks(prgBanks16K, 0xE001, 0, 0x4000, base);
         break;
 
 #endif
-      case 446:
+      case nesCase(446):
         banks = prgBanks16K * 2;
         write_prg_byte(0x5003, 0);
         write_prg_byte(0x5005, 0);
@@ -3394,7 +3388,7 @@ void readPRG(bool readrom) {
         }
         break;
 
-      case 470:
+      case nesCase(470):
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           writeNESRegister5000(i >> 3);
@@ -3404,13 +3398,13 @@ void readPRG(bool readrom) {
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-      case 519:
+      case nesCase(519):
         banks = prgBanks16K;
         dumpAddrZeroPrg_NES(banks, 0x8000, 0x3F, 0, 0x8000, base, 2);
         break;
 
 #endif
-      case 552:
+      case nesCase(552):
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x7EFA, ((i & 0x01) << 5) | ((i & 0x02) << 3) | ((i & 0x04) << 1) | ((i & 0x08) >> 1) | ((i & 0x10) >> 3) | ((i & 0x20) >> 5));  // PRG Bank 0 ($8000-$9FFF)
@@ -3514,7 +3508,7 @@ void readCHR(bool readrom) {
     display_Update();
   } else {
     if (!readrom) {
-      CreateCHRFileInSD();
+      createChipFile_NES("CHR");
     }
     if (myFile) {
       const int chrBanks4K = int_pow(2, chrsize);
@@ -3522,16 +3516,16 @@ void readCHR(bool readrom) {
 #if OPTION_NES_PACKED_BANK_RECIPES
       if (!trySimpleNesRomBanks(true, mapper, chrBanks4K, 0))
 #endif
-      switch (mapper) {
+      switch (mapperIndex_NES(mapper)) {
 
-        case 0:  // 8K
-        case 43:
-        case 55:
+        case nesCase(0):  // 8K
+        case nesCase(43):
+        case nesCase(55):
           dumpCHR8KiB();
           break;
 
-        case 1:
-        case 155:
+        case nesCase(1):
+        case nesCase(155):
           banks = chrBanks4K;
           writeNESRegister8000(0x80);            // Clear Register
           write_mmc1_byte(0x8000, 0x00);           // Mapper control
@@ -3541,12 +3535,12 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 3:  // 8K/16K/32K - bus conflicts
-        case 29:
-        case 66:  // 16K/32K
-        case 70:
-        case 148:  // Sachen SA-008-A and Tengen 800008 - Bus conflicts
-        case 152:  // 128K
+        case nesCase(3):  // 8K/16K/32K - bus conflicts
+        case nesCase(29):
+        case nesCase(66):  // 16K/32K
+        case nesCase(70):
+        case nesCase(148):  // Sachen SA-008-A and Tengen 800008 - Bus conflicts
+        case nesCase(152):  // 128K
           banks = chrBanks4K / 2;
 #if OPTION_NES_SHARED_OUTER_BANKS
           sharedBusConflict_NES(true, banks, 0, false);
@@ -3568,36 +3562,36 @@ void readCHR(bool readrom) {
 #endif
           break;
 
-        case 4:
-        case 12:
-        case 37:
-        case 44:
-        case 47:
-        case 49:
-        case 52:
-        case 64:
-        case 74:
-        case 95:  // 32K
-        case 115:
-        case 116:
-        case 118:
-        case 119:
-        case 126:
-        case 134:
-        case 158:
-        case 176:
-        case 189:
-        case 195:
-        case 196:
-        case 206:  // 16K/32K/64K
-        case 224:
-        case 248:
-        case 268:
-        case 315:
-        case 351:
-        case 366:
-        case 422:
-        case 534:
+        case nesCase(4):
+        case nesCase(12):
+        case nesCase(37):
+        case nesCase(44):
+        case nesCase(47):
+        case nesCase(49):
+        case nesCase(52):
+        case nesCase(64):
+        case nesCase(74):
+        case nesCase(95):  // 32K
+        case nesCase(115):
+        case nesCase(116):
+        case nesCase(118):
+        case nesCase(119):
+        case nesCase(126):
+        case nesCase(134):
+        case nesCase(158):
+        case nesCase(176):
+        case nesCase(189):
+        case nesCase(195):
+        case nesCase(196):
+        case nesCase(206):  // 16K/32K/64K
+        case nesCase(224):
+        case nesCase(248):
+        case nesCase(268):
+        case nesCase(315):
+        case nesCase(351):
+        case nesCase(366):
+        case nesCase(422):
+        case nesCase(534):
           banks = chrBanks4K * 4;
           initMmc3OuterBanks_NES();
           
@@ -3671,7 +3665,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 5:  // 128K/256K/512K
+        case nesCase(5):  // 128K/256K/512K
           banks = chrBanks4K / 2;
           write_prg_byte(0x5101, 0);  // 8K CHR Banks
           for (size_t i = 0; i < banks; i++) {
@@ -3681,8 +3675,8 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 9:
-        case 10:
+        case nesCase(9):
+        case nesCase(10):
           banks = chrBanks4K;
           for (size_t i = 0; i < banks; i++) {
             write_prg_byte(0xB000, i);
@@ -3692,14 +3686,14 @@ void readCHR(bool readrom) {
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 11:
-        case 144:
+        case nesCase(11):
+        case nesCase(144):
           dumpAddrValueChrR68_NES(chrBanks4K / 2, 0xFFB0, 0xFFFF, 4, 0x2000);
           break;
 
 #endif
-        case 16:
-        case 159:  // 128K/256K
+        case nesCase(16):
+        case nesCase(159):  // 128K/256K
           banks = chrBanks4K * 4;
           for (size_t i = 0; i < banks; i++) {
             writePair68R61_NES(i, i);
@@ -3707,7 +3701,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 18:  // 128K/256K
+        case nesCase(18):  // 128K/256K
           banks = chrBanks4K * 4;
           for (size_t i = 0; i < banks; i++) {
             writeNESRegisterA000(i & 0xF);         // CHR Bank Lower 4 bits
@@ -3716,8 +3710,8 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 19:  // 128K/256K
-        case 532:
+        case nesCase(19):  // 128K/256K
+        case nesCase(532):
           for (size_t j = 0; j < 64; j++) {  // Init Register
             write_ram_byte(0xE800, 0xC0);    // CHR RAM High/Low Disable (ROM Enable)
           }
@@ -3726,13 +3720,13 @@ void readCHR(bool readrom) {
           dumpRegisterGroupChrR82_NES(banks, 0x8000, 0x0800, 8);
           break;
 
-        case 21:  // 128K/256K
+        case nesCase(21):  // 128K/256K
           banks = chrBanks4K * 4;
           dumpVrcChrR64_NES(banks, chrsize == 5 ? 0xB002 : 0xB040, 0xF);
           break;
 
 
-        case 22:  // 128K
+        case nesCase(22):  // 128K
           banks = chrBanks4K * 4;
           for (size_t i = 0; i < banks; i++) {
             write_prg_byte(0xB000, (i << 1) & 0xF);  // CHR Bank Lower 4 bits
@@ -3741,8 +3735,8 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 23:
-        case 272:
+        case nesCase(23):
+        case nesCase(272):
           {
             banks = chrBanks4K * 4;
             // Detect VRC4e Carts - read PRG 0x1FFF6 (DATE)
@@ -3758,40 +3752,40 @@ void readCHR(bool readrom) {
             break;
           }
 
-        case 26:
-        case 24:  // 128K
+        case nesCase(26):
+        case nesCase(24):  // 128K
           banks = chrBanks4K * 4;
           write_prg_byte(0xB003, 0);  // PPU Banking Mode 0
           dumpSequentialCHRBanks(banks, 0xD000, 0, 0x400);
           break;
 
-        case 25:  // 128K/256K
+        case nesCase(25):  // 128K/256K
           banks = chrBanks4K * 4;
           dumpVrcChrR64_NES(banks, 0xB00A, 0xF);
           break;
 
 
 
-        case 27:
+        case nesCase(27):
           banks = chrBanks4K * 4;
           dumpVrcChrR64_NES(banks, 0xB001, 0xFF);
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 32:  // 128K
-        case 65:  // 128K/256K
+        case nesCase(32):  // 128K
+        case nesCase(65):  // 128K/256K
           dumpSequentialCHRBanks(chrBanks4K * 4, 0xB000, 0, 0x400);
           break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 33:  // 128K/256K
-        case 48:  // 256K
+        case nesCase(33):  // 128K/256K
+        case nesCase(48):  // 256K
           dumpSequentialCHRBanks(chrBanks4K * 2, 0x8002, 0, 0x800);
           break;
 
 #endif
-        case 34:  // NINA
+        case nesCase(34):  // NINA
           banks = chrBanks4K;
           for (size_t i = 0; i < banks; i++) {
             write_prg_byte(0x7FFE, i);  // Select 4 KB CHR bank at $0000
@@ -3800,10 +3794,10 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 35:
-        case 90:
-        case 209:
-        case 211:
+        case nesCase(35):
+        case nesCase(90):
+        case nesCase(209):
+        case nesCase(211):
           banks = chrBanks4K / 2;
           write_prg_byte(0xD000, 0x02);
           for (size_t i = 0; i < banks; i++) {
@@ -3814,18 +3808,18 @@ void readCHR(bool readrom) {
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 36:
+        case nesCase(36):
           dumpSequentialCHRBanks(chrBanks4K / 2, 0x4200, 0, 0x2000);
           break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 38:
+        case nesCase(38):
           dumpSequentialCHRBanks(chrBanks4K / 2, 0x7000, 2, 0x2000);
           break;
 
 #endif
-        case 41:
+        case nesCase(41):
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
             writeTwiceR65_NES(0x6004 + ((i & 0x0C) << 1), 0);
@@ -3835,12 +3829,12 @@ void readCHR(bool readrom) {
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 42:
+        case nesCase(42):
           dumpMaskedChrR65_NES(chrBanks4K, 0x8000, 0x0F, 0x1000);
           break;
 
 #endif
-        case 45:  // 128K/256K/512K/1024K
+        case nesCase(45):  // 128K/256K/512K/1024K
           banks = chrBanks4K * 4;
           writeNESRegisterA001(0x80);  // Unlock Write Protection - not used by some carts
           for (size_t i = 0; i < banks; i++) {
@@ -3852,7 +3846,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 46:
+        case nesCase(46):
           banks = chrBanks4K;  // 8k banks
           for (size_t i = 0; i < banks; i++) {
             writePair68R61_NES((i & 0x78) << 1, (i & 0x07) << 4);
@@ -3861,23 +3855,23 @@ void readCHR(bool readrom) {
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 56:
+        case nesCase(56):
           dumpSequentialCHRBanks(chrBanks4K * 4, 0xFC00, 0, 0x400);
           break;
 
 #endif
-        case 57:
+        case nesCase(57):
           dumpPulseChrR65_NES(chrBanks4K / 2, 0x8800, 0x8000, 0, 0x80);
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 58:
-        case 213:
+        case nesCase(58):
+        case nesCase(213):
           dumpAddrChrR66_NES(chrBanks4K / 2, 0x07, 3);
           break;
 
 #endif
-        case 59:
+        case nesCase(59):
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
             write_reg_m59(0x8000 + (i & 0x07));
@@ -3885,7 +3879,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 60:
+        case nesCase(60):
           for (size_t i = 0; i < 4; i++) {
             write_prg_byte(0x8D8D, i);
             delay(500);
@@ -3894,12 +3888,12 @@ void readCHR(bool readrom) {
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 61:
+        case nesCase(61):
           dumpAddrChrR66_NES(chrBanks4K / 2, 0xFFFF, 8);
           break;
 
 #endif
-        case 62:
+        case nesCase(62):
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
             write_prg_byte(0x8000 + (i / 4), i & 3);
@@ -3908,17 +3902,17 @@ void readCHR(bool readrom) {
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 67:  // 128K
+        case nesCase(67):  // 128K
           dumpSequentialCHRBanks(chrBanks4K * 2, 0x8800, 0, 0x800);
           break;
 
 #endif
-        case 68:  // 128K/256K
+        case nesCase(68):  // 128K/256K
           banks = chrBanks4K * 2;
           dumpRegisterGroupChrR82_NES(banks, 0x8000, 0x1000, 4);
           break;
 
-        case 69:  // 128K/256K
+        case nesCase(69):  // 128K/256K
           banks = chrBanks4K * 4;
           for (size_t i = 0; i < banks; i++) {
             writePair8AR61_NES(0, i);
@@ -3926,8 +3920,8 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 92:
-        case 72:  // 128K
+        case nesCase(92):
+        case nesCase(72):  // 128K
           banks = chrBanks4K / 2;
           writeNESRegister8000(0);            // Reset Register
           for (size_t i = 0; i < banks; i++) {  // 8K Banks
@@ -3937,7 +3931,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 75:  // 128K
+        case nesCase(75):  // 128K
           banks = chrBanks4K;
           for (size_t i = 0; i < banks; i++) {        // 4K Banks
             write_reg_byte(0xE000, i);                // CHR Bank Low Bits [WRITE RAM SAFE]
@@ -3946,7 +3940,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 76:
+        case nesCase(76):
           banks = chrBanks4K * 2;
           for (size_t i = 0; i < banks; i++) {
             writeMmc3PairR59_NES(2, i);
@@ -3955,28 +3949,28 @@ void readCHR(bool readrom) {
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 77:  // 32K
+        case nesCase(77):  // 32K
           dumpSequentialCHRBanks(chrBanks4K * 2, 0x8000, 4, 0x800);
           break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 78:  // 128K
+        case nesCase(78):  // 128K
           dumpSequentialCHRBanks(chrBanks4K / 2, 0x8000, 4, 0x2000);
           break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 79:
-        case 146:
+        case nesCase(79):
+        case nesCase(146):
           dumpSequentialCHRBanks(chrBanks4K / 2, 0x4100, 0, 0x2000);
           break;
 
 #endif
-        case 80:   // 128K/256K
-        case 82:   // 128K/256K
-        case 207:  // 128K [CART SOMETIMES NEEDS POWERCYCLE]
-        case 552:
+        case nesCase(80):   // 128K/256K
+        case nesCase(82):   // 128K/256K
+        case nesCase(207):  // 128K [CART SOMETIMES NEEDS POWERCYCLE]
+        case nesCase(552):
           banks = chrBanks4K * 2;
           write_prg_byte(0x7EF6, 0);  // CHR mode [2x 2KiB banks at $0000-$0FFF]
           for (size_t i = 0; i < banks; i += 2) {
@@ -3986,7 +3980,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 85:  // 128K
+        case nesCase(85):  // 128K
           banks = chrBanks4K * 4;
           for (size_t i = 0; i < banks; i += 8) {
             for (byte bank = 0; bank < 8; ++bank)
@@ -3995,7 +3989,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 86:  // 64K
+        case nesCase(86):  // 64K
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {  // 8K Banks
             if (i < 4)
@@ -4006,7 +4000,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 87:  // 16K/32K
+        case nesCase(87):  // 16K/32K
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {  // 16K/32K
             writeNESRegister6000(((i & 0x1) << 1) | ((i & 0x2) >> 1));
@@ -4014,7 +4008,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 88:
+        case nesCase(88):
           banks = chrBanks4K * 4;
           writeNESRegisterA001(0x80);
           for (size_t i = 0; i < banks; i += 2) {
@@ -4029,7 +4023,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 89:  // 128K
+        case nesCase(89):  // 128K
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {  // 8K Banks
             if (i < 8)
@@ -4040,7 +4034,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 91:
+        case nesCase(91):
           banks = chrBanks4K * 2;
           for (size_t i = 0; i < banks; i++) {
             write_prg_byte(0x8000 + ((i & 0x100) >> 8), i);  // CHR A19 (submapper 0 only)
@@ -4052,12 +4046,12 @@ void readCHR(bool readrom) {
 
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 107:
+        case nesCase(107):
           dumpSequentialCHRBanks(chrBanks4K / 2, 0xC000, 0, 0x2000);
           break;
 
 #endif
-        case 112:
+        case nesCase(112):
           banks = chrBanks4K * 4;
           for (size_t i = 0; i < banks; i++) {
             writePair8AR61_NES(6, i);
@@ -4065,15 +4059,15 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 113:
+        case nesCase(113):
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
             writeChrBankAndDump8_NES(0x4100, (i & 0x08) << 3 | (i & 0x07));
           }
           break;
 
-        case 114:  // Submapper 0
-        case 182:
+        case nesCase(114):  // Submapper 0
+        case nesCase(182):
           banks = chrBanks4K * 4;
           for (size_t i = 0; i < banks; i++) {
             writeNESRegister6001( (i & 0x80) >> 7);
@@ -4084,25 +4078,25 @@ void readCHR(bool readrom) {
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 117:
+        case nesCase(117):
           dumpSequentialCHRBanks(chrBanks4K * 4, 0xA000, 0, 0x400);
           break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 122:
-        case 184:  // 16K/32K
+        case nesCase(122):
+        case nesCase(184):  // 16K/32K
           dumpSequentialCHRBanks(chrBanks4K, 0x6000, 0, 0x1000);
           break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 140:  // 32K/128K
+        case nesCase(140):  // 32K/128K
           dumpSequentialCHRBanks(chrBanks4K / 2, 0x6000, 0, 0x2000);
           break;
 
 #endif
-        case 154:  // 128K
+        case nesCase(154):  // 128K
           for (size_t i = 0; i < 64; i += 2) {
             writeMmc3PairR59_NES(0, i);
             dumpCHR2KiB();
@@ -4113,7 +4107,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 165:  // 128K
+        case nesCase(165):  // 128K
           banks = chrBanks4K;
           for (size_t i = 0; i < banks; i++) {
             writeMmc3PairR59_NES(0x02, i);
@@ -4121,14 +4115,14 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 174:  // 64K
+        case nesCase(174):  // 64K
           for (size_t i = 0; i < 8; i++) {
             write_prg_byte(0xFF00 + (i << 1), 0);
             dumpCHR8KiB();
           }
           break;
 
-        case 175:  // 128K
+        case nesCase(175):  // 128K
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
             writeNESRegisterA000(i << 2);
@@ -4137,7 +4131,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 185:                           // 8K [READ 32K TO OVERRIDE LOCKOUT]
+        case nesCase(185):                           // 8K [READ 32K TO OVERRIDE LOCKOUT]
           for (size_t i = 0; i < 4; i++) {  // Read 32K to locate valid 8K
             writeNESRegister8000(i);
             uint8_t chrcheck = read_chr_byte(0);
@@ -4152,43 +4146,43 @@ void readCHR(bool readrom) {
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 200:
-        case 212:
+        case nesCase(200):
+        case nesCase(212):
           dumpAddrChrR66_NES(chrBanks4K / 2, 0x07, 0);
           break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 201:
+        case nesCase(201):
           dumpAddrChrR66_NES(chrBanks4K / 2, 0xFF, 0);
           break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 202:
+        case nesCase(202):
           dumpAddrChrR66_NES(chrBanks4K / 2, 0xFFFF, 1);
           break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 203:
+        case nesCase(203):
           dumpMaskedChrR65_NES(chrBanks4K / 2, 0x8000, 0x03, 0x2000);
           break;
 
 #endif
-        case 210:  // 128K/256K
+        case nesCase(210):  // 128K/256K
           write_prg_byte(0xE800, 0xC0);  // CHR RAM DISABLE (Bit 6 and 7) [WRITE NO RAM]
           dumpSequentialCHRBanks(chrBanks4K * 4, 0x8000, 0, 0x400);
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 214:
+        case nesCase(214):
           dumpAddrChrR66_NES(chrBanks4K / 2, 0xFFFF, 2);
           break;
 
 #endif
-        case 225:
-        case 255:
+        case nesCase(225):
+        case nesCase(255):
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
             write_prg_byte(0x8000 + ((i & 0x40) << 8) + (i & 0x3F), i);
@@ -4196,7 +4190,7 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 228:
+        case nesCase(228):
           banks = chrBanks4K / 2;
           writeNESRegister8000(0);
           for (size_t i = 0; i < banks; i++) {
@@ -4205,59 +4199,59 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 229:
+        case nesCase(229):
           dumpAddrValueChrR68_NES(32, 0x8000, 0xFFFF, 0, 0x2000);
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 236:
+        case nesCase(236):
           dumpAddrChrR66_NES(chrBanks4K / 2, 0x0F, 0);
           break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 240:
+        case nesCase(240):
           dumpMaskedChrR65_NES(chrBanks4K / 2, 0x5FFF, 0xF, 0x2000);
           break;
 
 #endif
-        case 246:
+        case nesCase(246):
           banks = chrBanks4K / 2;
           dumpRegisterGroupChrR82_NES(banks, 0x6004, 1, 4);
           break;
 
-        case 252:
-        case 253:
+        case nesCase(252):
+        case nesCase(253):
           banks = chrBanks4K * 4;
           dumpVrcChrR64_NES(banks, 0xB004, 0xFF);
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 261:
+        case nesCase(261):
           dumpAddrValueChrR68_NES(chrBanks4K / 2, 0xF000, 0x0F, 0, 0x2000);
           break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 286:
+        case nesCase(286):
           dumpAddrValueChrR68_NES(chrBanks4K * 2, 0x8000, 0xFFFF, 0, 0x800);
           break;
 
 #endif
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 288:
+        case nesCase(288):
           dumpAddrValueChrR68_NES(chrBanks4K / 2, 0x8000, 0x07, 0, 0x2000);
           break;
 
 #endif
-        case 290:
+        case nesCase(290):
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
             writeChrBankAndDump8_NES(0x8000 | ((i << 5) & 0x300) | (i & 0x07), i);
           }
           break;
 
-        case 314: // 512K
+        case nesCase(314): // 512K
           banks = chrBanks4K / 2;
           for (size_t i = 0; i < banks; i++) {
             write_prg_pulsem2(0x5000, ((i & 0x3) << 1)); // chr 8k bank (bits 0-1)
@@ -4267,12 +4261,12 @@ void readCHR(bool readrom) {
           break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
-        case 319:  // 64K
+        case nesCase(319):  // 64K
           dumpSequentialCHRBanks(chrBanks4K / 2, 0x6000, 4, 0x2000);
           break;
 
 #endif
-        case 331:
+        case nesCase(331):
           banks = chrBanks4K;
           for (size_t i = 0; i < banks; i++) {
             writeNESRegisterE000( i >> 3);
@@ -4281,11 +4275,11 @@ void readCHR(bool readrom) {
           }
           break;
 
-        case 332:  // 128K
+        case nesCase(332):  // 128K
           dumpPulseChrR65_NES(chrBanks4K / 2, 0x6001, 0x6000, 0x30, 0);
           break;
 
-        case 519:
+        case nesCase(519):
           dumpMaskedChrR65_NES(chrBanks4K / 2, 0x8000, 0x7F, 0x2000);
           break;
       }

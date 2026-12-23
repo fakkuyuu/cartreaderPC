@@ -4286,6 +4286,22 @@ void display_Clear_Slow() {
   RGB LED
 *****************************************/
 void rgbLed(byte Color) {
+#if defined(HW3) && defined(__AVR_ATmega2560__) && defined(ENABLE_CA_LED) && !defined(ENABLE_NEOPIXEL)
+  // The eight status colors use only the digital endpoints of analogWrite.
+  // Active-low R/G/B on Mega pins 12/11/10 (PB6/5/4). Disconnect the same
+  // PWM outputs as digitalWrite and preserve every unrelated port bit.
+  static const byte rgbLevels[] PROGMEM = { 0x60, 0x30, 0x20, 0x50, 0x40, 0x10, 0x00, 0x70 };
+  if (Color < sizeof(rgbLevels)) {
+    const byte levels = pgm_read_byte(rgbLevels + Color);
+    const byte saved = SREG;
+    cli();
+    DDRB |= 0x70;
+    TCCR1A &= ~(_BV(COM1B1) | _BV(COM1A1));
+    TCCR2A &= ~_BV(COM2A1);
+    PORTB = (PORTB & ~0x70) | levels;
+    SREG = saved;
+  }
+#else
   static const byte rgbChannels[] PROGMEM = { 0x04, 0x01, 0x05, 0x02, 0x06, 0x03, 0x07, 0x00 };
   if (Color < sizeof(rgbChannels)) {
     byte channels = pgm_read_byte(&rgbChannels[Color]);
@@ -4293,6 +4309,7 @@ void rgbLed(byte Color) {
                  (channels & 0x02) ? 255 : 0,
                  (channels & 0x04) ? 255 : 0);
   }
+#endif
 #ifdef PC_MENU
   static byte lastReportedColor = 255;
   if (PcLink::connected() && lastReportedColor != Color) {
