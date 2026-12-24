@@ -1,0 +1,20 @@
+{
+  "id": "pc136-size-20",
+  "base": "fee0eeaee7c4b0506e15b9b53f0736cb40590233",
+  "candidates": [
+    {
+      "id": "pc136-r20-fixed-waits-and-flash-refresh",
+      "target": "Common repeated setup for fixed millisecond delays and flash-resident print then refresh operations",
+      "functions": [
+        "fixedDelayMs",
+        "printLineAndRefresh",
+        "printAndRefresh",
+        "println_Msg",
+        "print_Msg",
+        "display_Update"
+      ],
+      "description": "Extract recurring constant Arduino delay arguments and consecutive print and display updates in the main sketch, console menus and flash programming. Compare the two extractions independently and combined. Preserve the same Arduino wait durations, serial and log behaviour, selected profiles and transfer kernels.",
+      "head": "8f8620d895c2565e536871b0770d7c741265117c"
+    }
+  ]
+}
