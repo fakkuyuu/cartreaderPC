@@ -1,0 +1,1608 @@
+[
+  {
+    "key": "usual-HW3-0",
+    "before": {
+      "flash": 207718,
+      "ram": 4655,
+      "sha256": "22d15f45c4f6273877ff7f9ef3424642a02272d0a6bcdb2ff29a2e29381fc070"
+    },
+    "storage": {
+      "flash": 207516,
+      "ram": 4655,
+      "sha256": "f8474a7e077f167511669d2686a1e84501cad5b350099ac27629876a352aff12"
+    },
+    "display": {
+      "flash": 207640,
+      "ram": 4655,
+      "sha256": "dae676b6270ed0b3c331ca4abf637affa38a814644da8e990b88c2f8bbae5605"
+    },
+    "both": {
+      "flash": 207436,
+      "ram": 4655,
+      "sha256": "20581dd06f17ad6e254e81745cfd08a7a686e3b2b449a520492d2076ac0221cf"
+    },
+    "guard": {
+      "status": "ok",
+      "baseline": "6412c4d1f840731022629947d5bb65a8fd442a5e",
+      "head": "de88ce052d6c33412a75a823485a612a91704ade",
+      "kernel_changes": [],
+      "pc_changes": [],
+      "baseline_build_valid": true,
+      "head_build_valid": true,
+      "support_changes": [],
+      "compared_kernel_count": 18,
+      "compared_pc_function_count": 24,
+      "compared_support_function_count": 11,
+      "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+    },
+    "pass": true
+  },
+  {
+    "key": "basic-HW3-0",
+    "before": {
+      "flash": 177274,
+      "ram": 4480,
+      "sha256": "abf8d5fa0b446f6019790307c7f57082c59f3a41fd4f2df70c5fcaac4565cfb1"
+    },
+    "storage": {
+      "flash": 177094,
+      "ram": 4480,
+      "sha256": "2088e2f457742effd94f38f79f863bd1d7589464458843c02ed0313367b97b64"
+    },
+    "display": {
+      "flash": 177248,
+      "ram": 4480,
+      "sha256": "ddf665cf922047641dc305f0d9cbf18b143450cb52094d2ddf6f887788eb8df1"
+    },
+    "both": {
+      "flash": 177066,
+      "ram": 4480,
+      "sha256": "30f1ddf8b01f99d8704e39a7b6a747170422214985ebfd302e8d381258204e8c"
+    },
+    "guard": {
+      "status": "ok",
+      "baseline": "6412c4d1f840731022629947d5bb65a8fd442a5e",
+      "head": "de88ce052d6c33412a75a823485a612a91704ade",
+      "kernel_changes": [],
+      "pc_changes": [],
+      "baseline_build_valid": true,
+      "head_build_valid": true,
+      "support_changes": [],
+      "compared_kernel_count": 12,
+      "compared_pc_function_count": 24,
+      "compared_support_function_count": 11,
+      "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+    },
+    "pass": true
+  },
+  {
+    "key": "usual-HW3-1",
+    "before": {
+      "flash": 241020,
+      "ram": 4852,
+      "sha256": "e80099561c09fd36e99ceb531763da81403274e9793a8e023da81867f03e61f9"
+    },
+    "storage": {
+      "flash": 240722,
+      "ram": 4852,
+      "sha256": "5cd8526f9120cd3a42c688dcb4661129f36ad0470e7d5bb8e9f9bc01d6a66fb5"
+    },
+    "display": {
+      "flash": 240814,
+      "ram": 4852,
+      "sha256": "265d9d4e588d1a6ecf1751b09794cbd04729f33cc4bec8b47d39c47bed13a47c"
+    },
+    "both": {
+      "flash": 240514,
+      "ram": 4852,
+      "sha256": "d7d38c331137066a262c3752ad4cf8703204c0169ee9c0c299c3f3e71c24a175"
+    },
+    "guard": {
+      "status": "ok",
+      "baseline": "6412c4d1f840731022629947d5bb65a8fd442a5e",
+      "head": "de88ce052d6c33412a75a823485a612a91704ade",
+      "kernel_changes": [],
+      "pc_changes": [],
+      "baseline_build_valid": true,
+      "head_build_valid": true,
+      "support_changes": [],
+      "compared_kernel_count": 18,
+      "compared_pc_function_count": 24,
+      "compared_support_function_count": 11,
+      "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+    },
+    "pass": true
+  },
+  {
+    "key": "basic-HW3-1",
+    "before": {
+      "flash": 204996,
+      "ram": 4676,
+      "sha256": "73bc3c14028251f22ec3454a547ac00f02d9ca77f5a132d55cb3c842ef9a5e98"
+    },
+    "storage": {
+      "flash": 204742,
+      "ram": 4676,
+      "sha256": "f799c240144a09a10faad524a04ae0243e035e86e86cdd201d73ed0bac2a54d7"
+    },
+    "display": {
+      "flash": 204890,
+      "ram": 4676,
+      "sha256": "c7f4f849693c6f298f917b840496160f2273e1c48d7902bc9c61b43c71181e84"
+    },
+    "both": {
+      "flash": 204638,
+      "ram": 4676,
+      "sha256": "e47f87c6296b5456d541a52ce9aec350fb68da945ca48f6bd900e666964e7980"
+    },
+    "guard": {
+      "status": "ok",
+      "baseline": "6412c4d1f840731022629947d5bb65a8fd442a5e",
+      "head": "de88ce052d6c33412a75a823485a612a91704ade",
+      "kernel_changes": [],
+      "pc_changes": [],
+      "baseline_build_valid": true,
+      "head_build_valid": true,
+      "support_changes": [],
+      "compared_kernel_count": 12,
+      "compared_pc_function_count": 24,
+      "compared_support_function_count": 11,
+      "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+    },
+    "pass": true
+  },
+  {
+    "key": "usual-HW5-0",
+    "before": {
+      "flash": 204362,
+      "ram": 5035,
+      "sha256": "ab979a54c3d27b11d4d3d4959231d133b6999907d60d48e3bd0aed79396af6ec"
+    },
+    "storage": {
+      "flash": 204160,
+      "ram": 5035,
+      "sha256": "b997faf5bd2215a734581c35bb91cd9c4307b1db657c0658ef35fca632ada17f"
+    },
+    "display": {
+      "flash": 204302,
+      "ram": 5035,
+      "sha256": "1a1ee7f28beabd542c504630ffe537a859b03cfbb0e5faac6d90647c47e3815b"
+    },
+    "both": {
+      "flash": 204098,
+      "ram": 5035,
+      "sha256": "8fbd78f54ed729b1b4ce6ce8335b7ab44768a5b2d95037fd362398cc4c86d8af"
+    },
+    "guard": {
+      "status": "ok",
+      "baseline": "6412c4d1f840731022629947d5bb65a8fd442a5e",
+      "head": "de88ce052d6c33412a75a823485a612a91704ade",
+      "kernel_changes": [],
+      "pc_changes": [],
+      "baseline_build_valid": true,
+      "head_build_valid": true,
+      "support_changes": [],
+      "compared_kernel_count": 0,
+      "compared_pc_function_count": 24,
+      "compared_support_function_count": 11,
+      "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+    },
+    "pass": true
+  },
+  {
+    "key": "basic-HW5-0",
+    "before": {
+      "flash": 176562,
+      "ram": 4858,
+      "sha256": "ec049045e386a8a04078fda8e1e8964ae2a22835a54b836ee966d3c511f20835"
+    },
+    "storage": {
+      "flash": 176380,
+      "ram": 4858,
+      "sha256": "5f8dcb64e56a97387ba9c73fdac58bb41f3ea3a1a71c973481a74c0723e18716"
+    },
+    "display": {
+      "flash": 176552,
+      "ram": 4858,
+      "sha256": "a296406e6a950ce9dfecc4e5b5517d97033021445d147486b08f50ba9ad50cc4"
+    },
+    "both": {
+      "flash": 176368,
+      "ram": 4858,
+      "sha256": "67e1ce97fe24999984d21e1ae228fd03580554312670b49fea6a3241aedd576b"
+    },
+    "guard": {
+      "status": "ok",
+      "baseline": "6412c4d1f840731022629947d5bb65a8fd442a5e",
+      "head": "de88ce052d6c33412a75a823485a612a91704ade",
+      "kernel_changes": [],
+      "pc_changes": [],
+      "baseline_build_valid": true,
+      "head_build_valid": true,
+      "support_changes": [],
+      "compared_kernel_count": 0,
+      "compared_pc_function_count": 24,
+      "compared_support_function_count": 11,
+      "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+    },
+    "pass": true
+  },
+  {
+    "key": "usual-HW5-1",
+    "before": {
+      "flash": 237680,
+      "ram": 5230,
+      "sha256": "f2bee10258661fdd42c54eed4000a115b84a37b4f2f7030212250b2ebf0696b8"
+    },
+    "storage": {
+      "flash": 237378,
+      "ram": 5230,
+      "sha256": "b64bf4e0baa40a08e591686a037a89cfbb12996b6540cb9c57aa8b798d24f485"
+    },
+    "display": {
+      "flash": 237486,
+      "ram": 5230,
+      "sha256": "adc094b599357430e3458d51b7504d3ce472060e83d6aa5899e8d597d2918362"
+    },
+    "both": {
+      "flash": 237186,
+      "ram": 5230,
+      "sha256": "5789ec15caf54db70e0f356934470b39a37038ff7afd7598dca81f9e3dd6afca"
+    },
+    "guard": {
+      "status": "ok",
+      "baseline": "6412c4d1f840731022629947d5bb65a8fd442a5e",
+      "head": "de88ce052d6c33412a75a823485a612a91704ade",
+      "kernel_changes": [],
+      "pc_changes": [],
+      "baseline_build_valid": true,
+      "head_build_valid": true,
+      "support_changes": [],
+      "compared_kernel_count": 0,
+      "compared_pc_function_count": 24,
+      "compared_support_function_count": 11,
+      "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+    },
+    "pass": true
+  },
+  {
+    "key": "basic-HW5-1",
+    "before": {
+      "flash": 204550,
+      "ram": 5054,
+      "sha256": "457f8fa202f45688bae1ca781b2aaa4a7768163fd224b6831183a89217169b9d"
+    },
+    "storage": {
+      "flash": 204296,
+      "ram": 5054,
+      "sha256": "be3c1f18d646111f19852a9ebc8e3b85438359127062583ce685d7b0335de214"
+    },
+    "display": {
+      "flash": 204460,
+      "ram": 5054,
+      "sha256": "22dbfdd17d2b9456f2145afc65eb564bd1044f82985f025bf3b602ad83f792ab"
+    },
+    "both": {
+      "flash": 204204,
+      "ram": 5054,
+      "sha256": "f25acf17478c9a76220593cc8fe4b42eb47ce79ab3e08100825c6d2ee5974e4a"
+    },
+    "guard": {
+      "status": "ok",
+      "baseline": "6412c4d1f840731022629947d5bb65a8fd442a5e",
+      "head": "de88ce052d6c33412a75a823485a612a91704ade",
+      "kernel_changes": [],
+      "pc_changes": [],
+      "baseline_build_valid": true,
+      "head_build_valid": true,
+      "support_changes": [],
+      "compared_kernel_count": 0,
+      "compared_pc_function_count": 24,
+      "compared_support_function_count": 11,
+      "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+    },
+    "pass": true
+  },
+  {
+    "key": "single-2600",
+    "before": {
+      "flash": 66594,
+      "ram": 3706,
+      "sha256": "a69caef4784d495e2503f9ec15032ed8dc42812600b595b45fb829b4c6562d6b"
+    },
+    "both": {
+      "flash": 66594,
+      "ram": 3706,
+      "sha256": "a69caef4784d495e2503f9ec15032ed8dc42812600b595b45fb829b4c6562d6b"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-5200",
+    "before": {
+      "flash": 66644,
+      "ram": 3700,
+      "sha256": "6f6d47321effcbecab438db97d6fabd39c55b0ec668a534ddb995ecf337a081b"
+    },
+    "both": {
+      "flash": 66644,
+      "ram": 3700,
+      "sha256": "6f6d47321effcbecab438db97d6fabd39c55b0ec668a534ddb995ecf337a081b"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-7800",
+    "before": {
+      "flash": 65696,
+      "ram": 3709,
+      "sha256": "aff895044e7115f06c15430111f38479f5cec5221fd978f53c5290b03ee26e9c"
+    },
+    "both": {
+      "flash": 65696,
+      "ram": 3709,
+      "sha256": "aff895044e7115f06c15430111f38479f5cec5221fd978f53c5290b03ee26e9c"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-ARC",
+    "before": {
+      "flash": 63012,
+      "ram": 3694,
+      "sha256": "019cc3544783f62c3b65b25e4db294d178e9ffdc0c5c7f5cc60df294c94e8d20"
+    },
+    "both": {
+      "flash": 63012,
+      "ram": 3694,
+      "sha256": "019cc3544783f62c3b65b25e4db294d178e9ffdc0c5c7f5cc60df294c94e8d20"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-ATARI8",
+    "before": {
+      "flash": 64892,
+      "ram": 3705,
+      "sha256": "0938d2d7ea00e18cf6cdcdbb677880ef9a1cc7ab0a820295966506d053de8c75"
+    },
+    "both": {
+      "flash": 64892,
+      "ram": 3705,
+      "sha256": "0938d2d7ea00e18cf6cdcdbb677880ef9a1cc7ab0a820295966506d053de8c75"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-BALLY",
+    "before": {
+      "flash": 63008,
+      "ram": 3688,
+      "sha256": "1abb042e453e721253b0612aedc7623ffe1fde756d4e155a0938d9039a51955a"
+    },
+    "both": {
+      "flash": 63008,
+      "ram": 3688,
+      "sha256": "1abb042e453e721253b0612aedc7623ffe1fde756d4e155a0938d9039a51955a"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-C64",
+    "before": {
+      "flash": 66784,
+      "ram": 3710,
+      "sha256": "afc377c28b4bf304adae18583a70cbb087be3cbffaf44318df50c36e247f1b2f"
+    },
+    "both": {
+      "flash": 66784,
+      "ram": 3710,
+      "sha256": "afc377c28b4bf304adae18583a70cbb087be3cbffaf44318df50c36e247f1b2f"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-COLV",
+    "before": {
+      "flash": 66028,
+      "ram": 3691,
+      "sha256": "7052de309bb7950c9a55988dbf7adc72b75d8075df566950815aa2b2a343fd26"
+    },
+    "both": {
+      "flash": 66028,
+      "ram": 3691,
+      "sha256": "7052de309bb7950c9a55988dbf7adc72b75d8075df566950815aa2b2a343fd26"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-CPS3",
+    "before": {
+      "flash": 93168,
+      "ram": 4007,
+      "sha256": "59098be1a54294954d306ec89177c81996cabd9eb3f5c8784d82b94b59dee968"
+    },
+    "both": {
+      "flash": 93144,
+      "ram": 4007,
+      "sha256": "9990312f2bd50e236ce50fa419778df672a46043ad5ebb70c1e8bb436c71c7f2"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-FAIRCHILD",
+    "before": {
+      "flash": 63838,
+      "ram": 3698,
+      "sha256": "3240480724712f1061dedfbb0b5d76c09df87ba6bd1d215b4386f578b3826b0a"
+    },
+    "both": {
+      "flash": 63838,
+      "ram": 3698,
+      "sha256": "3240480724712f1061dedfbb0b5d76c09df87ba6bd1d215b4386f578b3826b0a"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-GBX",
+    "before": {
+      "flash": 105410,
+      "ram": 4093,
+      "sha256": "8fcef76265a37d662970af69efb6ebc18d9309b76edca9130650faeb5a226cda"
+    },
+    "both": {
+      "flash": 105410,
+      "ram": 4093,
+      "sha256": "8fcef76265a37d662970af69efb6ebc18d9309b76edca9130650faeb5a226cda"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-GPC",
+    "before": {
+      "flash": 93408,
+      "ram": 4010,
+      "sha256": "00837c68fe152fdb3accc8bdc9a2f8c2bce3fd75ade58ae4081bfe38f906d210"
+    },
+    "both": {
+      "flash": 93408,
+      "ram": 4010,
+      "sha256": "00837c68fe152fdb3accc8bdc9a2f8c2bce3fd75ade58ae4081bfe38f906d210"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-INTV",
+    "before": {
+      "flash": 67140,
+      "ram": 3688,
+      "sha256": "e02aacc6859e6460c8770e14ed1ce6041e14b04261aad38f8a42f243a41d38a3"
+    },
+    "both": {
+      "flash": 67140,
+      "ram": 3688,
+      "sha256": "e02aacc6859e6460c8770e14ed1ce6041e14b04261aad38f8a42f243a41d38a3"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-JAGUAR",
+    "before": {
+      "flash": 73546,
+      "ram": 3930,
+      "sha256": "eb011d444eaf7c480a97deba6c8106eac454c7a4259bc0cd60666d5cf7f112e2"
+    },
+    "both": {
+      "flash": 73546,
+      "ram": 3930,
+      "sha256": "eb011d444eaf7c480a97deba6c8106eac454c7a4259bc0cd60666d5cf7f112e2"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-LEAP",
+    "before": {
+      "flash": 70228,
+      "ram": 3944,
+      "sha256": "de1deb1a588fde7c5a28b43569138fad9c535e61bc556d31aac39da3b9e6696d"
+    },
+    "both": {
+      "flash": 70228,
+      "ram": 3944,
+      "sha256": "de1deb1a588fde7c5a28b43569138fad9c535e61bc556d31aac39da3b9e6696d"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-LJ",
+    "before": {
+      "flash": 63056,
+      "ram": 3682,
+      "sha256": "929a6d8f120c6d4b3904cb605d9ac75d9ca9767ed2a2e242ba6de7ef56f6e041"
+    },
+    "both": {
+      "flash": 63056,
+      "ram": 3682,
+      "sha256": "929a6d8f120c6d4b3904cb605d9ac75d9ca9767ed2a2e242ba6de7ef56f6e041"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-LJPRO",
+    "before": {
+      "flash": 64216,
+      "ram": 3708,
+      "sha256": "042b6c7f3779579ebfe35cc7d7f1cd8e3398662c992b3c6097e0cb142bcc4631"
+    },
+    "both": {
+      "flash": 64216,
+      "ram": 3708,
+      "sha256": "042b6c7f3779579ebfe35cc7d7f1cd8e3398662c992b3c6097e0cb142bcc4631"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-LOOPY",
+    "before": {
+      "flash": 66194,
+      "ram": 3941,
+      "sha256": "5c78d8e2f64ab840113deeed374586caf949bd45b659f43042a66884fe39070a"
+    },
+    "both": {
+      "flash": 66194,
+      "ram": 3941,
+      "sha256": "5c78d8e2f64ab840113deeed374586caf949bd45b659f43042a66884fe39070a"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-LYNX",
+    "before": {
+      "flash": 56508,
+      "ram": 3669,
+      "sha256": "0f1f43ddf9320f2d539d653800924de746ab3680c07ae108e6dfdb9396dea6e3"
+    },
+    "both": {
+      "flash": 56508,
+      "ram": 3669,
+      "sha256": "0f1f43ddf9320f2d539d653800924de746ab3680c07ae108e6dfdb9396dea6e3"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-MD",
+    "before": {
+      "flash": 90970,
+      "ram": 4010,
+      "sha256": "047dad0c993c3ab66486b0b6691d899de0898943c6c1d3926a2c483fe3cbe229"
+    },
+    "both": {
+      "flash": 90970,
+      "ram": 4010,
+      "sha256": "047dad0c993c3ab66486b0b6691d899de0898943c6c1d3926a2c483fe3cbe229"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-MSX",
+    "before": {
+      "flash": 71282,
+      "ram": 3838,
+      "sha256": "ea9aaa72863b04c33471928db427eb9429f1238463454cd79e3f5e509fc9a742"
+    },
+    "both": {
+      "flash": 71282,
+      "ram": 3838,
+      "sha256": "ea9aaa72863b04c33471928db427eb9429f1238463454cd79e3f5e509fc9a742"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-N64",
+    "before": {
+      "flash": 92984,
+      "ram": 3949,
+      "sha256": "c71b5d421e2136984d3d98de1bd139298e3106e94fceb11aa34cd902ad9836a7"
+    },
+    "both": {
+      "flash": 92984,
+      "ram": 3949,
+      "sha256": "c71b5d421e2136984d3d98de1bd139298e3106e94fceb11aa34cd902ad9836a7"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-NES",
+    "before": {
+      "flash": 94010,
+      "ram": 4034,
+      "sha256": "47814ffb9d036c7bed02668568bf1a166f7a950aeea5c8fe7517c99f88547174"
+    },
+    "both": {
+      "flash": 94010,
+      "ram": 4034,
+      "sha256": "567f546bdedeae44714b0aebf1348b32ec71db4708c536b5ea197df267ec96c5"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-NGP",
+    "before": {
+      "flash": 58926,
+      "ram": 3828,
+      "sha256": "7f24314fe18095694e1ddacfb877ee6d52c8eb485dab1756849a76053846804f"
+    },
+    "both": {
+      "flash": 58926,
+      "ram": 3828,
+      "sha256": "7f24314fe18095694e1ddacfb877ee6d52c8eb485dab1756849a76053846804f"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-ODY2",
+    "before": {
+      "flash": 64432,
+      "ram": 3703,
+      "sha256": "c6a13ca6d25b7282f17594bca06e2f6be5d603ba36a02ce0b3a79f9d3e69c3a2"
+    },
+    "both": {
+      "flash": 64432,
+      "ram": 3703,
+      "sha256": "c6a13ca6d25b7282f17594bca06e2f6be5d603ba36a02ce0b3a79f9d3e69c3a2"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-PCE",
+    "before": {
+      "flash": 83056,
+      "ram": 3817,
+      "sha256": "8ca6e185fcfed98ba12a113b4acfcefcbeeeaf279c2bef2f75d8c6f6ca389891"
+    },
+    "both": {
+      "flash": 83056,
+      "ram": 3817,
+      "sha256": "8ca6e185fcfed98ba12a113b4acfcefcbeeeaf279c2bef2f75d8c6f6ca389891"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-PCW",
+    "before": {
+      "flash": 68934,
+      "ram": 3879,
+      "sha256": "6b711889aa91b2b69bc89da7ee503aa653ad82d506cde590ce04fdb9b6b66903"
+    },
+    "both": {
+      "flash": 68934,
+      "ram": 3879,
+      "sha256": "6b711889aa91b2b69bc89da7ee503aa653ad82d506cde590ce04fdb9b6b66903"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-POKE",
+    "before": {
+      "flash": 63676,
+      "ram": 3698,
+      "sha256": "ceded867f1cc3d7eea4b07fa62879e7985144c5802d15da1fb835eedea91ad73"
+    },
+    "both": {
+      "flash": 63676,
+      "ram": 3698,
+      "sha256": "ceded867f1cc3d7eea4b07fa62879e7985144c5802d15da1fb835eedea91ad73"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-PV1000",
+    "before": {
+      "flash": 63064,
+      "ram": 3690,
+      "sha256": "1ac84abebd97938c09d1cc8b0f66dcac39c3334f9266504be4b4c71b1908b84d"
+    },
+    "both": {
+      "flash": 63064,
+      "ram": 3690,
+      "sha256": "1ac84abebd97938c09d1cc8b0f66dcac39c3334f9266504be4b4c71b1908b84d"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-PYUUTA",
+    "before": {
+      "flash": 63116,
+      "ram": 3690,
+      "sha256": "6a9835cad47a29fd834bff8dd3dc56a5721054d1df4a0a24225761690c565134"
+    },
+    "both": {
+      "flash": 63116,
+      "ram": 3690,
+      "sha256": "6a9835cad47a29fd834bff8dd3dc56a5721054d1df4a0a24225761690c565134"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-RCA",
+    "before": {
+      "flash": 63066,
+      "ram": 3684,
+      "sha256": "c4d39834137b5fd8a761869f8dd193c135d2f15b10c22c784e8f187d1e792494"
+    },
+    "both": {
+      "flash": 63066,
+      "ram": 3684,
+      "sha256": "c4d39834137b5fd8a761869f8dd193c135d2f15b10c22c784e8f187d1e792494"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-SFM",
+    "before": {
+      "flash": 93294,
+      "ram": 4002,
+      "sha256": "39e50741ca27292f5b7e1c05429638f687e96084a4ce96fc6d969d8a9a183baf"
+    },
+    "both": {
+      "flash": 93294,
+      "ram": 4002,
+      "sha256": "39e50741ca27292f5b7e1c05429638f687e96084a4ce96fc6d969d8a9a183baf"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-SMS",
+    "before": {
+      "flash": 74436,
+      "ram": 3892,
+      "sha256": "a2751a84bc07204fea1db71f9246196f9448dcb629057606d08467ea4b829810"
+    },
+    "both": {
+      "flash": 74436,
+      "ram": 3892,
+      "sha256": "a2751a84bc07204fea1db71f9246196f9448dcb629057606d08467ea4b829810"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-SNES",
+    "before": {
+      "flash": 90628,
+      "ram": 3998,
+      "sha256": "464c653d1ccba90a3d6cd8f7c73b54b5a8ad6871567cfbf9558969170a6d8098"
+    },
+    "both": {
+      "flash": 90628,
+      "ram": 3998,
+      "sha256": "464c653d1ccba90a3d6cd8f7c73b54b5a8ad6871567cfbf9558969170a6d8098"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-ST",
+    "before": {
+      "flash": 91060,
+      "ram": 4024,
+      "sha256": "a5db4fc3ca2a72cf7d28d56cd791c6bec7c2d8cdd45bedf84cffc57dec699911"
+    },
+    "both": {
+      "flash": 91060,
+      "ram": 4024,
+      "sha256": "a5db4fc3ca2a72cf7d28d56cd791c6bec7c2d8cdd45bedf84cffc57dec699911"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-SUPRACAN",
+    "before": {
+      "flash": 64110,
+      "ram": 3835,
+      "sha256": "599853e3b069a0d23b265c97fdc71662d6501f07d0d512a171f5b9b3029f411b"
+    },
+    "both": {
+      "flash": 64110,
+      "ram": 3835,
+      "sha256": "599853e3b069a0d23b265c97fdc71662d6501f07d0d512a171f5b9b3029f411b"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-SV",
+    "before": {
+      "flash": 92916,
+      "ram": 4018,
+      "sha256": "7ef13b2f0023dce3c481ddccd885e35d2cf3e2201aa5b2b9f3a874426194000c"
+    },
+    "both": {
+      "flash": 92916,
+      "ram": 4018,
+      "sha256": "7ef13b2f0023dce3c481ddccd885e35d2cf3e2201aa5b2b9f3a874426194000c"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-TI99",
+    "before": {
+      "flash": 67366,
+      "ram": 3736,
+      "sha256": "7db72383bedd9a44027278ca3d80cea493a8820a4a72f03b175de4e25740e59a"
+    },
+    "both": {
+      "flash": 67366,
+      "ram": 3736,
+      "sha256": "7db72383bedd9a44027278ca3d80cea493a8820a4a72f03b175de4e25740e59a"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-TRS80",
+    "before": {
+      "flash": 63536,
+      "ram": 3694,
+      "sha256": "8c68b02cf36787985a65c929fa1c3b4d75fcf9f64b22afdc25db655a80603dd2"
+    },
+    "both": {
+      "flash": 63536,
+      "ram": 3694,
+      "sha256": "8c68b02cf36787985a65c929fa1c3b4d75fcf9f64b22afdc25db655a80603dd2"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-VBOY",
+    "before": {
+      "flash": 67962,
+      "ram": 3844,
+      "sha256": "cbb69d191ada93378b0ce26073bd1dd6f481b9e043237f10b32bd6dedfb5249a"
+    },
+    "both": {
+      "flash": 67962,
+      "ram": 3844,
+      "sha256": "cbb69d191ada93378b0ce26073bd1dd6f481b9e043237f10b32bd6dedfb5249a"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-VECTREX",
+    "before": {
+      "flash": 63142,
+      "ram": 3696,
+      "sha256": "c3a7f979fbcc794c34da8f02f80c861a4994bbf420832a95ccd9eabe3f63235c"
+    },
+    "both": {
+      "flash": 63142,
+      "ram": 3696,
+      "sha256": "c3a7f979fbcc794c34da8f02f80c861a4994bbf420832a95ccd9eabe3f63235c"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-VIC20",
+    "before": {
+      "flash": 65178,
+      "ram": 3712,
+      "sha256": "2ea52172d485fca8a88def4accb92618cebf4d5b902501e7255897315cabf5ca"
+    },
+    "both": {
+      "flash": 65178,
+      "ram": 3712,
+      "sha256": "2ea52172d485fca8a88def4accb92618cebf4d5b902501e7255897315cabf5ca"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-VSMILE",
+    "before": {
+      "flash": 63456,
+      "ram": 3692,
+      "sha256": "5a799b5b32db1a35313172f354e4009a185eb4fa702eb0264414ae9fdcdebe65"
+    },
+    "both": {
+      "flash": 63456,
+      "ram": 3692,
+      "sha256": "5a799b5b32db1a35313172f354e4009a185eb4fa702eb0264414ae9fdcdebe65"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-WS",
+    "before": {
+      "flash": 83740,
+      "ram": 3897,
+      "sha256": "150b52d1932ffb19aeeb85097729780973912351c9ca61f7e7fa416ff2d54324"
+    },
+    "both": {
+      "flash": 83740,
+      "ram": 3897,
+      "sha256": "150b52d1932ffb19aeeb85097729780973912351c9ca61f7e7fa416ff2d54324"
+    },
+    "pass": true
+  },
+  {
+    "key": "single-WSV",
+    "before": {
+      "flash": 65886,
+      "ram": 3693,
+      "sha256": "71ac164a8d86c2fb51db7da078985f3830bc68a1510ce8ad0a6eff7fd2d3e972"
+    },
+    "both": {
+      "flash": 65886,
+      "ram": 3693,
+      "sha256": "71ac164a8d86c2fb51db7da078985f3830bc68a1510ce8ad0a6eff7fd2d3e972"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-00",
+    "before": {
+      "flash": 147860,
+      "ram": 4511,
+      "sha256": "c671d1e019264c5e18b860b26d5281f2f3e726fa75635fa336a4ba74596fc137"
+    },
+    "both": {
+      "flash": 147860,
+      "ram": 4511,
+      "sha256": "574d09349beca032a04a11604d4908936fdffd65031dc243e0e10b0a34697d12"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-01",
+    "before": {
+      "flash": 135540,
+      "ram": 4435,
+      "sha256": "c58b072a97c238001412f65e32a0f5527c081ba332af613f374895c6f6d16b4e"
+    },
+    "both": {
+      "flash": 135540,
+      "ram": 4435,
+      "sha256": "c795052b32ebfe58a6a61e050cceca1fd27d3ec6091e4a6bc3518e642b352717"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-02",
+    "before": {
+      "flash": 131874,
+      "ram": 4354,
+      "sha256": "9973aaffb3a7bc396fa7b61b3c39c579b49ff5f8a90994d8f841dfceb21e82dc"
+    },
+    "both": {
+      "flash": 131874,
+      "ram": 4354,
+      "sha256": "eb7d1335876a753795c06fa24097ce96ce32b794b5b204887c226da40d78aee4"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-03",
+    "before": {
+      "flash": 127486,
+      "ram": 4378,
+      "sha256": "3cddffcaec0d531a3326800232915b3a97cb9e10ef85bf0dbae2dd74e644ad60"
+    },
+    "both": {
+      "flash": 127486,
+      "ram": 4378,
+      "sha256": "4ccddb31b528cdb274294aa64c90f9d3474d81c38b94c7c3c31fefef363832cb"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-04",
+    "before": {
+      "flash": 158292,
+      "ram": 4572,
+      "sha256": "d14f578a4ff9d533ec01ddbf015a06e2cdff8af2ec7e2bc2efde7c47dd1d4361"
+    },
+    "both": {
+      "flash": 158256,
+      "ram": 4572,
+      "sha256": "45f30d917de1d32b0517d5dad2cafddb5e7f202946ef94129d02f89eb6bd59e3"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-05",
+    "before": {
+      "flash": 139164,
+      "ram": 4356,
+      "sha256": "24b290f8dcc7b87aa49f9b0eccb38e83927850766538a98bc2fde0a8dff47802"
+    },
+    "both": {
+      "flash": 139160,
+      "ram": 4356,
+      "sha256": "aa525b9d181f5f5a16c8bad7decc13aad21b03f7c2750381b416a241188de224"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-06",
+    "before": {
+      "flash": 134304,
+      "ram": 4410,
+      "sha256": "13af7e5c985f99a53b0c697edc965245ff8cfee7490e77620f2f2294226ee0fb"
+    },
+    "both": {
+      "flash": 134304,
+      "ram": 4410,
+      "sha256": "b5872b9b2be222134d879a3e9b236859ab631df81de60aab9eea69f61d231a6f"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-07",
+    "before": {
+      "flash": 169236,
+      "ram": 4518,
+      "sha256": "e4b4607d6f78af4793554062abcc0e3d5f38d3d6ce6af1d79a9b1cd60f887a33"
+    },
+    "both": {
+      "flash": 169236,
+      "ram": 4518,
+      "sha256": "f681b43b3c8379e11b7259e9161c987884b12721c8d50446311faecc8bc1a7f5"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-08",
+    "before": {
+      "flash": 138668,
+      "ram": 4479,
+      "sha256": "6cf39c9dc023c5dd53154646174a2819eea3f134786a3f75a20203c89d7b1cfe"
+    },
+    "both": {
+      "flash": 138668,
+      "ram": 4479,
+      "sha256": "4c8f5f3babd1ce8b35ec328b726f9cbd4a47f6e56a59aef9a181f85f4ac55111"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-09",
+    "before": {
+      "flash": 132964,
+      "ram": 4543,
+      "sha256": "94470f7cf4f8f8a4a7e92d27c9a7e5e86d3a30e0893d9f2f9eb3a266d9596696"
+    },
+    "both": {
+      "flash": 132964,
+      "ram": 4543,
+      "sha256": "4281ac879bc2d9bfa99debcd10977a16de228ff49019d1a3a3fac35be90d1688"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-10",
+    "before": {
+      "flash": 119472,
+      "ram": 4566,
+      "sha256": "6a33c6e60dc505e57f92b9e23b8deb5471f4b8fc1160125ce824fb507393c6f3"
+    },
+    "both": {
+      "flash": 119472,
+      "ram": 4566,
+      "sha256": "b8daacadf9393150812851b342bf0f5f824dc896214947565eb6c059540be601"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-11",
+    "before": {
+      "flash": 159864,
+      "ram": 4635,
+      "sha256": "d336e41968b5d2725ed92b0eb2f82b49491e4d5d87979d998b3f0f6872f57095"
+    },
+    "both": {
+      "flash": 159824,
+      "ram": 4635,
+      "sha256": "654ea3ca5cd84e753800e5c4b1c5aec5266a643f44f29347249dba2d2e44983f"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-12",
+    "before": {
+      "flash": 140670,
+      "ram": 4407,
+      "sha256": "5dcf8bdbf269c8f68e2f396fbf1ddf3a5d69385c9ba837731c831d6632e11295"
+    },
+    "both": {
+      "flash": 140670,
+      "ram": 4407,
+      "sha256": "0234b0690524af046766a5d07005d69ef56fcf2d91abfbab788bd455c6de91aa"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-13",
+    "before": {
+      "flash": 135416,
+      "ram": 4458,
+      "sha256": "b2447af95d34a646bbe03ab7591853577268d0bea73a44d3b1495ec431911620"
+    },
+    "both": {
+      "flash": 135416,
+      "ram": 4458,
+      "sha256": "8bd688c63e2d36b94d90d419eff1da0868f9dcf7e93139a9205f9060af07446d"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-14",
+    "before": {
+      "flash": 174114,
+      "ram": 4595,
+      "sha256": "eca1d8c79c135beb75ee4ad1c96373a9690b1068669f6536bb50767a838f0a91"
+    },
+    "both": {
+      "flash": 174114,
+      "ram": 4595,
+      "sha256": "562278a4cc57d382f577d6be91bfa9b6ff015b52ead58a901b3b72d6bb690586"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-15",
+    "before": {
+      "flash": 121792,
+      "ram": 4465,
+      "sha256": "ca284c30b0efdee77d94a397fe4358df68f2b170d147823e719881fda2c08b68"
+    },
+    "both": {
+      "flash": 121792,
+      "ram": 4465,
+      "sha256": "5ed1ff585c99c58ee1258475d4a706904fdc346529db6b2078814853d886a24a"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-16",
+    "before": {
+      "flash": 118616,
+      "ram": 4499,
+      "sha256": "86bf1b73e293616301c66d83ffbd9f824ff2856cfa15ae841dad3602e5ac4026"
+    },
+    "both": {
+      "flash": 118616,
+      "ram": 4499,
+      "sha256": "86bf1b73e293616301c66d83ffbd9f824ff2856cfa15ae841dad3602e5ac4026"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-17",
+    "before": {
+      "flash": 135818,
+      "ram": 4532,
+      "sha256": "4d83e59697af17babadbf50f49ce47471a8e5277eb52bbac048718f8170168bc"
+    },
+    "both": {
+      "flash": 135786,
+      "ram": 4532,
+      "sha256": "072496b22f3b4b2d0d3bda5602ae06e76bbc39c102ac105ef417e5a69d772ea2"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-18",
+    "before": {
+      "flash": 115478,
+      "ram": 4294,
+      "sha256": "ccf477639bfe790a8ea0f980bd01d9ced01c908eb310442dfc34e014e25cea24"
+    },
+    "both": {
+      "flash": 115478,
+      "ram": 4294,
+      "sha256": "9120a15a5458622e8db4daf77aa99bae2affe02486903c3517048f1e8a2a0762"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-19",
+    "before": {
+      "flash": 111916,
+      "ram": 4349,
+      "sha256": "673c7c3778e0cdc20d64dd2aa41fcefe4b01bc957df243f3f89a4b9ce3b4627d"
+    },
+    "both": {
+      "flash": 111916,
+      "ram": 4349,
+      "sha256": "673c7c3778e0cdc20d64dd2aa41fcefe4b01bc957df243f3f89a4b9ce3b4627d"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-20",
+    "before": {
+      "flash": 148638,
+      "ram": 4490,
+      "sha256": "98db1be3b3a39ad36000fc183668bb158ef73a42b3d5556fc269eb362defa9c5"
+    },
+    "both": {
+      "flash": 148638,
+      "ram": 4490,
+      "sha256": "98db1be3b3a39ad36000fc183668bb158ef73a42b3d5556fc269eb362defa9c5"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-21",
+    "before": {
+      "flash": 112686,
+      "ram": 4410,
+      "sha256": "84f00f547f70d22334572e5a5c81c03ff1e3c94c9f22673c654a87c49f51b79b"
+    },
+    "both": {
+      "flash": 112686,
+      "ram": 4410,
+      "sha256": "84f00f547f70d22334572e5a5c81c03ff1e3c94c9f22673c654a87c49f51b79b"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-22",
+    "before": {
+      "flash": 145862,
+      "ram": 4623,
+      "sha256": "dc0e073fc3a865f214bd79879b3304bff5455773e4e94b30da0b93551cad2259"
+    },
+    "both": {
+      "flash": 145830,
+      "ram": 4623,
+      "sha256": "04e69d8f42a05711b613c5c873316c2f84e4e7060e59d2f967d3c690ebad75da"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-23",
+    "before": {
+      "flash": 125260,
+      "ram": 4391,
+      "sha256": "570ebdebe478b547e3fed5d4338094b60d13cc03f457e7a0d9ba95c07072d3bf"
+    },
+    "both": {
+      "flash": 125260,
+      "ram": 4391,
+      "sha256": "96ef9605bca5d164bc748e613b7abb3c3d478c1e91dff66a7193dbeebc3bbc9a"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-24",
+    "before": {
+      "flash": 121562,
+      "ram": 4446,
+      "sha256": "bcb9d8ae9e9b3453617b13643ed4a531de21cd9092f1769d9eac4313b0d525e6"
+    },
+    "both": {
+      "flash": 121562,
+      "ram": 4446,
+      "sha256": "f1f93500728095007d76813229267a449be23269e5d621d6e71aa518fd75faa8"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-25",
+    "before": {
+      "flash": 158342,
+      "ram": 4578,
+      "sha256": "63e59c6c9638043a301ef386342c749fa5faa137c24de7f7a03e8aabf6312b33"
+    },
+    "both": {
+      "flash": 158342,
+      "ram": 4578,
+      "sha256": "ae6cc7d9479c2d5992b4c5621b49e6d34e0378522aa1bd035d17e3cd56d83f5d"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-26",
+    "before": {
+      "flash": 139708,
+      "ram": 4636,
+      "sha256": "ed057e5f3930f88656f489465b6780992b86e9623d0192c6aa6cd61b32543047"
+    },
+    "both": {
+      "flash": 139676,
+      "ram": 4636,
+      "sha256": "9b1f3e0c443cd7a53d6b39618997739149464fe4005d7a859a3fd9d1b60d4e7b"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-27",
+    "before": {
+      "flash": 120836,
+      "ram": 4423,
+      "sha256": "4977d51dfbad9dfbb53f23142836ea8d8fd7f14a85ef211aa3f86094d7663443"
+    },
+    "both": {
+      "flash": 120836,
+      "ram": 4423,
+      "sha256": "c9daf384334d87b1853ce5a9c0075ca5470fadd4d8a84b869bf9de2163c18bf3"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-28",
+    "before": {
+      "flash": 115790,
+      "ram": 4464,
+      "sha256": "f874518f69c1fc86536e3983b6ec5392d76152f6e1b8368c4c16cc139e35f980"
+    },
+    "both": {
+      "flash": 115790,
+      "ram": 4464,
+      "sha256": "f874518f69c1fc86536e3983b6ec5392d76152f6e1b8368c4c16cc139e35f980"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-29",
+    "before": {
+      "flash": 154104,
+      "ram": 4588,
+      "sha256": "0a76f3e405f0c345a5b9e1fb407de11eeb15e611353bffec546b34caf6b15933"
+    },
+    "both": {
+      "flash": 154104,
+      "ram": 4588,
+      "sha256": "0a76f3e405f0c345a5b9e1fb407de11eeb15e611353bffec546b34caf6b15933"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-30",
+    "before": {
+      "flash": 138050,
+      "ram": 4458,
+      "sha256": "3783ec9022b9d17c2ae731d4e557c32e29599024782856ac435607ca152f510e"
+    },
+    "both": {
+      "flash": 138018,
+      "ram": 4458,
+      "sha256": "94a9b24831991524f64fb25bdbdd00c1272553caecfdfde244fffd106eece498"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-31",
+    "before": {
+      "flash": 132730,
+      "ram": 4493,
+      "sha256": "64431e6ea713bd8c595decba66b6433d6fc0076a8966d752dd2188d6f1977af4"
+    },
+    "both": {
+      "flash": 132698,
+      "ram": 4493,
+      "sha256": "86f9e787314fd052e4288dfeb2bcfb01f5b92f0bf729650615e1bce5e97f2e31"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-32",
+    "before": {
+      "flash": 171374,
+      "ram": 4632,
+      "sha256": "b6d697dddfcff23dbe356a7cdf2557db195360f8c5eb4683ffcd5d56bada51aa"
+    },
+    "both": {
+      "flash": 171342,
+      "ram": 4632,
+      "sha256": "27a6786a82ca7646f6256f02e02853fba17430769b12eb578c2652a912c5fead"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-33",
+    "before": {
+      "flash": 113998,
+      "ram": 4275,
+      "sha256": "d11096f261e40b4ec31d1004e2b0a41e400c4df8985b3540527e9c80b770594a"
+    },
+    "both": {
+      "flash": 113998,
+      "ram": 4275,
+      "sha256": "8650dde7faeaebe3fa4b6ec509b8446c19d39d7ddc2c3f7db6d44cd1a4110e12"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-34",
+    "before": {
+      "flash": 152252,
+      "ram": 4419,
+      "sha256": "1bacdbf971eef6a37b3f1d91a11401df8b214f88c9e2673264458d1465e654b5"
+    },
+    "both": {
+      "flash": 152252,
+      "ram": 4419,
+      "sha256": "6e7c12f99ffd718698e9e13e0c940eb31b6ac3a92cc211cc3f47f616c801aa53"
+    },
+    "pass": true
+  },
+  {
+    "key": "cover-35",
+    "before": {
+      "flash": 147362,
+      "ram": 4463,
+      "sha256": "348d406e93e7ead21dc60b667a858e28029a04a51725c2cfa770c9d76454fde2"
+    },
+    "both": {
+      "flash": 147362,
+      "ram": 4463,
+      "sha256": "348d406e93e7ead21dc60b667a858e28029a04a51725c2cfa770c9d76454fde2"
+    },
+    "pass": true
+  },
+  {
+    "key": "mixed-0",
+    "before": {
+      "flash": 140274,
+      "ram": 4369,
+      "sha256": "84cb2187306990ed54d424cead5e8eccb163d9f0c43aad72198395bf3ec51a0a"
+    },
+    "both": {
+      "flash": 140274,
+      "ram": 4369,
+      "sha256": "f044cf61eeeabb993672ececa221eea03daa2e91a860b61bad48d0ff7aa211eb"
+    },
+    "pass": true
+  },
+  {
+    "key": "mixed-1",
+    "before": {
+      "flash": 91560,
+      "ram": 4559,
+      "sha256": "1cdb7e47ac6895f797b05e7f98155898cd65862b7b0c9c837c17cd9b3049e8bc"
+    },
+    "both": {
+      "flash": 91560,
+      "ram": 4559,
+      "sha256": "1cdb7e47ac6895f797b05e7f98155898cd65862b7b0c9c837c17cd9b3049e8bc"
+    },
+    "pass": true
+  },
+  {
+    "key": "mixed-2",
+    "before": {
+      "flash": 113660,
+      "ram": 4400,
+      "sha256": "0a1d91dd5279333bad63b906be982a00a47fcac98976f70d51749a5c96faf65e"
+    },
+    "both": {
+      "flash": 113660,
+      "ram": 4400,
+      "sha256": "a5f59b40658bab95511717d7ee4511f36672f56a7b42b7c580ed1d1639eb871c"
+    },
+    "pass": true
+  },
+  {
+    "key": "mixed-3",
+    "before": {
+      "flash": 144714,
+      "ram": 4889,
+      "sha256": "982f4a6b941f626863c8e62318364868e7e34397f2fd2ffe7bfafb95554fa4d6"
+    },
+    "both": {
+      "flash": 144686,
+      "ram": 4889,
+      "sha256": "d325a15fd960b114989a8bc2eb6210d0f2a56477c51fb04c2e4c40d766728a41"
+    },
+    "pass": true
+  },
+  {
+    "key": "mixed-4",
+    "before": {
+      "flash": 140370,
+      "ram": 4473,
+      "sha256": "9da92603cb41a781354a5d92a50a723a60123eb9450c38b634bac967069c82a1"
+    },
+    "both": {
+      "flash": 140338,
+      "ram": 4473,
+      "sha256": "e25344aded67da059931e9218ad32c715b31dc89410652dcb6d14a25594bfaf6"
+    },
+    "pass": true
+  },
+  {
+    "key": "mixed-5",
+    "before": {
+      "flash": 142030,
+      "ram": 4970,
+      "sha256": "9d3cb638854209234f31fa4adb846b76c63c49c2a41311522daf30919229cd08"
+    },
+    "both": {
+      "flash": 142030,
+      "ram": 4970,
+      "sha256": "9268ed5e0462eb218eb68e4b46a40db8e66159cfcd3a1e779030a56572563ae3"
+    },
+    "pass": true
+  },
+  {
+    "key": "mixed-6",
+    "before": {
+      "flash": 106712,
+      "ram": 4215,
+      "sha256": "049a25bbe343a5162e0b48bdb01ff3a01153317316e264ae213dd0f7a4796d9e"
+    },
+    "both": {
+      "flash": 106712,
+      "ram": 4215,
+      "sha256": "87211e039ad89ed7129aba4810cce4d47087aa7b99f39dc43e45f8ca3de5bbb5"
+    },
+    "pass": true
+  },
+  {
+    "key": "mixed-7",
+    "before": {
+      "flash": 141626,
+      "ram": 4864,
+      "sha256": "765dd4383cfb6b63a96e324f861d9a16fc6df9d1cdebd07cf4c84e6922e4d902"
+    },
+    "both": {
+      "flash": 141614,
+      "ram": 4864,
+      "sha256": "aa2f60e8f53c27569bcb03c4e5730b4f3e16f764eacb7f3a20eebefb0e250b1a"
+    },
+    "pass": true
+  },
+  {
+    "key": "usual-subset-0",
+    "before": {
+      "flash": 184582,
+      "ram": 4536,
+      "sha256": "7909e02a4ed3746baf075134473c4d3cf974ee4596508212bb9b030a65bc7fb6"
+    },
+    "both": {
+      "flash": 184362,
+      "ram": 4536,
+      "sha256": "55f7865e04ba8116438a292c327fbb3f66d46a27a7f23d224849d520e04a93bc"
+    },
+    "pass": true
+  },
+  {
+    "key": "usual-subset-1",
+    "before": {
+      "flash": 181342,
+      "ram": 4914,
+      "sha256": "2e6c313cd383caf26bfbdfa8f8b03a91d25e6472ca9587127e18a6359e165c3c"
+    },
+    "both": {
+      "flash": 181132,
+      "ram": 4914,
+      "sha256": "21e98fa5db4bcfcbaacbfc1f8294730159eb4ae6869dbc5e0e76913d166c37d8"
+    },
+    "pass": true
+  },
+  {
+    "key": "usual-subset-2",
+    "before": {
+      "flash": 230302,
+      "ram": 4768,
+      "sha256": "fda245a2396b83d3708c5e3a8229ecd53cf452afab6893a4a957c5a0093d7a4e"
+    },
+    "both": {
+      "flash": 229842,
+      "ram": 4768,
+      "sha256": "914a2aeb97cf5ac26c44eeebdb13d4c8828806377403bed781943fd5d3c83ca0"
+    },
+    "pass": true
+  },
+  {
+    "key": "usual-subset-3",
+    "before": {
+      "flash": 228344,
+      "ram": 5148,
+      "sha256": "7ae9c41bad07d3e7f598181a1c0c12fa57d90ea3e6c813a9cf0e4b8ab19bbcfb"
+    },
+    "both": {
+      "flash": 227866,
+      "ram": 5148,
+      "sha256": "c349550a6bf77b57b5a1b5c74493eadee00f8a58145ba40670d3aa2eff6196f8"
+    },
+    "pass": true
+  }
+]
