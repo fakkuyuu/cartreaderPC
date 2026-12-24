@@ -1,7 +1,12 @@
-name: PC136 R19 portable hybrid
+name: PC136 R20 Windows package
 on:
   push:
-    branches: [experiment/pc136-size-19]
+    branches: [experiment/pc136-size-20]
+    paths:
+      - 'Cart_Reader/data/PC136/**'
+      - 'tests/pc136-size-20/measurements.json'
+      - 'tests/pc136-size-19/**'
+      - '.github/workflows/pc136-hybrid.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,15 +19,16 @@ jobs:
           fetch-depth: 0
       - run: |
           set -eo pipefail
-          request=tests/pc136-size-19/request.json
+          request=tests/pc136-size-20/request.json
           ref=$(jq -er .candidates[0].head "$request")
           git merge-base --is-ancestor "$ref" HEAD
-          git diff --exit-code "$ref" HEAD -- Cart_Reader/
+          git diff --exit-code "$ref" HEAD -- Cart_Reader/ ':!Cart_Reader/data/'
           git diff --exit-code "$(jq -er .base "$request")" HEAD -- Cart_Reader/Config.h
           git show origin/experiment/size-measurement-results:size-measurements/candidate-ledger.json > "$RUNNER_TEMP/ledger.json"
           python3 .github/scripts/size-candidate-ledger.py precheck --repo . --request "$request" --ledger "$RUNNER_TEMP/ledger.json" --out "$RUNNER_TEMP/check.json"
           jq -e '.eligible_count == 1 and .ledger_entries_seen > 0' "$RUNNER_TEMP/check.json"
           python3 -B tests/pc136-size-18/check.py
+          python3 -B tests/pc136-size-19/selector.py
           python3 -B tests/pc136-size-19/manifest.py
   portable:
     needs: precheck
@@ -52,19 +58,22 @@ jobs:
           ./.github/scripts/package-portable.ps1
           $log = Get-Content "$env:RUNNER_TEMP/ide-check/avr-build/pc136-local/report.txt"
           $log
-          if (!($log -match '^known basic-HW3-0 ') -or !($log -match '^linked 177902 4480 ')) {
-            throw 'Expected verified R18 image from the packaged IDE'
+          $images = Get-Content 'tests/pc136-size-20/measurements.json' -Raw | ConvertFrom-Json
+          $target = ($images | Where-Object { $_.key -eq 'basic-HW3-0' }).both
+          $expected = "linked $($target.flash) $($target.ram) $($target.sha256)"
+          if (!($log -match '^known basic-HW3-0 ') -or !($log -contains $expected)) {
+            throw 'Expected verified R20 image from the packaged IDE'
           }
       - uses: actions/upload-artifact@v4
         with:
-          name: PC136-R19-Portable-Windows
+          name: PC136-R20-Portable-Windows
           path: ${{ runner.temp }}/CartReaderPC-PC136-Portable.zip
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: PC136-R19-Sketch
+          name: PC136-R20-Sketch
           path: ${{ runner.temp }}/sketch.zip
           compression-level: 0
           if-no-files-found: error

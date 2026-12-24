@@ -2,6 +2,12 @@ name: PC136 R20 common code measurements
 on:
   push:
     branches: [experiment/pc136-size-20]
+    paths:
+      - 'Cart_Reader/**'
+      - '!Cart_Reader/data/**'
+      - 'tests/pc136-size-20/request.json'
+      - 'tests/pc136-size-20/*.py'
+      - 'tests/pc136-size-20/check-ui.cpp'
   workflow_dispatch:
 permissions:
   contents: read
