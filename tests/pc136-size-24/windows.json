@@ -1,0 +1,178 @@
+{
+  "branch": "experiment/pc136-size-24",
+  "base": "dad9df7fc16f09b78a4801174198e887aefb0cf5",
+  "source": "9e55554829f42aafb3d4cd4a34f45fdbfe996dcf",
+  "measurementCommit": "b61cf718d38addadb61db4dbc7ab62b6c69108c1",
+  "measurementRun": 51609961115,
+  "packagingCommit": "1b71c4d9f660e68127562b26d2cb68bac496da04",
+  "run": 51610830178,
+  "pcRun": 51610830195,
+  "pcJob": 159522378019,
+  "physicalHardware": false,
+  "artifacts": [
+    {
+      "id": 17778248819,
+      "name": "PC136-R24-Sketch",
+      "size": 558228,
+      "digest": "sha256:a6bab9c5013e60b2d5d98fd9ffc173121a313a3afc893387f44289bf0149771d",
+      "expires": "2027-01-23T15:07:07Z"
+    },
+    {
+      "id": 17777934688,
+      "name": "PC136-R24-Portable-Windows",
+      "size": 362892999,
+      "digest": "sha256:27bcfaf93e727e44ed06dbcbe45607901ea790c77d1207ab806820854e69e9c5",
+      "expires": "2027-01-23T15:07:04Z"
+    }
+  ],
+  "jobs": {
+    "precheck": {
+      "id": 159522377965,
+      "status": "success"
+    },
+    "package": {
+      "id": 159522521127,
+      "status": "success"
+    },
+    "usual-HW3-0": {
+      "id": 159522521401,
+      "status": "success",
+      "log": [
+        "R19 usual-HW3-0 known usual-HW3-0 focused 205160 4655 5f659728ddb26ddc25bc5ec6c9e492370fbe14275c8af85310a909d11019261f",
+        "R19 usual-HW3-0 linked 205160 4655 5f659728ddb26ddc25bc5ec6c9e492370fbe14275c8af85310a909d11019261f",
+        "R19 usual-HW3-0 known elapsed_ms=41742",
+        "PC136 original build settings restored."
+      ]
+    },
+    "usual-HW5-1": {
+      "id": 159522521402,
+      "status": "success",
+      "log": [
+        "R19 usual-HW5-1 known usual-HW5-1 focused 234088 5230 74ca764a922a393d934cbd04af33ac126b7a533b82683ea712f54dd3e47db9ab",
+        "R19 usual-HW5-1 linked 234088 5230 74ca764a922a393d934cbd04af33ac126b7a533b82683ea712f54dd3e47db9ab",
+        "R19 usual-HW5-1 known elapsed_ms=47953",
+        "PC136 original build settings restored."
+      ]
+    },
+    "usual-HW3-1": {
+      "id": 159522521403,
+      "status": "success",
+      "log": [
+        "R19 usual-HW3-1 known usual-HW3-1 focused 237372 4852 a0bd1ce00788da2eaa31b7357bc30877db7783dc8bed8bf722c853c973408d53",
+        "R19 usual-HW3-1 linked 237372 4852 a0bd1ce00788da2eaa31b7357bc30877db7783dc8bed8bf722c853c973408d53",
+        "R19 usual-HW3-1 known elapsed_ms=46921",
+        "PC136 original build settings restored."
+      ]
+    },
+    "basic-HW5-1": {
+      "id": 159522521404,
+      "status": "success",
+      "log": [
+        "R19 basic-HW5-1 known basic-HW5-1 focused 202046 5054 a1fb875d24c4468950a00f738b4704a1963e1284390faeb646317481bce7117e",
+        "R19 basic-HW5-1 linked 202046 5054 a1fb875d24c4468950a00f738b4704a1963e1284390faeb646317481bce7117e",
+        "R19 basic-HW5-1 known elapsed_ms=44474",
+        "PC136 original build settings restored."
+      ]
+    },
+    "basic-HW3-1": {
+      "id": 159522521413,
+      "status": "success",
+      "log": [
+        "R19 basic-HW3-1 known basic-HW3-1 focused 202416 4676 c494c5d041ecb4daaed67ee5cfa62c91ae0ef559ec794c9ab6b1ac7abb96c87d",
+        "R19 basic-HW3-1 linked 202416 4676 c494c5d041ecb4daaed67ee5cfa62c91ae0ef559ec794c9ab6b1ac7abb96c87d",
+        "R19 basic-HW3-1 known elapsed_ms=44263",
+        "PC136 original build settings restored."
+      ]
+    },
+    "single-WSV": {
+      "id": 159522521456,
+      "status": "success",
+      "log": [
+        "R19 single-WSV known single-WSV all 65388 3693 b33fea2ed7d1af8d76eb29a350033ce3d24f9a2bf59dbabe2f55181f85d2cabe",
+        "R19 single-WSV linked 65388 3693 b33fea2ed7d1af8d76eb29a350033ce3d24f9a2bf59dbabe2f55181f85d2cabe",
+        "R19 single-WSV known elapsed_ms=33551",
+        "PC136 original build settings restored."
+      ]
+    },
+    "custom13": {
+      "id": 159522521480,
+      "status": "success",
+      "log": [
+        "R19 custom13 measuring 0fb9b3a88055f78ebd6417d15d30dd566a9614caab16b047c40cc80003990e9d settings=f46775164e709a374cfec7de9bdc3080f90b795d97c7f9eef9f80b9ceae05971 source=0b3821ac3bf8f353fe6a7e55ad1cfa29b86e015c60d3bc5e9a52ba800a0ced81 tools=af8d59c7549613813213e1e1eaf0fe7db356895e0a28cca6b7fd00e2e9d0b719",
+        "R19 custom13 trial 0 229818 4810 d28c690b9fb266321ac2623ba3c4aa9c37c97779008416a5b7e13e250b526890",
+        "R19 custom13 trial 1 229552 4810 010dc474db6369f72f1877d0f4b17435dba80ec40fc519cd46115045079f5909",
+        "R19 custom13 trial 2 229630 4810 76ebffe4f0b2c4ec47ee8cb78f57e844a34ddc6c0df40a769f7e125a216cdad3",
+        "R19 custom13 measured 1 229552 4810 010dc474db6369f72f1877d0f4b17435dba80ec40fc519cd46115045079f5909 0fb9b3a88055f78ebd6417d15d30dd566a9614caab16b047c40cc80003990e9d",
+        "R19 custom13 linked 229552 4810 010dc474db6369f72f1877d0f4b17435dba80ec40fc519cd46115045079f5909",
+        "R19 custom13 measured elapsed_ms=109778",
+        "R19 usual-HW3-1 known usual-HW3-1 focused 237372 4852 a0bd1ce00788da2eaa31b7357bc30877db7783dc8bed8bf722c853c973408d53",
+        "R19 usual-HW3-1 linked 237372 4852 a0bd1ce00788da2eaa31b7357bc30877db7783dc8bed8bf722c853c973408d53",
+        "R19 usual-HW3-1 known elapsed_ms=34470",
+        "R19 custom13 cached 1 229552 4810 010dc474db6369f72f1877d0f4b17435dba80ec40fc519cd46115045079f5909 0fb9b3a88055f78ebd6417d15d30dd566a9614caab16b047c40cc80003990e9d",
+        "R19 custom13 linked 229552 4810 010dc474db6369f72f1877d0f4b17435dba80ec40fc519cd46115045079f5909",
+        "R19 custom13 cached elapsed_ms=35458",
+        "PC136 original build settings restored."
+      ]
+    },
+    "basic-HW5-0": {
+      "id": 159522521507,
+      "status": "success",
+      "log": [
+        "R19 basic-HW5-0 known basic-HW5-0 all 174442 4858 735c74f5023f7474514f71f5c091b4292f56e3272f1b0723985e90ea3ed05bb9",
+        "R19 basic-HW5-0 linked 174442 4858 735c74f5023f7474514f71f5c091b4292f56e3272f1b0723985e90ea3ed05bb9",
+        "R19 basic-HW5-0 known elapsed_ms=35325",
+        "PC136 original build settings restored."
+      ]
+    },
+    "basic-HW3-0": {
+      "id": 159522521523,
+      "status": "success",
+      "log": [
+        "R19 PASS selection, limits, RAM, cache validation, firmware and 101 known profiles",
+        "R19 basic-HW3-0 known basic-HW3-0 all 175082 4480 8d387170b2a4f800dfd5c678f6388123b61f9ceadb62cf8923d34dfe7e1f07b9",
+        "R19 basic-HW3-0 linked 175082 4480 8d387170b2a4f800dfd5c678f6388123b61f9ceadb62cf8923d34dfe7e1f07b9",
+        "R19 basic-HW3-0 known elapsed_ms=36423",
+        "PC136 disabled",
+        "PC136 fallback R18: The system cannot find the file specified",
+        "PC136 original build settings restored."
+      ]
+    },
+    "custom7": {
+      "id": 159522521531,
+      "status": "success",
+      "log": [
+        "R19 custom7 measuring 58bbfbb969d3edec3a53a09606326b43265923ad195f0d4a22242a8547b0434f settings=02ab2b31a524913ce35c3dae7e58fdaf58baed219da24e14da44a780e8d4e798 source=0b3821ac3bf8f353fe6a7e55ad1cfa29b86e015c60d3bc5e9a52ba800a0ced81 tools=af8d59c7549613813213e1e1eaf0fe7db356895e0a28cca6b7fd00e2e9d0b719",
+        "R19 custom7 trial 0 181884 4905 5c6d41c649b2a8de8cd5fa9021c1a5c4db1827eebd5772a6d5febb2abd8305fd",
+        "R19 custom7 trial 1 181672 4905 31691e932857d808091609031ac692eec3ba2c06b2eb69ef53d63155f3b736f9",
+        "R19 custom7 trial 2 181660 4905 54f9c970b943838f08ae0084abf34018ebb4f9fba14dac0e3ebe0b33414dbae1",
+        "R19 custom7 measured 2 181660 4905 54f9c970b943838f08ae0084abf34018ebb4f9fba14dac0e3ebe0b33414dbae1 58bbfbb969d3edec3a53a09606326b43265923ad195f0d4a22242a8547b0434f",
+        "R19 custom7 linked 181660 4905 54f9c970b943838f08ae0084abf34018ebb4f9fba14dac0e3ebe0b33414dbae1",
+        "R19 custom7 measured elapsed_ms=102723",
+        "R19 custom7 cached 2 181660 4905 54f9c970b943838f08ae0084abf34018ebb4f9fba14dac0e3ebe0b33414dbae1 58bbfbb969d3edec3a53a09606326b43265923ad195f0d4a22242a8547b0434f",
+        "R19 custom7 linked 181660 4905 54f9c970b943838f08ae0084abf34018ebb4f9fba14dac0e3ebe0b33414dbae1",
+        "R19 custom7 cached elapsed_ms=15928",
+        "PC136 original build settings restored."
+      ]
+    },
+    "single-CPS3": {
+      "id": 159522521544,
+      "status": "success",
+      "log": [
+        "R19 single-CPS3 known single-CPS3 baseline 92262 4007 88ebba630548957cd1cb6b7fede35cc2ea90423f64e4cc8aaa30cb5da0658fee",
+        "R19 single-CPS3 linked 92262 4007 88ebba630548957cd1cb6b7fede35cc2ea90423f64e4cc8aaa30cb5da0658fee",
+        "R19 single-CPS3 known elapsed_ms=27123",
+        "PC136 original build settings restored."
+      ]
+    },
+    "usual-HW5-0": {
+      "id": 159522521599,
+      "status": "success",
+      "log": [
+        "R19 usual-HW5-0 known usual-HW5-0 focused 201866 5035 b963088b3d561d15e8cc06d52c68d6e4879ff5c8663f8887901e9188bb68fe51",
+        "R19 usual-HW5-0 linked 201866 5035 b963088b3d561d15e8cc06d52c68d6e4879ff5c8663f8887901e9188bb68fe51",
+        "R19 usual-HW5-0 known elapsed_ms=49093",
+        "PC136 original build settings restored."
+      ]
+    }
+  }
+}
