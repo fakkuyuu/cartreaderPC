@@ -143,6 +143,9 @@ class HybridFsFile : public Stream {
 #if defined(__AVR_ATmega2560__) && defined(__GNUC__) && !defined(__clang__)
   // Share the construction code. Each handle still owns its two file objects.
   HybridFsFile() __attribute__((noinline, noclone)) {}
+  // Share teardown too. The local and remote members still clean up in
+  // reverse construction order. An explicit close here would run twice.
+  ~HybridFsFile() __attribute__((noinline, noclone)) {}
 #else
   HybridFsFile() = default;
 #endif

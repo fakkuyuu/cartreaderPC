@@ -1163,7 +1163,7 @@ void flash_PCE() {
     for (unsigned long currAddr = 0; currAddr < fileSize; currAddr += BUFSIZE) {
       myFile.read(sdBuffer, BUFSIZE);
 
-      if (currAddr % 4096 == 0) {
+      if ((uint16_t(currAddr) & 0x0FFFu) == 0) {
         blinkLED();
       }
 

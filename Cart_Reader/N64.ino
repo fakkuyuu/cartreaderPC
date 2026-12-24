@@ -2699,7 +2699,7 @@ void readRom_N64() {
 #endif
   for (unsigned long currByte = romBase; currByte < (romBase + (cartSize * 1024 * 1024)); currByte += 512) {
     // Blink led
-    if ((currByte & 0x3FFF) == 0)
+    if ((uint16_t(currByte) & 0x3FFFu) == 0)
       blinkLED();
 
     // Set the address for the next 512 bytes
@@ -2848,7 +2848,7 @@ uint32_t readRom_N64() {
     pipeline.resetBank(sdBuffer);
     for (uint32_t offset = 0; offset < totalBytes; offset += 512UL) {
       const uint32_t address = romBase + offset;
-      if (!(address & 16383UL)) blinkLED();
+      if (!(uint16_t(address) & 0x3FFFu)) blinkLED();
       if (!pipeline.ready) readSdRomSector_N64(address, pipeline.data);
       const bool more = totalBytes - offset > 512UL;
       // The next absolute address is latched inside the synchronous
@@ -2879,7 +2879,7 @@ uint32_t readRom_N64() {
   // run combined dumper + crc32 routine for better performance
   for (unsigned long currByte = romBase; currByte < (romBase + (cartSize * 1024 * 1024)); currByte += 1024) {
     // Blink led
-    if (currByte % 16384 == 0)
+    if ((uint16_t(currByte) & 0x3FFFu) == 0)
       blinkLED();
 
     // Keep both 512-byte transfers, their safety NOPs and profiling order.
@@ -3883,7 +3883,7 @@ static void backupAccessoryRange_N64(unsigned long start, unsigned long end) __a
 static void backupAccessoryRange_N64(unsigned long start, unsigned long end) {
   for (unsigned long currByte = start; currByte < end; currByte += 512) {
     // Blink led
-    if (currByte % 16384 == 0)
+    if ((uint16_t(currByte) & 0x3FFFu) == 0)
       blinkLED();
 
     // Set the address for the next 512 bytes

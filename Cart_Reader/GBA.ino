@@ -1509,7 +1509,7 @@ void readROM_GBA() {
   // Read rom
   for (unsigned long myAddress = 0; myAddress < cartSize;) {
     // Blink led
-    if (myAddress % 16384 == 0)
+    if ((uint16_t(myAddress) & 0x3FFFu) == 0)
       blinkLED();
 
     uint32_t readStart=PcLink::profileReadStart();

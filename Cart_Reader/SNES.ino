@@ -780,7 +780,7 @@ static void readRomBanks_SNES(unsigned int start, unsigned int total, FsFile* fi
       file->write(sdBuffer, 512);
       // The bank start already toggles LED; only interior 16 KiB boundaries
       // need further toggles on SD. Preserve PC-storage cadence.
-      if (!physicalSd || (currByte && !(currByte & 0x3FFF))) blinkLED();
+      if (!physicalSd || (currByte && !(uint16_t(currByte) & 0x3FFFu))) blinkLED();
 
       // exit while(1) loop once the uint16_t currByte overflows from 0xffff to 0 (current bank is done)
       if (currByte == 0) break;
@@ -1644,7 +1644,7 @@ static bool readFastRomBanks_SNES(const SnesSdFastRomPlan& plan, SnesSdFastCrcSt
       if (ready) data = next;
 #endif
       // Physical SD: one toggle per 16 KiB, including the bank start above.
-      if (nextAddress && !(nextAddress & 0x3FFF)) blinkLED();
+      if (nextAddress && !(uint16_t(nextAddress) & 0x3FFFu)) blinkLED();
       address = nextAddress;
     } while (address != 0);
     if (ok) drawSdRomProgress(uint32_t(++processedBanks) * 1024UL, progressTotal);

@@ -1640,7 +1640,7 @@ void readROM_MD() {
     }
 
     for (unsigned long currBuffer = 0; currBuffer < cartSize / 2; currBuffer += 512) {
-      if (currBuffer % 16384 == 0) blinkLED();
+      if ((uint16_t(currBuffer) & 0x3FFFu) == 0) blinkLED();
 
       for (uint8_t half = 0; half < 2; ++half) {
         const uint32_t blockAddress = currBuffer + ((uint32_t)half * 256UL);
@@ -1679,7 +1679,7 @@ void readROM_MD() {
 
   for (unsigned long currBuffer = 0; currBuffer < cartSize / 2; currBuffer += 512) {
     // Blink led
-    if (currBuffer % 16384 == 0)
+    if ((uint16_t(currBuffer) & 0x3FFFu) == 0)
       blinkLED();
 
     // SSF2 and Demons of Asteborg bank switches occur at eleven aligned boundaries.
@@ -1700,7 +1700,7 @@ void readROM_MD() {
   if (SnKmode >= 2) {
     for (unsigned long currBuffer = 0; currBuffer < cartSizeLockon / 2; currBuffer += 512) {
       // Blink led
-      if (currBuffer % 16384 == 0)
+      if ((uint16_t(currBuffer) & 0x3FFFu) == 0)
         blinkLED();
 
 
@@ -1714,7 +1714,7 @@ void readROM_MD() {
   if (SnKmode == 3) {
     for (unsigned long currBuffer = 0; currBuffer < cartSizeSonic2 / 2; currBuffer += 512) {
       // Blink led
-      if (currBuffer % 16384 == 0)
+      if ((uint16_t(currBuffer) & 0x3FFFu) == 0)
         blinkLED();
 
 
@@ -1963,7 +1963,7 @@ static void writeReproR9_MD(bool buffered) {
   for (unsigned long curr = 0; curr < totalProgressBar; curr += step) {
     if (buffered) readSdBufferBlock();
     else readSdBuffer128();
-    if (curr % 4096 == 0) blinkLED();
+    if ((uint16_t(curr) & 0x0FFFu) == 0) blinkLED();
 
     if (buffered) {
       for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += 32) {
@@ -2062,7 +2062,7 @@ void blankcheck_MD() {
       currByte = flashSize / 2;
       blank = 0;
     }
-    if (currByte % 4096 == 0) {
+    if ((uint16_t(currByte) & 0x0FFFu) == 0) {
       blinkLED();
     }
   }
@@ -2076,7 +2076,7 @@ static void verifyFlashWordsR3_MD(unsigned long byteCount, byte currChip, bool a
 static void verifyFlashWordsR3_MD(unsigned long byteCount, byte currChip, bool activityLed) {
   const unsigned long chipMask = currChip == 1 ? (1UL << 20) : 0;
   for (unsigned long a = 0; a < byteCount / 2; a += 256) {
-    if (activityLed && a % 4096 == 0) blinkLED();
+    if (activityLed && (uint16_t(a) & 0x0FFFu) == 0) blinkLED();
     readSdBufferBlock();
     for (int c = 0; c < 256; c++) {
       word currWord = ((sdBuffer[c*2] & 0xFF) << 8) | (sdBuffer[c*2 + 1] & 0xFF);
@@ -2268,14 +2268,23 @@ void writeWord_CM(unsigned long myAddress, word myData) {  // Codemasters
 }
 
 // EEPROM COMMANDS
+// Only the low byte is driven by these EEPROM line patterns. The common
+// bus routine still receives its full word and the same fixed address.
+static void __attribute__((noinline, noclone)) writeEepromLines_MD(byte lines) {
+  writeWord_MD(0x100000, lines);
+}
+
+// Acclaim has separate strobes. Always update SDA first, including repeats.
+static void __attribute__((noinline, noclone)) setAcclaimLines_MD(byte data, byte clock) {
+  writeWord_SDA(0x100000, data);
+  writeWord_SCL(0x100000, clock);
+}
+
 void EepromStart() {
   if (eepType == 2) {               // Acclaim Type 2
-    writeWord_SDA(0x100000, 0x00);  // sda low
-    writeWord_SCL(0x100000, 0x00);  // scl low
-    writeWord_SDA(0x100000, 0x01);  // sda high
-    writeWord_SCL(0x100000, 0x01);  // scl high
-    writeWord_SDA(0x100000, 0x00);  // sda low
-    writeWord_SCL(0x100000, 0x00);  // scl low
+    setAcclaimLines_MD(0x00, 0x00);
+    setAcclaimLines_MD(0x01, 0x01);
+    setAcclaimLines_MD(0x00, 0x00);
   } else if (eepType == 5) {        // Codemasters
     writeWord_CM(0x180000, 0x00);   // sda low, scl low
     writeWord_CM(0x180000, 0x02);   // sda low, scl high
@@ -2285,27 +2294,25 @@ void EepromStart() {
   } else {
     const byte highValue = eepType == 4 ? 0xC0 : 0x03;
     const byte lowValue = eepType == 4 ? 0x40 : 0x02;
-    writeWord_MD(0x100000, 0x00);  // sda low, scl low
-    writeWord_MD(0x100000, highValue);
-    writeWord_MD(0x100000, lowValue);
-    writeWord_MD(0x100000, 0x00);  // START
+    writeEepromLines_MD(0x00);  // sda low, scl low
+    writeEepromLines_MD(highValue);
+    writeEepromLines_MD(lowValue);
+    writeEepromLines_MD(0x00);  // START
   }
 }
 
 static void setEepromBit_MD(byte bitValue) __attribute__((noinline));
 static void setEepromBit_MD(byte bitValue) {
   if (eepType == 2) {
-    writeWord_SDA(0x100000, bitValue);
-    writeWord_SCL(0x100000, 0x01);
-    writeWord_SDA(0x100000, bitValue);
-    writeWord_SCL(0x100000, 0x00);
+    setAcclaimLines_MD(bitValue, 0x01);
+    setAcclaimLines_MD(bitValue, 0x00);
   } else if (eepType == 4) {
     byte value = bitValue ? 0x80 : 0x00;
-    writeWord_MD(0x100000, value);
-    writeWord_MD(0x100000, value | 0x40);
-    writeWord_MD(0x100000, value);
+    writeEepromLines_MD(value);
+    writeEepromLines_MD(value | 0x40);
+    writeEepromLines_MD(value);
     if (bitValue)
-      writeWord_MD(0x100000, 0x00);
+      writeEepromLines_MD(0x00);
   } else if (eepType == 5) {
     writeWord_CM(0x180000, bitValue);
     writeWord_CM(0x180000, bitValue | 0x02);
@@ -2313,11 +2320,11 @@ static void setEepromBit_MD(byte bitValue) {
     if (bitValue)
       writeWord_CM(0x180000, 0x00);
   } else {
-    writeWord_MD(0x100000, bitValue);
-    writeWord_MD(0x100000, bitValue | 0x02);
-    writeWord_MD(0x100000, bitValue);
+    writeEepromLines_MD(bitValue);
+    writeEepromLines_MD(bitValue | 0x02);
+    writeEepromLines_MD(bitValue);
     if (bitValue)
-      writeWord_MD(0x100000, 0x00);
+      writeEepromLines_MD(0x00);
   }
 }
 
@@ -2346,49 +2353,37 @@ void EepromSetDeviceAddress(word addrhi) {  // 24C02+
   }
 }
 
+// Preserve the read address, ACK pin and 4 us wait for every sample,
+// including the final low sample. The cartridge always drives the data bus
+// only between dataIn_MD and dataOut_MD.
+static void __attribute__((noinline, noclone)) waitEepromAck_MD(unsigned long address, byte mask) {
+  bool busy;
+  do {
+    dataIn_MD();
+    busy = (readWord_MD(address) & mask) != 0;
+    dataOut_MD();
+    delayMicroseconds(4);
+  } while (busy);
+}
+
 void EepromStatus() {  // ACK
-  byte eepStatus = 1;
-  if (eepType == 1 || eepType == 3) {
-    const byte ackMask = eepType == 1 ? 0x02 : 0x01;
-    writeWord_MD(0x100000, 0x01);  // sda high, scl low
-    writeWord_MD(0x100000, 0x03);  // sda high, scl high
-    do {
-      dataIn_MD();
-      eepStatus = (readWord_MD(0x100000) & ackMask) != 0;
-      dataOut_MD();
-      delayMicroseconds(4);
-    } while (eepStatus == 1);
-    writeWord_MD(0x100000, 0x01);  // sda high, scl low
-  } else if (eepType == 2) {        // Acclaim Type 2
-    writeWord_SDA(0x100000, 0x01);  // sda high
-    writeWord_SCL(0x100000, 0x01);  // scl high
-    do {
-      dataIn_MD();
-      eepStatus = (readWord_MD(0x100000) & 0x1);
-      dataOut_MD();
-      delayMicroseconds(4);
-    } while (eepStatus == 1);
-    writeWord_SCL(0x100000, 0x00);  // scl low
-  } else if (eepType == 4) {       // EA
-    writeWord_MD(0x100000, 0x80);  // sda high, scl low
-    writeWord_MD(0x100000, 0xC0);  // sda high, scl high
-    do {
-      dataIn_MD();
-      eepStatus = ((readWord_MD(0x100000) >> 7) & 0x1);
-      dataOut_MD();
-      delayMicroseconds(4);
-    } while (eepStatus == 1);
-    writeWord_MD(0x100000, 0x80);  // sda high, scl low
-  } else if (eepType == 5) {       // Codemasters
-    writeWord_CM(0x180000, 0x01);  // sda high, scl low
-    writeWord_CM(0x180000, 0x03);  // sda high, scl high
-    do {
-      dataIn_MD();
-      eepStatus = ((readWord_MD(0x1C0000) >> 7) & 0x1);
-      dataOut_MD();
-      delayMicroseconds(4);
-    } while (eepStatus == 1);
-    writeWord_CM(0x180000, 0x01);  // sda high, scl low
+  if (eepType == 1 || eepType == 3 || eepType == 4) {
+    const byte low = eepType == 4 ? 0x80 : 0x01;
+    const byte high = eepType == 4 ? 0xC0 : 0x03;
+    const byte mask = eepType == 1 ? 0x02 : low;
+    writeEepromLines_MD(low);
+    writeEepromLines_MD(high);
+    waitEepromAck_MD(0x100000, mask);
+    writeEepromLines_MD(low);
+  } else if (eepType == 2) {  // Acclaim
+    setAcclaimLines_MD(1, 1);
+    waitEepromAck_MD(0x100000, 0x01);
+    writeWord_SCL(0x100000, 0x00);
+  } else if (eepType == 5) {  // Codemasters
+    writeWord_CM(0x180000, 0x01);
+    writeWord_CM(0x180000, 0x03);
+    waitEepromAck_MD(0x1C0000, 0x80);
+    writeWord_CM(0x180000, 0x01);
   }
 }
 
@@ -2408,21 +2403,19 @@ void EepromReadData() {
     const byte clockHigh = eepType == 4 ? 0xC0 : 0x03;
     const byte clockLow = eepType == 4 ? 0x80 : 0x01;
     for (int i = 0; i < 8; i++) {
-      writeWord_MD(0x100000, clockHigh);
+      writeEepromLines_MD(clockHigh);
       dataIn_MD();
       eepbit[i] = (readWord_MD(0x100000) >> bitShift) & 0x1;
       dataOut_MD();
-      writeWord_MD(0x100000, clockLow);
+      writeEepromLines_MD(clockLow);
     }
   } else if (eepType == 2) {  // Acclaim Type 2
     for (int i = 0; i < 8; i++) {
-      writeWord_SDA(0x100000, 0x01);  // sda high
-      writeWord_SCL(0x100000, 0x01);  // scl high
+      setAcclaimLines_MD(0x01, 0x01);
       dataIn_MD();
       eepbit[i] = (readWord_MD(0x100000) & 0x1);  // Read 0x100000 with Mask 0x1 (bit 0)
       dataOut_MD();
-      writeWord_SDA(0x100000, 0x01);  // sda high
-      writeWord_SCL(0x100000, 0x00);  // scl low
+      setAcclaimLines_MD(0x01, 0x00);
     }
   } else if (eepType == 5) {  // Codemasters
     for (int i = 0; i < 8; i++) {
@@ -2449,24 +2442,19 @@ void EepromWriteData(byte data) {
 static void finishOrStopEeprom_MD(bool stop) __attribute__((noinline));
 static void finishOrStopEeprom_MD(bool stop) {
   if (eepType == 2) {
-    writeWord_SDA(0x100000, 0x00);
-    writeWord_SCL(0x100000, stop ? 0x01 : 0x00);
-    writeWord_SDA(0x100000, 0x01);
-    writeWord_SCL(0x100000, stop ? 0x01 : 0x00);
+    setAcclaimLines_MD(0x00, stop ? 0x01 : 0x00);
+    setAcclaimLines_MD(0x01, stop ? 0x01 : 0x00);
     if (!stop) {
-      writeWord_SDA(0x100000, 0x01);
-      writeWord_SCL(0x100000, 0x01);
+      setAcclaimLines_MD(0x01, 0x01);
     }
-    writeWord_SDA(0x100000, 0x01);
-    writeWord_SCL(0x100000, 0x00);
-    writeWord_SDA(0x100000, 0x00);
-    writeWord_SCL(0x100000, 0x00);
+    setAcclaimLines_MD(0x01, 0x00);
+    setAcclaimLines_MD(0x00, 0x00);
   } else if (eepType == 4) {
-    writeWord_MD(0x100000, 0x00);
-    writeWord_MD(0x100000, stop ? 0x40 : 0x80);
-    writeWord_MD(0x100000, 0xC0);
-    writeWord_MD(0x100000, 0x80);
-    writeWord_MD(0x100000, 0x00);
+    writeEepromLines_MD(0x00);
+    writeEepromLines_MD(stop ? 0x40 : 0x80);
+    writeEepromLines_MD(0xC0);
+    writeEepromLines_MD(0x80);
+    writeEepromLines_MD(0x00);
   } else if (eepType == 5) {
     writeWord_CM(0x180000, 0x00);
     writeWord_CM(0x180000, stop ? 0x02 : 0x01);
@@ -2474,11 +2462,11 @@ static void finishOrStopEeprom_MD(bool stop) {
     writeWord_CM(0x180000, 0x01);
     writeWord_CM(0x180000, 0x00);
   } else {
-    writeWord_MD(0x100000, 0x00);
-    writeWord_MD(0x100000, stop ? 0x02 : 0x01);
-    writeWord_MD(0x100000, 0x03);
-    writeWord_MD(0x100000, 0x01);
-    writeWord_MD(0x100000, 0x00);
+    writeEepromLines_MD(0x00);
+    writeEepromLines_MD(stop ? 0x02 : 0x01);
+    writeEepromLines_MD(0x03);
+    writeEepromLines_MD(0x01);
+    writeEepromLines_MD(0x00);
   }
 }
 
@@ -2732,7 +2720,7 @@ void readRealtec_MD() {
   word d = 0;
   for (unsigned long currBuffer = 0; currBuffer < cartSize / 2; currBuffer += 256) {
     // Blink led
-    if (currBuffer % 16384 == 0)
+    if ((uint16_t(currBuffer) & 0x3FFFu) == 0)
       blinkLED();
 
     for (int currWord = 0; currWord < 256; currWord++) {
