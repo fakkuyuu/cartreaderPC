@@ -60,6 +60,7 @@
 #include "SharedFlashText.h"
 #include "OSCR.h"
 #include "AutoOptimize.h"
+#include "CompactLoops.h"
 #include "CompactUi.h"
 #include "StandaloneAuto.h"
 #include "ConnectedReaderDisplay.h"
