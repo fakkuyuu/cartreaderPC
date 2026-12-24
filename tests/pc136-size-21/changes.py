@@ -10,7 +10,10 @@ FILES = 'Cart_Reader FLASH GB GBA GBS GBM N64 NES MD SFM SNES SMS SV ST PCE MSX 
 # Pinned R20 line numbers inside the R6/R9/R11 hardware trace fixtures and
 # R16's mapper and filename checks. Leave these command sequences untouched.
 KEEP = {'NES': {602} | set(range(1300,1450)) | set(range(2170,4400)),
-        'MD': {309,1946,2828}, 'GBM': {635}}
+        'MD': {309,1946,2828}, 'GBM': {635},
+        # R20 already folds refreshMenuP17_PCE into clearAndUpdateDisplay.
+        # Calling one from the other would leave an extra AVR jump.
+        'PCE': {91}}
 STORAGE = {
     'EEPROM_readAnything(0, foldern);': 'loadDumpFolderNumber();',
     'fileSize = myFile.fileSize();': 'storeCurrentFileSize();',
