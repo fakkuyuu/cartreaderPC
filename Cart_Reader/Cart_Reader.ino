@@ -553,7 +553,7 @@ void resetArduino(void) {
 #ifdef PC_MENU
   if (PcLink::connected()) {
     // The host keeps COM open and waits for the boot-rate HELLO.
-    PcConsole.println(F("[+] Reset"));
+    pcPrintlnFlash(F("[+] Reset"));
     delay(150);
   }
 #endif
@@ -743,18 +743,18 @@ uint32_t calculateCRC(FsFile& infile) {
   if (profile) {
     const uint32_t elapsed = micros() - passStarted;
     pcPrintSdMetric(F("[SD CRC32 profile] dedicated="), dedicated);
-    PcConsole.print(F(" table=")); PcConsole.print(usedRam ? SD_SHARED_FLASH(ramName) : SD_SHARED_FLASH(flashName));
+    pcPrintFlash(F(" table=")); PcConsole.print(usedRam ? SD_SHARED_FLASH(ramName) : SD_SHARED_FLASH(flashName));
     pcPrintSdMetric(SD_SHARED_FLASH(bytes), result.bytes);
     pcPrintSdMetric(SD_SHARED_FLASH(readUs), result.readUs);
     pcPrintSdMetric(F(" crc_us="), result.crcUs);
     pcPrintSdMetric(SD_SHARED_FLASH(elapsedUs), elapsed);
     pcPrintSdMetric(F(" complete="), result.complete);
     pcPrintSdMetric(F(" restored="), restored);
-    PcConsole.print(F(" rx="));
+    pcPrintFlash(F(" rx="));
 #if SPI_DRIVER_SELECT == 3
     PcConsole.print(fusedBlocks ? F("FUSED") : F("EXT-C"));
 #else
-    PcConsole.print(F("SDFAT"));
+    pcPrintFlash(F("SDFAT"));
 #endif
     pcPrintSdMetric(SD_SHARED_FLASH(fusedBlocks), fusedBlocks);
 #if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
@@ -762,14 +762,14 @@ uint32_t calculateCRC(FsFile& infile) {
 #endif
     pcPrintSdMetric(F(" fallback_bytes="), result.bytes - fusedBlocks * 512UL);
 #if defined(__AVR__) && defined(__AVR_HAVE_MUL__) && OPTION_SD_CRC32_AVR_ASM
-    PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("AVR4") : SD_SHARED_FLASH(flashName));
+    pcPrintFlash(F(" engine=")); PcConsole.println(usedRam ? F("AVR4") : SD_SHARED_FLASH(flashName));
 #else
-    PcConsole.print(F(" engine=")); PcConsole.println(usedRam ? F("C") : SD_SHARED_FLASH(flashName));
+    pcPrintFlash(F(" engine=")); PcConsole.println(usedRam ? F("C") : SD_SHARED_FLASH(flashName));
 #endif
 #if SPI_DRIVER_SELECT == 3 && defined(HW3) && !defined(ENABLE_LCD) && OPTION_SD_CRC32_PIPELINE && OPTION_SD_CRC32_FUSED_ALIGNED
     pcPrintSdMetric(F("[SD CRC32 alignment] status="), alignment.status);
-    PcConsole.print(F(" gap_before=")); PcConsole.print(alignment.before);
-    PcConsole.print(F(" gap_after=")); PcConsole.print(alignment.after);
+    pcPrintFlash(F(" gap_before=")); PcConsole.print(alignment.before);
+    pcPrintFlash(F(" gap_after=")); PcConsole.print(alignment.after);
     pcPrintSdMetric(F(" table_lo="), tableLow);
     pcPrintSdMetricLine(F(" spi_code="), spiCode);
 #endif
@@ -1163,7 +1163,7 @@ void setDbSaveTitle(const char* input) {
 
 #ifdef PC_MENU
 static void reportControlMode(const __FlashStringHelper* mode) {
-  PcConsole.print(F("[Control] "));
+  pcPrintFlash(F("[Control] "));
   PcConsole.println(mode);
 }
 #endif
@@ -1365,8 +1365,8 @@ static void __attribute__((noinline)) beginSdRomWrite(SdRomWriteScope& scope, ui
     print_FatalError(F("SD ROM reserve/restore failed"));
   if (OPTION_VERBOSE_PROFILE && PcLink::connected()) {
     pcPrintSdMetric(F("[SD ROM write] preallocate="), uint8_t(status));
-    PcConsole.print(SD_SHARED_FLASH(dedicated)); PcConsole.print(sd.physicalDedicatedSpi());
-    PcConsole.print(SD_SHARED_FLASH(prepUs)); PcConsole.println(micros() - started);
+    pcPrintFlash(SD_SHARED_FLASH(dedicated)); PcConsole.print(sd.physicalDedicatedSpi());
+    pcPrintFlash(SD_SHARED_FLASH(prepUs)); PcConsole.println(micros() - started);
   }
 }
 static void __attribute__((noinline)) finishSdRomWrite(SdRomWriteScope& scope) {
@@ -1379,13 +1379,13 @@ static void __attribute__((noinline)) finishSdRomWrite(SdRomWriteScope& scope) {
 static void __attribute__((noinline)) reportPceWsSdMode(const SdRomWriteScope& scope, bool prefetch) {
   if (PcLink::usingPcStorage() || !PcLink::connected()) return;
   pcPrintSdMetric(F("[SD PCE/WS] reserved="), scope.expected != 0);
-  PcConsole.print(F(" dedicated=")); PcConsole.print(sd.physicalDedicatedSpi());
+  pcPrintFlash(F(" dedicated=")); PcConsole.print(sd.physicalDedicatedSpi());
   pcPrintSdMetric(F(" prefetch="), prefetch);
   const bool avrSelected = prefetch && OPTION_PCE_WS_SD_AVR && OPTION_SD_FASTCRC_TIGHT;
-  PcConsole.print(F(" avr_selected="));
+  pcPrintFlash(F(" avr_selected="));
 #if OPTION_PCE_WS_SD_PHASE46
   PcConsole.print(avrSelected);
-  PcConsole.print(F(" scheduled="));
+  pcPrintFlash(F(" scheduled="));
 #endif
   PcConsole.println(avrSelected);
 }
@@ -1761,7 +1761,7 @@ void pcAlphabetReady(byte index, const char* databaseName) {
   if (mode == CORE_NES)
     reportControlMode(F("nes-reset-supported"));
 #endif  // ENABLE_NES
-  PcConsole.print(F("[Control] alphabet\t"));
+  pcPrintFlash(F("[Control] alphabet\t"));
   PcConsole.print(index);
   PcConsole.print('\t');
   PcConsole.println(databaseName);
@@ -1918,7 +1918,7 @@ int navigateMenu(int min, int max, void (*printSelection)(int)) {
 #elif defined(SERIAL_MONITOR)
 int navigateMenu(__attribute__((unused)) int min, __attribute__((unused)) int max, void (*printSelection)(int)) {
   printSelection(0);
-  PcConsole.println(F("Enter number to change:_"));
+  pcPrintlnFlash(F("Enter number to change:_"));
   while (PcConsole.available() == 0) {}
   int selectedNumber = PcConsole.parseInt();
   fixedDelayMs<200>();
@@ -2017,7 +2017,7 @@ byte starting_letter(const char* databaseName) {
   }
   return (selection + line * 7);
 #elif defined(SERIAL_MONITOR)
-  PcConsole.println(F("Enter first letter: "));
+  pcPrintlnFlash(F("Enter first letter: "));
   while (PcConsole.available() == 0) {
   }
 
@@ -2271,7 +2271,7 @@ static void enterNesSystemMenuR51() {
 
 #ifdef ENABLE_SNES
 static void enterSnesSystemMenuR51() {
-  PcConsole.println(F("[Menu] entering SNES"));
+  pcPrintlnFlash(F("[Menu] entering SNES"));
   snsMenu();
 }
 #endif
@@ -4286,13 +4286,13 @@ void rgbLed(byte Color) {
   static byte lastReportedColor = 255;
   if (PcLink::connected() && lastReportedColor != Color) {
     lastReportedColor = Color;
-    PcConsole.print(F("[LED]\t"));
+    pcPrintFlash(F("[LED]\t"));
     static const char ledLabels[] PROGMEM = "blue\0red\0purple\0green\0turquoise\0yellow\0white\0off";
     static const byte ledOffsets[] PROGMEM = { 0, 5, 9, 16, 22, 32, 39, 45 };
     if (Color < sizeof(ledOffsets))
       PcConsole.println((const __FlashStringHelper*)(ledLabels + pgm_read_byte(&ledOffsets[Color])));
     else
-      PcConsole.println(F("unknown"));
+      pcPrintlnFlash(F("unknown"));
   }
 #endif
 }
@@ -4359,7 +4359,7 @@ static void __attribute__((noinline,noclone)) printPcMenuOptions(
   PcConsole.println(question);
   for (byte i = 0; i < num_answers; i++) {
     PcConsole.print(i);
-    PcConsole.print(F(")"));
+    pcPrintFlash(F(")"));
     PcConsole.println(answers[i]);
   }
 }
@@ -4370,10 +4370,10 @@ byte questionBox_Serial(const __FlashStringHelper* question, char answers[7][20]
   // Print menu to serial monitor
   printPcMenuOptions(question, answers, num_answers);
   // Wait for user input
-  PcConsole.println(FS(FSTRING_EMPTY));
-  PcConsole.println(F("Please browse pages with 'u'(up) and 'd'(down)"));
-  PcConsole.println(F("and enter a selection by typing a number(0-6): _ "));
-  PcConsole.println(FS(FSTRING_EMPTY));
+  pcPrintlnFlash(FS(FSTRING_EMPTY));
+  pcPrintlnFlash(F("Please browse pages with 'u'(up) and 'd'(down)"));
+  pcPrintlnFlash(F("and enter a selection by typing a number(0-6): _ "));
+  pcPrintlnFlash(FS(FSTRING_EMPTY));
   // The PC entry box sends a line (for example "0\n"). Each menu consumes
   // one selection, so discard CR/LF left by the preceding menu.
   char incomingByte;
@@ -4444,9 +4444,9 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
           drained++;
         }
         if(action=='Q' && ended && !invalid) {
-          if(!sd.browserRequest(SS)) PcConsole.println(F("[SD Browser] request failed"));
+          if(!sd.browserRequest(SS)) pcPrintlnFlash(F("[SD Browser] request failed"));
         }
-        else PcConsole.println(F("[SD Browser] PC88 tool required or invalid command"));
+        else pcPrintlnFlash(F("[SD Browser] PC88 tool required or invalid command"));
         PcLink::menuReady();
     return 1;
       }
@@ -4462,20 +4462,20 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
               myLog.print(F("OSCR ")); myLog.println(FS(FSTRING_VERSION));
               myLog.flush();
             } else {
-              PcConsole.println(F("[SD] Cannot open OSCR_LOG.txt"));
+              pcPrintlnFlash(F("[SD] Cannot open OSCR_LOG.txt"));
             }
           }
 #endif
-          PcConsole.println(F("[Storage Mode] SD"));
+          pcPrintlnFlash(F("[Storage Mode] SD"));
         } else {
-          PcConsole.println(F("[Storage Mode] SD init failed; PC retained"));
+          pcPrintlnFlash(F("[Storage Mode] SD init failed; PC retained"));
         }
         PcLink::menuReady();
     return 1;
       }
       if (incomingByte == 'J') {
         sd.selectPc();
-        PcConsole.println(F("[Storage Mode] PC"));
+        pcPrintlnFlash(F("[Storage Mode] PC"));
         PcLink::menuReady();
     return 1;
       }
@@ -4503,7 +4503,7 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
       if (incomingByte >= '0' && incomingByte < ('0' + num_answers)) {
         bootHeaderSelected=false;
         choice = incomingByte - '0';
-        PcConsole.print(F("[Menu] accepted choice="));
+        pcPrintFlash(F("[Menu] accepted choice="));
         PcConsole.println(choice);
         numPages = 0;
     return 2;
@@ -4520,10 +4520,10 @@ unsigned char questionBox_Display(const __FlashStringHelper* question, char answ
   // button and the PC keyboard/clickable menu.
   printPcMenuOptions(question, answers, num_answers);
   if (numPages > 1) {
-    PcConsole.println(F("u) Previous page"));
-    PcConsole.println(F("d) Next page"));
+    pcPrintlnFlash(F("u) Previous page"));
+    pcPrintlnFlash(F("d) Next page"));
   }
-  PcConsole.println(F("Select on reader or PC: _"));
+  pcPrintlnFlash(F("Select on reader or PC: _"));
 #endif
 redraw:
   //clear the screen
@@ -4562,7 +4562,7 @@ redraw:
 #ifdef PC_MENU
   const auto reportCursor = [&]() {
     if (PcLink::connected()) {
-      PcConsole.print(F("[Control] menu-cursor "));
+      pcPrintFlash(F("[Control] menu-cursor "));
       PcConsole.println(bootHeaderSelected ? -1 : static_cast<int>(choice));
     }
   };
@@ -4723,7 +4723,7 @@ selected:
   if (currPage != displayedPage)
     return choice;  // The caller will render the next page without executing this row.
 
-  PcConsole.print(F("[Menu] returning choice="));
+  pcPrintFlash(F("[Menu] returning choice="));
   PcConsole.println(choice);
 
 #ifdef ENABLE_GLOBAL_LOG
@@ -4833,7 +4833,7 @@ void wait_serial() {
   }
   // Result is ignored
   PcConsole.read();
-  PcConsole.println(FS(FSTRING_EMPTY));
+  pcPrintlnFlash(FS(FSTRING_EMPTY));
 }
 #endif
 

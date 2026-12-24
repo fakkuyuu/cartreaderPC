@@ -234,6 +234,10 @@ class PcSerial : public Stream {
 };
 extern PcSerial PcConsole;
 
+// Console only. Keep the two Flash-string overloads separate from display and log output.
+void pcPrintFlash(const __FlashStringHelper* text) __attribute__((noinline, noclone));
+void pcPrintlnFlash(const __FlashStringHelper* text) __attribute__((noinline, noclone));
+
 // Cold diagnostic text shared across the sketch and PcStorage.cpp.
 namespace SdSharedFlashText {
 extern const char fusedBlocks[] PROGMEM;

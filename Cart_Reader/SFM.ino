@@ -799,68 +799,34 @@ void readROM_SFM() {
 /******************************************
    29F1601 flashrom functions (NP)
  *****************************************/
-// Reset the MX29F1601 flashrom, startbank is 0xC0 for first and 0xE0 for second flashrom
-void resetFlash_SFM(int startBank) {
-  // Configure control pins
-  controlOut_SFM();
-  // Set data pins to output
-  dataOut();
+static void sendReproCommandR4_SFM(int startBank, byte command, bool hirom) __attribute__((noinline,noclone));
 
-  // Reset command sequence
-  if (romType) {
-    writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-    writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-    writeBank_SFM(startBank, 0x5555L * 2, 0xf0);
-  } else {
-    writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0xaa);
-    writeBank_SFM(0, 0x8000 + 0x2AAAL * 2, 0x55);
-    writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0xf0);
-  }
+// Reset the first or second MX29F1601 using the current mapping.
+void resetFlash_SFM(int startBank) {
+  controlOut_SFM();
+  dataOut();
+  sendReproCommandR4_SFM(startBank, 0xf0, romType);
 }
 
-// Print flashrom manufacturer and device ID
+// Read both ID bytes from the same mapping used for the command.
 void idFlash_SFM(int startBank) {
-  // Configure control pins
   controlOut_SFM();
-  // Set data pins to output
   dataOut();
+  const bool hirom = romType;
+  sendReproCommandR4_SFM(startBank, 0x90, hirom);
+  dataIn();
+  controlIn_SFM();
 
-  if (romType) {
-    // ID command sequence
-    writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-    writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-    writeBank_SFM(startBank, 0x5555L * 2, 0x90);
-
-    // Set data pins to input again
-    dataIn();
-    // Set control pins to input
-    controlIn_SFM();
-
-    // Read the two id bytes into a string
-    flashid = readBank_SFM(startBank, 0x00) << 8;
-    flashid |= readBank_SFM(startBank, 0x02);
-    formatText_P(flashid_str, sizeof(flashid_str), PSTR("%04x"), flashid);
-  } else {
-    writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0xaa);
-    writeBank_SFM(0, 0x8000 + 0x2AAAL * 2, 0x55);
-    writeBank_SFM(1, 0x8000 + 0x1555L * 2, 0x90);
-
-    // Set data pins to input again
-    dataIn();
-    // Set control pins to input
-    controlIn_SFM();
-
-    // Read the two id bytes into a string
-    flashid = readBank_SFM(0, 0x8000) << 8;
-    flashid |= readBank_SFM(0, 0x8000 + 0x02);
-    formatText_P(flashid_str, sizeof(flashid_str), PSTR("%04x"), flashid);
-  }
+  const byte bank = hirom ? startBank : 0;
+  const word base = hirom ? 0 : 0x8000;
+  flashid = readBank_SFM(bank, base) << 8;
+  flashid |= readBank_SFM(bank, base + 2);
+  formatText_P(flashid_str, sizeof(flashid_str), PSTR("%04x"), flashid);
 }
 
 // Write the flashroms by reading a file from the SD card, pos defines where in the file the reading/writing should start
 // Retain the required final-byte repeat for both address mappings.
 // Preserve the different HiROM and LoROM unlock bank/address sequences.
-static void sendReproCommandR4_SFM(int startBank, byte command, bool hirom) __attribute__((noinline,noclone));
 static void sendReproCommandR4_SFM(int startBank, byte command, bool hirom) {
   if (hirom) {
     writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
@@ -1135,10 +1101,8 @@ void readSectorProtection_SFM(byte startBank) {
   // Set data pins to output
   dataOut();
 
-  // Display Sector Protection Status
-  writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-  writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-  writeBank_SFM(startBank, 0x5555L * 2, 0x90);
+  // Protection queries always use the bank-relative unlock addresses.
+  sendReproCommandR4_SFM(startBank, 0x90, true);
 
   // Configure control pins
   controlIn_SFM();
@@ -1154,25 +1118,40 @@ void readSectorProtection_SFM(byte startBank) {
   display_Update();
 }
 
-// Read the current mapping from the hidden "page buffer" and print it
-void printMapping() {
+// Both chips use the same five page-buffer commands at address zero.
+static void __attribute__((noinline, noclone)) selectMappingPage_SFM(byte bank) {
   // Switch to write
   dataOut();
   controlOut_SFM();
 
   // Reset to defaults
-  writeBank_SFM(0xC0, 0x0000, 0x38);
-  writeBank_SFM(0xC0, 0x0000, 0xd0);
+  writeBank_SFM(bank, 0x0000, 0x38);
+  writeBank_SFM(bank, 0x0000, 0xd0);
   // Read Extended Status Register (GSR and PSR)
-  writeBank_SFM(0xC0, 0x0000, 0x71);
+  writeBank_SFM(bank, 0x0000, 0x71);
   // Page Buffer Swap
-  writeBank_SFM(0xC0, 0x0000, 0x72);
+  writeBank_SFM(bank, 0x0000, 0x72);
   // Read Page Buffer
-  writeBank_SFM(0xC0, 0x0000, 0x75);
+  writeBank_SFM(bank, 0x0000, 0x75);
 
   // Switch to read
   dataIn();
   controlIn_SFM();
+}
+
+// Mapping operations always reset both chips in this order, independent of romType.
+static void __attribute__((noinline, noclone)) resetMappingPair_SFM() {
+  dataOut();
+  controlOut_SFM();
+  sendReproCommandR4_SFM(0xC0, 0xf0, true);
+  sendReproCommandR4_SFM(0xE0, 0xf0, true);
+  dataIn();
+  controlIn_SFM();
+}
+
+// Read the current mapping from the hidden "page buffer" and print it
+void printMapping() {
+  selectMappingPage_SFM(0xC0);
 
   // Read the mapping out of the first chip
   char buffer[3];
@@ -1190,45 +1169,13 @@ void printMapping() {
   }
   display_Update();
 
-  // Switch to write
-  dataOut();
-  controlOut_SFM();
-
-  // Reset Flash
-  writeBank_SFM(0xC0, 0x5555L * 2, 0xaa);
-  writeBank_SFM(0xC0, 0x2AAAL * 2, 0x55);
-  writeBank_SFM(0xC0, 0x5555L * 2, 0xf0);
-
-  // Reset Flash
-  writeBank_SFM(0xE0, 0x5555L * 2, 0xaa);
-  writeBank_SFM(0xE0, 0x2AAAL * 2, 0x55);
-  writeBank_SFM(0xE0, 0x5555L * 2, 0xf0);
-
-  // Switch to read
-  dataIn();
-  controlIn_SFM();
+  resetMappingPair_SFM();
 }
 
 // Read the current mapping from the hidden "page buffer"
 void readMapping() {
 
-  // Switch to write
-  dataOut();
-  controlOut_SFM();
-
-  // Reset to defaults
-  writeBank_SFM(0xC0, 0x0000, 0x38);
-  writeBank_SFM(0xC0, 0x0000, 0xd0);
-  // Read Extended Status Register (GSR and PSR)
-  writeBank_SFM(0xC0, 0x0000, 0x71);
-  // Page Buffer Swap
-  writeBank_SFM(0xC0, 0x0000, 0x72);
-  // Read Page Buffer
-  writeBank_SFM(0xC0, 0x0000, 0x75);
-
-  // Switch to read
-  dataIn();
-  controlIn_SFM();
+  selectMappingPage_SFM(0xC0);
 
   // Get name, add extension and convert to char array for sd lib
   loadDumpFolderNumber();
@@ -1250,23 +1197,7 @@ void readMapping() {
     myFile.write(readBank_SFM(0xC0, currByte));
   }
 
-  // Switch to write
-  dataOut();
-  controlOut_SFM();
-
-  // Reset to defaults
-  writeBank_SFM(0xE0, 0x0000, 0x38);
-  writeBank_SFM(0xE0, 0x0000, 0xd0);
-  // Read Extended Status Register (GSR and PSR)
-  writeBank_SFM(0xE0, 0x0000, 0x71);
-  // Page Buffer Swap
-  writeBank_SFM(0xE0, 0x0000, 0x72);
-  // Read Page Buffer
-  writeBank_SFM(0xE0, 0x0000, 0x75);
-
-  // Switch to read
-  dataIn();
-  controlIn_SFM();
+  selectMappingPage_SFM(0xE0);
 
   // Read the mapping info out of the 1st chip
   for (unsigned long currByte = 0xFF00; currByte <= 0xFFFF; currByte++) {
@@ -1276,23 +1207,7 @@ void readMapping() {
   // Close the file:
   closeCurrentFile();
 
-  // Switch to write
-  dataOut();
-  controlOut_SFM();
-
-  // Reset Flash
-  writeBank_SFM(0xC0, 0x5555L * 2, 0xaa);
-  writeBank_SFM(0xC0, 0x2AAAL * 2, 0x55);
-  writeBank_SFM(0xC0, 0x5555L * 2, 0xf0);
-
-  // Reset Flash
-  writeBank_SFM(0xE0, 0x5555L * 2, 0xaa);
-  writeBank_SFM(0xE0, 0x2AAAL * 2, 0x55);
-  writeBank_SFM(0xE0, 0x5555L * 2, 0xf0);
-
-  // Switch to read
-  dataIn();
-  controlIn_SFM();
+  resetMappingPair_SFM();
 
   // Signal end of process
   print_Msg(FS(SharedFlashText::textSavedToNP));
@@ -1301,12 +1216,8 @@ void readMapping() {
 
 static void prepareSfmPageBufferP52(byte startBank, byte command) __attribute__((noinline));
 static void prepareSfmPageBufferP52(byte startBank, byte command) {
-  writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-  writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-  writeBank_SFM(startBank, 0x5555L * 2, 0x77);
-  writeBank_SFM(startBank, 0x5555L * 2, 0xaa);
-  writeBank_SFM(startBank, 0x2AAAL * 2, 0x55);
-  writeBank_SFM(startBank, 0x5555L * 2, command);
+  sendReproCommandR4_SFM(startBank, 0x77, true);
+  sendReproCommandR4_SFM(startBank, command, true);
 }
 
 void eraseMapping(byte startBank) {
@@ -1341,23 +1252,7 @@ void eraseMapping(byte startBank) {
 byte blankcheckMapping_SFM() {
   byte blank = 1;
 
-  // Switch to write
-  dataOut();
-  controlOut_SFM();
-
-  // Reset to defaults
-  writeBank_SFM(0xC0, 0x0000, 0x38);
-  writeBank_SFM(0xC0, 0x0000, 0xd0);
-  // Read Extended Status Register (GSR and PSR)
-  writeBank_SFM(0xC0, 0x0000, 0x71);
-  // Page Buffer Swap
-  writeBank_SFM(0xC0, 0x0000, 0x72);
-  // Read Page Buffer
-  writeBank_SFM(0xC0, 0x0000, 0x75);
-
-  // Switch to read
-  dataIn();
-  controlIn_SFM();
+  selectMappingPage_SFM(0xC0);
 
   // Read the mapping info out of the 1st chip
   for (unsigned long currByte = 0xFF00; currByte <= 0xFFFF; currByte++) {
@@ -1366,23 +1261,7 @@ byte blankcheckMapping_SFM() {
     }
   }
 
-  // Switch to write
-  dataOut();
-  controlOut_SFM();
-
-  // Reset to defaults
-  writeBank_SFM(0xE0, 0x0000, 0x38);
-  writeBank_SFM(0xE0, 0x0000, 0xd0);
-  // Read Extended Status Register (GSR and PSR)
-  writeBank_SFM(0xE0, 0x0000, 0x71);
-  // Page Buffer Swap
-  writeBank_SFM(0xE0, 0x0000, 0x72);
-  // Read Page Buffer
-  writeBank_SFM(0xE0, 0x0000, 0x75);
-
-  // Switch to read
-  dataIn();
-  controlIn_SFM();
+  selectMappingPage_SFM(0xE0);
 
   // Read the mapping info out of the 1st chip
   for (unsigned long currByte = 0xFF00; currByte <= 0xFFFF; currByte++) {
@@ -1391,23 +1270,7 @@ byte blankcheckMapping_SFM() {
     }
   }
 
-  // Switch to write
-  dataOut();
-  controlOut_SFM();
-
-  // Reset Flash
-  writeBank_SFM(0xC0, 0x5555L * 2, 0xaa);
-  writeBank_SFM(0xC0, 0x2AAAL * 2, 0x55);
-  writeBank_SFM(0xC0, 0x5555L * 2, 0xf0);
-
-  // Reset Flash
-  writeBank_SFM(0xE0, 0x5555L * 2, 0xaa);
-  writeBank_SFM(0xE0, 0x2AAAL * 2, 0x55);
-  writeBank_SFM(0xE0, 0x5555L * 2, 0xf0);
-
-  // Switch to read
-  dataIn();
-  controlIn_SFM();
+  resetMappingPair_SFM();
 
   return blank;
 }

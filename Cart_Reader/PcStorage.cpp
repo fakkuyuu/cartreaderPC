@@ -1509,7 +1509,7 @@ bool tryStart(uint16_t timeoutMs) {
     checkpointBlocks=negotiatedBlocks;
   }
   }
-  PcConsole.println(F("[Browser protocol] 1"));
+  pcPrintlnFlash(F("[Browser protocol] 1"));
   return true;
 no_host:
   while(Serial.available()) Serial.read();
@@ -1550,6 +1550,13 @@ const char ramName[] PROGMEM = "RAM";
 const char offName[] PROGMEM = "OFF";
 }
 
+void pcPrintFlash(const __FlashStringHelper* text) {
+  PcConsole.print(text);
+}
+void pcPrintlnFlash(const __FlashStringHelper* text) {
+  PcConsole.println(text);
+}
+
 void pcPrintSdMetric(const __FlashStringHelper* label, uint32_t value) {
   PcConsole.print(label);
   PcConsole.print(value);
@@ -1565,7 +1572,7 @@ void PcFsFile::claimCache() {
   if(!sharedFileCache) sharedFileCache=(uint8_t*)malloc(512);
   PcLink::sampleRam(PcLink::RAM_CACHE);
   if(!sharedFileCache) {
-    PcConsole.println(F("[Memory] PC file cache allocation failed (512 bytes)"));
+    pcPrintlnFlash(F("[Memory] PC file cache allocation failed (512 bytes)"));
     PcLink::stop();
   }
   if(sharedFileOwner==this) return;
@@ -1844,10 +1851,10 @@ static bool physicalPath(char* out, size_t capacity, const char* path) {
 static bool openPhysicalFile(::FsFile& file, const char* path, uint8_t flags) {
   bool opened = file.open(physicalVolume, path, flags);
   if(!opened && PcLink::connected()) {
-    PcConsole.print(F("[SD] open failed path=")); PcConsole.print(path);
+    pcPrintFlash(F("[SD] open failed path=")); PcConsole.print(path);
     pcPrintSdMetric(F(" flags="), flags);
-    PcConsole.print(F(" code=")); PcConsole.print(physicalVolume->sdErrorCode(),HEX);
-    PcConsole.print(F(" data=")); PcConsole.println(physicalVolume->sdErrorData(),HEX);
+    pcPrintFlash(F(" code=")); PcConsole.print(physicalVolume->sdErrorCode(),HEX);
+    pcPrintFlash(F(" data=")); PcConsole.println(physicalVolume->sdErrorData(),HEX);
   }
   return opened;
 }
@@ -2047,7 +2054,7 @@ bool HybridSdFs::chdir(const char* path) {
   bool ok=local.chdir(absolute);
   if(ok) strcpy(physicalCwd,absolute);
   else if(PcLink::connected()) {
-    PcConsole.print(F("[SD] chdir failed path=")); PcConsole.println(absolute);
+    pcPrintFlash(F("[SD] chdir failed path=")); PcConsole.println(absolute);
   }
   return ok;
 }
@@ -2060,7 +2067,7 @@ static bool __attribute__((noinline, noclone)) physicalRootAction(
   if (op == RootOp::Mkdir) {
     const bool ok = volume.mkdir(absolute, parents);
     if (!ok && PcLink::connected()) {
-      PcConsole.print(F("[SD] mkdir failed path="));
+      pcPrintFlash(F("[SD] mkdir failed path="));
       PcConsole.println(absolute);
     }
     return ok;
@@ -2155,13 +2162,13 @@ bool HybridSdFs::setPhysicalDedicatedSpi(bool dedicated) {
 }
 
 static bool sdBrowserFailure(const __FlashStringHelper* message) {
-  PcConsole.print(F("[SD Browser] "));
+  pcPrintFlash(F("[SD Browser] "));
   PcConsole.println(message);
   return false;
 }
 
 bool HybridSdFs::copyPhysicalToPc(uint8_t) {
-  PcConsole.println(F("[SD Browser] use PC browser for directory traversal"));
+  pcPrintlnFlash(F("[SD Browser] use PC browser for directory traversal"));
   return false;
 }
 bool HybridSdFs::listPhysicalPath(uint8_t,const char*) { return false; }
@@ -2173,12 +2180,12 @@ static bool copyOnePhysicalFile(const char* name) {
   if(!physicalVolume || !source.open(physicalVolume,name,O_READ) || source.isDir()) return false;
   PcSdFs pc;
   if(pc.exists(browserToken)) {
-    PcConsole.print(F("[SD Copy] skipped existing ")); PcConsole.println(browserToken);
+    pcPrintFlash(F("[SD Copy] skipped existing ")); PcConsole.println(browserToken);
     source.close(); return true;
   }
   PcFsFile destination;
   if(!destination.open(browserToken,O_WRITE|O_CREAT|O_TRUNC)) { source.close(); return false; }
-  PcConsole.print(F("[SD Copy] ")); PcConsole.println(browserToken);
+  pcPrintFlash(F("[SD Copy] ")); PcConsole.println(browserToken);
   uint32_t done=0, total=source.fileSize();
   while(source.available()) {
     if(PcLink::takeCancelRequest()) {
@@ -2204,7 +2211,7 @@ static bool copyOnePhysicalFile(const char* name) {
 // One request, root-based component traversal. No heap path, recursion, or
 // open ancestor stack. SdFat's current directory is restored before returning.
 static void printBrowserCopyStatus(const __FlashStringHelper* status) {
-  PcConsole.print(F("[SD Browser] copy "));
+  pcPrintFlash(F("[SD Browser] copy "));
   PcConsole.print(status);
   PcConsole.println(browserToken);
 }
@@ -2279,7 +2286,7 @@ bool __attribute__((noinline,noclone)) HybridSdFs::browserRequest(uint8_t chipSe
   if(!(count ? directory.openCwd() : directory.openRoot(physicalVolume)) || !directory.isDir()) {
     return sdBrowserFailure(reinterpret_cast<const __FlashStringHelper*>(browserOpenFailed));
   }
-  PcConsole.println(F("[SD Browser] list begin\t/"));
+  pcPrintlnFlash(F("[SD Browser] list begin\t/"));
   ::FsFile entry;
   while(entry.openNext(&directory,O_READ)) {
     PcLink::sampleRam(PcLink::RAM_LIST_ENTRY);
@@ -2288,14 +2295,14 @@ bool __attribute__((noinline,noclone)) HybridSdFs::browserRequest(uint8_t chipSe
       if(!entry.getName((char*)sdBuffer,256)) {
         return sdBrowserFailure(F("filename too long"));
       }
-      PcConsole.print(F("[SD Entry]\t")); PcConsole.print(entry.isDir()?'D':'F');
+      pcPrintFlash(F("[SD Entry]\t")); PcConsole.print(entry.isDir()?'D':'F');
       PcConsole.print('\t'); PcConsole.print((char*)sdBuffer); PcConsole.print('\t');
       PcConsole.println(entry.isDir()?0UL:(unsigned long)entry.fileSize());
     }
     entry.close();
   }
   directory.close();
-  PcConsole.println(F("[SD Browser] list complete\t/"));
+  pcPrintlnFlash(F("[SD Browser] list complete\t/"));
   PcLink::reportRam(PcLink::RAM_LIST_ENTRY);
   return true;
 }

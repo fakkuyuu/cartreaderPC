@@ -177,21 +177,21 @@ static void finishPcOptionsP32_MSX() {
 }
 
 static void pcMSXMapperReady() {
-  PcConsole.print(F("[Control] msx-options\tX\tMSX Mapper"));
+  pcPrintFlash(F("[Control] msx-options\tX\tMSX Mapper"));
   for (byte i = 0; i < msxmapcount; i++) {
     byte mapper = i;
     printOptionPrefixP31_MSX(i);
     PcConsole.print(mapper);
-    PcConsole.print(FS(SharedFlashText::textMapperLabel + sizeof(SharedFlashText::textMapperLabel) - 3));
+    pcPrintFlash(FS(SharedFlashText::textMapperLabel + sizeof(SharedFlashText::textMapperLabel) - 3));
     if (mapper < sizeof(msxMapperLabels) / sizeof(msxMapperLabels[0]))
-      PcConsole.print(FS((const char*)pgm_read_ptr(&msxMapperLabels[mapper])));
+      pcPrintFlash(FS((const char*)pgm_read_ptr(&msxMapperLabels[mapper])));
   }
   finishPcOptionsP32_MSX();
 }
 
 static void pcMSXSizeReady(char code, const __FlashStringHelper* title,
                            byte low, byte high, bool endpointsOnly, bool ramValues) {
-  PcConsole.print(F("[Control] msx-options\t"));
+  pcPrintFlash(F("[Control] msx-options\t"));
   PcConsole.print(code);
   PcConsole.print('\t');
   PcConsole.print(title);
@@ -199,7 +199,7 @@ static void pcMSXSizeReady(char code, const __FlashStringHelper* title,
     if (endpointsOnly && i != low && i != high) continue;
     printOptionPrefixP31_MSX(i);
     PcConsole.print(ramValues ? ramCapacityKiB_MSX(i) : romCapacityKiB_MSX(i));
-    PcConsole.print(FS(SharedFlashText::unitKBWithSpace));
+    pcPrintFlash(FS(SharedFlashText::unitKBWithSpace));
   }
   finishPcOptionsP32_MSX();
 }
@@ -325,14 +325,20 @@ uint8_t readData_MSX(uint16_t addr) {
   return ret;
 }
 
-void readSegment_MSX(uint32_t startaddr, uint32_t endaddr) {
-  for (uint32_t addr = startaddr; addr < endaddr; addr += 512) {
-    for (int w = 0; w < 512; w++) {
-      uint8_t temp = readData_MSX(addr + w);
-      sdBuffer[w] = temp;
+// All ROM windows below are aligned to 512 bytes. An exclusive end
+// of 0x10000 is block 128, which also fits in an eight-bit argument.
+static void __attribute__((noinline, noclone)) readBlocks_MSX(uint8_t first, uint8_t end) {
+  for (uint8_t block = first; block < end; ++block) {
+    const uint16_t addr = (uint16_t)block << 9;
+    for (uint16_t w = 0; w < 512; ++w) {
+      sdBuffer[w] = readData_MSX(addr + w);
     }
     writeSdBufferBlock();
   }
+}
+
+static inline __attribute__((always_inline)) void readSegment_MSX(uint32_t startaddr, uint32_t endaddr) {
+  readBlocks_MSX(startaddr >> 9, endaddr >> 9);
 }
 
 //******************************************
@@ -870,7 +876,7 @@ setmapper:
   String newmap;
   msxmapfound = false;
   printMapper(0);
-  PcConsole.print(F("Enter Mapper [0-14]: "));
+  pcPrintFlash(F("Enter Mapper [0-14]: "));
   while (PcConsole.available() == 0) {}
   newmap = PcConsole.readStringUntil('\n');
   PcConsole.println(newmap);
@@ -881,8 +887,8 @@ setmapper:
       msxmapfound = true;
   }
   if (msxmapfound == false) {
-    PcConsole.println(FS(SharedFlashText::textMAPPERNOTSUPPORTED));
-    PcConsole.println(FS(FSTRING_EMPTY));
+    pcPrintlnFlash(FS(SharedFlashText::textMAPPERNOTSUPPORTED));
+    pcPrintlnFlash(FS(FSTRING_EMPTY));
     newmsxmapper = 0;
     goto setmapper;
   }
@@ -991,33 +997,33 @@ void setROMSize_MSX() {
 setrom:
     String sizeROM;
     for (int i = 0; i < (msxhi - msxlo + 1); i++) {
-      PcConsole.print(FS(SharedFlashText::textSelectROMSize));
+      pcPrintFlash(FS(SharedFlashText::textSelectROMSize));
       PcConsole.print(i);
-      PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
+      pcPrintFlash(FS(SharedFlashText::equalsWithSpaces));
       PcConsole.print(displayRomCapacityKiB_MSX(i + msxlo));
-      PcConsole.println(FS(SharedFlashText::unitK));
+      pcPrintlnFlash(FS(SharedFlashText::unitK));
     }
-    PcConsole.print(FS(SharedFlashText::textEnterROMSize));
+    pcPrintFlash(FS(SharedFlashText::textEnterROMSize));
     while (PcConsole.available() == 0) {}
     sizeROM = PcConsole.readStringUntil('\n');
     PcConsole.println(sizeROM);
     newmsxsize = sizeROM.toInt() + msxlo;
     if (msxmapper == 11) {  // PAC/FM-PAC 0K/64K
       if ((newmsxsize > 0) && (newmsxsize < 4)) {
-        PcConsole.println(FS(SharedFlashText::textSIZENOTSUPPORTED));
-        PcConsole.println(FS(FSTRING_EMPTY));
+        pcPrintlnFlash(FS(SharedFlashText::textSIZENOTSUPPORTED));
+        pcPrintlnFlash(FS(FSTRING_EMPTY));
         goto setrom;
       }
     }
     if (newmsxsize > msxhi) {
-      PcConsole.println(FS(SharedFlashText::textSIZENOTSUPPORTED));
-      PcConsole.println(FS(FSTRING_EMPTY));
+      pcPrintlnFlash(FS(SharedFlashText::textSIZENOTSUPPORTED));
+      pcPrintlnFlash(FS(FSTRING_EMPTY));
       goto setrom;
     }
   }
-  PcConsole.print(FS(SharedFlashText::textROMSize));
+  pcPrintFlash(FS(SharedFlashText::textROMSize));
   PcConsole.print(displayRomCapacityKiB_MSX(newmsxsize));
-  PcConsole.println(FS(SharedFlashText::unitK));
+  pcPrintlnFlash(FS(SharedFlashText::unitK));
 #endif
   EEPROM_writeAnything(8, newmsxsize);
   msxsize = newmsxsize;
@@ -1054,33 +1060,33 @@ void setRAMSize_MSX() {
 setram:
     String sizeRAM;
     for (int i = 0; i < (msxramhi - msxramlo + 1); i++) {
-      PcConsole.print(FS(SharedFlashText::textSelectRAMSize));
+      pcPrintFlash(FS(SharedFlashText::textSelectRAMSize));
       PcConsole.print(i);
-      PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
+      pcPrintFlash(FS(SharedFlashText::equalsWithSpaces));
       PcConsole.print(ramCapacityKiB_MSX(i + msxramlo));
-      PcConsole.println(FS(SharedFlashText::unitK));
+      pcPrintlnFlash(FS(SharedFlashText::unitK));
     }
-    PcConsole.print(FS(SharedFlashText::textEnterRAMSize));
+    pcPrintFlash(FS(SharedFlashText::textEnterRAMSize));
     while (PcConsole.available() == 0) {}
     sizeRAM = PcConsole.readStringUntil('\n');
     PcConsole.println(sizeRAM);
     newmsxramsize = sizeRAM.toInt() + msxramlo;
     if (msxmapper == 7) {        // Koei 8K/32K
       if (newmsxramsize == 3) {  // 16K
-        PcConsole.println(FS(SharedFlashText::textSIZENOTSUPPORTED));
-        PcConsole.println(FS(FSTRING_EMPTY));
+        pcPrintlnFlash(FS(SharedFlashText::textSIZENOTSUPPORTED));
+        pcPrintlnFlash(FS(FSTRING_EMPTY));
         goto setram;
       }
     }
     if (newmsxramsize > msxramhi) {
-      PcConsole.println(FS(SharedFlashText::textSIZENOTSUPPORTED));
-      PcConsole.println(FS(FSTRING_EMPTY));
+      pcPrintlnFlash(FS(SharedFlashText::textSIZENOTSUPPORTED));
+      pcPrintlnFlash(FS(FSTRING_EMPTY));
       goto setram;
     }
   }
-  PcConsole.print(FS(SharedFlashText::textRAMSize));
+  pcPrintFlash(FS(SharedFlashText::textRAMSize));
   PcConsole.print(ramCapacityKiB_MSX(newmsxramsize));
-  PcConsole.println(FS(SharedFlashText::unitK));
+  pcPrintlnFlash(FS(SharedFlashText::unitK));
 #endif
   EEPROM_writeAnything(10, newmsxramsize);
   msxramsize = newmsxramsize;
@@ -1119,15 +1125,15 @@ void checkStatus_MSX() {
   println_Msg(FS(SharedFlashText::unitK));
   updateDisplayAndWait();
 #else
-  PcConsole.print(FS(SharedFlashText::textCURRENTMAPPER));
+  pcPrintFlash(FS(SharedFlashText::textCURRENTMAPPER));
   PcConsole.println(msxmapper);
-  PcConsole.print(FS(SharedFlashText::textCURRENTROMSIZE));
+  pcPrintFlash(FS(SharedFlashText::textCURRENTROMSIZE));
   PcConsole.print(displayRomCapacityKiB_MSX(msxsize));
-  PcConsole.println(FS(SharedFlashText::unitK));
-  PcConsole.print(F("CURRENT RAM SIZE: "));
+  pcPrintlnFlash(FS(SharedFlashText::unitK));
+  pcPrintFlash(F("CURRENT RAM SIZE: "));
   PcConsole.print(ramCapacityKiB_MSX(msxramsize));
-  PcConsole.println(FS(SharedFlashText::unitK));
-  PcConsole.println(FS(FSTRING_EMPTY));
+  pcPrintlnFlash(FS(SharedFlashText::unitK));
+  pcPrintlnFlash(FS(FSTRING_EMPTY));
 #endif
 }
 
@@ -1137,21 +1143,21 @@ void printMapper(byte msxmaplabel) {
   if (msxmaplabel < sizeof(msxMapperLabels) / sizeof(msxMapperLabels[0]))
     println_Msg(FS((const char*)pgm_read_ptr(&msxMapperLabels[msxmaplabel])));
 #else
-  PcConsole.println(F("0 = NONE"));
-  PcConsole.println(F("1 = ASCII8"));
-  PcConsole.println(F("2 = ASCII16"));
-  PcConsole.println(F("3 = CROSS BLAIM"));
-  PcConsole.println(F("4 = GAME MASTER 2"));
-  PcConsole.println(F("5 = HAL NOTE"));
-  PcConsole.println(F("6 = HARRY FOX YUKI"));
-  PcConsole.println(F("7 = KOEI"));
-  PcConsole.println(F("8 = KONAMI"));
-  PcConsole.println(F("9 = KONAMI SCC"));
-  PcConsole.println(F("10 = MSX-DOS2"));
-  PcConsole.println(F("11 = PAC/FM-PAC"));
-  PcConsole.println(F("12 = R-TYPE"));
-  PcConsole.println(F("13 = SUPER LODE RUNNER"));
-  PcConsole.println(F("14 = HUDSON SOFT BEE PACK"));
+  pcPrintlnFlash(F("0 = NONE"));
+  pcPrintlnFlash(F("1 = ASCII8"));
+  pcPrintlnFlash(F("2 = ASCII16"));
+  pcPrintlnFlash(F("3 = CROSS BLAIM"));
+  pcPrintlnFlash(F("4 = GAME MASTER 2"));
+  pcPrintlnFlash(F("5 = HAL NOTE"));
+  pcPrintlnFlash(F("6 = HARRY FOX YUKI"));
+  pcPrintlnFlash(F("7 = KOEI"));
+  pcPrintlnFlash(F("8 = KONAMI"));
+  pcPrintlnFlash(F("9 = KONAMI SCC"));
+  pcPrintlnFlash(F("10 = MSX-DOS2"));
+  pcPrintlnFlash(F("11 = PAC/FM-PAC"));
+  pcPrintlnFlash(F("12 = R-TYPE"));
+  pcPrintlnFlash(F("13 = SUPER LODE RUNNER"));
+  pcPrintlnFlash(F("14 = HUDSON SOFT BEE PACK"));
 #endif
 }
 
@@ -1166,7 +1172,7 @@ struct database_entry_MSX {
 
 void setRomName_MSX(const char* input) {
 #ifdef PC_MENU
-  PcConsole.print(F("[MSX Title]\t"));
+  pcPrintFlash(F("[MSX Title]\t"));
   PcConsole.println(input);
 #endif
   byte out = 0;

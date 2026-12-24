@@ -1457,7 +1457,7 @@ chooseMapper:
 #ifdef PC_MENU
   if (PcLink::connected()) {
     pcCustomControlActive = true;
-    PcConsole.print(F("[Control] nes-mapper\t"));
+    pcPrintFlash(F("[Control] nes-mapper\t"));
     PcConsole.print(newmapper);
     for (uint8_t i = 0; i < mapcount; i++) {
       PcConsole.print('\t');
@@ -1563,7 +1563,7 @@ chooseMapper:
 setmapper:
   String newmap;
   bool mapfound = false;
-  PcConsole.println(FS(SharedFlashText::textSUPPORTEDMAPPERS));
+  pcPrintlnFlash(FS(SharedFlashText::textSUPPORTEDMAPPERS));
   for (int i = 0; i < mapcount; i++) {
     mapselect = (pgm_read_word(mapsize + i) & 0x03FFu);
     PcConsole.print("[");
@@ -1571,13 +1571,13 @@ setmapper:
     PcConsole.print("]");
     if (i < mapcount - 1) {
       if ((i != 0) && ((i + 1) % 10 == 0))
-        PcConsole.println(FS(FSTRING_EMPTY));
+        pcPrintlnFlash(FS(FSTRING_EMPTY));
       else
-        PcConsole.print(F("\t"));
+        pcPrintFlash(F("\t"));
     } else
-      PcConsole.println(FS(FSTRING_EMPTY));
+      pcPrintlnFlash(FS(FSTRING_EMPTY));
   }
-  PcConsole.print(F("Enter Mapper: "));
+  pcPrintFlash(F("Enter Mapper: "));
   while (PcConsole.available() == 0) {}
   newmap = PcConsole.readStringUntil('\n');
   PcConsole.println(newmap);
@@ -1588,8 +1588,8 @@ setmapper:
       mapfound = true;
   }
   if (mapfound == false) {
-    PcConsole.println(FS(SharedFlashText::textMAPPERNOTSUPPORTED));
-    PcConsole.println(FS(FSTRING_EMPTY));
+    pcPrintlnFlash(FS(SharedFlashText::textMAPPERNOTSUPPORTED));
+    pcPrintlnFlash(FS(FSTRING_EMPTY));
     newmapper = 0;
     goto setmapper;
   }
@@ -1681,7 +1681,7 @@ static void setRomSize_NES(bool chr) {
       for (uint8_t i = lo; i <= hi; i++) {
         printMenuIndexP20_NES(i);
         PcConsole.print(nesRomSizeAt(i, chr));
-        PcConsole.print(FS(SharedFlashText::unitKBWithSpace));
+        pcPrintFlash(FS(SharedFlashText::unitKBWithSpace));
       }
       finishPcMenuP30_NES();
     }
@@ -1702,9 +1702,9 @@ selectSize:
     for (int i = 0; i < (hi - lo + 1); i++) {
       PcConsole.print((chr ? F("Select CHR Size:  ") : F("Select PRG Size:  ")));
       PcConsole.print(i);
-      PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
+      pcPrintFlash(FS(SharedFlashText::equalsWithSpaces));
       PcConsole.print(nesRomSizeAt(i + lo, chr));
-      PcConsole.println(FS(SharedFlashText::unitK));
+      pcPrintlnFlash(FS(SharedFlashText::unitK));
     }
     PcConsole.print((chr ? F("Enter CHR Size: ") : F("Enter PRG Size: ")));
     while (PcConsole.available() == 0) {}
@@ -1712,14 +1712,14 @@ selectSize:
     PcConsole.println(sizeInput);
     selected = sizeInput.toInt() + lo;
     if (selected > hi) {
-      PcConsole.println(FS(SharedFlashText::textSIZENOTSUPPORTED));
-      PcConsole.println(FS(FSTRING_EMPTY));
+      pcPrintlnFlash(FS(SharedFlashText::textSIZENOTSUPPORTED));
+      pcPrintlnFlash(FS(FSTRING_EMPTY));
       goto selectSize;
     }
   }
   PcConsole.print((chr ? F("CHR Size = ") : F("PRG Size = ")));
   PcConsole.print(nesRomSizeAt(selected, chr));
-  PcConsole.println(FS(SharedFlashText::unitK));
+  pcPrintlnFlash(FS(SharedFlashText::unitK));
 #endif
   EEPROM_writeAnything(chr ? 10 : 9, selected);
   if (chr) chrsize = selected;
@@ -1773,7 +1773,7 @@ void setRAMSize() {
     if (PcLink::connected()) {
       pcCustomControlActive = true;
       pcDirectMenuCode = 'R';
-      PcConsole.print(F("[Control] nes-options\tR\tRAM/Saveサイズ"));
+      pcPrintFlash(F("[Control] nes-options\tR\tRAM/Saveサイズ"));
       for (uint8_t i = 0; i <= ramhi; i++) {
         printMenuIndexP20_NES(i);
         PcConsole.print(ramDisplaySizeR70_NES(i));
@@ -1802,72 +1802,72 @@ void setRAMSize() {
 setram:
     String sizeRAM;
     for (int i = 0; i < (ramhi - ramlo + 1); i++) {
-      PcConsole.print(FS(SharedFlashText::textSelectRAMSize));
+      pcPrintFlash(FS(SharedFlashText::textSelectRAMSize));
       PcConsole.print(i);
-      PcConsole.print(FS(SharedFlashText::equalsWithSpaces));
+      pcPrintFlash(FS(SharedFlashText::equalsWithSpaces));
       if (mapper == 0) {
         PcConsole.print(pgm_read_byte(&(RAM[i])) / 4);
-        PcConsole.println(FS(SharedFlashText::unitK));
+        pcPrintlnFlash(FS(SharedFlashText::unitK));
       } else if ((mapper == 16) || (mapper == 159)) {
         if (mapper == 16)
           PcConsole.print(pgm_read_byte(&(RAM[i + ramlo])) * 32);
         else
           PcConsole.print(pgm_read_byte(&(RAM[i + ramlo])) * 16);
-        PcConsole.println(FS(SharedFlashText::unitB));
+        pcPrintlnFlash(FS(SharedFlashText::unitB));
       } else if (mapper == 19) {
         if (i == 2)
-          PcConsole.println(FS(SharedFlashText::text128B));
+          pcPrintlnFlash(FS(SharedFlashText::text128B));
         else {
           PcConsole.print(pgm_read_byte(&(RAM[i + ramlo])));
-          PcConsole.println(FS(SharedFlashText::unitK));
+          pcPrintlnFlash(FS(SharedFlashText::unitK));
         }
       } else {
         PcConsole.print(pgm_read_byte(&(RAM[i + ramlo])));
-        PcConsole.println(FS(SharedFlashText::unitK));
+        pcPrintlnFlash(FS(SharedFlashText::unitK));
       }
     }
-    PcConsole.print(FS(SharedFlashText::textEnterRAMSize));
+    pcPrintFlash(FS(SharedFlashText::textEnterRAMSize));
     while (PcConsole.available() == 0) {}
     sizeRAM = PcConsole.readStringUntil('\n');
     PcConsole.println(sizeRAM);
     newramsize = sizeRAM.toInt() + ramlo;
     if (newramsize > ramhi) {
-      PcConsole.println(FS(SharedFlashText::textSIZENOTSUPPORTED));
-      PcConsole.println(FS(FSTRING_EMPTY));
+      pcPrintlnFlash(FS(SharedFlashText::textSIZENOTSUPPORTED));
+      pcPrintlnFlash(FS(FSTRING_EMPTY));
       goto setram;
     }
   }
   if ((mapper == 16) || (mapper == 159)) {
     int sizeEEP = 0;
-    PcConsole.print(F("EEPROM Size = "));
+    pcPrintFlash(F("EEPROM Size = "));
     sizeEEP = pgm_read_byte(&(RAM[newramsize])) * (mapper == 16 ? 32 : 16);
     PcConsole.print(sizeEEP);
-    PcConsole.println(FS(SharedFlashText::unitB));
-    PcConsole.println(FS(FSTRING_EMPTY));
+    pcPrintlnFlash(FS(SharedFlashText::unitB));
+    pcPrintlnFlash(FS(FSTRING_EMPTY));
   } else if (mapper == 19) {
-    PcConsole.print(F("RAM Size =  "));
+    pcPrintFlash(F("RAM Size =  "));
     if (newramsize == 2)
-      PcConsole.println(FS(SharedFlashText::text128B));
+      pcPrintlnFlash(FS(SharedFlashText::text128B));
     else {
       PcConsole.print(pgm_read_byte(&(RAM[newramsize])));
-      PcConsole.println(FS(SharedFlashText::unitK));
+      pcPrintlnFlash(FS(SharedFlashText::unitK));
     }
-    PcConsole.println(FS(FSTRING_EMPTY));
+    pcPrintlnFlash(FS(FSTRING_EMPTY));
   } else if (mapper == 80) {
-    PcConsole.print(FS(SharedFlashText::textRAMSize));
+    pcPrintFlash(FS(SharedFlashText::textRAMSize));
     PcConsole.print(pgm_read_byte(&(RAM[newramsize])) * 16);
-    PcConsole.println(FS(SharedFlashText::unitB));
-    PcConsole.println(FS(FSTRING_EMPTY));
+    pcPrintlnFlash(FS(SharedFlashText::unitB));
+    pcPrintlnFlash(FS(FSTRING_EMPTY));
   } else {
-    PcConsole.print(FS(SharedFlashText::textRAMSize));
+    pcPrintFlash(FS(SharedFlashText::textRAMSize));
     if (mapper == 0)
       PcConsole.print(newramsize * 2);
     else if (mapper == 82)
       PcConsole.print(newramsize * 5);
     else
       PcConsole.print(pgm_read_byte(&(RAM[newramsize])));
-    PcConsole.println(FS(SharedFlashText::unitK));
-    PcConsole.println(FS(FSTRING_EMPTY));
+    pcPrintlnFlash(FS(SharedFlashText::unitK));
+    pcPrintlnFlash(FS(FSTRING_EMPTY));
   }
 #endif
   EEPROM_writeAnything(11, newramsize);
