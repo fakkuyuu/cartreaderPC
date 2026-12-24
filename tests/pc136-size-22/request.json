@@ -1,0 +1,37 @@
+{
+  "id": "pc136-size-22",
+  "base": "b03ddce48c1b41924f40e32a77185c1e1ee2c379",
+  "candidates": [
+    {
+      "id": "pc136-r22-share-file-construction-and-tune-avr",
+      "target": "Remove repeated per-handle initialization sequences and reduce register spills in PC136 menu, bank and programmer routines",
+      "functions": [
+        "HybridFsFile::HybridFsFile",
+        "defined",
+        "fileBrowser",
+        "calculateCRC",
+        "defined",
+        "n64ControllerMenu",
+        "defined",
+        "writeReproWordsR6_N64",
+        "defined",
+        "writeReproBufferR8_GBA",
+        "read369in1",
+        "defined",
+        "writeReproR9_MD",
+        "defined",
+        "enterNesSystemMenuR51",
+        "configureMapperP16_NES",
+        "defined",
+        "programA29040DataR3_NES",
+        "defined",
+        "visitSramBanks_SNES",
+        "defined",
+        "readMappedBanksR89_MSX",
+        "questionBox_Display"
+      ],
+      "description": "Outline the AVR HybridFsFile constructor while keeping both file objects private. Apply measured GCC 15.2 choices only on the selected functions. Test the constructor and options separately and together, retaining the PC/SD transfer kernels and all command sequences.",
+      "head": "16a7ef29365aa6cd35018ed14bfac417172af46f"
+    }
+  ]
+}
