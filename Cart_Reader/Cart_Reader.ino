@@ -534,6 +534,15 @@ bool __attribute__((noinline)) accessoryWriteOkR48() {
   return writeErrors == 0;
 }
 
+// Only menu input. Keep the signed read result (including -1) and poll once per call.
+static int __attribute__((noinline,noclone)) readPcMenuByte() {
+  return PcConsole.read();
+}
+
+static bool __attribute__((noinline,noclone)) pcMenuInputReady() {
+  return PcConsole.available() != 0;
+}
+
 // Operation mode
 CORES mode = CORE_MAX;
 
@@ -1688,8 +1697,8 @@ boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v
 #ifdef ENABLE_NES
       // Safe NES-only escape from the database candidate browser.
       // Transfer and flash routines never read commands in this loop.
-      if (mode == CORE_NES && PcConsole.available() && PcConsole.peek() == '!') {
-        PcConsole.read();
+      if (mode == CORE_NES && pcMenuInputReady() && PcConsole.peek() == '!') {
+        readPcMenuByte();
         resetArduino();
       }
 #endif  // ENABLE_NES
@@ -1823,8 +1832,8 @@ static uint32_t __attribute__((noinline,noclone)) parseBoundedHexP53(const char*
 static void __attribute__((noinline)) readDirectMenuDigitsR128(char* encoded, uint8_t digits) {
   for (uint8_t i = 0; i < digits; ++i) {
     unsigned long deadline = millis() + 3000UL;
-    while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(1);
-    int value = PcConsole.read();
+    while (!pcMenuInputReady() && (long)(millis() - deadline) < 0) delay(1);
+    int value = readPcMenuByte();
     encoded[i] = value < 0 ? '0' : (char)value;
   }
   encoded[digits] = 0;
@@ -1882,8 +1891,8 @@ int navigateMenu(int min, int max, void (*printSelection)(int)) {
 
   while (1) {
 #ifdef PC_MENU
-    if (pcDirectMenuCode && PcConsole.available() && PcConsole.peek() == pcDirectMenuCode) {
-      PcConsole.read();
+    if (pcDirectMenuCode && pcMenuInputReady() && PcConsole.peek() == pcDirectMenuCode) {
+      readPcMenuByte();
       int selected = (int)readDirectMenuHex(2);
       if (selected >= min && selected <= max) return selected;
       PcLink::menuReady();
@@ -1919,7 +1928,7 @@ int navigateMenu(int min, int max, void (*printSelection)(int)) {
 int navigateMenu(__attribute__((unused)) int min, __attribute__((unused)) int max, void (*printSelection)(int)) {
   printSelection(0);
   pcPrintlnFlash(F("Enter number to change:_"));
-  while (PcConsole.available() == 0) {}
+  while (!pcMenuInputReady()) {}
   int selectedNumber = PcConsole.parseInt();
   fixedDelayMs<200>();
   return selectedNumber;
@@ -1968,23 +1977,23 @@ byte starting_letter(const char* databaseName) {
 #ifdef PC_MENU
     // PC game-list selection sends an ASCII-hex database byte offset. This
     // avoids the reader scanning from A to Z over the serial filesystem.
-    if (PcConsole.available()) {
+    if (pcMenuInputReady()) {
       char direct = PcConsole.peek();
 #ifdef ENABLE_NES
       // One-command NES return to the system menu on manual alphabet screen.
       if (mode == CORE_NES && direct == '!') {
-        PcConsole.read();
+        readPcMenuByte();
         resetArduino();
       }
 #endif  // ENABLE_NES
       if (direct == '@') {
-        PcConsole.read();
+        readPcMenuByte();
         pcDirectDatabaseOffset = readDirectMenuHex(8);
         pcDirectDatabaseSelection = true;
         clearAndRefreshFlashLine(FS(SharedFlashText::textPleaseWait));
         break;
       } else if (direct == '?') {
-        PcConsole.read();
+        readPcMenuByte();
         selection = 6;
         line = 3;
         break;
@@ -2018,11 +2027,11 @@ byte starting_letter(const char* databaseName) {
   return (selection + line * 7);
 #elif defined(SERIAL_MONITOR)
   pcPrintlnFlash(F("Enter first letter: "));
-  while (PcConsole.available() == 0) {
+  while (!pcMenuInputReady()) {
   }
 
   // Read the incoming byte:
-  byte incomingByte = PcConsole.read();
+  byte incomingByte = readPcMenuByte();
   return incomingByte;
 #endif
 
@@ -2604,8 +2613,8 @@ void aboutScreen() {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
     uint8_t b;
 #ifdef PC_MENU
-    if (PcConsole.available()) {
-      int key = PcConsole.read();
+    if (pcMenuInputReady()) {
+      int key = readPcMenuByte();
       if (key == 'l' || key == 'L')
         b = 4;
       else if (key == ' ' || key == 'd')
@@ -4378,9 +4387,9 @@ byte questionBox_Serial(const __FlashStringHelper* question, char answers[7][20]
   // one selection, so discard CR/LF left by the preceding menu.
   char incomingByte;
   do {
-    while (PcConsole.available() == 0) {
+    while (!pcMenuInputReady()) {
     }
-    incomingByte = PcConsole.read();
+    incomingByte = readPcMenuByte();
   } while (incomingByte == '\r' || incomingByte == '\n');
 
   // Page up (u)
@@ -4430,15 +4439,15 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
       }
       if (incomingByte == 'K') {
         unsigned long deadline = millis() + 3000UL;
-        while (!PcConsole.available() && (long)(millis() - deadline) < 0) delay(5);
-        int action = PcConsole.read();
+        while (!pcMenuInputReady() && (long)(millis() - deadline) < 0) delay(5);
+        int action = readPcMenuByte();
         // New browser commands contain only Q plus newline. Drain old commands
         // without allocating a String or a path-sized stack array.
         bool ended=false, invalid=false;
         uint16_t drained=0;
         while((long)(millis()-deadline)<0 && drained<1024) {
-          if(!PcConsole.available()) { delay(1); continue; }
-          int c=PcConsole.read();
+          if(!pcMenuInputReady()) { delay(1); continue; }
+          int c=readPcMenuByte();
           if(c=='\n') { ended=true; break; }
           if(c!='\r') invalid=true;
           drained++;
@@ -4582,8 +4591,8 @@ redraw:
 #ifdef PC_MENU
     // Poll PC input without disabling the physical controls. Ignore line
     // endings left by the PC entry box.
-    if (PcConsole.available()) {
-      const char incomingByte = PcConsole.read();
+    if (pcMenuInputReady()) {
+      const char incomingByte = readPcMenuByte();
       const uint8_t pcInputResult = handlePcMenuInputR82(
           incomingByte, num_answers, bootHeaderSelected, pcButtonEvent);
       if (pcInputResult == 1) continue;
@@ -4797,10 +4806,10 @@ void checkUpdater() {
 // Using PcConsole Monitor
 #if defined(SERIAL_MONITOR) && !defined(ENABLE_OLED) && !defined(ENABLE_LCD)
 uint8_t checkButton() {
-  while (PcConsole.available() == 0) {
+  while (!pcMenuInputReady()) {
   }
   // read() can't return -1 since there's data available.
-  char incomingByte = PcConsole.read();
+  char incomingByte = readPcMenuByte();
 
   //Next
   if (incomingByte == 'd') {
@@ -4829,10 +4838,10 @@ void wait_serial() {
   if (errorLvl) {
     errorLvl = 0;
   }
-  while (PcConsole.available() == 0) {
+  while (!pcMenuInputReady()) {
   }
   // Result is ignored
-  PcConsole.read();
+  readPcMenuByte();
   pcPrintlnFlash(FS(FSTRING_EMPTY));
 }
 #endif
@@ -4842,14 +4851,14 @@ void wait_serial() {
 // Read button state
 uint8_t checkButton() {
 #ifdef PC_MENU
-  if (PcConsole.available()) {
+  if (pcMenuInputReady()) {
     // Numeric input belongs to questionBox_Display(). Peeking prevents this
     // physical-button fallback from swallowing a digit between menu polls.
     char incomingByte = PcConsole.peek();
-    if (incomingByte == 'd') { PcConsole.read(); return 1; }
-    if (incomingByte == 'u') { PcConsole.read(); return 2; }
-    if (incomingByte == ' ') { PcConsole.read(); return 3; }
-    if (incomingByte == 'l' || incomingByte == 'L') { PcConsole.read(); return 4; }
+    if (incomingByte == 'd') { readPcMenuByte(); return 1; }
+    if (incomingByte == 'u') { readPcMenuByte(); return 2; }
+    if (incomingByte == ' ') { readPcMenuByte(); return 3; }
+    if (incomingByte == 'l' || incomingByte == 'L') { readPcMenuByte(); return 4; }
   }
 #endif
 #ifdef ENABLE_BUTTON2
@@ -4942,8 +4951,8 @@ void wait_btn() {
 #endif
   while (1) {
 #ifdef PC_MENU
-    if (PcConsole.available()) {
-      PcConsole.read();
+    if (pcMenuInputReady()) {
+      readPcMenuByte();
       errorLvl = 0;
       break;
     }
