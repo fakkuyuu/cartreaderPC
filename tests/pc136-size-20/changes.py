@@ -7,7 +7,9 @@ import sys
 BASE = 'fee0eeaee7c4b0506e15b9b53f0736cb40590233'
 # R19 source lines in cartridge command sequences independently extracted by
 # the round 5/8/9/10/11 hardware trace tests. Keep these literal calls intact.
-KEEP = {'N64':{3266},'GB':{2081,2331},'GBM':{631,532},'MD':{296,298,308}}
+# Also preserve the complete NES chip creation and PRG/CHR dispatcher
+# source. R16 compares every mapper case with the firmware before compaction.
+KEEP = {'NES': set(range(1300,1450)) | set(range(2170,4400)), 'N64':{3266},'GB':{2081,2331},'GBM':{631,532},'MD':{296,298,308}}
 FILES = 'Cart_Reader FLASH GB GBA GBS GBM N64 NES MD SFM SNES SMS SV ST PCE MSX VBOY WS'.split()
 DELAYS = (10,20,50,100,200,300,400,500,1000,3000)
 WAIT = re.compile(r'(?m)^([ \t]*)delay\((\d+)\);')

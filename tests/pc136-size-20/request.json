@@ -14,7 +14,7 @@
         "display_Update"
       ],
       "description": "Extract recurring constant Arduino delay arguments and consecutive print and display updates in the main sketch, console menus and flash programming. Compare the two extractions independently and combined. Preserve the same Arduino wait durations, serial and log behaviour, selected profiles and transfer kernels.",
-      "head": "8f8620d895c2565e536871b0770d7c741265117c"
+      "head": "ded7b20e9c7334a0a2033124d7c03794249a2404"
     }
   ]
 }

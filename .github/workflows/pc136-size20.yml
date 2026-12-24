@@ -13,6 +13,10 @@ jobs:
         with:
           fetch-depth: 0
       - run: python3 -B tests/pc136-size-20/changes.py
+      - name: Check print, flush and delay ordering
+        run: |
+          g++ -std=gnu++11 -Os -Wall -Werror -ICart_Reader tests/pc136-size-20/check-ui.cpp -o "$RUNNER_TEMP/test-ui"
+          "$RUNNER_TEMP/test-ui"
       - name: Check R20 firmware identity and candidate ledger
         run: |
           set -eo pipefail
