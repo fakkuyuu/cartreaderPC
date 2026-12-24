@@ -23,6 +23,8 @@ jobs:
         run: |
           g++ -std=gnu++11 -Os -Wall -Werror -ICart_Reader tests/pc136-size-21/check-operations.cpp -o "$RUNNER_TEMP/test-ui"
           "$RUNNER_TEMP/test-ui"
+          g++ -std=gnu++11 -Os -Wall -Werror -ICart_Reader -DENABLE_GBX -DENABLE_NES -DENABLE_N64 -DENABLE_SMS -DENABLE_FLASH tests/pc136-size-21/check-operations.cpp -o "$RUNNER_TEMP/test-shared"
+          "$RUNNER_TEMP/test-shared"
       - name: Check R21 firmware identity and candidate ledger
         run: |
           set -eo pipefail

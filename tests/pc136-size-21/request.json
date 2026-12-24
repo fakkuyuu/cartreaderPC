@@ -18,7 +18,7 @@
         "blankLineAndUpdate"
       ],
       "description": "Outline fixed EEPROM folder reads, global file length stores and byte-sized constant database seek arguments. Share clear followed by constant flash text, preserve the empty RAM-string overload and reuse existing print/update pairs. Measure storage and display edits separately and together, retaining transfer kernels, all flash commands and menu settings.",
-      "head": "176eb0f738449a1335a4bc3149cc09dfd5dcdc4f"
+      "head": "059e5eda129b2d5cc0dedc8ed75cb9de044a8a8a"
     }
   ]
 }
