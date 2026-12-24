@@ -1356,7 +1356,8 @@ static void __attribute__((noinline)) createChipFile_NES(const char* prefix) {
   rgbLed(red_color);
   display_Clear();
   print_Msg(prefix);
-  printLineAndRefresh(F(".bin: no available name"));
+  println_Msg(F(".bin: no available name"));
+  display_Update();
   fatalSdError();
   rgbLed(black_color);
 }
@@ -1396,7 +1397,8 @@ void CreateRAMFileInSD() {
       if (!sd.exists(fileName) && openNamedOutputFile()) {
         print_STR(saving_to_STR, 0);
         print_Msg(filePath);
-        printLineAndRefresh(FS(SharedFlashText::pathEllipsis));
+        println_Msg(FS(SharedFlashText::pathEllipsis));
+        display_Update();
         foldern = (foldern == 32767) ? 0 : foldern + 1;
         EEPROM_writeAnything(0, foldern);
         return;
@@ -1407,7 +1409,8 @@ void CreateRAMFileInSD() {
   }
 
   rgbLed(red_color);
-  printLineAndRefresh(F("RAM FILE FAILED!"));
+  println_Msg(F("RAM FILE FAILED!"));
+  display_Update();
   rgbLed(black_color);
 }
 
@@ -2198,7 +2201,8 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
       case nesCase(184):  // 32K
       case nesCase(185):  // 16K/32K
         if (matchesNesHeaderCrc(nesSmallPrgCrcs, sizeof(nesSmallPrgCrcs) / sizeof(uint32_t))) {
-          printLineAndRefresh(F("DUMPING 8KiB PRG"));
+          println_Msg(F("DUMPING 8KiB PRG"));
+          display_Update();
           dumpPRG8KiB(base);
         } else {
           banks = prgBanks16K;
@@ -2411,7 +2415,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i++) {  // 32K Banks
           if (mapper == 34) {
             write_prg_byte(0x7FFD, i);  // NINA Bank select
-            fixedDelayMs<200>();                 // NINA seems slow to switch banks
+            delay(200);                 // NINA seems slow to switch banks
           }
           writeNESRegister8000(i);
           dumpPRG32KiB(base);  // 32K Banks ($8000-$FFFF)
@@ -2718,7 +2722,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         dumpPRG16KiB(base);
         for (size_t i = 0; i < 3; i++) {
           write_prg_byte(0x8D8D, i);
-          fixedDelayMs<500>();
+          delay(500);
           dumpPRG16KiB(base);
         }
         break;
@@ -3149,7 +3153,8 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 
       case nesCase(232):
         if (matchesNesHeaderCrc(nesQuattroCrcs, sizeof(nesQuattroCrcs) / sizeof(uint32_t))) {
-          printLineAndRefresh(F("DUMPING QUATTRO CART"));
+          println_Msg(F("DUMPING QUATTRO CART"));
+          display_Update();
           for (size_t i = 0; i < 16; i++) {
             writeNESRegister8000(((i & 0x04) << 2) | (i & 0x08));
             writeNESRegisterC000( i & 0x03);
@@ -3179,15 +3184,18 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         writeNESRegister8000(0);
         eeptemp = read_prg_byte(0x8001);  // Use eeptemp to hold byte
         if (eeptemp == 0x00) {            // PRG CHIP 1
-          printLineAndRefresh(F("READING LOWER CHIP"));
+          println_Msg(F("READING LOWER CHIP"));
+          display_Update();
         } else {  // PRG CHIP 2 - Should be 0xEF
-          printLineAndRefresh(F("READING UPPER CHIP"));
+          println_Msg(F("READING UPPER CHIP"));
+          display_Update();
         }
         for (size_t i = 0; i < banks; i += 2) {
           writeNESRegister8000(i & 0x1F);
           dumpPRG32KiB(base);
         }
-        printLineAndRefresh(F("POWER CYCLE TO SWITCH"));
+        println_Msg(F("POWER CYCLE TO SWITCH"));
+        display_Update();
         break;
 
       case nesCase(235):
@@ -3502,7 +3510,8 @@ void readCHR(bool readrom) {
   set_address(0);
   _delay_us(1);
   if (chrsize == 0) {
-    printLineAndRefresh(F("CHR SIZE 0K"));
+    println_Msg(F("CHR SIZE 0K"));
+    display_Update();
   } else {
     if (!readrom) {
       createChipFile_NES("CHR");
@@ -3741,7 +3750,8 @@ void readCHR(bool readrom) {
             writeNESRegister8000(15);  // Load last bank
             uint16_t m23reg = 0xB001;
             if ((read_prg_byte(0x9FF6) == 0x30) && !(mapper == 272)) {
-              printLineAndRefresh(F("VRC4e detected!"));
+              println_Msg(F("VRC4e detected!"));
+              display_Update();
               m23reg = 0xB004;
             }
             dumpVrcChrR64_NES(banks, m23reg, 0x1F);
@@ -3785,7 +3795,7 @@ void readCHR(bool readrom) {
           banks = chrBanks4K;
           for (size_t i = 0; i < banks; i++) {
             write_prg_byte(0x7FFE, i);  // Select 4 KB CHR bank at $0000
-            fixedDelayMs<200>();                 // NINA seems slow to switch banks
+            delay(200);                 // NINA seems slow to switch banks
             dumpCHR4KiB();
           }
           break;
@@ -3878,7 +3888,7 @@ void readCHR(bool readrom) {
         case nesCase(60):
           for (size_t i = 0; i < 4; i++) {
             write_prg_byte(0x8D8D, i);
-            fixedDelayMs<500>();
+            delay(500);
             dumpCHR8KiB();
           }
           break;
