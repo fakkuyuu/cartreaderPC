@@ -408,7 +408,7 @@ void setup_GBA() {
   println_Msg(checksumStr);
 
   // Wait for user input
-  println_Msg("");
+  printEmptyRamLine();
   // Prints string out of the common strings array either with or without newline
   promptAndWaitForButton();
 }
@@ -718,7 +718,7 @@ if (myFile.open("gba.txt", O_READ)) {
     skip_line(&myFile);
 
     // Skip over the CRC checksum
-    myFile.seekCur(9);
+    skipDatabaseBytes(9);
 
     // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
     for (byte i = 0; i < 4; i++) {
@@ -738,7 +738,7 @@ if (myFile.open("gba.txt", O_READ)) {
         get_line(gamename, &myFile, 96);
 
         // Skip over the CRC checksum
-        myFile.seekCur(9);
+        skipDatabaseBytes(9);
 
         // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
         for (byte i = 0; i < 4; i++) {
@@ -746,13 +746,13 @@ if (myFile.open("gba.txt", O_READ)) {
         }
 
         // Skip the , in the file
-        myFile.seekCur(1);
+        skipDatabaseBytes(1);
 
         // Read the next ascii character and subtract 48 to convert to decimal
         cartSize = ((myFile.read() - 48) * 10) + (myFile.read() - 48);
 
         // Skip the , in the file
-        myFile.seekCur(1);
+        skipDatabaseBytes(1);
 
         // Read save type into string
         get_line(saveTypeStr, &myFile, 14);
@@ -888,8 +888,7 @@ void getCartInfo_GBA() {
     // Compare checksum
     if (sdBuffer[0xBD] != calcChecksum) {
       char calcChecksumStr[3];
-      display_Clear();
-      print_Msg(FS(SharedFlashText::textResult));
+      clearAndPrintFlash(FS(SharedFlashText::textResult));
       // Turn into string
       formatFixedHex(calcChecksumStr, calcChecksum, 2);
       println_Msg(calcChecksumStr);
@@ -1302,7 +1301,7 @@ static void __attribute__((noinline)) createRomFile_GBA() {
   const bool setupProfile = OPTION_VERBOSE_PROFILE && connectedSd;
   const uint32_t setupStarted = setupProfile ? micros() : 0;
   setOutputFileName(romName, "gba");
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   // The fixed directory components stay in flash, not AVR SRAM.
   const int pathLength = formatText_P(folder, sizeof(folder),
                                     gbaRomFolderFormat, romName, foldern);
@@ -1817,7 +1816,7 @@ boolean compare_checksum_GBA() {
   setOutputFileName(romName, "gba");
 
   // last used rom folder
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   formatText_P(folder, sizeof(folder), gbaRomFolderFormat, romName, foldern - 1);
 #if OPTION_GBA_SD_CRC_MODE == 0
   sd.chdir(folder);
@@ -3188,14 +3187,12 @@ void mapBlock369in1(u32 offset) {
 }
 
 void printblockNumber(int index) {
-  display_Clear();
-  print_Msg(FS(SharedFlashText::textBlockNumber));
+  clearAndPrintFlash(FS(SharedFlashText::textBlockNumber));
   println_Msg(index);
 }
 
 void printFileSize(int index) {
-  display_Clear();
-  print_Msg(FS(SharedFlashText::textFilesize));
+  clearAndPrintFlash(FS(SharedFlashText::textFilesize));
   print_Msg(index);
   println_Msg(FS(SharedFlashText::unitMB));
 }
@@ -3365,10 +3362,10 @@ void flashRepro_GBA(boolean option) {
     else if (flashid == 0x8812) {
       println_Msg(F("F0088H0"));
     }
-    println_Msg("");
+    printEmptyRamLine();
     showEraseReproWarning();
     printBlankLine();
-    println_Msg("");
+    printEmptyRamLine();
     // Prints string out of the common strings array either with or without newline
     promptAndWaitForButton();
 
@@ -3383,7 +3380,7 @@ void flashRepro_GBA(boolean option) {
     // Open file on sd card
     if (openSelectedFileForRead()) {
       // Get rom size from file
-      fileSize = myFile.fileSize();
+      storeCurrentFileSize();
       print_Msg(FS(SharedFlashText::textFileSize));
       print_Msg(fileSize / 0x100000);
       printLineAndRefresh(FS(SharedFlashText::unitMB));

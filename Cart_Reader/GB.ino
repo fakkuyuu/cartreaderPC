@@ -92,8 +92,7 @@ bool gbxFlashCFI() {
   display_Clear();
   identifyCFI_GB();
   if (!writeCFI_GB()) {
-    display_Clear();
-    println_Msg(F("Flashing failed, time out!"));
+    clearAndPrintFlashLine(F("Flashing failed, time out!"));
     // Prints string out of the common strings array either with or without newline
     showPressButtonAndUpdate();
     return false;
@@ -309,8 +308,7 @@ void gbxMenu() {
               // Prints string out of the common strings array either with or without newline
               promptAndWaitForButton();
 
-              display_Clear();
-              println_Msg(F("Please change the"));
+              clearAndPrintFlashLine(F("Please change the"));
               println_Msg(F("switch on the cart"));
               println_Msg(F("to B2 (Bank 2)"));
               println_Msg(F("if you want to flash"));
@@ -379,7 +377,7 @@ void gbxMenu() {
             formatText_P(filePath, sizeof(filePath), PSTR("/GB/SAVE/%s/"), fileName);
             bool saveFound = false;
             if (sd.exists(filePath)) {
-              EEPROM_readAnything(0, foldern);
+              loadDumpFolderNumber();
               for (int i = foldern; i >= 0; i--) {
                 if (formatText_P(filePath, sizeof(filePath), PSTR("/GB/SAVE/%s/%d/%s.SAV"),
                                  fileName, i, fileName) >= (int)sizeof(filePath)) continue;
@@ -1398,7 +1396,7 @@ void compare_checksums_GB() {
   setOutputFileName(romName, "GB");
 
   // last used rom folder
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   formatText_P(folder, sizeof(folder), PSTR("GB/ROM/%s/%d"), romName, foldern - 1);
 
   sd.chdir(folder);
@@ -1654,8 +1652,7 @@ void writeSRAMFLASH_MBC6_GB() {
 
   //open file on sd card
   if (openSelectedFileForRead()) {
-    display_Clear();
-    printLineAndRefresh(F("Writing MBC6 save..."));
+    clearAndRefreshFlashLine(F("Writing MBC6 save..."));
 
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
@@ -1959,7 +1956,7 @@ void busyCheck_GB(unsigned long address, byte data) {
     /* Debug
       count++;
       if (count > 250) {
-      println_Msg("");
+      printEmptyRamLine();
       print_Msg(FS(SharedFlashText::textBank));
       print_Msg(currBank);
       print_Msg(F(" Addr: "));
@@ -2443,8 +2440,7 @@ bool writeCFI_GB() {
       }
     }
 
-    display_Clear();
-    printLineAndRefresh(F("Verifying"));
+    clearAndRefreshFlashLine(F("Verifying"));
 
     // Go back to file beginning
     rewindCurrentFile();
@@ -3065,8 +3061,7 @@ static void identifyGamesharkFlash_GB() {
 
 static void showUnknownFlashP17_GB() __attribute__((noinline));
 static void showUnknownFlashP17_GB() {
-  display_Clear();
-  println_Msg(FS(SharedFlashText::textUnknownFlashID));
+  clearAndPrintFlashLine(FS(SharedFlashText::textUnknownFlashID));
   println_Msg(FS(SharedFlashText::textCheckCartridgeConnection));
   promptAndWaitForButton();
 }
@@ -3085,8 +3080,7 @@ void readGameshark_GB() {
   fixedDelayMs<100>();
 
   if (flashid == 0xBFB5) {
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textSST39SF010));
+    clearAndPrintFlashLine(FS(SharedFlashText::textSST39SF010));
     printRomSizeLabel();
     printLineAndRefresh(FS(SharedFlashText::text128KB));
   } else {

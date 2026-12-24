@@ -462,8 +462,7 @@ static void readPairedRomR40_MSX(int banks) {
 
 void readROM_MSX() {
   if (msxsize == 0) {
-    display_Clear();
-    printLineAndRefresh(FS(SharedFlashText::textROMSIZE0K));
+    clearAndRefreshFlashLine(FS(SharedFlashText::textROMSIZE0K));
   } else {
     createFolderAndOpenFile("MSX", "ROM", romName, "bin");
 
@@ -652,14 +651,13 @@ void checkRAM() {
 //******************************************
 void readRAM_MSX() {
   if (msxramsize == 0) {
-    display_Clear();
-    printLineAndRefresh(FS(SharedFlashText::textRAMSIZE0K));
+    clearAndRefreshFlashLine(FS(SharedFlashText::textRAMSIZE0K));
   } else {
     setOutputFileName(romName, "srm");
 
     if (msxsize == 0) {
       // create a new folder for storing ram file
-      EEPROM_readAnything(0, foldern);
+      loadDumpFolderNumber();
       formatText_P(folder, sizeof(folder), PSTR("MSX/RAM/%d"), foldern);
       sd.mkdir(folder, true);
       sd.chdir(folder);
@@ -840,8 +838,7 @@ void writeRAM_MSX() {
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
 void printMapperSelection_MSX(int index) {
-  display_Clear();
-  print_Msg(FS(FSTRING_MAPPER));
+  clearAndPrintFlash(FS(FSTRING_MAPPER));
   msxmapselect = index;
   println_Msg(msxmapselect);
   printMapper(msxmapselect);
@@ -1032,8 +1029,7 @@ setrom:
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
 void printRamSize_MSX(uint8_t index) {
-  display_Clear();
-  print_Msg(FS(SharedFlashText::textRamSizeLabel));
+  clearAndPrintFlash(FS(SharedFlashText::textRamSizeLabel));
   println_Msg(ramCapacityKiB_MSX(index));
 }
 #endif
@@ -1109,8 +1105,7 @@ void checkStatus_MSX() {
   validateMsxSettingP49(10, msxramsize, 4);
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
-  display_Clear();
-  println_Msg(F("MSX READER"));
+  clearAndPrintFlashLine(F("MSX READER"));
   printCurrentSettingsLine();
   printBlankLine();
   print_Msg(FS(SharedFlashText::textMapperLabel));

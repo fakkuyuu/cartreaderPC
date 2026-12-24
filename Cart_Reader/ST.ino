@@ -47,8 +47,7 @@ void setup_ST() {
 
   //Check if Sufami Turbo adapter is inserted
   if (!getHeader(0)) {
-    display_Clear();
-    println_Msg(F("Sufami Turbo adapter"));
+    clearAndPrintFlashLine(F("Sufami Turbo adapter"));
     println_Msg(F("was not found."));
     updateDisplayAndWait();
     resetArduino();

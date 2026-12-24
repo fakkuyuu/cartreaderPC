@@ -111,8 +111,7 @@ void sfmGameMenu() {
         timeout++;
         // Abort, something is wrong
         if (timeout == 5) {
-          display_Clear();
-          print_Msg(F("Game "));
+          clearAndPrintFlash(F("Game "));
           print_Msg(gameSubMenu + 0x80, HEX);
           println_Msg(F(" Timeout"));
           println_Msg(readBank_SFM(0, 0x2400), HEX);
@@ -184,8 +183,7 @@ static bool switchSfmHiromP51() {
   romType = 1;
   printAndRefresh(FS(SharedFlashText::textSwitchToHiRom));
   if (send_SFM(0x04) != 0x2A) return false;
-  printOkLine();
-  display_Update();
+  showOkAndUpdate();
   return true;
 }
 
@@ -213,7 +211,7 @@ void sfmFlashMenu() {
         numBanks = 64;
 
         // Get name, add extension and convert to char array for sd lib
-        EEPROM_readAnything(0, foldern);
+        loadDumpFolderNumber();
         formatText_P(fileName, sizeof(fileName), PSTR("SFM%d"), foldern);
         strcat(fileName, ".bin");
         sd.mkdir("NP", true);
@@ -251,8 +249,7 @@ void sfmFlashMenu() {
       printLineAndRefresh(F("Writing 1st rom"));
       // Program 1st flashrom
       write_SFM(0xC0, 0);
-      display_Clear();
-      printLineAndRefresh(F("Writing 2nd rom"));
+      clearAndRefreshFlashLine(F("Writing 2nd rom"));
       // Program 2nd flashrom
       write_SFM(0xE0, 2097152);
       break;
@@ -310,8 +307,7 @@ void sfmFlashMenu() {
       eraseMapping(0xE0);
       printAndRefresh(FS(SharedFlashText::blankCheckProgress));
       if (blankcheckMapping_SFM()) {
-        printOkLine();
-        display_Update();
+        showOkAndUpdate();
       } else {
         println_Msg(FS(SharedFlashText::textNope));
         break;
@@ -769,8 +765,7 @@ void readROM_SFM() {
   createFolder("NP", "ROM", romName, "sfc");
 
   //clear the screen
-  display_Clear();
-  print_Msg(F("Creating folder "));
+  clearAndPrintFlash(F("Creating folder "));
   println_Msg(folder);
   display_Update();
 
@@ -887,8 +882,7 @@ static void writeReproPage_SFM(word bank, unsigned long address) {
 }
 
 void writeFlash_SFM(int startBank, uint32_t pos) {
-  display_Clear();
-  print_Msg(FS(SharedFlashText::textWritingBank0x));
+  clearAndPrintFlash(FS(SharedFlashText::textWritingBank0x));
   println_Msg(startBank, HEX);
   display_Update();
 
@@ -950,7 +944,7 @@ void writeFlash_SFM(int startBank, uint32_t pos) {
     }
     // Close the file:
     closeCurrentFile();
-    println_Msg("");
+    printEmptyRamLine();
   } else {
     fatalOpenFileError();
   }
@@ -1129,7 +1123,7 @@ void readFlash_SFM() {
   }
   // Close the file:
   closeCurrentFile();
-  println_Msg("");
+  printEmptyRamLine();
   printLineAndRefresh(FS(SharedFlashText::textFinishedReading));
 }
 
@@ -1192,7 +1186,7 @@ void printMapping() {
       // Now print the significant bits
       print_Msg(buffer);
     }
-    println_Msg("");
+    printEmptyRamLine();
   }
   display_Update();
 
@@ -1237,7 +1231,7 @@ void readMapping() {
   controlIn_SFM();
 
   // Get name, add extension and convert to char array for sd lib
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   formatText_P(fileName, sizeof(fileName), PSTR("NP%d"), foldern);
   strcat(fileName, ".MAP");
   sd.mkdir("NP", true);
@@ -1455,7 +1449,7 @@ void writeMapping_SFM(byte startBank, uint32_t pos) {
 
         // Close the file:
         closeCurrentFile();
-        println_Msg("");
+        printEmptyRamLine();
       } else {
         print_Error(FS(SharedFlashText::textCanTOpenFileOnSD));
       }
@@ -1479,14 +1473,12 @@ boolean unlockHirom() {
   romType = 1;
   printAndRefresh(FS(SharedFlashText::textSwitchToHiRom));
   if (send_SFM(0x04) == 0x2A) {
-    printOkLine();
-    display_Update();
+    showOkAndUpdate();
     // Unlock Write Protection
     printAndRefresh(F("Enable Write..."));
     send_SFM(0x02);
     if (readBank_SFM(0, 0x2401) == 0x4) {
-      printOkLine();
-      display_Update();
+      showOkAndUpdate();
       return 1;
     } else {
       printLineAndRefresh(FS(SharedFlashText::textFailed));
@@ -1553,8 +1545,7 @@ void write_SFM(int startBank, uint32_t pos) {
       // Erase flash
       printAndRefresh(FS(SharedFlashText::blankCheckProgress));
       if (blankcheck_SFM(startBank)) {
-        printOkLine();
-        display_Update();
+        showOkAndUpdate();
       } else {
         println_Msg(FS(SharedFlashText::textNope));
         display_Clear();
@@ -1564,8 +1555,7 @@ void write_SFM(int startBank, uint32_t pos) {
         printDoneLine();
         printAndRefresh(FS(SharedFlashText::blankCheckProgress));
         if (blankcheck_SFM(startBank)) {
-          printOkLine();
-          display_Update();
+          showOkAndUpdate();
         } else {
           print_FatalError(FS(SharedFlashText::textCouldNotEraseFlash));
         }
@@ -1581,8 +1571,7 @@ void write_SFM(int startBank, uint32_t pos) {
       display_Update();
       writeErrors = verifyFlash_SFM(startBank, pos);
       if (writeErrors == 0) {
-        printOkLine();
-        display_Update();
+        showOkAndUpdate();
       } else {
         print_STR(error_STR, 0);
         print_Msg(writeErrors);

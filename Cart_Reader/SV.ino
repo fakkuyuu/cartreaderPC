@@ -288,7 +288,7 @@ void writeSRAM_SV() {
 
     // Close the file:
     closeCurrentFile();
-    println_Msg("");
+    printEmptyRamLine();
     printLineAndRefresh(FS(SharedFlashText::textSRAMWritingFinished));
   } else {
     reportMissingFile();
@@ -373,7 +373,7 @@ void writeROM_SV(void) {
   //open file on sd card
   if (openSelectedFileForRead()) {
 
-    fileSize = myFile.fileSize();
+    storeCurrentFileSize();
     if (fileSize != 0x100000) {
       printLineAndRefresh(F("File must be 1MB"));
       closeCurrentFile();

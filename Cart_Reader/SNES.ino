@@ -810,8 +810,7 @@ static void showChecksumP17_SNES() {
 
 static void showCorruptSnesHeader() __attribute__((noinline));
 static void showCorruptSnesHeader() {
-  display_Clear();
-  println_Msg(FS(SharedFlashText::textERROR));
+  clearAndPrintFlashLine(FS(SharedFlashText::textERROR));
   println_Msg(FS(SharedFlashText::textRomHeaderCorrupt));
   println_Msg(FS(SharedFlashText::textOrMissing));
 }
@@ -1057,7 +1056,7 @@ void checkAltConf(char crcStr[9]) {
       skip_line(&myFile);
 
       // Skip over the CRC checksum
-      myFile.seekCur(9);
+      skipDatabaseBytes(9);
 
       // Get internal ROM checksum as string
       readSnesDbField(tempStr2, 4);
@@ -1065,7 +1064,7 @@ void checkAltConf(char crcStr[9]) {
       // Check if checksum string is a match else go to next entry in database
       if (strcmp(tempStr2, checksumStr) == 0) {
         // Skip the , in the file
-        myFile.seekCur(1);
+        skipDatabaseBytes(1);
 
         // Read the CRC32 of the SNES header out of database
         readSnesDbField(tempStr3, 8);
@@ -1075,19 +1074,19 @@ void checkAltConf(char crcStr[9]) {
         display_Update();
 
         // Skip the , in the file
-        myFile.seekCur(1);
+        skipDatabaseBytes(1);
 
         // Read file size
         byte romSize2 = readSnesDbDecimalP41(2);
 
         // Skip the , in the file
-        myFile.seekCur(1);
+        skipDatabaseBytes(1);
 
         // Read number of banks
         byte numBanks2 = readSnesDbDecimalP41(3);
 
         // skip CRLF
-        myFile.seekCur(2);
+        skipDatabaseBytes(2);
         // skip third empty line
         skip_line(&myFile);
 
@@ -1122,7 +1121,7 @@ void checkAltConf(char crcStr[9]) {
       // If no match go to next entry
       else {
         // skip rest of line
-        myFile.seekCur(18);
+        skipDatabaseBytes(18);
         // skip third empty line
         skip_line(&myFile);
       }

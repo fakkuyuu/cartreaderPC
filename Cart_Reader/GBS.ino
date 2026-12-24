@@ -53,7 +53,7 @@ boolean compare_checksum_GBS() {
   strcat(fileName, ".GB");
 
   // last used rom folder
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   formatText_P(folder, sizeof(folder), PSTR("GB/ROM/%s/%d"), romName, foldern - 1);
 
   char calcsumStr[5];
@@ -138,8 +138,7 @@ void setup_GBSmart() {
 
   gameMenuStartBank = 0x02;
 
-  display_Clear();
-  display_Update();
+  clearAndUpdateDisplay();
 }
 
 void gbSmartMenu() {
@@ -281,7 +280,7 @@ void gbSmartFlashMenu() {
         display_Clear();
         changeToStorageRoot();
 
-        EEPROM_readAnything(0, foldern);
+        loadDumpFolderNumber();
         formatText_P(fileName, sizeof(fileName), PSTR("GBS%d.bin"), foldern);
         sd.mkdir("GB/GBS", true);
         sd.chdir("GB/GBS");
@@ -427,7 +426,7 @@ void gbSmartReadFlash() {
   writeByte_GB(0x2100, 0x01);
 
   closeCurrentFile();
-  println_Msg("");
+  printEmptyRamLine();
   printLineAndRefresh(FS(SharedFlashText::textFinishedReading));
 }
 
@@ -460,8 +459,7 @@ void gbSmartWriteFlash() {
 
   writeErrors = gbSmartVerifyFlash();
   if (writeErrors == 0) {
-    printOkLine();
-    display_Update();
+    showOkAndUpdate();
   } else {
     print_STR(error_STR, 0);
     print_Msg(writeErrors);
@@ -495,7 +493,7 @@ void gbSmartWriteFlash(uint32_t start_bank) {
   }
 
   closeCurrentFile();
-  println_Msg("");
+  printEmptyRamLine();
 }
 
 void gbSmartWriteFlashFromMyFile(uint32_t addr) {

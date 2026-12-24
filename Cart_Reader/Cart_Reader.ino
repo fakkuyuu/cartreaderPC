@@ -538,6 +538,7 @@ CORES mode = CORE_MAX;
 
 //remember folder number to create a new folder for every game
 int foldern;
+#include "CompactOperations.h"
 // 4 chars for console type, 4 chars for SAVE/ROM, 21 chars for ROM name, 4 chars for folder number, 3 chars for slashes, one char for termination, one char savety
 char folder[38];
 
@@ -795,8 +796,7 @@ uint32_t calculateCRC(char* fileName, char* folder, unsigned long offset) {
     infile.close();
     return result;
   } else {
-    display_Clear();
-    print_Msg(F("File "));
+    clearAndPrintFlash(F("File "));
     //print_Msg(folder);
     //print_Msg(FS(SharedFlashText::pathSeparator));
     //print_Msg(fileName);
@@ -1176,7 +1176,7 @@ void createDbSaveFolder(const char* system, const char* suffix) {
   const char* title = *dbSaveTitle ? dbSaveTitle : romName;
   setOutputFileName(title, suffix);
   changeToStorageRoot();
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   if (foldern < 0)
     foldern = 0;
   for (uint8_t attempt = 0; attempt < 100; ++attempt) {
@@ -1267,7 +1267,7 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
   setOutputFileName(gameName, fileSuffix);
 
   // create a new folder for the rom file
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
 #if OPTION_SD_ROM_COMMON_SETUP || defined(ENABLE_GLOBAL_LOG)
   const bool romFolder = subfolder && !strcmp(subfolder, "ROM");
 #endif
@@ -1656,14 +1656,14 @@ boolean checkCartSelection(FsFile& database, void (*readData)(FsFile&, void*), v
     if (fastScrolling > 1)
       println_Msg(FS(SharedFlashText::textFast));
     else
-      println_Msg("");
+      printEmptyRamLine();
     print_STR(right_to_select_STR, 1);
 #elif defined(ENABLE_LCD)
     print_STR(rotate_to_change_STR, 0);
     if (fastScrolling > 1)
       println_Msg(FS(SharedFlashText::textFast));
     else
-      println_Msg("");
+      printEmptyRamLine();
     print_STR(press_to_select_STR, 1);
 #elif defined(SERIAL_MONITOR)
     println_Msg(FS(SharedFlashText::textUDToChange));
@@ -1980,8 +1980,7 @@ byte starting_letter(const char* databaseName) {
         PcConsole.read();
         pcDirectDatabaseOffset = readDirectMenuHex(8);
         pcDirectDatabaseSelection = true;
-        display_Clear();
-        printLineAndRefresh(FS(SharedFlashText::textPleaseWait));
+        clearAndRefreshFlashLine(FS(SharedFlashText::textPleaseWait));
         break;
       } else if (direct == '?') {
         PcConsole.read();
@@ -2010,8 +2009,7 @@ byte starting_letter(const char* databaseName) {
       starting_letter__subDraw(selection, line, databaseName);
     } else if (b == 3) {  // Long Press - Execute
       if ((selection + line * 7) != 27) {
-        display_Clear();
-        printLineAndRefresh(FS(SharedFlashText::textPleaseWait));
+        clearAndRefreshFlashLine(FS(SharedFlashText::textPleaseWait));
       }
       break;
     }
@@ -2034,8 +2032,7 @@ byte starting_letter(const char* databaseName) {
 }
 
 void print_MissingModule(void) {
-  display_Clear();
-  println_Msg(F("Please enable module"));
+  clearAndPrintFlashLine(F("Please enable module"));
   print_FatalError(F("in Config.h."));
 }
 
@@ -2491,8 +2488,7 @@ void selfTest() {
   setVoltage(VOLTS_SET_3V3);
 #endif
 
-  display_Clear();
-  println_Msg(F("Self Test"));
+  clearAndPrintFlashLine(F("Self Test"));
   printBlankLine();
   println_Msg(F("Remove all Cartridges"));
   println_Msg(F("before continuing!"));
@@ -2587,8 +2583,7 @@ void selfTest() {
 *****************************************/
 // Info Screen
 void aboutScreen() {
-  display_Clear();
-  println_Msg(F("Cartridge Reader"));
+  clearAndPrintFlashLine(F("Cartridge Reader"));
   println_Msg(F("github.com/sanni"));
   print_Msg(F("2025 FW "));
   println_Msg(FS(FSTRING_VERSION));
@@ -2624,8 +2619,7 @@ void aboutScreen() {
 
     // if the button is pressed super long
     if (b == 4) {
-      display_Clear();
-      printLineAndRefresh(F("Resetting folder..."));
+      clearAndRefreshFlashLine(F("Resetting folder..."));
       delay(2000);
       foldern = 0;
       EEPROM_writeAnything(0, foldern);
@@ -2873,8 +2867,7 @@ void clkcal() {
   // last number is the clock correction factor which is custom for each clock generator
   cal_factor = readClockOffset();
 
-  display_Clear();
-  print_Msg(F("Read correction: "));
+  clearAndPrintFlash(F("Read correction: "));
   println_Msg(String(cal_factor));
   display_Update();
   fixedDelayMs<500>();
@@ -2902,8 +2895,7 @@ void clkcal() {
 #ifdef ENABLE_GLOBAL_LOG
       dont_log = true;
 #endif
-      display_Clear();
-      printLineAndRefresh(F("Adjusting..."));
+      clearAndRefreshFlashLine(F("Adjusting..."));
 #ifdef ENABLE_GLOBAL_LOG
       dont_log = false;
 #endif
@@ -2926,8 +2918,7 @@ void clkcal() {
 #ifdef ENABLE_GLOBAL_LOG
         dont_log = true;
 #endif
-        display_Clear();
-        println_Msg(F("Clock Calibration"));
+        clearAndPrintFlashLine(F("Clock Calibration"));
         print_Msg(F("Freq:   "));
         print_Msg(count);
         println_Msg(F("Hz"));
@@ -3020,8 +3011,7 @@ void clkcal() {
 }
 
 void savetofile() {
-  display_Clear();
-  println_Msg(F("Saving..."));
+  clearAndPrintFlashLine(F("Saving..."));
   println_Msg(String(cal_factor));
   display_Update();
   delay(2000);
@@ -3142,7 +3132,7 @@ void setup() {
 #endif /* ENABLE_UPDATER */
 
   // Read current folder number out of the EEPROM
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   if (foldern < 0) {
     foldern = 0;
     EEPROM_writeAnything(0, foldern);
@@ -3246,7 +3236,7 @@ void setup() {
     }
 
     // Start new log if file is too big
-    EEPROM_readAnything(0, foldern);
+    loadDumpFolderNumber();
     if ((myLog.fileSize() > 262144) && (foldern < 9999) && (foldern > 0)) {
       formatText_P(folder, sizeof(folder), PSTR("OSCR_LOG_%d.txt"), foldern);
       advanceDumpFolderNumber();
@@ -3949,8 +3939,7 @@ void __attribute__((noinline)) showSavedToFolder() {
 }
 
 void __attribute__((noinline)) showSearchingDatabase() {
-  display_Clear();
-  println_Msg(FS(SharedFlashText::textSearchingDatabase));
+  clearAndPrintFlashLine(FS(SharedFlashText::textSearchingDatabase));
 }
 
 void __attribute__((noinline)) showRomNameLine() {
@@ -4012,7 +4001,7 @@ void showNpEraseWarningP51() {
   println_Msg(FS(SharedFlashText::textAttention));
   println_Msg(FS(SharedFlashText::textThisWillEraseYour));
   println_Msg(FS(SharedFlashText::textNPCartridge));
-  println_Msg("");
+  printEmptyRamLine();
 }
 
 void __attribute__((noinline)) showEraseReproWarning() {
@@ -4123,8 +4112,7 @@ void __attribute__((noinline)) closeAndShowDone() {
 
 static void showSelectedWriteFile() __attribute__((noinline));
 static void showSelectedWriteFile() {
-  display_Clear();
-  println_Msg(FS(SharedFlashText::textWritingFile));
+  clearAndPrintFlashLine(FS(SharedFlashText::textWritingFile));
   println_Msg(filePath);
   showFileNameAndUpdate();
 }
@@ -5159,8 +5147,7 @@ page:
   dont_log = true;
 #endif
 #ifndef SERIAL_MONITOR
-  display_Clear();
-  printLineAndRefresh(F("Sorting..."));
+  clearAndRefreshFlashLine(F("Sorting..."));
 #endif
 #ifdef ENABLE_GLOBAL_LOG
   dont_log = false;

@@ -18,7 +18,7 @@ bool openFileOnSD() {
   // Open file on sd card
   if (openSelectedFileForRead()) {
     // Get rom size from file
-    fileSize = myFile.fileSize();
+    storeCurrentFileSize();
     if (fileSize > flashSize) {
       display_Clear();
       println_Msg(filePath);
@@ -169,8 +169,7 @@ static const char epromMenuItem4[] PROGMEM = "Verify";
 static const char* const menuOptionsEprom[] PROGMEM = { flashMenuItemBlankcheck, flashMenuItemRead, flashMenuItemWrite, epromMenuItem4, flashMenuItemPrint, FSTRING_RESET };
 
 void flashMenu() {
-  display_Clear();
-  display_Update();
+  clearAndUpdateDisplay();
   mapping = 0;
 
   // create menu with title and 6 options to choose from
@@ -227,8 +226,7 @@ void flashMenu() {
 }
 #else
 void flashMenu() {
-  display_Clear();
-  display_Update();
+  clearAndUpdateDisplay();
   mapping = 0;
 
   // create menu with title and 4 options to choose from
@@ -274,8 +272,7 @@ void flashMenu() {
 #endif
 
 void setupCFI() {
-  display_Clear();
-  display_Update();
+  clearAndUpdateDisplay();
   filePath[0] = '\0';
   changeToStorageRoot();
   fileBrowser(F("Select file"));
@@ -292,8 +289,7 @@ void readOnlyMode() {
   printBlankLine();
   println_Msg(F("Read-only Mode!"));
   printBlankLine();
-  printBlankLine();
-  display_Update();
+  blankLineAndUpdate();
 }
 
 void flashromMenu8() {
@@ -305,8 +301,7 @@ void flashromMenu8() {
   // wait for user choice to come back from the question box menu
   switch (mainMenu) {
     case 0:
-      display_Clear();
-      printLineAndRefresh(FS(SharedFlashText::textBlankcheck));
+      clearAndRefreshFlashLine(FS(SharedFlashText::textBlankcheck));
       time = millis();
       resetFlash8();
       blankcheck_Flash();
@@ -314,8 +309,7 @@ void flashromMenu8() {
 
     case 1:
       if (flashromType != 0) {
-        display_Clear();
-        println_Msg(FS(SharedFlashText::textWarningThisWillErase));
+        clearAndPrintFlashLine(FS(SharedFlashText::textWarningThisWillErase));
         println_Msg(F("your flashrom/repro"));
         promptAndWaitForButton();
         rgbLed(black_color);
@@ -398,23 +392,20 @@ void flashromMenu8() {
       }
       printBlankLine();
       printFlash(40);
-      printBlankLine();
-      display_Update();
+      blankLineAndUpdate();
       resetFlash8();
       break;
 
     case 5:
       time = 0;
-      display_Clear();
-      printLineAndRefresh(FS(SharedFlashText::textPrintFirst70Bytes));
+      clearAndRefreshFlashLine(FS(SharedFlashText::textPrintFirst70Bytes));
       resetFlash8();
       printFlash(70);
       break;
 
     case 6:
       time = 0;
-      display_Clear();
-      display_Update();
+      clearAndUpdateDisplay();
       resetFlash8();
       resetArduino();
       break;
@@ -439,16 +430,14 @@ void flashromMenu16() {
   // wait for user choice to come back from the question box menu
   switch (mainMenu) {
     case 0:
-      display_Clear();
-      printLineAndRefresh(FS(SharedFlashText::textBlankcheck));
+      clearAndRefreshFlashLine(FS(SharedFlashText::textBlankcheck));
       time = millis();
       resetFlash16();
       blankcheck16();
       break;
 
     case 1:
-      display_Clear();
-      printLineAndRefresh(F("Erase Flashrom"));
+      clearAndRefreshFlashLine(F("Erase Flashrom"));
       time = millis();
       resetFlash16();
       eraseFlash16();
@@ -483,28 +472,24 @@ void flashromMenu16() {
 
     case 4:
       time = 0;
-      display_Clear();
-      println_Msg(FS(SharedFlashText::textIDFlashrom));
+      clearAndPrintFlashLine(FS(SharedFlashText::textIDFlashrom));
       idFlash16();
       printBlankLine();
       printFlash16(40);
-      printBlankLine();
-      display_Update();
+      blankLineAndUpdate();
       resetFlash16();
       break;
 
     case 5:
       time = 0;
-      display_Clear();
-      printLineAndRefresh(FS(SharedFlashText::textPrintFirst70Bytes));
+      clearAndRefreshFlashLine(FS(SharedFlashText::textPrintFirst70Bytes));
       resetFlash16();
       printFlash16(70);
       break;
 
     case 6:
       time = 0;
-      display_Clear();
-      display_Update();
+      clearAndUpdateDisplay();
       resetFlash16();
       resetArduino();
       break;
@@ -526,8 +511,7 @@ void epromMenu() {
   // wait for user choice to come back from the question box menu
   switch (mainMenu) {
     case 0:
-      display_Clear();
-      printLineAndRefresh(FS(SharedFlashText::textBlankcheck));
+      clearAndRefreshFlashLine(FS(SharedFlashText::textBlankcheck));
       time = millis();
       blankcheck_Eprom();
       break;
@@ -567,8 +551,7 @@ void epromMenu() {
 
     case 5:
       time = 0;
-      display_Clear();
-      display_Update();
+      clearAndUpdateDisplay();
       resetArduino();
       break;
   }
@@ -588,8 +571,7 @@ void printFlashSize(int index) {
 #ifdef ENABLE_GLOBAL_LOG
   dont_log = true;
 #endif
-  display_Clear();
-  print_Msg(F("Flashsize: "));
+  clearAndPrintFlash(F("Flashsize: "));
   print_Msg(index);
   println_Msg(FS(SharedFlashText::unitMB));
 #ifdef ENABLE_GLOBAL_LOG
@@ -601,8 +583,7 @@ void printFlashType(int index) {
 #ifdef ENABLE_GLOBAL_LOG
   dont_log = true;
 #endif
-  display_Clear();
-  print_Msg(F("Flashtype: "));
+  clearAndPrintFlash(F("Flashtype: "));
   println_Msg(index);
 #ifdef ENABLE_GLOBAL_LOG
   dont_log = false;
@@ -637,11 +618,10 @@ void id_Flash8() {
 
   // Print start screen
 idtheflash:
-  display_Clear();
-  display_Update();
+  clearAndUpdateDisplay();
   println_Msg(FS(SharedFlashText::textFlashromWriter8bit));
-  println_Msg("");
-  println_Msg("");
+  printEmptyRamLine();
+  printEmptyRamLine();
   print_Msg(FS(SharedFlashText::textFlashID));
   println_Msg(flashid_str);
 
@@ -821,16 +801,15 @@ idtheflash:
     goto idtheflash;
   } else {
     // ID not found
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textFlashromWriter8bit));
-    println_Msg("");
+    clearAndPrintFlashLine(FS(SharedFlashText::textFlashromWriter8bit));
+    printEmptyRamLine();
     print_Msg(FS(SharedFlashText::textIDType1));
     println_Msg(vendorID);
     print_Msg(FS(SharedFlashText::textIDType2));
     println_Msg(flashid_str);
-    println_Msg("");
+    printEmptyRamLine();
     println_Msg(FS(SharedFlashText::textUNKNOWNFLASHROM));
-    println_Msg("");
+    printEmptyRamLine();
     // Prints string out of the common strings array either with or without newline
     print_Error(press_button_STR);
     updateDisplayAndWait();
@@ -842,8 +821,7 @@ idtheflash:
     sprintf(flashid_str, "%04X", 0);
 
     // print first 40 bytes of flash
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textFirst40Bytes));
+    clearAndPrintFlashLine(FS(SharedFlashText::textFirst40Bytes));
     printBlankLine();
     printFlash(40);
     resetFlash8();
@@ -861,15 +839,14 @@ void id_Flash16() {
   idFlash16();
   resetFlash16();
 
-  display_Clear();
-  display_Update();
+  clearAndUpdateDisplay();
   println_Msg(F("Flashrom Writer 16bit"));
-  println_Msg("");
+  printEmptyRamLine();
   print_Msg(FS(SharedFlashText::textFlashID));
   println_Msg(flashid_str);
   if (flashid == 0xC2F1) {
     println_Msg(FS(SharedFlashText::textMX29F1610Detected));
-    println_Msg("");
+    printEmptyRamLine();
     flashSize = 2097152;
     flashromType = 2;
   } else if (flashid == 0xC2F3) {
@@ -918,9 +895,9 @@ void id_Flash16() {
     flashromType = 2;
   } else {
     print_FatalError(FS(SharedFlashText::textUnknownFlashrom));
-    println_Msg("");
+    printEmptyRamLine();
   }
-  println_Msg("");
+  printEmptyRamLine();
   // Prints string out of the common strings array either with or without newline
   printPressButtonPrompt();
   display_Update();
@@ -2348,7 +2325,7 @@ void printFlash(int numBytes) {
       // Now print the significant bits
       print_Msg(myBuffer);
     }
-    println_Msg("");
+    printEmptyRamLine();
   }
   display_Update();
 }
@@ -2591,7 +2568,7 @@ void printFlash16(int numBytes) {
       // Now print the significant bits
       print_Msg(buf);
     }
-    println_Msg("");
+    printEmptyRamLine();
   }
   display_Update();
 }
@@ -2900,7 +2877,7 @@ void print_Eprom(int numBytes) {
       // Now print the significant bits
       print_Msg(buf);
     }
-    println_Msg("");
+    printEmptyRamLine();
   }
   display_Update();
 }

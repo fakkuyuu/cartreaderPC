@@ -42,7 +42,7 @@ void gbmMenu() {
       println_Msg(F("Always power cycle"));
       println_Msg(F("cartreader directly"));
       println_Msg(F("before reading"));
-      println_Msg("");
+      printEmptyRamLine();
       // Prints string out of the common strings array either with or without newline
       promptAndWaitForButton();
       // Clear screen
@@ -65,7 +65,7 @@ void gbmMenu() {
       display_Clear();
       // Print warning
       showNpEraseWarningP51();
-      println_Msg("");
+      printEmptyRamLine();
       // Prints string out of the common strings array either with or without newline
       promptAndWaitForButton();
       // Clear screen
@@ -78,8 +78,7 @@ void gbmMenu() {
       // Clear screen
       display_Clear();
       if (blankcheckFlash_GBM()) {
-        printOkLine();
-        display_Update();
+        showOkAndUpdate();
       } else {
         printLineAndRefresh(FS(SharedFlashText::textERROR));
       }
@@ -119,7 +118,7 @@ void gbmMenu() {
       println_Msg(FS(SharedFlashText::textThisWillEraseYour));
       println_Msg(F("NP Cartridge's"));
       println_Msg(F("mapping data"));
-      println_Msg("");
+      printEmptyRamLine();
       // Prints string out of the common strings array either with or without newline
       promptAndWaitForButton();
 
@@ -144,8 +143,7 @@ void gbmMenu() {
       // Erase mapping
       eraseMapping_GBM();
       if (blankcheckMapping_GBM()) {
-        printOkLine();
-        display_Update();
+        showOkAndUpdate();
       } else {
         print_Error(F("Erasing failed"));
         break;
@@ -303,7 +301,7 @@ void printSdBuffer(word startByte, word numBytes) {
       print_Msg(currByteStr);
     }
     // Add a new line every 10 bytes
-    println_Msg("");
+    printEmptyRamLine();
   }
   display_Update();
 }
@@ -312,7 +310,7 @@ void readROM_GBM(word numBanks) {
   printLineAndRefresh(F("Reading Rom..."));
 
   // Get name, add extension and convert to char array for sd lib
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   formatText_P(fileName, sizeof(fileName), PSTR("GBM%d"), foldern);
   strcat(fileName, ".bin");
   sd.mkdir("NP", true);
@@ -688,7 +686,7 @@ void readMapping_GBM() {
   printLineAndRefresh(F("Reading Mapping..."));
 
   // Get name, add extension and convert to char array for sd lib
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   formatText_P(fileName, sizeof(fileName), PSTR("GBM%d"), foldern);
   strcat(fileName, ".map");
   sd.mkdir("NP", true);
@@ -711,7 +709,7 @@ void readMapping_GBM() {
     // Signal end of process
     printSdBuffer(0, 20);
     printSdBuffer(102, 20);
-    println_Msg("");
+    printEmptyRamLine();
     print_Msg(FS(SharedFlashText::textSavedToNP));
     showFileNameAndUpdate();
   }

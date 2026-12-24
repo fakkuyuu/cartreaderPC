@@ -679,8 +679,7 @@ struct database_entry {
 };
 
 void printPRG(unsigned long myOffset) {
-  display_Clear();
-  print_Msg(F("Printing PRG at "));
+  clearAndPrintFlash(F("Printing PRG at "));
   println_Msg(myOffset);
 
   char myBuffer[3];
@@ -695,7 +694,7 @@ void printPRG(unsigned long myOffset) {
       print_Msg(myBuffer);
       print_Msg(" ");
     }
-    println_Msg("");
+    printEmptyRamLine();
   }
   display_Update();
 }
@@ -1471,15 +1470,14 @@ chooseMapper:
   // Cycle through all 3 digits
   uint8_t digit = 0;
   while (digit < 3) {
-    display_Clear();
-    println_Msg(F("Select Mapper:"));
+    clearAndPrintFlashLine(F("Select Mapper:"));
     for (byte i = 0; i < 3; ++i) {
       display.setCursor(23 + i * 20, 20);
       println_Msg(digits[i]);
     }
-    println_Msg("");
-    println_Msg("");
-    println_Msg("");
+    printEmptyRamLine();
+    printEmptyRamLine();
+    printEmptyRamLine();
     print_STR(press_to_change_STR, 1);
     println_Msg(F("Press right to select"));
 
@@ -1753,8 +1751,7 @@ static uint16_t __attribute__((noinline)) ramDisplaySizeR70_NES(int index) {
 }
 
 void printRamSize_NES(int index) {
-  display_Clear();
-  print_Msg(FS(SharedFlashText::textRamSizeLabel));
+  clearAndPrintFlash(FS(SharedFlashText::textRamSizeLabel));
   println_Msg(ramDisplaySizeR70_NES(index));
 }
 #endif
@@ -1912,8 +1909,7 @@ void checkStatus_NES() {
 #endif
   }
 
-  display_Clear();
-  println_Msg(FS(SharedFlashText::textNESCARTREADER));
+  clearAndPrintFlashLine(FS(SharedFlashText::textNESCARTREADER));
   printBlankLine();
   printCurrentSettingsLine();
   printBlankLine();

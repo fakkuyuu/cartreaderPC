@@ -335,7 +335,7 @@ void n64CartMenu() {
         if (writeErrors == 0) {
           showOkAndUpdate();
         } else {
-          println_Msg("");
+          printEmptyRamLine();
           showVerificationErrorCount(writeErrors);
         }
       } else if ((saveType == 5) || (saveType == 6)) {
@@ -1577,7 +1577,7 @@ void readMPK() {
   sd.chdir("N64/MPK");
 
   // Get name, add extension and convert to char array for sd lib
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   formatText_P(fileName, sizeof(fileName), PSTR("%d.mpk"), foldern);
 
   // write new folder number back to eeprom
@@ -1901,16 +1901,15 @@ void printCartInfo_N64() {
     promptAndWaitForButton();
   } else {
     // Display error
-    display_Clear();
-    println_Msg(FS(SharedFlashText::textGAMEPAKERROR));
-    println_Msg("");
+    clearAndPrintFlashLine(FS(SharedFlashText::textGAMEPAKERROR));
+    printEmptyRamLine();
     showRomNameAndSerial();
     print_Msg(FS(SharedFlashText::textCRC1));
     showChecksumAndUpdate();
 
     strcpy(romName, "GPERROR");
     print_Error(F("Cartridge unknown"));
-    println_Msg("");
+    printEmptyRamLine();
     // Prints string out of the common strings array either with or without newline
     promptAndWaitForButton();
     cartSize = 2;
@@ -1941,7 +1940,7 @@ void printCartInfo_N64() {
       // Check if string is a match
       if (strcasecmp(tempStr1, crcStr) == 0) {
         // Skip the , in the file
-        myFile.seekCur(1);
+        skipDatabaseBytes(1);
 
         // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
         sprintf(tempStr, "%c", myFile.read());
@@ -1961,7 +1960,7 @@ void printCartInfo_N64() {
       }
       // If no match, empty string, advance by 12 and try again
       else {
-        myFile.seekCur(12);
+        skipDatabaseBytes(12);
       }
     }
     // Close the file:
@@ -2004,7 +2003,7 @@ void getCartInfo_N64() {
       skip_line(&myFile);
 
       // Skip over the CRC32 checksum
-      myFile.seekCur(9);
+      skipDatabaseBytes(9);
 
       // Read 8 bytes into String
       readTerminatedN64DbFieldP49(tempStr, 8);
@@ -2012,13 +2011,13 @@ void getCartInfo_N64() {
       // Check if string is a match
       if (strcmp(tempStr, checksumStr) == 0) {
         // Skip the , in the file
-        myFile.seekCur(1);
+        skipDatabaseBytes(1);
 
         readTerminatedN64DbFieldP49(tempStr, 2);
         cartSize = atoi(tempStr);
 
         // Skip the , in the file
-        myFile.seekCur(1);
+        skipDatabaseBytes(1);
 
         // Read the next ascii character and subtract 48 to convert to decimal
         saveType = myFile.read() - 48;
@@ -2030,7 +2029,7 @@ void getCartInfo_N64() {
       // If no match skip to next entry
       else {
         // skip rest of line
-        myFile.seekCur(7);
+        skipDatabaseBytes(7);
         // skip third empty line
         skip_line(&myFile);
       }
@@ -2274,8 +2273,7 @@ unsigned long verifyEeprom_N64() {
   if ((saveType == 5) || (saveType == 6)) {
     writeErrors = 0;
 
-    display_Clear();
-    print_Msg(F("Verifying against "));
+    clearAndPrintFlash(F("Verifying against "));
     showFilePathAndUpdate();
 
     // Open file on sd card
@@ -2509,7 +2507,7 @@ void writeFram(byte flashramType) {
         // Delay between banks
         fixedDelayMs<20>();
       }
-      println_Msg("");
+      printEmptyRamLine();
       // Close the file:
       closeCurrentFile();
     } else {
@@ -3039,10 +3037,10 @@ void flashRepro_N64() {
     print_Msg(FS(SharedFlashText::textSize));
     print_Msg(cartSize);
     println_Msg(FS(SharedFlashText::unitMB));
-    println_Msg("");
+    printEmptyRamLine();
     showEraseReproWarning();
     println_Msg(FS(SharedFlashText::textAttentionUse33V));
-    println_Msg("");
+    printEmptyRamLine();
     // Prints string out of the common strings array either with or without newline
     promptAndWaitForButton();
   } else {
@@ -3151,7 +3149,7 @@ void flashRepro_N64() {
 
     display_Clear();
     // Get rom size from file
-    fileSize = myFile.fileSize();
+    storeCurrentFileSize();
     print_Msg(FS(SharedFlashText::textFileSize));
     print_Msg(fileSize / 1048576);
     printLineAndRefresh(FS(SharedFlashText::unitMB));
@@ -3727,9 +3725,8 @@ void sendFlashromGamesharkCommand_N64(uint16_t cmd) {
 
 static void readAndShowFlashFileSize_N64() __attribute__((noinline));
 static void readAndShowFlashFileSize_N64() {
-  fileSize = myFile.fileSize();
-  display_Clear();
-  print_Msg(FS(SharedFlashText::textFileSize));
+  storeCurrentFileSize();
+  clearAndPrintFlash(FS(SharedFlashText::textFileSize));
   print_Msg(fileSize / 1024);
   printLineAndRefresh(FS(SharedFlashText::unitKBWithSpace));
 }
@@ -3753,7 +3750,7 @@ static void showAccessoryFlashVerify_N64() {
 
 static void showAccessoryEraseWarningP18_N64(const __FlashStringHelper* label) __attribute__((noinline));
 static void showAccessoryEraseWarningP18_N64(const __FlashStringHelper* label) {
-  println_Msg("");
+  printEmptyRamLine();
   println_Msg(FS(SharedFlashText::textThisWillEraseYour));
   println_Msg(label);
   println_Msg(FS(SharedFlashText::textAttentionUse33V));

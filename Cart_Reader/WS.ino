@@ -555,7 +555,7 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
   formatText_P(fileName, FILENAME_LENGTH, PSTR("%s.ws%c"), romName, ((romType & 1) ? 'c' : '\0'));
 
   // create a new folder for storing rom file
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   formatText_P(folder, sizeof(folder), PSTR("WS/ROM/%s/%d"), romName, foldern);
   sd.mkdir(folder, true);
   sd.chdir(folder);
@@ -847,8 +847,7 @@ static void browseWriteFileP31_WS(const __FlashStringHelper* caption) {
 static void selectSaveForWrite_WS(const __FlashStringHelper* caption) {
   browseWriteFileP31_WS(caption);
 
-  display_Clear();
-  print_Msg(FS(SharedFlashText::textWriting));
+  clearAndPrintFlash(FS(SharedFlashText::textWriting));
   showFileProgressP18_WS();
 }
 

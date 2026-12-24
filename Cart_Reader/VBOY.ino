@@ -104,8 +104,7 @@ void vboyMenu() {
       // Read SRAM
       if (sramSize) {
         changeToStorageRoot();
-        display_Clear();
-        printLineAndRefresh(FS(SharedFlashText::textReadingSRAM));
+        clearAndRefreshFlashLine(FS(SharedFlashText::textReadingSRAM));
         readSRAM_VB();
         changeToStorageRoot();
       } else {
@@ -364,8 +363,7 @@ void getCartInfo_VB() {
     }
   }
 
-  display_Clear();
-  println_Msg(FS(SharedFlashText::textCartInfo));
+  clearAndPrintFlashLine(FS(SharedFlashText::textCartInfo));
   println_Msg(FS(FSTRING_SPACE));
   showRomNameLine();
 

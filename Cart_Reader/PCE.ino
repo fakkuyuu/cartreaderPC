@@ -88,8 +88,7 @@ static const char *const menuOptionspceFlash[] PROGMEM = { flashMenuItemWrite, F
 // PCE start menu, first a device type is selected and set in pce_internal_mode
 static void refreshMenuP17_PCE() __attribute__((noinline));
 static void refreshMenuP17_PCE() {
-  display_Clear();
-  display_Update();
+  clearAndUpdateDisplay();
 }
 
 void pcsMenu(void) {
@@ -770,7 +769,7 @@ void read_tennokoe_bank_PCE(int bank_index) {
   formatText_P(fileName, sizeof(fileName), PSTR("BANKRAM%d.sav"), bank_index + 1);
 
   // create a new folder for the save file
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   changeToStorageRoot();
   formatText_P(folder, sizeof(folder), PSTR("PCE/RAM/%d"), foldern);
   sd.mkdir(folder, true);
@@ -844,7 +843,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
   //open file on sd card
   if (openSelectedFileForRead()) {
 
-    fileSize = myFile.fileSize();
+    storeCurrentFileSize();
     if (fileSize != 2 * 1024UL) {
       printLineAndRefresh(F("File must be 2KB"));
       closeCurrentFile();

@@ -1202,8 +1202,7 @@ void getCartInfo_MD() {
     cartSize = cartSize * 2;
   }
 
-  display_Clear();
-  println_Msg(FS(SharedFlashText::textCartInfo));
+  clearAndPrintFlashLine(FS(SharedFlashText::textCartInfo));
   println_Msg(FS(FSTRING_SPACE));
   showRomNameLine();
   if (bramCheck != 0x00FF) {
@@ -2092,7 +2091,7 @@ void verifyFlash_MD() {
   // Open file on sd card
   if (openSelectedFileForRead()) {
     // Get rom size from file
-    fileSize = myFile.fileSize();
+    storeCurrentFileSize();
     if (fileSize > flashSize) {
       print_FatalError(file_too_big_STR);
     }

@@ -401,8 +401,7 @@ void getCartInfo_SMS() {
     manual_selectRomSize();
 
     // Display cart info
-    display_Clear();
-    println_Msg(F("SMS/GG header not found"));
+    clearAndPrintFlashLine(F("SMS/GG header not found"));
   }
 
   println_Msg(FS(FSTRING_SPACE));
@@ -436,8 +435,7 @@ void manual_selectRomSize() {
   manRomSizeSelected = true; // This ensures manually selected value is used upon read from the menu
 
   // Display info
-  display_Clear();
-  print_Msg(F("Selected Size: "));
+  clearAndPrintFlash(F("Selected Size: "));
   showSizeP21_SMS();
 
   printPressButtonPrompt();
@@ -622,8 +620,7 @@ void writeSRAM_SMS() {
 
     resetStorageAndAppendPath();
 
-    display_Clear();
-    println_Msg(F("Restoring from "));
+    clearAndPrintFlashLine(F("Restoring from "));
     showFilePathAndUpdate();
 
     if (openSelectedFileForRead()) {
