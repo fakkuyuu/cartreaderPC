@@ -1,0 +1,28 @@
+{
+  "id": "pc136-size-24",
+  "base": "dad9df7fc16f09b78a4801174198e887aefb0cf5",
+  "candidates": [
+    {
+      "id": "pc136-r24-handle-teardown-eeprom-led",
+      "target": "Share file teardown, MD EEPROM fixed line writes and ACK polling and narrow 4/16 KiB LED checks",
+      "functions": [
+        "HybridFsFile::~HybridFsFile",
+        "writeEepromLines_MD",
+        "setAcclaimLines_MD",
+        "waitEepromAck_MD",
+        "EepromStart",
+        "EepromStatus",
+        "setEepromBit_MD",
+        "EepromReadData",
+        "finishOrStopEeprom_MD",
+        "readROM_MD",
+        "readROM_SNES",
+        "writeReproR9_MD",
+        "backupAccessoryRange_N64",
+        "verifyFlashWordsR3_MD"
+      ],
+      "description": "Keep automatic member cleanup in a single AVR destructor, share fixed-address MD line writes and ACK handling including the 4 us wait, and restrict LED alignment masks to 16 bits without narrowing data addresses. Compare each group and the combined firmware with R23.",
+      "head": "b345c06ce41ff33516bcf18175b5f24816f64937"
+    }
+  ]
+}
