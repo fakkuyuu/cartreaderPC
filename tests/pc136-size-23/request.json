@@ -1,0 +1,28 @@
+{
+  "id": "pc136-size-23",
+  "base": "5aae979ec0f4c8d608bfd8072d5c3299d5d0cccc",
+  "candidates": [
+    {
+      "id": "pc136-r23-console-flash-msx-segment-sfm-command",
+      "target": "Reuse fixed PC console output, send MSX read windows in 512-byte units and share SFM mapping and command sequences",
+      "functions": [
+        "pcPrintFlash",
+        "pcPrintlnFlash",
+        "readBlocks_MSX",
+        "readSegment_MSX",
+        "resetFlash_SFM",
+        "idFlash_SFM",
+        "sendReproCommandR4_SFM",
+        "readSectorProtection_SFM",
+        "selectMappingPage_SFM",
+        "resetMappingPair_SFM",
+        "printMapping",
+        "readMapping",
+        "blankcheckMapping_SFM",
+        "prepareSfmPageBufferP52"
+      ],
+      "description": "Preserve Flash string types and newline overloads at 141 console sites. Encode MSX end 0x10000 as block 128 and share SFM page selection, chip reset pairs, and existing mapped unlock commands. Measure isolated edits and combined images against R22.",
+      "head": "3ab2ecf943d382c2956fc78e3de8a52ad025db92"
+    }
+  ]
+}
