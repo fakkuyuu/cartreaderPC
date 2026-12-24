@@ -1,0 +1,21 @@
+name: PC136 R22 function diagnostics
+on:
+  push:
+    branches: [experiment/pc136-size-22]
+    paths: ['tests/pc136-size-22/probe.py', '.github/workflows/pc136-probe22.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9]
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          . ./tests/pc136-size-19/stage.ps1
+          python -B tests/pc136-size-22/probe.py $ide ${{ matrix.shard }} ${{ strategy.job-total }}
