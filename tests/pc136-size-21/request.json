@@ -1,0 +1,24 @@
+{
+  "id": "pc136-size-21",
+  "base": "6412c4d1f840731022629947d5bb65a8fd442a5e",
+  "candidates": [
+    {
+      "id": "pc136-r21-common-file-and-screen-setup",
+      "target": "Factor repeated file metadata, small database seeks and menu output setup across PC136 systems",
+      "functions": [
+        "loadDumpFolderNumber",
+        "storeCurrentFileSize",
+        "skipDatabaseBytes",
+        "clearAndPrintFlash",
+        "clearAndPrintFlashLine",
+        "clearAndRefreshFlashLine",
+        "printEmptyRamLine",
+        "clearAndUpdateDisplay",
+        "showOkAndUpdate",
+        "blankLineAndUpdate"
+      ],
+      "description": "Outline fixed EEPROM folder reads, global file length stores and byte-sized constant database seek arguments. Share clear followed by constant flash text, preserve the empty RAM-string overload and reuse existing print/update pairs. Measure storage and display edits separately and together, retaining transfer kernels, all flash commands and menu settings.",
+      "head": "176eb0f738449a1335a4bc3149cc09dfd5dcdc4f"
+    }
+  ]
+}
