@@ -28,12 +28,17 @@ void pcPrintlnFlash(const __FlashStringHelper* text) __attribute__((noinline, no
     lines=data.splitlines(keepends=True)
     count=0
     for i,line in enumerate(lines):
+        # Keep the R16 LED block and the standalone SD path test unchanged.
+        if name=='Cart_Reader.ino' and i+1 in (4289,4295):
+            continue
+        if name=='PcStorage.cpp' and i+1==2063:
+            continue
         if line.lstrip().startswith(b'//') or (name=='PcStorage.cpp' and i+1<1512) or (name=='NES.ino' and i+1>1870):
             continue
         lines[i],n=re.subn(rb'PcConsole\.print(ln)?\((?=(?:F|FS|SD_SHARED_FLASH)\()',
                            lambda m:b'pcPrint'+(m[1] or b'')+b'Flash(',line)
         count+=n
-    assert count=={'Cart_Reader.ino':38,'MSX.ino':50,'NES.ino':38,'PcStorage.cpp':15}[name]
+    assert count=={'Cart_Reader.ino':36,'MSX.ino':50,'NES.ino':38,'PcStorage.cpp':14}[name]
     data=b''.join(lines)
     if name=='PcStorage.cpp':
         mark=b'void pcPrintSdMetric('
@@ -75,4 +80,4 @@ if __name__=='__main__':
         assert rewrite(name,original,'before')==original
     changes=sp.check_output(['git','diff','--name-only',base,'HEAD','--','Cart_Reader/',':!Cart_Reader/data/'],cwd=ROOT,text=True)
     assert set(changes.splitlines())=={'Cart_Reader/'+f for f in FILES}
-    print('R23 edits reconstructed. 141 PC output calls. Config.h unchanged.')
+    print('R23 edits reconstructed. 138 PC output calls. Config.h unchanged.')

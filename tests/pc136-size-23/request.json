@@ -21,8 +21,8 @@
         "blankcheckMapping_SFM",
         "prepareSfmPageBufferP52"
       ],
-      "description": "Preserve Flash string types and newline overloads at 141 console sites. Encode MSX end 0x10000 as block 128 and share SFM page selection, chip reset pairs, and existing mapped unlock commands. Measure isolated edits and combined images against R22.",
-      "head": "3ab2ecf943d382c2956fc78e3de8a52ad025db92"
+      "description": "Preserve Flash string types and newline overloads at 138 console sites. Encode MSX end 0x10000 as block 128 and share SFM page selection, chip reset pairs, and existing mapped unlock commands. Measure isolated edits and combined images against R22.",
+      "head": "b64644e824a4793d2b42238c4dc7cf84f6586446"
     }
   ]
 }
