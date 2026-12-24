@@ -1,4 +1,4 @@
-"""Isolate teardown, EEPROM and low-bit activity tests in a disposable sketch."""
+"""Isolate teardown, EEPROM, menu input and low-bit activity tests in a disposable sketch."""
 from functools import lru_cache
 from pathlib import Path
 import re
@@ -7,7 +7,19 @@ import sys
 
 BASE='dad9df7fc16f09b78a4801174198e887aefb0cf5'
 ROOT=Path(__file__).resolve().parents[2]
-FILES=('PcStorage.h','MD.ino','N64.ino','GBA.ino','SNES.ino','PCE.ino')
+FILES=('Cart_Reader.ino','PcStorage.h','MD.ino','N64.ino','GBA.ino','SNES.ino','PCE.ino')
+
+
+MENU=b"""// Only menu input. Keep the signed read result (including -1) and poll once per call.
+static int __attribute__((noinline,noclone)) readPcMenuByte() {
+  return PcConsole.read();
+}
+
+static bool __attribute__((noinline,noclone)) pcMenuInputReady() {
+  return PcConsole.available() != 0;
+}
+
+""".replace(b'\n',b'\r\n')
 
 
 @lru_cache(None)
@@ -29,7 +41,17 @@ def indicators(s):
 
 @lru_cache(None)
 def rewrite(name,data,mode='both'):
-    assert mode in ('before','cleanup','eeprom','led','both')
+    assert mode in ('before','cleanup','eeprom','led','console','both')
+    if name=='Cart_Reader.ino':
+        if mode not in ('console','both'):
+            return data
+        assert data.count(b'PcConsole.read()')==19 and data.count(b'PcConsole.available()')==15
+        data=data.replace(b'PcConsole.read()',b'readPcMenuByte()')
+        data=data.replace(b'PcConsole.available() == 0',b'!pcMenuInputReady()')
+        data=data.replace(b'PcConsole.available()',b'pcMenuInputReady()')
+        anchor=b'// Operation mode\r\nCORES mode'
+        assert data.count(anchor)==1
+        return data.replace(anchor,MENU+anchor)
     if name=='PcStorage.h':
         return source('HEAD',name) if mode in ('cleanup','both') else data
     if name=='MD.ino' and mode in ('eeprom','both'):

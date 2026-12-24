@@ -92,7 +92,7 @@ def linked(row):
     return guard
 
 
-# Each primary costs five builds. The other profiles need one build each.
+# Each primary costs six builds. The other profiles need one build each.
 rows=list(enumerate(plan()))
 assert total==16 and len(rows)==101
 batch=([rows[shard]]+rows[8+shard:32:8]) if shard<8 else rows[32+shard-8::8]
@@ -102,7 +102,7 @@ for i,row in batch:
     result=dict(key=key,before=before)
     if i<8:
         assert compile_one(row,'before',True)==before, 'R23 baseline mismatch'
-        for mode in ('cleanup','eeprom','led'):
+        for mode in ('cleanup','eeprom','led','console'):
             result[mode]=compile_one(row,mode,False)
     after=compile_one(row,'both',i<8)
     result['both']=after

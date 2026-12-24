@@ -21,12 +21,12 @@ for shard,(_,path) in latest.items():
 index={r['key']:r for r in records}
 ordered=[index[r['key']] for r in plan() if r['key'] in index]
 (root/'measurements.json').write_text(json.dumps(ordered,indent=2)+'\n')
-table=['| Profile | R23 | Teardown | EEPROM | LED | R24 | Change | RAM |',
-       '|---|---:|---:|---:|---:|---:|---:|---:|']
+table=['| Profile | R23 | Teardown | EEPROM | LED | PC input | R24 | Change | RAM |',
+       '|---|---:|---:|---:|---:|---:|---:|---:|---:|']
 for r in ordered:
     delta=r['both']['flash']-r['before']['flash']
     if 'cleanup' in r:
-        table.append('| '+' | '.join(map(str,[r['key']]+[r[k]['flash'] if k in r else '-' for k in ['before','cleanup','eeprom','led','both']]+[delta,r['both']['ram']]))+' |')
+        table.append('| '+' | '.join(map(str,[r['key']]+[r[k]['flash'] if k in r else '-' for k in ['before','cleanup','eeprom','led','console','both']]+[delta,r['both']['ram']]))+' |')
     if not r['pass']:
         print('FAIL',r['key'],delta,r.get('guard',{}).get('status'))
 table.append('\nProfiles verified: '+str(sum(r['pass'] for r in ordered))+'/101')

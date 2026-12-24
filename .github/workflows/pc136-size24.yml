@@ -1,4 +1,4 @@
-name: PC136 R24 file teardown, EEPROM and activity measurements
+name: PC136 R24 file teardown, EEPROM, menu input and activity measurements
 on:
   push:
     branches: [experiment/pc136-size-24]
@@ -19,6 +19,7 @@ jobs:
         with:
           fetch-depth: 0
       - run: python3 -B tests/pc136-size-24/changes.py
+      - run: python3 -B tests/pc136-size-24/offline/check.py
       - run: python3 -B tests/pc136-size-23/offline/check.py
       - name: Check file construction and teardown
         run: |

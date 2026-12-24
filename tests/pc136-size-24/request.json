@@ -3,8 +3,8 @@
   "base": "dad9df7fc16f09b78a4801174198e887aefb0cf5",
   "candidates": [
     {
-      "id": "pc136-r24-handle-teardown-eeprom-led",
-      "target": "Share file teardown, MD EEPROM fixed line writes and ACK polling and narrow 4/16 KiB LED checks",
+      "id": "pc136-r24-handle-teardown-eeprom-led-console",
+      "target": "Share file teardown, MD EEPROM fixed line writes and ACK polling and narrow 4/16 KiB LED checks, share PC menu input calls",
       "functions": [
         "HybridFsFile::~HybridFsFile",
         "writeEepromLines_MD",
@@ -19,10 +19,12 @@
         "readROM_SNES",
         "writeReproR9_MD",
         "backupAccessoryRange_N64",
-        "verifyFlashWordsR3_MD"
+        "verifyFlashWordsR3_MD",
+        "readPcMenuByte",
+        "pcMenuInputReady"
       ],
-      "description": "Keep automatic member cleanup in a single AVR destructor, share fixed-address MD line writes and ACK handling including the 4 us wait, and restrict LED alignment masks to 16 bits without narrowing data addresses. Compare each group and the combined firmware with R23.",
-      "head": "b345c06ce41ff33516bcf18175b5f24816f64937"
+      "description": "Keep automatic member cleanup in a single AVR destructor, share fixed-address MD line writes and ACK handling including the 4 us wait, and restrict LED alignment masks to 16 bits without narrowing data addresses. Bind menu reads and readiness checks to PcConsole once, retaining signed byte reads and the original number of polls. Compare each group and the combined firmware with R23.",
+      "head": "9e55554829f42aafb3d4cd4a34f45fdbfe996dcf"
     }
   ]
 }
