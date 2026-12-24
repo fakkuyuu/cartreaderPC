@@ -2067,7 +2067,7 @@ static bool __attribute__((noinline, noclone)) physicalRootAction(
   if (op == RootOp::Mkdir) {
     const bool ok = volume.mkdir(absolute, parents);
     if (!ok && PcLink::connected()) {
-      pcPrintFlash(F("[SD] mkdir failed path="));
+      PcConsole.print(F("[SD] mkdir failed path="));
       PcConsole.println(absolute);
     }
     return ok;
