@@ -79,7 +79,7 @@ static void reportPowercycleP22_SFM() {
 static void selectSfmGameAndWait(byte command) __attribute__((noinline,noclone));
 static void selectSfmGameAndWait(byte command) {
   send_SFM(command);
-  delay(200);
+  fixedDelayMs<200>();
 }
 
 void sfmGameMenu() {
@@ -88,7 +88,7 @@ void sfmGameMenu() {
   boolean hasMenu;
   // Switch to hirom all
   if (send_SFM(0x04) == 0x2A) {
-    delay(300);
+    fixedDelayMs<300>();
 
     // Fill arrays with data
     getGames(menuOptionsSFMGames, &hasMenu, &numGames);
@@ -105,7 +105,7 @@ void sfmGameMenu() {
       // Check for successfull switch
       byte timeout = 0;
       while (readBank_SFM(0, 0x2400) != 0x7D) {
-        delay(200);
+        fixedDelayMs<200>();
         // Try again
         selectSfmGameAndWait(gameSubMenu + 0x80);
         timeout++;
@@ -182,8 +182,7 @@ void sfmGameOptions() {
 static bool switchSfmHiromP51() __attribute__((noinline));
 static bool switchSfmHiromP51() {
   romType = 1;
-  print_Msg(FS(SharedFlashText::textSwitchToHiRom));
-  display_Update();
+  printAndRefresh(FS(SharedFlashText::textSwitchToHiRom));
   if (send_SFM(0x04) != 0x2A) return false;
   printOkLine();
   display_Update();
@@ -249,13 +248,11 @@ void sfmFlashMenu() {
       appendSelectedFilePath();
       flashSize = 2097152;
       numBanks = 32;
-      println_Msg(F("Writing 1st rom"));
-      display_Update();
+      printLineAndRefresh(F("Writing 1st rom"));
       // Program 1st flashrom
       write_SFM(0xC0, 0);
       display_Clear();
-      println_Msg(F("Writing 2nd rom"));
-      display_Update();
+      printLineAndRefresh(F("Writing 2nd rom"));
       // Program 2nd flashrom
       write_SFM(0xE0, 2097152);
       break;
@@ -275,7 +272,7 @@ void sfmFlashMenu() {
             // Reset flash
             resetFlash_SFM(0xC0);
             resetFlash_SFM(0xE0);
-            delay(100);
+            fixedDelayMs<100>();
             if (flashSubMenu == 2) {
               display_Clear();
               printMapping();
@@ -311,8 +308,7 @@ void sfmFlashMenu() {
       // Erase mapping
       eraseMapping(0xD0);
       eraseMapping(0xE0);
-      print_Msg(FS(SharedFlashText::blankCheckProgress));
-      display_Update();
+      printAndRefresh(FS(SharedFlashText::blankCheckProgress));
       if (blankcheckMapping_SFM()) {
         printOkLine();
         display_Update();
@@ -501,17 +497,17 @@ void setup_SFM() {
 #endif
 
   // Wait until all is stable
-  delay(500);
+  fixedDelayMs<500>();
 
   // Switch to HiRom All
   byte timeout = 0;
   send_SFM(0x04);
-  delay(200);
+  fixedDelayMs<200>();
   while (readBank_SFM(0, 0x2400) != 0x2A) {
-    delay(100);
+    fixedDelayMs<100>();
     // Try again
     send_SFM(0x04);
-    delay(100);
+    fixedDelayMs<100>();
     timeout++;
     // Abort, something is wrong
     if (timeout == 5) {
@@ -788,15 +784,13 @@ void readROM_SFM() {
 
   // Check if LoROM or HiROM...
   if (romType == 0) {
-    println_Msg(F("Dumping LoRom..."));
-    display_Update();
+    printLineAndRefresh(F("Dumping LoRom..."));
     // Read up to 96 banks starting at bank 0×00.
     readRomBanksR89_SFM(0, numBanks, 32768L);
   }
   // Dump High-type ROM
   else {
-    println_Msg(FS(SharedFlashText::textDumpingHiRom));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textDumpingHiRom));
     readRomBanksR89_SFM(192, numBanks, 0L);
   }
   // Close the file:
@@ -1108,8 +1102,7 @@ void readFlash_SFM() {
 
   print_Msg(F("Saving as NP/"));
   print_Msg(fileName);
-  println_Msg(FS(SharedFlashText::ellipsis));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::ellipsis));
 
   // Open file on sd card
   if (!openNamedOutputFile()) {
@@ -1137,8 +1130,7 @@ void readFlash_SFM() {
   // Close the file:
   closeCurrentFile();
   println_Msg("");
-  println_Msg(FS(SharedFlashText::textFinishedReading));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::textFinishedReading));
 }
 
 // Display protected sectors/banks as 0xc2 and unprotected as 0x00
@@ -1485,27 +1477,23 @@ void writeMapping_SFM(byte startBank, uint32_t pos) {
 // Switch to HiRom All and unlock Write Protection
 boolean unlockHirom() {
   romType = 1;
-  print_Msg(FS(SharedFlashText::textSwitchToHiRom));
-  display_Update();
+  printAndRefresh(FS(SharedFlashText::textSwitchToHiRom));
   if (send_SFM(0x04) == 0x2A) {
     printOkLine();
     display_Update();
     // Unlock Write Protection
-    print_Msg(F("Enable Write..."));
-    display_Update();
+    printAndRefresh(F("Enable Write..."));
     send_SFM(0x02);
     if (readBank_SFM(0, 0x2401) == 0x4) {
       printOkLine();
       display_Update();
       return 1;
     } else {
-      println_Msg(FS(SharedFlashText::textFailed));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textFailed));
       return 0;
     }
   } else {
-    println_Msg(FS(SharedFlashText::textFailed));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textFailed));
     return 0;
   }
 }
@@ -1561,23 +1549,20 @@ void write_SFM(int startBank, uint32_t pos) {
       println_Msg(flashid_str);
       display_Update();
       resetFlash_SFM(startBank);
-      delay(1000);
+      fixedDelayMs<1000>();
       // Erase flash
-      print_Msg(FS(SharedFlashText::blankCheckProgress));
-      display_Update();
+      printAndRefresh(FS(SharedFlashText::blankCheckProgress));
       if (blankcheck_SFM(startBank)) {
         printOkLine();
         display_Update();
       } else {
         println_Msg(FS(SharedFlashText::textNope));
         display_Clear();
-        print_Msg(FS(SharedFlashText::textErasing));
-        display_Update();
+        printAndRefresh(FS(SharedFlashText::textErasing));
         eraseFlash_SFM(startBank);
         resetFlash_SFM(startBank);
         printDoneLine();
-        print_Msg(FS(SharedFlashText::blankCheckProgress));
-        display_Update();
+        printAndRefresh(FS(SharedFlashText::blankCheckProgress));
         if (blankcheck_SFM(startBank)) {
           printOkLine();
           display_Update();

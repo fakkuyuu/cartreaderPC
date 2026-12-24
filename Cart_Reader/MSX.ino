@@ -463,8 +463,7 @@ static void readPairedRomR40_MSX(int banks) {
 void readROM_MSX() {
   if (msxsize == 0) {
     display_Clear();
-    println_Msg(FS(SharedFlashText::textROMSIZE0K));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textROMSIZE0K));
   } else {
     createFolderAndOpenFile("MSX", "ROM", romName, "bin");
 
@@ -654,8 +653,7 @@ void checkRAM() {
 void readRAM_MSX() {
   if (msxramsize == 0) {
     display_Clear();
-    println_Msg(FS(SharedFlashText::textRAMSIZE0K));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textRAMSIZE0K));
   } else {
     setOutputFileName(romName, "srm");
 
@@ -826,8 +824,7 @@ void writeRAM_MSX() {
       closeCurrentFile();
 
       printBlankLine();
-      println_Msg(FS(SharedFlashText::textRAMFILEWRITTEN));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textRAMFILEWRITTEN));
 
     } else {
       fatalSdError();
@@ -869,9 +866,8 @@ void setMapper_MSX() {
   display.setCursor(0, 56);
   print_Msg(FS(SharedFlashText::textMAPPER));
   print_Msg(newmsxmapper);
-  println_Msg(FS(SharedFlashText::textSELECTED));
-  display_Update();
-  delay(1000);
+  printLineAndRefresh(FS(SharedFlashText::textSELECTED));
+  fixedDelayMs<1000>();
 #else
 setmapper:
   String newmap;
@@ -924,9 +920,8 @@ void printRomSize_MSX(uint8_t index) {
 
 static void finishSizeDisplayP19_MSX() __attribute__((noinline));
 static void finishSizeDisplayP19_MSX() {
-  println_Msg(FS(SharedFlashText::unitK));
-  display_Update();
-  delay(1000);
+  printLineAndRefresh(FS(SharedFlashText::unitK));
+  fixedDelayMs<1000>();
 }
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))

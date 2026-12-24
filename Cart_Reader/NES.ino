@@ -869,8 +869,7 @@ void getMapping() {
       formatFixedHex(crcStrAlt, oldcrc32MMC3, 8);
       print_Msg(crcStrAlt);
     }
-    println_Msg(FS(SharedFlashText::ellipsis));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::ellipsis));
     if (database.isPc()) database.findRecord(1, crcStr, differentCrc ? crcStrAlt : nullptr);
     else {
       // Keep the legacy exclusion of the all-FF PRG block CRC.
@@ -900,9 +899,8 @@ void getMapping() {
     }
   }
   if (manualFallback) {
-    println_Msg(FS(SharedFlashText::textUsingManualSelection));
-    display_Update();
-    delay(500);
+    printLineAndRefresh(FS(SharedFlashText::textUsingManualSelection));
+    fixedDelayMs<500>();
     setDefaultRomName();
     standaloneError();
     browseDatabase = selectMapping(database);
@@ -1358,8 +1356,7 @@ static void __attribute__((noinline)) createChipFile_NES(const char* prefix) {
   rgbLed(red_color);
   display_Clear();
   print_Msg(prefix);
-  println_Msg(F(".bin: no available name"));
-  display_Update();
+  printLineAndRefresh(F(".bin: no available name"));
   fatalSdError();
   rgbLed(black_color);
 }
@@ -1399,8 +1396,7 @@ void CreateRAMFileInSD() {
       if (!sd.exists(fileName) && openNamedOutputFile()) {
         print_STR(saving_to_STR, 0);
         print_Msg(filePath);
-        println_Msg(FS(SharedFlashText::pathEllipsis));
-        display_Update();
+        printLineAndRefresh(FS(SharedFlashText::pathEllipsis));
         foldern = (foldern == 32767) ? 0 : foldern + 1;
         EEPROM_writeAnything(0, foldern);
         return;
@@ -1411,8 +1407,7 @@ void CreateRAMFileInSD() {
   }
 
   rgbLed(red_color);
-  println_Msg(F("RAM FILE FAILED!"));
-  display_Update();
+  printLineAndRefresh(F("RAM FILE FAILED!"));
   rgbLed(black_color);
 }
 
@@ -1559,9 +1554,8 @@ chooseMapper:
   display.setCursor(0, 56 + 8);
   print_Msg(FS(SharedFlashText::textMAPPER));
   print_Msg(newmapper);
-  println_Msg(FS(SharedFlashText::textSELECTED));
-  display_Update();
-  delay(500);
+  printLineAndRefresh(FS(SharedFlashText::textSELECTED));
+  fixedDelayMs<500>();
 
   // PcConsole Monitor
 #elif defined(ENABLE_SERIAL)
@@ -1695,9 +1689,8 @@ static void setRomSize_NES(bool chr) {
   }
   print_Msg((chr ? F("CHR SIZE ") : F("PRG SIZE ")));
   print_Msg(nesRomSizeAt(selected, chr));
-  println_Msg(FS(SharedFlashText::unitK));
-  display_Update();
-  delay(500);
+  printLineAndRefresh(FS(SharedFlashText::unitK));
+  fixedDelayMs<500>();
 
 #elif defined(ENABLE_SERIAL)
   if (lo == hi)
@@ -1800,7 +1793,7 @@ void setRAMSize() {
     println_Msg((eeprom || mapper == 80) ? FS(SharedFlashText::unitB) : FS(SharedFlashText::unitK));
   }
   display_Update();
-  delay(500);
+  fixedDelayMs<500>();
 
 #elif defined(ENABLE_SERIAL)
   if (ramlo == ramhi)
@@ -2205,8 +2198,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
       case nesCase(184):  // 32K
       case nesCase(185):  // 16K/32K
         if (matchesNesHeaderCrc(nesSmallPrgCrcs, sizeof(nesSmallPrgCrcs) / sizeof(uint32_t))) {
-          println_Msg(F("DUMPING 8KiB PRG"));
-          display_Update();
+          printLineAndRefresh(F("DUMPING 8KiB PRG"));
           dumpPRG8KiB(base);
         } else {
           banks = prgBanks16K;
@@ -2419,7 +2411,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i++) {  // 32K Banks
           if (mapper == 34) {
             write_prg_byte(0x7FFD, i);  // NINA Bank select
-            delay(200);                 // NINA seems slow to switch banks
+            fixedDelayMs<200>();                 // NINA seems slow to switch banks
           }
           writeNESRegister8000(i);
           dumpPRG32KiB(base);  // 32K Banks ($8000-$FFFF)
@@ -2726,7 +2718,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         dumpPRG16KiB(base);
         for (size_t i = 0; i < 3; i++) {
           write_prg_byte(0x8D8D, i);
-          delay(500);
+          fixedDelayMs<500>();
           dumpPRG16KiB(base);
         }
         break;
@@ -3157,8 +3149,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 
       case nesCase(232):
         if (matchesNesHeaderCrc(nesQuattroCrcs, sizeof(nesQuattroCrcs) / sizeof(uint32_t))) {
-          println_Msg(F("DUMPING QUATTRO CART"));
-          display_Update();
+          printLineAndRefresh(F("DUMPING QUATTRO CART"));
           for (size_t i = 0; i < 16; i++) {
             writeNESRegister8000(((i & 0x04) << 2) | (i & 0x08));
             writeNESRegisterC000( i & 0x03);
@@ -3188,18 +3179,15 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         writeNESRegister8000(0);
         eeptemp = read_prg_byte(0x8001);  // Use eeptemp to hold byte
         if (eeptemp == 0x00) {            // PRG CHIP 1
-          println_Msg(F("READING LOWER CHIP"));
-          display_Update();
+          printLineAndRefresh(F("READING LOWER CHIP"));
         } else {  // PRG CHIP 2 - Should be 0xEF
-          println_Msg(F("READING UPPER CHIP"));
-          display_Update();
+          printLineAndRefresh(F("READING UPPER CHIP"));
         }
         for (size_t i = 0; i < banks; i += 2) {
           writeNESRegister8000(i & 0x1F);
           dumpPRG32KiB(base);
         }
-        println_Msg(F("POWER CYCLE TO SWITCH"));
-        display_Update();
+        printLineAndRefresh(F("POWER CYCLE TO SWITCH"));
         break;
 
       case nesCase(235):
@@ -3514,8 +3502,7 @@ void readCHR(bool readrom) {
   set_address(0);
   _delay_us(1);
   if (chrsize == 0) {
-    println_Msg(F("CHR SIZE 0K"));
-    display_Update();
+    printLineAndRefresh(F("CHR SIZE 0K"));
   } else {
     if (!readrom) {
       createChipFile_NES("CHR");
@@ -3754,8 +3741,7 @@ void readCHR(bool readrom) {
             writeNESRegister8000(15);  // Load last bank
             uint16_t m23reg = 0xB001;
             if ((read_prg_byte(0x9FF6) == 0x30) && !(mapper == 272)) {
-              println_Msg(F("VRC4e detected!"));
-              display_Update();
+              printLineAndRefresh(F("VRC4e detected!"));
               m23reg = 0xB004;
             }
             dumpVrcChrR64_NES(banks, m23reg, 0x1F);
@@ -3799,7 +3785,7 @@ void readCHR(bool readrom) {
           banks = chrBanks4K;
           for (size_t i = 0; i < banks; i++) {
             write_prg_byte(0x7FFE, i);  // Select 4 KB CHR bank at $0000
-            delay(200);                 // NINA seems slow to switch banks
+            fixedDelayMs<200>();                 // NINA seems slow to switch banks
             dumpCHR4KiB();
           }
           break;
@@ -3892,7 +3878,7 @@ void readCHR(bool readrom) {
         case nesCase(60):
           for (size_t i = 0; i < 4; i++) {
             write_prg_byte(0x8D8D, i);
-            delay(500);
+            fixedDelayMs<500>();
             dumpCHR8KiB();
           }
           break;
@@ -4439,8 +4425,7 @@ void readRAM() {
   _delay_us(1);
   if (ramsize == 0) {
 
-    println_Msg(FS(SharedFlashText::textRAMSIZE0K));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textRAMSIZE0K));
   } else {
     CreateRAMFileInSD();
     word base = 0x6000;
@@ -4604,8 +4589,7 @@ void writeRAM() {
               EepromWRITE(address);
               if ((address % 128) == 0)
                 display_Clear();
-              print_Msg(F("."));
-              display_Update();
+              printAndRefresh(F("."));
             }
             break;
           }
@@ -4671,8 +4655,7 @@ void writeRAM() {
       closeAndGreenLed();
 
       printBlankLine();
-      println_Msg(FS(SharedFlashText::textRAMFILEWRITTEN));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textRAMFILEWRITTEN));
 
     } else {
       fatalSdError();
@@ -4929,13 +4912,12 @@ void writeFLASH() {
   display_Clear();
   if (!flashfound) {
     rgbLed(red_color);
-    println_Msg(F("FLASH NOT DETECTED"));
-    display_Update();
+    printLineAndRefresh(F("FLASH NOT DETECTED"));
   } else {
     showFlashIdAndBlank();
     println_Msg(F("NESmaker Flash Found"));
     blankLineAndUpdate();
-    delay(100);
+    fixedDelayMs<100>();
 
     fileBrowser(FS(SharedFlashText::textSelectFLASHFile));
     word base = 0x8000;
@@ -4991,12 +4973,10 @@ void writeFLASH() {
       closeAndGreenLed();
 
       printBlankLine();
-      println_Msg(FS(SharedFlashText::textFLASHFILEWRITTEN));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textFLASHFILEWRITTEN));
     } else {
       rgbLed(red_color);
-      println_Msg(FS(SharedFlashText::textSDERROR));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textSDERROR));
     }
   }
   display_Clear();
@@ -5157,7 +5137,7 @@ void A29040B_writeFLASH() {
     showFlashIdAndBlank();
     println_Msg(F("Flash Found"));
     blankLineAndUpdate();
-    delay(3000);
+    fixedDelayMs<3000>();
     fileBrowser(FS(SharedFlashText::textSelectFLASHFile));
     resetStorageAndAppendPath();
 
@@ -5181,15 +5161,14 @@ void A29040B_writeFLASH() {
       ultoa(chrSize, data_str, 10);
       println_Msg(data_str);
       display_Update();
-      delay(3000);
+      fixedDelayMs<3000>();
 
       // Step 2: Erase the entire PRG space
       rgbLed(red_color);
       display_Clear();
       showA29040Title_NES();
       A29040B_PRG_ResetFlash();
-      println_Msg(F("ERASING PRG..."));
-      display_Update();
+      printLineAndRefresh(F("ERASING PRG..."));
       A29040B_PRG_ChipErase();
 
 
@@ -5215,8 +5194,7 @@ void A29040B_writeFLASH() {
 
       rgbLed(red_color);
       printBlankLine();
-      println_Msg(F("Writing PRG Data..."));
-      display_Update();
+      printLineAndRefresh(F("Writing PRG Data..."));
 
       A29040B_PRG_ResetFlash();
 
@@ -5229,10 +5207,9 @@ void A29040B_writeFLASH() {
       A29040B_CHR_ResetFlash();
       display_Clear();
       showA29040Title_NES();
-      println_Msg(F("ERASING CHR..."));
-      display_Update();
+      printLineAndRefresh(F("ERASING CHR..."));
       A29040B_CHR_ChipErase();
-      delay(20);
+      fixedDelayMs<20>();
       display_Clear();
 
       uint32_t chrAddress = 0x0000;
@@ -5246,21 +5223,18 @@ void A29040B_writeFLASH() {
       }
       display_Update();
 
-      println_Msg(F("Writing CHR Data..."));
-      display_Update();
+      printLineAndRefresh(F("Writing CHR Data..."));
 
 
       programA29040DataR3_NES(chrSize, chrAddress, A29040B_CHR_Write, readA29040ChrR3_NES, data_str);
-      delay(3000);
+      fixedDelayMs<3000>();
       closeAndGreenLed();
       display_Clear();
       showA29040Title_NES();
-      println_Msg(FS(SharedFlashText::textFLASHFILEWRITTEN));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textFLASHFILEWRITTEN));
     } else {
       rgbLed(red_color);
-      println_Msg(FS(SharedFlashText::textSDERROR));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textSDERROR));
     }
 
     display_Update();

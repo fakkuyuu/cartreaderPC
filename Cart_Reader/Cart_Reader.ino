@@ -60,6 +60,7 @@
 #include "SharedFlashText.h"
 #include "OSCR.h"
 #include "AutoOptimize.h"
+#include "CompactUi.h"
 #include "StandaloneAuto.h"
 #include "ConnectedReaderDisplay.h"
 #include "SdCrcReadback.h"
@@ -1251,8 +1252,7 @@ static void __attribute__((noinline)) finishDbSaveLog(uint32_t startedAt) {
 void showDbSaveFolder(const __FlashStringHelper* label) {
   print_Msg(label);
   print_Msg(filePath);
-  println_Msg(FS(SharedFlashText::pathEllipsis));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::pathEllipsis));
 }
 #endif
 
@@ -1920,7 +1920,7 @@ int navigateMenu(__attribute__((unused)) int min, __attribute__((unused)) int ma
   PcConsole.println(F("Enter number to change:_"));
   while (PcConsole.available() == 0) {}
   int selectedNumber = PcConsole.parseInt();
-  delay(200);
+  fixedDelayMs<200>();
   return selectedNumber;
 }
 #endif /* (ENABLE_OLED | ENABLE_LCD) */
@@ -1981,8 +1981,7 @@ byte starting_letter(const char* databaseName) {
         pcDirectDatabaseOffset = readDirectMenuHex(8);
         pcDirectDatabaseSelection = true;
         display_Clear();
-        println_Msg(FS(SharedFlashText::textPleaseWait));
-        display_Update();
+        printLineAndRefresh(FS(SharedFlashText::textPleaseWait));
         break;
       } else if (direct == '?') {
         PcConsole.read();
@@ -2012,8 +2011,7 @@ byte starting_letter(const char* databaseName) {
     } else if (b == 3) {  // Long Press - Execute
       if ((selection + line * 7) != 27) {
         display_Clear();
-        println_Msg(FS(SharedFlashText::textPleaseWait));
-        display_Update();
+        printLineAndRefresh(FS(SharedFlashText::textPleaseWait));
       }
       break;
     }
@@ -2509,8 +2507,7 @@ void selfTest() {
 
   // Test if pin 7 is held high by 1K resistor
   pinMode(7, INPUT);
-  println_Msg(F("Testing 1K resistor "));
-  display_Update();
+  printLineAndRefresh(F("Testing 1K resistor "));
 
   if (!digitalRead(7)) {
     rgbLed(red_color);
@@ -2519,8 +2516,7 @@ void selfTest() {
     promptAndResetArduino();
   }
 
-  println_Msg(F("Testing short to GND"));
-  display_Update();
+  printLineAndRefresh(F("Testing short to GND"));
 
   // Set pins 2-9, 14-17, 22-37, 42-49, 54-69 to input and activate internal pull-up resistors
   for (byte pinNumber = 2; pinNumber <= 69; pinNumber++) {
@@ -2542,8 +2538,7 @@ void selfTest() {
     }
   }
 
-  println_Msg(F("Testing short between pins"));
-  display_Update();
+  printLineAndRefresh(F("Testing short between pins"));
 
   // Test for short between pins 2-9, 14-17, 22-37, 42-49, 54-69
   for (byte pinNumber = 2; pinNumber <= 69; pinNumber++) {
@@ -2630,8 +2625,7 @@ void aboutScreen() {
     // if the button is pressed super long
     if (b == 4) {
       display_Clear();
-      println_Msg(F("Resetting folder..."));
-      display_Update();
+      printLineAndRefresh(F("Resetting folder..."));
       delay(2000);
       foldern = 0;
       EEPROM_writeAnything(0, foldern);
@@ -2883,7 +2877,7 @@ void clkcal() {
   print_Msg(F("Read correction: "));
   println_Msg(String(cal_factor));
   display_Update();
-  delay(500);
+  fixedDelayMs<500>();
 
   if (cal_factor > INT32_MIN) {
     i2c_found = clockgen.init(SI5351_CRYSTAL_LOAD_8PF, 0, cal_factor);
@@ -2900,7 +2894,7 @@ void clkcal() {
   configureDiagnosticClock();
 
   // Frequency Counter
-  delay(500);
+  fixedDelayMs<500>();
   FreqCount.begin(1000);
 
   while (1) {
@@ -2909,8 +2903,7 @@ void clkcal() {
       dont_log = true;
 #endif
       display_Clear();
-      println_Msg(F("Adjusting..."));
-      display_Update();
+      printLineAndRefresh(F("Adjusting..."));
 #ifdef ENABLE_GLOBAL_LOG
       dont_log = false;
 #endif
@@ -2922,7 +2915,7 @@ void clkcal() {
       clockgen.set_freq(100000000ULL, SI5351_CLK1);
       clockgen.set_freq(307200000ULL, SI5351_CLK2);
       old_cal = cal_factor;
-      delay(500);
+      fixedDelayMs<500>();
     } else {
       clockgen.update_status();
       while (clockgen.dev_status.SYS_INIT == 1) {
@@ -3041,7 +3034,7 @@ void savetofile() {
 
   // Close the file:
   closeAndShowDone();
-  delay(1000);
+  fixedDelayMs<1000>();
   resetArduino();
 }
 #endif
@@ -3139,7 +3132,7 @@ void setup() {
 #if defined(ENABLE_3V3FIX)
   // Set clock high during setup
   setClockScale(CLKSCALE_16MHZ);
-  delay(10);
+  fixedDelayMs<10>();
 #endif /* ENABLE_3V3FIX */
 
 #if !defined(ENABLE_SERIAL) && defined(ENABLE_UPDATER)
@@ -3976,8 +3969,7 @@ void __attribute__((noinline)) showChecksumAndUpdate() {
 }
 
 void __attribute__((noinline)) showEraseLabelAndUpdate() {
-  print_Msg(FS(SharedFlashText::textErasing));
-  display_Update();
+  printAndRefresh(FS(SharedFlashText::textErasing));
 }
 
 void __attribute__((noinline)) showClockGeneratorMissing() {
@@ -3996,8 +3988,7 @@ void __attribute__((noinline)) blankLineAndUpdate() {
 }
 
 void __attribute__((noinline)) showWritingFlashAndUpdate() {
-  println_Msg(FS(SharedFlashText::textWritingFlash));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::textWritingFlash));
 }
 
 void __attribute__((noinline)) showFileNameAndUpdate() {
@@ -4009,8 +4000,7 @@ static void closeAndShowSaveFolder() __attribute__((noinline));
 static void closeAndShowSaveFolder() {
   closeCurrentFile();
   showSavedToFolder();
-  println_Msg(FS(SharedFlashText::pathSeparator));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::pathSeparator));
 }
 
 void __attribute__((noinline)) closeAndClearDisplay() {
@@ -4032,8 +4022,7 @@ void __attribute__((noinline)) showEraseReproWarning() {
 
 void __attribute__((noinline)) showPathEllipsisAndUpdate() {
   print_Msg(filePath);
-  println_Msg(FS(SharedFlashText::ellipsis));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::ellipsis));
 }
 
 void __attribute__((noinline)) showReproCartSizeMb() {
@@ -4062,8 +4051,7 @@ void __attribute__((noinline)) showFatalWriteVerification() {
 
 void __attribute__((noinline)) showFlashErasing() {
   display_Update();
-  println_Msg(F("Erasing flash..."));
-  display_Update();
+  printLineAndRefresh(F("Erasing flash..."));
 }
 
 void __attribute__((noinline)) closeBlankAndClear() {
@@ -4086,8 +4074,7 @@ void __attribute__((noinline)) showUnknownFlashIdAndWait() {
 
 void __attribute__((noinline)) showTurnOffPowerAndUpdate() {
   printOkLine();
-  println_Msg(FS(SharedFlashText::textPleaseTurnOffThePower));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::textPleaseTurnOffThePower));
 }
 
 void __attribute__((noinline)) showRomNameAndSerial() {
@@ -4098,14 +4085,12 @@ void __attribute__((noinline)) showRomNameAndSerial() {
 
 void __attribute__((noinline)) closeAndShowSramWritten() {
   closeCurrentFile();
-  println_Msg(FS(SharedFlashText::textSRAMWritingFinished));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::textSRAMWritingFinished));
 }
 
 void __attribute__((noinline)) showResettingAndUpdate() {
   display_Clear();
-  print_Msg(FS(SharedFlashText::textResetting));
-  display_Update();
+  printAndRefresh(FS(SharedFlashText::textResetting));
 }
 
 void __attribute__((noinline)) showFlashingFileAndUpdate() {
@@ -4185,8 +4170,7 @@ void __attribute__((noinline)) showEraseFailed() {
 }
 
 void __attribute__((noinline)) showErasingAndUpdate() {
-  println_Msg(FS(SharedFlashText::textErasing));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::textErasing));
 }
 
 void __attribute__((noinline)) showPressButtonAndUpdate() {
@@ -4195,8 +4179,7 @@ void __attribute__((noinline)) showPressButtonAndUpdate() {
 }
 
 void __attribute__((noinline)) showVerifiedAndUpdate() {
-  println_Msg(FS(SharedFlashText::textVerifiedOK));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::textVerifiedOK));
 }
 
 static void reportSaveVerification(unsigned long errors) __attribute__((noinline));
@@ -4206,8 +4189,7 @@ static void reportSaveVerification(unsigned long errors) {
 }
 
 void __attribute__((noinline)) showBlankCheckAndUpdate() {
-  println_Msg(FS(SharedFlashText::blankCheckProgress));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::blankCheckProgress));
 }
 
 void __attribute__((noinline)) promptAndResetArduino() {
@@ -4774,7 +4756,7 @@ void checkUpdater() {
     String cmd = ClockedSerial.readStringUntil('\n');
     cmd.trim();
     if (cmd == "VERCHK") {  // VERCHK: Gets OSCR version and features
-      delay(500);
+      fixedDelayMs<500>();
       printVersionToSerial();
     } else if (cmd == "GETCLOCK") {  // GETCLOCK: Gets the MEGA's current clock speed.
 #if defined(ENABLE_3V3FIX)
@@ -5178,8 +5160,7 @@ page:
 #endif
 #ifndef SERIAL_MONITOR
   display_Clear();
-  println_Msg(F("Sorting..."));
-  display_Update();
+  printLineAndRefresh(F("Sorting..."));
 #endif
 #ifdef ENABLE_GLOBAL_LOG
   dont_log = false;

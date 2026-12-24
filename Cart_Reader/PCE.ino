@@ -199,10 +199,10 @@ void setup_cart_PCE(void) {
 void reset_cart_PCE(void) {
   //Set RESET as Low
   PORTH &= ~(1 << 0);
-  delay(200);
+  fixedDelayMs<200>();
   //Set RESET as High
   PORTH |= (1 << 0);
-  delay(200);
+  fixedDelayMs<200>();
 }
 
 void set_address_PCE(uint32_t address) {
@@ -846,8 +846,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
 
     fileSize = myFile.fileSize();
     if (fileSize != 2 * 1024UL) {
-      println_Msg(F("File must be 2KB"));
-      display_Update();
+      printLineAndRefresh(F("File must be 2KB"));
       closeCurrentFile();
       wait();
       return;
@@ -1084,8 +1083,7 @@ static void sendReproCommand_PCE(byte command) {
 }
 
 void flash_PCE() {
-  println_Msg(F("Detecting..."));
-  display_Update();
+  printLineAndRefresh(F("Detecting..."));
 
   // SOFTWARE ID PROGRAM
   flash_mode_PCE();
@@ -1145,8 +1143,7 @@ void flash_PCE() {
 
   if (openFlashFile()) {
 
-    println_Msg(FS(SharedFlashText::textErasing));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textErasing));
 
     // CHIP ERASE PROGRAM
     flash_mode_PCE();

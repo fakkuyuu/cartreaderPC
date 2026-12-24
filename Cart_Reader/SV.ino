@@ -129,7 +129,7 @@ void setup_SV() {
   PORTG &= ~(1 << 1);
 
   // Wait for CIC reset
-  delay(1000);
+  fixedDelayMs<1000>();
 }
 
 /******************************************
@@ -266,8 +266,7 @@ void writeSRAM_SV() {
     // Set RST RD WR to High and CS to Low
     controlOut_SNES();
 
-    println_Msg(F("Writing sram..."));
-    display_Update();
+    printLineAndRefresh(F("Writing sram..."));
 
     // Write to sram bank
     for (byte currBank = 0x10; currBank < 0x18; currBank++) {
@@ -283,15 +282,14 @@ void writeSRAM_SV() {
     }
     // Finish progressbar
     draw_progressbar(32768, 32768);
-    delay(100);
+    fixedDelayMs<100>();
     // Set pins to input
     dataIn();
 
     // Close the file:
     closeCurrentFile();
     println_Msg("");
-    println_Msg(FS(SharedFlashText::textSRAMWritingFinished));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textSRAMWritingFinished));
   } else {
     reportMissingFile();
   }
@@ -377,8 +375,7 @@ void writeROM_SV(void) {
 
     fileSize = myFile.fileSize();
     if (fileSize != 0x100000) {
-      println_Msg(F("File must be 1MB"));
-      display_Update();
+      printLineAndRefresh(F("File must be 1MB"));
       closeCurrentFile();
       wait();
       return;
@@ -391,23 +388,20 @@ void writeROM_SV(void) {
     writeBank_SV(0x0E, 0x5000, 0x80);  //Commit register modification
 
     //Erase memory pack
-    println_Msg(F("Erasing pack..."));
-    display_Update();
+    printLineAndRefresh(F("Erasing pack..."));
     eraseAll_SV();
 
     //Blank check
     //Set pins to input
     dataIn();
     controlIn_SNES();
-    println_Msg(F("Blank check..."));
-    display_Update();
+    printLineAndRefresh(F("Blank check..."));
     for (int currBank = 0xC0; currBank < 0xD0; currBank++) {
       draw_progressbar(((currBank - 0xC0) * 0x10000), 0x100000);
       for (long currByte = 0; currByte < 65536; currByte++) {
         if (0xFF != readBank_SV(currBank, currByte)) {
           printBlankLine();
-          println_Msg(FS(SharedFlashText::textEraseFailed));
-          display_Update();
+          printLineAndRefresh(FS(SharedFlashText::textEraseFailed));
           closeCurrentFile();
           wait();
           return;
@@ -419,8 +413,7 @@ void writeROM_SV(void) {
     //Write memory pack
     dataOut();
     controlOut_SNES();
-    println_Msg(F("Writing pack..."));
-    display_Update();
+    printLineAndRefresh(F("Writing pack..."));
     for (int currBank = 0xC0; currBank < 0xD0; currBank++) {
       draw_progressbar(((currBank - 0xC0) * 0x10000), 0x100000);
       for (long currByte = 0; currByte < 65536; currByte++) {
@@ -449,8 +442,7 @@ void writeROM_SV(void) {
       for (long currByte = 0; currByte < 65536; currByte++) {
         if (myFile.read() != readBank_SV(currBank, currByte)) {
           printBlankLine();
-          println_Msg(F("Verify failed"));
-          display_Update();
+          printLineAndRefresh(F("Verify failed"));
           closeCurrentFile();
           wait();
           return;

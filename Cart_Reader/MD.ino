@@ -375,8 +375,7 @@ void mdCartMenu() {
       if ((saveType == 1) || (saveType == 2) || (saveType == 3)) {
         changeToStorageRoot();
         if (mainMenu == 1) {
-          println_Msg(F("Reading Sram..."));
-          display_Update();
+          printLineAndRefresh(F("Reading Sram..."));
           enableSram_MD(1);
           readSram_MD();
           enableSram_MD(0);
@@ -388,8 +387,7 @@ void mdCartMenu() {
           writeErrors = verifySram_MD();
           enableSram_MD(0);
           if (writeErrors == 0) {
-            println_Msg(FS(SharedFlashText::textSramVerifiedOK));
-            display_Update();
+            printLineAndRefresh(FS(SharedFlashText::textSramVerifiedOK));
           } else {
             showVerificationErrorCount(writeErrors);
           }
@@ -420,7 +418,7 @@ void mdCartMenu() {
       PORTH &= ~(1 << 0);
 
       showResettingAndUpdate();
-      delay(3000);  // wait 3 secs to switch to next game
+      fixedDelayMs<3000>();  // wait 3 secs to switch to next game
       resetArduino();
       break;
 
@@ -508,7 +506,7 @@ void setup_MD() {
   // setting ASEL(PG5) HIGH
   PORTG |= (1 << 5);
 
-  delay(200);
+  fixedDelayMs<200>();
 
   // Print all the info
   getCartInfo_MD();
@@ -1747,8 +1745,7 @@ void readROM_MD() {
   }
 
   // Calculate internal checksum
-  print_Msg(F("Internal checksum..."));
-  display_Update();
+  printAndRefresh(F("Internal checksum..."));
   reportMdChecksum(chksum, calcCKS, true);
 
   // More checksums
@@ -2103,8 +2100,7 @@ void verifyFlash_MD() {
     blank = 0;
     verifyFlashWordsR3_MD(fileSize, 0, true);
     if (blank == 0) {
-      println_Msg(FS(SharedFlashText::textFlashromVerifiedOK));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textFlashromVerifiedOK));
     } else {
       showVerificationErrorCount(blank);
     }
@@ -2576,8 +2572,7 @@ static void openMdBackupOutput() {
   // write new folder number back to eeprom
   advanceDumpFolderNumber();
 
-  println_Msg(FS(SharedFlashText::textReading));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::textReading));
 
   // Open file on sd card
   if (!openNamedOutputFile()) {
@@ -2594,8 +2589,7 @@ void readEEP_MD() {
   openMdBackupOutput();
   if (eepSize > 0x100) {  // 24C04+
     for (word currByte = 0; currByte < eepSize; currByte += 256) {
-      print_Msg(F("*"));
-      display_Update();
+      printAndRefresh(F("*"));
       for (int i = 0; i < 256; i++) {
         readEepromByte(currByte + i);
       }
@@ -2604,8 +2598,7 @@ void readEEP_MD() {
   } else {  // 24C01/24C02
     for (word currByte = 0; currByte < eepSize; currByte++) {
       if ((currByte != 0) && ((currByte + 1) % 16 == 0)) {
-        print_Msg(F("*"));
-        display_Update();
+        printAndRefresh(F("*"));
       }
       readEepromByte(currByte);
     }
@@ -2631,10 +2624,9 @@ void writeEEP_MD() {
         myFile.read(sdBuffer, 256);
         for (int i = 0; i < 256; i++) {
           writeEepromByte(currByte + i);
-          delay(50);  // DELAY NEEDED
+          fixedDelayMs<50>();  // DELAY NEEDED
         }
-        print_Msg(F("."));
-        display_Update();
+        printAndRefresh(F("."));
       }
     } else {  // 24C01/24C02
       myFile.read(sdBuffer, eepSize);
@@ -2782,9 +2774,8 @@ void force_cartSize_MD() {
 #endif
   printRomSizeLabel();
   print_Msg(selectedMbit);
-  println_Msg(FS(SharedFlashText::textMbit));
-  display_Update();
-  delay(1000);
+  printLineAndRefresh(FS(SharedFlashText::textMbit));
+  fixedDelayMs<1000>();
 }
 
 // CFI Support
@@ -2811,7 +2802,7 @@ void eraseFlashCFIChip_MD(byte currChip) {
   byte statusReg = readFlashCFI_MD(currChip, 0);
   while ((statusReg & 0x80) != 0x80) {
     blinkLED();
-    delay(100);
+    fixedDelayMs<100>();
     statusReg = readFlashCFI_MD(currChip, 0);
   }
 }
@@ -2825,7 +2816,7 @@ void resetFlashCFI_MD() {
 void resetFlashCFIChip_MD(byte currChip) {
   dataOut_MD();
   writeFlashCFI_MD(currChip, 0x555, 0xf0);
-  delay(100);
+  fixedDelayMs<100>();
 }
 
 // Share the CFI chip traversal without changing either operation's error path.
@@ -2916,16 +2907,14 @@ void verifyFlashCFI_MD() {
 void verifyFlashCFIChip_MD(byte currChip, unsigned long toVerify) {
   print_Msg(F("Verifying Chip"));
   print_Msg(currChip);
-  println_Msg(FS(SharedFlashText::ellipsis));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::ellipsis));
 
   blank = 0;
   dataIn_MD();
   verifyFlashWordsR3_MD(toVerify, currChip, false);
 
   if (blank == 0) {
-    println_Msg(FS(SharedFlashText::textFlashromVerifiedOK));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textFlashromVerifiedOK));
   } else {
     showVerificationErrorCount(blank);
   }
@@ -2952,8 +2941,7 @@ void identifyFlashCFI_MD() {
   }
 
   if (identifySramCFI_MD(1)) {
-    println_Msg(F("Chip1 SRAM"));
-    display_Update();
+    printLineAndRefresh(F("Chip1 SRAM"));
     return;
   }
 
@@ -3039,8 +3027,7 @@ bool identifyCFI_29F800_MD(byte currChip) {
     flashSizeCFI[currChip] = 1048576;
     print_Msg(FS(SharedFlashText::textChip));
     print_Msg(currChip);
-    println_Msg(F(" 8MBit 29F800"));
-    display_Update();
+    printLineAndRefresh(F(" 8MBit 29F800"));
     return true;
   }
   return false;
@@ -3055,9 +3042,9 @@ void sendCFICommand_MD(byte currChip, byte cmd) {
 void startCFIMode_MD(byte currChip) {
   dataOut_MD();
   writeFlashCFI_MD(currChip, 0x555, 0xf0);  //x16 mode reset command
-  delay(500);
+  fixedDelayMs<500>();
   writeFlashCFI_MD(currChip, 0x555, 0xf0);  //Double reset to get out of possible Autoselect + CFI mode
-  delay(500);
+  fixedDelayMs<500>();
   writeFlashCFI_MD(currChip, 0x55, 0x98);  //x16 CFI Query command
 }
 

@@ -127,7 +127,7 @@ void reproCFIMenu() {
       // Write first rom chip
       writeCFI_Flash(1, 2, 0);
       verifyFlash(1, 2, 0);
-      delay(300);
+      fixedDelayMs<300>();
 
       // Switch to second ROM chip, see flash.ino low level functions line 811
       // LoROM
@@ -157,7 +157,7 @@ void reproCFIMenu() {
       // Write first rom chip
       writeCFI_Flash(1, 2, reversed);
       verifyFlash(1, 2, reversed);
-      delay(300);
+      fixedDelayMs<300>();
 
       // Switch to second ROM chip, see flash.ino low level functions line 811
       // LoROM
@@ -180,7 +180,7 @@ void reproCFIMenu() {
       // Write first rom chip
       writeCFI_Flash(1, 4, reversed);
       verifyFlash(1, 4, reversed);
-      delay(300);
+      fixedDelayMs<300>();
 
       // Switch to second ROM chip, see flash.ino low level functions line 811
       // LoROM
@@ -469,8 +469,7 @@ void snesMenu() {
           if (wrErrors != 0) {
             showVerificationErrorCount(wrErrors);
           } else if (mainMenu == 3) {
-            println_Msg(F("Restored OK"));
-            display_Update();
+            printLineAndRefresh(F("Restored OK"));
           } else {
             showVerifiedAndUpdate();
           }
@@ -492,7 +491,7 @@ void snesMenu() {
       // stopSnesClocks_resetCic_resetCart();
 
       showResettingAndUpdate();
-      delay(3000);  // wait 3 secs to switch to next game
+      fixedDelayMs<3000>();  // wait 3 secs to switch to next game
       resetArduino();
       break;
 
@@ -609,7 +608,7 @@ void setup_Snes() {
 
     // Wait for clock generator
     clockgen.update_status();
-    delay(500);
+    fixedDelayMs<500>();
   }
 #ifdef ENABLE_CLOCKGEN
   else {
@@ -621,7 +620,7 @@ void setup_Snes() {
   PORTG &= ~(1 << 1);
 
   // Wait for CIC reset
-  delay(500);
+  fixedDelayMs<500>();
 
   // Print all the info
   getCartInfo_SNES();
@@ -1098,8 +1097,7 @@ void checkAltConf(char crcStr[9]) {
             get_line(fileName, &myFile, FILENAME_LENGTH);
             setDbSaveTitle(fileName);
           }
-          println_Msg(F("Found"));
-          display_Update();
+          printLineAndRefresh(F("Found"));
           // Game found, check if ROM sizes differ but only change ROM size if non- standard size found in database, else trust the header to be right and the database to be wrong
           if (((romSize != romSize2) || (numBanks != numBanks2)) && (romSize2 && strchr_P(PSTR("\x0a\x0c\x14\x18\x28\x30"), romSize2))) {
             // Correct size
@@ -1114,7 +1112,7 @@ void checkAltConf(char crcStr[9]) {
             print_Msg(FS(correctionArrow));
             println_Msg(numBanks2);
             display_Update();
-            delay(1000);
+            fixedDelayMs<1000>();
             romSize = romSize2;
             numBanks = numBanks2;
           }
@@ -1376,8 +1374,7 @@ static boolean compareChecksumValue_SNES(uint16_t value, bool supplied) {
 #else
 boolean compare_checksum() {
 #endif
-  print_Msg(F("Checksum... "));
-  display_Update();
+  printAndRefresh(F("Checksum... "));
 
   char calcsumStr[5];
 #if OPTION_SNES_SD_FASTCRC
@@ -1388,8 +1385,7 @@ boolean compare_checksum() {
   print_Msg(calcsumStr);
 
   if (strcmp(calcsumStr, checksumStr) == 0) {
-    println_Msg(FS(SharedFlashText::textOK));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textOK));
     return 1;
   } else {
     showInvalidChecksumTail();
@@ -1694,8 +1690,7 @@ static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
   state.begin(plan.size);
   sdHostCrcTable(false);
   if (romType == HI || romType == SA) {
-    println_Msg(FS(SharedFlashText::textDumpingHiRom));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textDumpingHiRom));
   }
   // The fused callback retains the same bank/address order and uses
   // CRC work for the six-NOP minimum settling interval.
@@ -1842,8 +1837,7 @@ void readROM_SNES() {
 
   // Dump SDD1 High-type ROM
   else if ((romType == HI) && (romChips == 69 || romChips == 67)) {
-    println_Msg(F("Dumping SDD1 HiRom"));
-    display_Update();
+    printLineAndRefresh(F("Dumping SDD1 HiRom"));
     controlIn_SNES();
     byte initialSOMap = readBank_SNES(0, 18439);
 
@@ -1889,8 +1883,7 @@ void readROM_SNES() {
 
   // Dump SPC7110 High-type ROM
   else if ((romType == HI) && ((romChips == 245) || (romChips == 249))) {
-    println_Msg(F("Dumping SPC7110 HiRom"));
-    display_Update();
+    printLineAndRefresh(F("Dumping SPC7110 HiRom"));
 
     // 0xC00000-0xDFFFFF
     //print_Msg(F("Part 1"));
@@ -1953,8 +1946,7 @@ void readROM_SNES() {
 
   // Dump standard High-type ROM
   else if ((romType == HI) || (romType == SA) || (romType == EX)) {
-    println_Msg(FS(SharedFlashText::textDumpingHiRom));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textDumpingHiRom));
 
     if (romChips == 85) {
       // Daikaijuu Monogatari 2, keeps out S-RTC register area
@@ -2070,7 +2062,7 @@ static void writeSa1SramBlocks_SNES(bool fromFile, byte value) {
   enableSa1BlockZeroP16_SNES();
   // Set 0x2228 (SNES BWPA) to 0x00 BW-RAM Write-Protected Area
   writeBank_SNES(0, 0x2228, 0);
-  delay(1000);
+  fixedDelayMs<1000>();
 
   // Use $2224 (SNES) to map BW-RAM block to 0x6000-0x7FFF
   // Use $2226 (SNES) to write enable the BW-RAM
@@ -2206,7 +2198,7 @@ unsigned long verifySRAM() {
       stopSnesClocks_resetCic_resetCart();
 
       showResettingAndUpdate();
-      delay(3000);  // wait 3 secs
+      fixedDelayMs<3000>();  // wait 3 secs
       resetArduino();
     }
     // Close the file:
@@ -2222,8 +2214,7 @@ unsigned long verifySRAM() {
 boolean eraseSRAM(byte b) {
   print_Msg(F("0x"));
   print_Msg(b, HEX);
-  print_Msg(F(": "));
-  display_Update();
+  printAndRefresh(F(": "));
 
   // Set pins to output
   dataOut();

@@ -105,8 +105,7 @@ void vboyMenu() {
       if (sramSize) {
         changeToStorageRoot();
         display_Clear();
-        println_Msg(FS(SharedFlashText::textReadingSRAM));
-        display_Update();
+        printLineAndRefresh(FS(SharedFlashText::textReadingSRAM));
         readSRAM_VB();
         changeToStorageRoot();
       } else {
@@ -129,8 +128,7 @@ void vboyMenu() {
         writeSRAM_VB();
         writeErrors = verifySRAM_VB();
         if (writeErrors == 0) {
-          println_Msg(FS(SharedFlashText::textSRAMVerifiedOK));
-          display_Update();
+          printLineAndRefresh(FS(SharedFlashText::textSRAMVerifiedOK));
         } else {
           showVerificationErrorCount(writeErrors);
         }

@@ -468,7 +468,7 @@ void setROM_GBA() {
   // AD16-AD23
   DDRC = 0xFF;
   // Wait
-  delay(500);
+  fixedDelayMs<500>();
 }
 
 word readWord_GBA(unsigned long myAddress) {
@@ -926,7 +926,7 @@ void getCartInfo_GBA() {
       // Fill sd Buffer
       readBlock_EEP(0, 64);
       interrupts();
-      delay(1000);
+      fixedDelayMs<1000>();
       // Enable ROM again
       setROM_GBA();
 
@@ -2217,7 +2217,7 @@ void resetFLASH_GBA() {
   PORTH |= (1 << 0);
 
   // Wait
-  delay(100);
+  fixedDelayMs<100>();
 }
 
 byte readByteFlash_GBA(uint16_t myAddress) {
@@ -2286,7 +2286,7 @@ void eraseFLASH_GBA() {
   PORTH |= (1 << 0);
 
   // Wait until all is erased
-  delay(500);
+  fixedDelayMs<500>();
 }
 
 static void __attribute__((noinline)) setupFlashInputR102_GBA() {
@@ -2434,8 +2434,7 @@ void writeFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, boolea
     browseRootFileWithPathAndClear(FS(SharedFlashText::textSelectFlaFile));
   }
 
-  print_Msg(FS(SharedFlashText::textWritingFlash));
-  display_Update();
+  printAndRefresh(FS(SharedFlashText::textWritingFlash));
 
   //open file on sd card
   if (openSelectedFileForRead()) {
@@ -2491,8 +2490,7 @@ unsigned long verifyFLASH_GBA(uint32_t flashSize, uint32_t pos) {
   setupSaveReadR42_GBA();
 
   // Signal beginning of process
-  print_Msg(F("Verify..."));
-  display_Update();
+  printAndRefresh(F("Verify..."));
 
   unsigned long wrError = 0;
 
@@ -2538,8 +2536,7 @@ void writeEeprom_GBA(word eepSize) {
   // Launch Filebrowser
   browseRootFileWithPathAndClear(FS(SharedFlashText::textSelectEepFile));
 
-  print_Msg(FS(SharedFlashText::textWritingEEPROM));
-  display_Update();
+  printAndRefresh(FS(SharedFlashText::textWritingEEPROM));
 
   //open file on sd card
   if (openSelectedFileForRead()) {
@@ -3186,7 +3183,7 @@ void mapBlock369in1(u32 offset) {
   writeByte_GBA(0x2, addr.byte[3]);
   writeByte_GBA(0x3, addr.byte[2]);
   writeByte_GBA(0x4, addr.byte[1]);
-  delay(500);
+  fixedDelayMs<500>();
   setROM_GBA();
 }
 
@@ -3221,7 +3218,7 @@ byte selectBlockNumber(boolean option) {
     println_Msg(FS(SharedFlashText::unitMB));
   }
   display_Update();
-  delay(200);
+  fixedDelayMs<200>();
   return blockNumber;
 }
 
@@ -3389,8 +3386,7 @@ void flashRepro_GBA(boolean option) {
       fileSize = myFile.fileSize();
       print_Msg(FS(SharedFlashText::textFileSize));
       print_Msg(fileSize / 0x100000);
-      println_Msg(FS(SharedFlashText::unitMB));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::unitMB));
 
       // Select the 369-in-1 block before showing the erase caption.
       if (flashid == 0x8812 && option) {
@@ -3435,20 +3431,20 @@ void flashRepro_GBA(boolean option) {
         if (flashid == 0x8802) {
           // Don't know the correct size so just take some guesses
           resetIntel_GBA(0x8000);
-          delay(1000);
+          fixedDelayMs<1000>();
           resetIntel_GBA(0x100000);
-          delay(1000);
+          fixedDelayMs<1000>();
           resetIntel_GBA(0x200000);
-          delay(1000);
+          fixedDelayMs<1000>();
         } else if (flashid == 0x8816) {
           resetIntel_GBA(0x200000);
-          delay(1000);
+          fixedDelayMs<1000>();
         } else if (flashid == 0x8812) {
           reset369in1();
-          delay(1000);
+          fixedDelayMs<1000>();
         } else if (flashid == 0x227E) {
           resetMX29GL128E_GBA();
-          delay(1000);
+          fixedDelayMs<1000>();
         }
         if (verifyFlashrom_GBA() == 1) {
           showOkAndUpdate();

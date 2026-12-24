@@ -87,8 +87,7 @@ bool setup_WS() {
   //  if (getCartInfo_WS() != 0xea)
   //    print_FatalError(F("Rom header read error"));
 
-  println_Msg(FS(SharedFlashText::textInitializing));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::textInitializing));
 
   const bool bounded = standaloneCandidate(9) || PcLink::connected();
   const unsigned long started = millis();
@@ -792,8 +791,7 @@ static void readSRAM_WS() {
 
 static void showVerifyStartP17_WS() __attribute__((noinline));
 static void showVerifyStartP17_WS() {
-  print_Msg(F("Verifying... "));
-  display_Update();
+  printAndRefresh(F("Verifying... "));
 }
 
 static void verifySRAM_WS() {
@@ -835,8 +833,7 @@ static void selectSaveForWrite_WS(const __FlashStringHelper* caption) __attribut
 static void showFileProgressP18_WS() __attribute__((noinline));
 static void showFileProgressP18_WS() {
   print_Msg(filePath);
-  println_Msg(FS(SharedFlashText::ellipsis));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::ellipsis));
 }
 
 static void browseWriteFileP31_WS(const __FlashStringHelper* caption) __attribute__((noinline));
@@ -882,8 +879,7 @@ static void writeSRAM_WS() {
 
     closeCurrentFile();
 
-    println_Msg(F("Writing finished"));
-    display_Update();
+    printLineAndRefresh(F("Writing finished"));
   } else {
     reportMissingFile();
   }
@@ -1034,8 +1030,7 @@ static void writeWitchOS_WS() {
     display_Clear();
 
     if (openSelectedFileForRead()) {
-      println_Msg(F("Erasing OS..."));
-      display_Update();
+      printLineAndRefresh(F("Erasing OS..."));
       eraseWitchFlashSector_WS(0xe0000);
       eraseWitchFlashSector_WS(0xe4000);
       eraseWitchFlashSector_WS(0xec000);

@@ -225,7 +225,7 @@ void n64ControllerMenu() {
       fileBrowser(F("Select mpk file"));
       clearAndUpdateDisplay();
       writeMPK();
-      delay(500);
+      fixedDelayMs<500>();
       verifyMPK();
       blankLineAndWaitForButton();
       break;
@@ -461,7 +461,7 @@ void setup_N64_Cart() {
 #endif
 
   // Wait until all is stable
-  delay(300);
+  fixedDelayMs<300>();
 
   // Pull RESET(PH0) high to start eeprom
   PORTH |= (1 << 0);
@@ -1500,7 +1500,7 @@ void resetController() {
   noInterrupts();
   sendJoyBus(command, sizeof(command));
   interrupts();
-  delay(100);
+  fixedDelayMs<100>();
 }
 
 // read 3 bytes from controller
@@ -1728,8 +1728,7 @@ void validateMPK() {
 
   print_Msg(F("HDR: "));
   print_Msg(4 - writeErrors);
-  print_Msg(F("/4 - "));
-  display_Update();
+  printAndRefresh(F("/4 - "));
 
   // Check both TOC copies
   writeErrors = 0;
@@ -1865,8 +1864,7 @@ void verifyMPK() {
   // Close the file:
   closeCurrentFile();
   if (writeErrors == 0) {
-    println_Msg(F("Written successfully"));
-    display_Update();
+    printLineAndRefresh(F("Written successfully"));
   } else {
     showVerificationErrorCount(writeErrors);
   }
@@ -2071,7 +2069,7 @@ byte selectSlotNumber() {
 #if defined(SERIAL_MONITOR)
   printBlankLine();
 #endif
-  delay(200);
+  fixedDelayMs<200>();
   return slotNumber;
 }
 
@@ -2188,7 +2186,7 @@ void writeEeprom_N64() {
         // Blink led
         blinkLED();
         if (page)
-          delay(50);  // Wait 50ms between pages when writing
+          fixedDelayMs<50>();  // Wait 50ms between pages when writing
 
         noInterrupts();
         sendJoyBus(command, sizeof(command));
@@ -2238,10 +2236,10 @@ boolean readEepromPageList(byte * output, byte page_number, byte page_count) {
 void resetEeprom_N64() {
   // Pull RESET(PH0) low
   PORTH &= ~(1 << 0);
-  delay(100);
+  fixedDelayMs<100>();
   // Pull RESET(PH0) high
   PORTH |= (1 << 0);
-  delay(100);
+  fixedDelayMs<100>();
 }
 
 // Dump Eeprom to SD
@@ -2440,13 +2438,13 @@ void sendFramCmd(unsigned long myCommand) {
 void initFram() {
   // FRAM_EXECUTE_CMD
   sendFramCmd(0xD2000000);
-  delay(10);
+  fixedDelayMs<10>();
   // FRAM_EXECUTE_CMD
   sendFramCmd(0xD2000000);
-  delay(10);
+  fixedDelayMs<10>();
   //FRAM_STATUS_MODE_CMD
   sendFramCmd(0xE1000000);
-  delay(10);
+  fixedDelayMs<10>();
 }
 
 void writeFram(byte flashramType) {
@@ -2458,8 +2456,7 @@ void writeFram(byte flashramType) {
     if (blankcheck_N64(flashramType) == 0) {
       showOkAndUpdate();
     } else {
-      println_Msg(F("FAIL"));
-      display_Update();
+      printLineAndRefresh(F("FAIL"));
     }
 
     // Create filepath
@@ -2475,8 +2472,7 @@ void writeFram(byte flashramType) {
       print_Msg(F("Bank "));
       for (byte bank = 0; bank < 8; bank++) {
         print_Msg(bank);
-        print_Msg(FS(FSTRING_SPACE));
-        display_Update();
+        printAndRefresh(FS(FSTRING_SPACE));
 
         // Write one bank of 128*128 bytes
         for (byte offset = 0; offset < 128; offset++) {
@@ -2511,7 +2507,7 @@ void writeFram(byte flashramType) {
           }
         }
         // Delay between banks
-        delay(20);
+        fixedDelayMs<20>();
       }
       println_Msg("");
       // Close the file:
@@ -2536,10 +2532,10 @@ void eraseFram() {
     // 0x4B00007F 0x4B0000FF 0x4B00017F 0x4B0001FF 0x4B00027F 0x4B0002FF 0x4B00037F 0x4B0003FF
     for (unsigned long bank = 0x4B00007F; bank < 0x4B00047F; bank += 0x80) {
       sendFramCmd(bank);
-      delay(10);
+      fixedDelayMs<10>();
       // FRAM_ERASE_MODE_CMD
       sendFramCmd(0x78000000);
-      delay(10);
+      fixedDelayMs<10>();
       // FRAM_EXECUTE_CMD
       sendFramCmd(0xD2000000);
       while (waitForFram(flashramType)) {
@@ -2617,7 +2613,7 @@ void getFramType() {
 
   // FRAM_STATUS_MODE_CMD
   sendFramCmd(0xE1000000);
-  delay(10);
+  fixedDelayMs<10>();
 
   // Set address to Fram status register
   setAddress_N64(0x08000000);
@@ -2627,30 +2623,26 @@ void getFramType() {
   //MX29L1100
   if (sdBuffer[7] == 0x1e) {
     flashramType = 2;
-    println_Msg(F("Type: MX29L1100"));
-    display_Update();
+    printLineAndRefresh(F("Type: MX29L1100"));
   }
   //MX29L1101
   else if (sdBuffer[7] == 0x1d) {
     flashramType = 1;
     MN63F81MPN = false;
-    println_Msg(F("Type: MX29L1101"));
-    display_Update();
+    printLineAndRefresh(F("Type: MX29L1101"));
   }
   //MN63F81MPN
   else if (sdBuffer[7] == 0xf1) {
     flashramType = 1;
     MN63F81MPN = true;
-    println_Msg(F("Type: MN63F81MPN"));
-    display_Update();
+    printLineAndRefresh(F("Type: MN63F81MPN"));
   }
   // 29L1100KC-15B0 compat MX29L1101
   else if ((sdBuffer[7] == 0x8e) || (sdBuffer[7] == 0x84)) {
     flashramType = 1;
     MN63F81MPN = false;
     println_Msg(F("Type: 29L1100KC-15B0"));
-    println_Msg(F("(compat. MX29L1101)"));
-    display_Update();
+    printLineAndRefresh(F("(compat. MX29L1101)"));
   }
   // Type unknown
   else {
@@ -3162,8 +3154,7 @@ void flashRepro_N64() {
     fileSize = myFile.fileSize();
     print_Msg(FS(SharedFlashText::textFileSize));
     print_Msg(fileSize / 1048576);
-    println_Msg(FS(SharedFlashText::unitMB));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::unitMB));
 
     // Compare file size to flashrom size
     if ((fileSize / 1048576) > cartSize) {
@@ -3190,8 +3181,7 @@ void flashRepro_N64() {
       }
     }
     else {
-      print_Msg(FS(SharedFlashText::blankCheckProgress));
-      display_Update();
+      printAndRefresh(FS(SharedFlashText::blankCheckProgress));
     }
 
     // Check if erase was successful
@@ -3510,8 +3500,7 @@ void eraseMSP55LV100_N64() {
 
 // Common chip erase command
 void eraseFlashrom_N64() {
-  print_Msg(F("Chip erase..."));
-  display_Update();
+  printAndRefresh(F("Chip erase..."));
 
   // Send Erase Command
   sendFlashromCommand_N64(romBase, 0x80);
@@ -3525,7 +3514,7 @@ void eraseFlashrom_N64() {
     statusReg = readWord_N64();
     // Blink led
     blinkLED();
-    delay(500);
+    fixedDelayMs<500>();
   }
 }
 
@@ -3533,8 +3522,7 @@ void eraseFlashrom_N64() {
 void eraseSector_N64(unsigned long sectorSize) {
   unsigned long flashBase = romBase;
 
-  print_Msg(F("Sector erase..."));
-  display_Update();
+  printAndRefresh(F("Sector erase..."));
 
   for (unsigned long currSector = 0; currSector < fileSize; currSector += sectorSize) {
     // Blink led
@@ -3743,8 +3731,7 @@ static void readAndShowFlashFileSize_N64() {
   display_Clear();
   print_Msg(FS(SharedFlashText::textFileSize));
   print_Msg(fileSize / 1024);
-  println_Msg(FS(SharedFlashText::unitKBWithSpace));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::unitKBWithSpace));
 }
 
 static void showAccessoryFlashVerify_N64() __attribute__((noinline));
@@ -3753,8 +3740,7 @@ static void showAccessoryFlashVerify_N64() {
     clearAndUpdateDisplay();
     println_Msg(FS(SharedFlashText::textVerfiedOK));
     printBlankLine();
-    println_Msg(FS(SharedFlashText::textTurnCartReaderOffNow));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textTurnCartReaderOffNow));
     while (1)
       ;
   } else {
@@ -3887,11 +3873,11 @@ void resetGameshark_N64() {
   if (flashid == 0x0808 || flashid == 0x3535 || flashid == 0x0707) {
     // Send reset command for SST 29LE010 / AMTEL AT29LV010A / SST 29EE010
     sendFlashromGamesharkCommand_N64(0xF0F0);
-    delay(100);
+    fixedDelayMs<100>();
   } else if (flashid == 0x0404) {
     // Send reset command for SST 28LF040
     sendFlashromGamesharkCommand_N64(0xFFFF);
-    delay(300);
+    fixedDelayMs<300>();
   }
 }
 
@@ -3934,7 +3920,7 @@ static void setGamesharkFlashProtection_N64(unsigned long lastAddress) {
   readWordAtAddress_N64(0x1EF00834);
   readWordAtAddress_N64(0x1EF00830);
   readWordAtAddress_N64(lastAddress);
-  delay(1000);
+  fixedDelayMs<1000>();
 }
 
 void eraseGameshark_N64() {
@@ -3945,7 +3931,7 @@ void eraseGameshark_N64() {
     sendFlashromGamesharkCommand_N64(0x8080);
     sendFlashromGamesharkCommand_N64(0x1010);
 
-    delay(20);
+    fixedDelayMs<20>();
   }
 
   if (flashid == 0x0404) {
@@ -3956,7 +3942,7 @@ void eraseGameshark_N64() {
     sendFlashromGamesharkCommand_N64(0x3030);
     setAddress_N64(0x1EF0AAA8);
     writeWord_N64(0x3030);
-    delay(1000);
+    fixedDelayMs<1000>();
   }
 }
 
@@ -4175,7 +4161,7 @@ void idXplorer_N64() {
 void resetXplorer_N64() {
   // Send reset command for SST 29LE010
   sendFlashromXplorerCommand_N64(0xF0F0);
-  delay(100);
+  fixedDelayMs<100>();
 }
 
 // Read rom and save to the SD card
@@ -4239,7 +4225,7 @@ void eraseXplorer_N64() {
   sendFlashromXplorerCommand_N64(0x8080);
   sendFlashromXplorerCommand_N64(0x1010);
 
-  delay(20);
+  fixedDelayMs<20>();
 }
 
 void blankCheck_XP64() {

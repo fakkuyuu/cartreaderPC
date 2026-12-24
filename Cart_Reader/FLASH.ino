@@ -48,8 +48,7 @@ bool openFlashFile() {
   appendSelectedFilePath();
   print_STR(flashing_file_STR, 0);
   print_Msg(filePath);
-  println_Msg(FS(SharedFlashText::ellipsis));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::ellipsis));
 
   return openFileOnSD();
 }
@@ -307,8 +306,7 @@ void flashromMenu8() {
   switch (mainMenu) {
     case 0:
       display_Clear();
-      println_Msg(FS(SharedFlashText::textBlankcheck));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textBlankcheck));
       time = millis();
       resetFlash8();
       blankcheck_Flash();
@@ -322,8 +320,7 @@ void flashromMenu8() {
         promptAndWaitForButton();
         rgbLed(black_color);
         printBlankLine();
-        println_Msg(FS(SharedFlashText::textPleaseWait));
-        display_Update();
+        printLineAndRefresh(FS(SharedFlashText::textPleaseWait));
         time = millis();
 
         switch (flashromType) {
@@ -332,8 +329,7 @@ void flashromMenu8() {
           case 3: eraseFlash28FXXX(); break;
         }
 
-        println_Msg(F("Flashrom erased"));
-        display_Update();
+        printLineAndRefresh(F("Flashrom erased"));
         resetFlash8();
       } else {
         readOnlyMode();
@@ -377,7 +373,7 @@ void flashromMenu8() {
             break;
         }
 
-        delay(100);
+        fixedDelayMs<100>();
 
         // Reset twice just to be sure
         resetFlash8();
@@ -410,8 +406,7 @@ void flashromMenu8() {
     case 5:
       time = 0;
       display_Clear();
-      println_Msg(FS(SharedFlashText::textPrintFirst70Bytes));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textPrintFirst70Bytes));
       resetFlash8();
       printFlash(70);
       break;
@@ -427,8 +422,7 @@ void flashromMenu8() {
   if (time != 0) {
     print_Msg(FS(SharedFlashText::textOperationTook));
     print_Msg((millis() - time) / 1000, DEC);
-    println_Msg(F("s"));
-    display_Update();
+    printLineAndRefresh(F("s"));
   }
   // Prints string out of the common strings array either with or without newline
   print_STR(press_button_STR, 0);
@@ -446,8 +440,7 @@ void flashromMenu16() {
   switch (mainMenu) {
     case 0:
       display_Clear();
-      println_Msg(FS(SharedFlashText::textBlankcheck));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textBlankcheck));
       time = millis();
       resetFlash16();
       blankcheck16();
@@ -455,13 +448,11 @@ void flashromMenu16() {
 
     case 1:
       display_Clear();
-      println_Msg(F("Erase Flashrom"));
-      display_Update();
+      printLineAndRefresh(F("Erase Flashrom"));
       time = millis();
       resetFlash16();
       eraseFlash16();
-      println_Msg(F("Flashrom erased."));
-      display_Update();
+      printLineAndRefresh(F("Flashrom erased."));
       break;
 
     case 2:
@@ -484,9 +475,9 @@ void flashromMenu16() {
       } else {
         writeFlash16();
       }
-      delay(100);
+      fixedDelayMs<100>();
       resetFlash16();
-      delay(100);
+      fixedDelayMs<100>();
       verifyFlash16();
       break;
 
@@ -505,8 +496,7 @@ void flashromMenu16() {
     case 5:
       time = 0;
       display_Clear();
-      println_Msg(FS(SharedFlashText::textPrintFirst70Bytes));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textPrintFirst70Bytes));
       resetFlash16();
       printFlash16(70);
       break;
@@ -522,8 +512,7 @@ void flashromMenu16() {
   if (time != 0) {
     print_Msg(F("Operation took: "));
     print_Msg((millis() - time) / 1000, DEC);
-    println_Msg(F("s"));
-    display_Update();
+    printLineAndRefresh(F("s"));
   }
   wait();
 }
@@ -538,8 +527,7 @@ void epromMenu() {
   switch (mainMenu) {
     case 0:
       display_Clear();
-      println_Msg(FS(SharedFlashText::textBlankcheck));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textBlankcheck));
       time = millis();
       blankcheck_Eprom();
       break;
@@ -557,7 +545,7 @@ void epromMenu() {
       display_Clear();
       time = millis();
       write_Eprom();
-      delay(1000);
+      fixedDelayMs<1000>();
       verify_Eprom();
       break;
 
@@ -587,8 +575,7 @@ void epromMenu() {
   if (time != 0) {
     print_Msg(F("Operation took: "));
     print_Msg((millis() - time) / 1000, DEC);
-    println_Msg(F("s"));
-    display_Update();
+    printLineAndRefresh(F("s"));
   }
   wait();
 }
@@ -640,7 +627,7 @@ byte selectFlashtype(boolean option) {
     println_Msg(FS(SharedFlashText::unitMB));
   }
   display_Update();
-  delay(200);
+  fixedDelayMs<200>();
   return selectionByte;
 }
 
@@ -1023,7 +1010,7 @@ void setup_Flash16() {
   // Setting CE(PH6) LOW
   PORTH &= ~(1 << 6);
 
-  delay(100);
+  fixedDelayMs<100>();
 }
 
 void setup_Eprom() {
@@ -1595,7 +1582,7 @@ void resetFlash29F032() {
   // Set data pins to input again
   dataIn8();
 
-  delay(500);
+  fixedDelayMs<500>();
 }
 
 void idFlash39SF040() {
@@ -1635,7 +1622,7 @@ static void waitFlashEraseD7P52() {
   byte statusReg = readByte_Flash(0);
   while ((statusReg & 0x80) != 0x80) {
     blinkLED();
-    delay(100);
+    fixedDelayMs<100>();
     statusReg = readByte_Flash(0);
   }
 }
@@ -1712,7 +1699,7 @@ void writeFlash29F032() {
         printBlankLine();
         dq5failcnt -= blockfailcnt;
         currByte -= 512;
-        delay(100);
+        fixedDelayMs<100>();
         noread = 1;
       } else {
         noread = 0;
@@ -1792,7 +1779,7 @@ void resetFlash29F1610() {
   // Set data pins to input again
   dataIn8();
 
-  delay(500);
+  fixedDelayMs<500>();
 }
 
 void writeFlash29F1610Common(boolean repeatLastByte) {
@@ -1902,7 +1889,7 @@ void eraseFlash29F1610() {
     statusReg = readByte_Flash(0);
     // Blink led
     blinkLED();
-    delay(100);
+    fixedDelayMs<100>();
   }
 }
 
@@ -2096,7 +2083,7 @@ void resetFlash28FXXX() {
   writeByte_Flash(0x0, 0xff);
 
   dataIn();
-  delay(500);
+  fixedDelayMs<500>();
 }
 
 uint8_t statusFlash28FXXX() {
@@ -2263,8 +2250,7 @@ void blankcheck_Flash() {
       blinkLED();
   }
   if (blank) {
-    println_Msg(F("Flashrom is empty"));
-    display_Update();
+    printLineAndRefresh(F("Flashrom is empty"));
   } else {
     printBlankLine();
     print_Error(FS(SharedFlashText::textErrorNotBlank));
@@ -2312,8 +2298,7 @@ void verifyFlash(byte currChip, byte totalChips, boolean reversed) {
         blinkLED();
     }
     if (blank == 0) {
-      println_Msg(FS(SharedFlashText::textFlashromVerifiedOK));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textFlashromVerifiedOK));
     } else {
       print_STR(error_STR, 0);
       print_Msg(blank);
@@ -2351,8 +2336,7 @@ void readFlash() {
 
   // Close the file:
   closeCurrentFile();
-  println_Msg(FS(SharedFlashText::textFinishedReading));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::textFinishedReading));
 }
 
 void printFlash(int numBytes) {
@@ -2391,7 +2375,7 @@ void resetFlash16() {
   // Set data pins to input again
   dataIn16();
 
-  delay(500);
+  fixedDelayMs<500>();
 }
 
 void writeFlash16Common(boolean repeatLastWord) {
@@ -2495,8 +2479,7 @@ void eraseFlash16() {
 
 static void blankcheckWordP52(bool eprom) {
 
-  println_Msg(FS(SharedFlashText::textPleaseWait));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::textPleaseWait));
 
   blank = 1;
   if (eprom) {
@@ -2515,8 +2498,7 @@ static void blankcheckWordP52(bool eprom) {
     }
   }
   if (blank) {
-    println_Msg(FS(SharedFlashText::textFlashromIsEmpty));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textFlashromIsEmpty));
   } else {
     print_Error(FS(SharedFlashText::textErrorNotBlank));
   }
@@ -2544,8 +2526,7 @@ void verifyFlash16() {
       d = 0;
     }
     if (blank == 0) {
-      println_Msg(FS(SharedFlashText::textFlashromVerifiedOK));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textFlashromVerifiedOK));
     } else {
       println_Msg(FS(SharedFlashText::textVerificationERROR));
       print_Msg(blank);
@@ -2580,8 +2561,7 @@ void readFlash16() {
 
   // Close the file:
   closeCurrentFile();
-  println_Msg(F("Finished reading."));
-  display_Update();
+  printLineAndRefresh(F("Finished reading."));
 }
 
 void printFlash16(int numBytes) {
@@ -2819,15 +2799,14 @@ void read_Eprom() {
 
   // Close the file:
   closeCurrentFile();
-  println_Msg(F("Finished reading."));
-  display_Update();
+  printLineAndRefresh(F("Finished reading."));
 }
 
 void write_Eprom() {
   if (openFlashFile()) {
     // Switch VPP/OE(PH5) to HIGH
     PORTH |= (1 << 5);
-    delay(1000);
+    fixedDelayMs<1000>();
 
     for (unsigned long currWord = 0; currWord < fileSize / 2; currWord += 256) {
       // Fill SD buffer
@@ -2888,8 +2867,7 @@ void verify_Eprom() {
       d = 0;
     }
     if (blank == 0) {
-      println_Msg(F("Eprom verified OK"));
-      display_Update();
+      printLineAndRefresh(F("Eprom verified OK"));
     } else {
       println_Msg(FS(SharedFlashText::textVerificationERROR));
       print_Msg(blank);
@@ -2956,15 +2934,15 @@ void writeByteCompensated_Flash(int address, byte data) {
 void startCFIMode_Flash(boolean x16Mode) {
   if (x16Mode) {
     writeByte_Flash(0x555, 0xf0);  //x16 mode reset command
-    delay(500);
+    fixedDelayMs<500>();
     writeByte_Flash(0x555, 0xf0);  //Double reset to get out of possible Autoselect + CFI mode
-    delay(500);
+    fixedDelayMs<500>();
     writeByte_Flash(0x55, 0x98);  //x16 CFI Query command
   } else {
     writeByte_Flash(0xAAA, 0xf0);  //x8  mode reset command
-    delay(100);
+    fixedDelayMs<100>();
     writeByte_Flash(0xAAA, 0xf0);  //Double reset to get out of possible Autoselect + CFI mode
-    delay(100);
+    fixedDelayMs<100>();
     writeByte_Flash(0xAA, 0x98);  //x8 CFI Query command
   }
 }
@@ -2975,7 +2953,7 @@ void identifyCFI_Flash() {
   // Reset flash
   dataOut();
   writeByteCompensated_Flash(0xAAA, 0xf0);
-  delay(100);
+  fixedDelayMs<100>();
 
   // Trying x8 mode first
   startCFIMode_Flash(false);
@@ -3004,7 +2982,7 @@ void identifyCFI_Flash() {
   dataOut();
   writeByteCompensated_Flash(0xAAA, 0xf0);
   dataIn8();
-  delay(100);
+  fixedDelayMs<100>();
   display_Update();
 }
 
@@ -3115,16 +3093,15 @@ void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {
     dataOut();
     writeByteCompensated_Flash(0xAAA, 0xf0);
     dataIn8();
-    delay(100);
+    fixedDelayMs<100>();
 
     // Reset flash
     dataOut();
     writeByte_Flash(0x555, 0xf0);
     dataIn8();
 
-    delay(100);
-    println_Msg(FS(SharedFlashText::textErasing));
-    display_Update();
+    fixedDelayMs<100>();
+    printLineAndRefresh(FS(SharedFlashText::textErasing));
 
     // Erase flash
     dataOut();
@@ -3222,7 +3199,7 @@ void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {
   // Reset flash
   dataOut();
   writeByteCompensated_Flash(0xAAA, 0xf0);
-  delay(100);
+  fixedDelayMs<100>();
   dataIn8();
 }
 #endif

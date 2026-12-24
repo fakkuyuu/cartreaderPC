@@ -149,7 +149,7 @@ static void setupGbAccessoryMenu() __attribute__((noinline));
 static void setupGbAccessoryMenu() {
   setup_GBPort();
 
-  delay(400);
+  fixedDelayMs<400>();
 
   // RST(PH0) to H
   PORTH |= (1 << 0);
@@ -586,7 +586,7 @@ void setup_GB() {
   // Enable Internal Pullup
   PORTH |= (1 << 4);
 
-  delay(400);
+  fixedDelayMs<400>();
 
   // RST(PH0) to HIGH
   PORTH |= (1 << 0);
@@ -1247,7 +1247,7 @@ void readROM_GB() {
     if (romType == 0x104) {
       romAddress = 0;
       PORTH &= ~(1 << 0);
-      delay(50);
+      fixedDelayMs<50>();
       PORTH |= (1 << 0);
       writeGBRegister4000(currBank & 0x7);
     }
@@ -1533,8 +1533,7 @@ void writeSRAM_GB() {
 
       // Close the file:
       closeAndClearDisplay();
-      println_Msg(FS(SharedFlashText::textSRAMWritingFinished));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textSRAMWritingFinished));
 
     } else {
       reportMissingFile();
@@ -1656,8 +1655,7 @@ void writeSRAMFLASH_MBC6_GB() {
   //open file on sd card
   if (openSelectedFileForRead()) {
     display_Clear();
-    println_Msg(F("Writing MBC6 save..."));
-    display_Update();
+    printLineAndRefresh(F("Writing MBC6 save..."));
 
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
@@ -1741,8 +1739,7 @@ void writeSRAMFLASH_MBC6_GB() {
 
     // Close the file:
     closeCurrentFile();
-    println_Msg(F("Save writing finished"));
-    display_Update();
+    printLineAndRefresh(F("Save writing finished"));
   } else {
     reportMissingFile();
   }
@@ -1822,24 +1819,21 @@ void writeEEPROM_MBC7_GB() {
 
   enableMbc7Eeprom_GB();
 
-  println_Msg(F("Unlocking EEPROM..."));
-  display_Update();
+  printLineAndRefresh(F("Unlocking EEPROM..."));
 
   // unlock EEPROM by sending EWEN instruction
   sendMBC7EEPROM_Inst_GB(0, 0xc0, 0);
   // set CS low
   writeGBRegisterA080(0x00);
 
-  println_Msg(F("Erasing EEPROM..."));
-  display_Update();
+  printLineAndRefresh(F("Erasing EEPROM..."));
 
   // erase entire EEPROM by sending ERAL instruction
   sendMBC7EEPROM_Inst_GB(0, 0x80, 0);
 
   waitMbc7EepromReady_GB();
 
-  println_Msg(FS(SharedFlashText::textWritingEEPROM));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::textWritingEEPROM));
 
   // write data to EEPROM by sending WRITE instruction word by word
   for (uint16_t i = 0; i < lastByte; i += 2, data++) {
@@ -1848,8 +1842,7 @@ void writeEEPROM_MBC7_GB() {
     waitMbc7EepromReady_GB();
   }
 
-  println_Msg(F("Locking EEPROM..."));
-  display_Update();
+  printLineAndRefresh(F("Locking EEPROM..."));
 
   // re-lock EEPROM
   sendMBC7EEPROM_Inst_GB(0, 0, 0);
@@ -2135,12 +2128,12 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
       writeGBRegister3000( 0);
       // Set ROM bank low 0
       writeGBRegister2000(0);
-      delay(100);
+      fixedDelayMs<100>();
     }
 
     // Reset flash
     sendFlashCommand_GB(0xf0, commandSet);
-    delay(100);
+    fixedDelayMs<100>();
 
     // ID command sequence
     sendFlashCommand_GB(0x90, commandSet);
@@ -2193,11 +2186,10 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
     // Reset flash
     sendFlashCommand_GB(0xf0, commandSet);
 
-    delay(100);
+    fixedDelayMs<100>();
 
     if (flashErase) {
-      println_Msg(FS(SharedFlashText::textErasingFlash));
-      display_Update();
+      printLineAndRefresh(FS(SharedFlashText::textErasingFlash));
 
       // Erase flash
       sendFlashCommand_GB(0x80, commandSet);
@@ -2348,8 +2340,7 @@ bool writeCFI_GB() {
       print_Msg(romBanks);
       print_Msg(FS(SharedFlashText::pathSeparator));
       print_Msg(flashBanks);
-      println_Msg(F(" Banks"));
-      display_Update();
+      printLineAndRefresh(F(" Banks"));
     } else {
       println_Msg(F("Error: Flash has too few banks!"));
       print_Msg(F("Has "));
@@ -2365,18 +2356,17 @@ bool writeCFI_GB() {
     writeGBRegister3000( 0);
     // Set ROM bank low 0
     writeGBRegister2000(0);
-    delay(100);
+    fixedDelayMs<100>();
 
     // Reset flash
     writeByteCompensated(0xAAA, 0xf0);
-    delay(100);
+    fixedDelayMs<100>();
 
     // Reset flash
     writeByte_GB(0x555, 0xf0);
 
-    delay(100);
-    println_Msg(FS(SharedFlashText::textErasingFlash));
-    display_Update();
+    fixedDelayMs<100>();
+    printLineAndRefresh(FS(SharedFlashText::textErasingFlash));
 
     // Erase flash
     sendCFICommand_GB(0x80);
@@ -2389,15 +2379,14 @@ bool writeCFI_GB() {
     while ((statusReg & 0x80) != 0x80) {
       // Blink led
       blinkLED();
-      delay(100);
+      fixedDelayMs<100>();
       // Update Status
       statusReg = readByte_GB(0);
     }
 
     blankReproBanksR8_GB(true);
 
-    println_Msg(F("Writing flash MBC3/5"));
-    display_Update();
+    printLineAndRefresh(F("Writing flash MBC3/5"));
 
     // Write flash
     word currAddr = 0;
@@ -2455,8 +2444,7 @@ bool writeCFI_GB() {
     }
 
     display_Clear();
-    println_Msg(F("Verifying"));
-    display_Update();
+    printLineAndRefresh(F("Verifying"));
 
     // Go back to file beginning
     rewindCurrentFile();
@@ -2521,15 +2509,15 @@ static void identifyPelicanSstFlash_GB() __attribute__((noinline));
 static void identifyPelicanSstFlash_GB() {
   writeGBSramRegisterA000(0x2);
   writeGBRegister3555(0xFF);
-  delay(100);
+  fixedDelayMs<100>();
   writeGBSramRegisterA000(0x2);
   writeGBRegister3555(0x90);
-  delay(100);
+  fixedDelayMs<100>();
   flashid = readByte_GB(0) << 8;
   flashid |= readByte_GB(1);
   writeGBSramRegisterA000(0x2);
   writeGBRegister3555(0xFF);
-  delay(100);
+  fixedDelayMs<100>();
   if (flashid != 0xBF04) {
     showUnknownFlashIdAndWait();
     mainMenu();
@@ -2550,7 +2538,7 @@ static void identifyPelicanW29C020_GB() {
   // W29C020 ID command sequence
   sendW29C020Command_GB(0x80);
   sendW29C020CommandSufix_GB(0x60);
-  delay(10);
+  fixedDelayMs<10>();
 
   // Read the two id bytes into a string
   writeGBSramRegisterA000(0x0);
@@ -2559,7 +2547,7 @@ static void identifyPelicanW29C020_GB() {
 
   // W29C020 Flash ID Mode Exit
   sendW29C020Command_GB(0xF0);
-  delay(100);
+  fixedDelayMs<100>();
 }
 
 void readPelican_GB() {
@@ -2682,7 +2670,7 @@ void writePelican_GB() {
 
     // Enable Rom Banks
     readByte_GB(0x100);
-    delay(100);
+    fixedDelayMs<100>();
 
     identifyPelicanW29C020_GB();
 
@@ -2698,13 +2686,13 @@ void writePelican_GB() {
         sendW29C020CommandSufix_GB(0x40);
         writeGBSramRegisterA000(0x1);
         writeByte_GB(0x2AAA, 0xAA);
-        delay(100);
+        fixedDelayMs<100>();
       }
 
       // Erase flash
       sendW29C020Command_GB(0x80);
       sendW29C020CommandSufix_GB(0x10);
-      delay(1000);
+      fixedDelayMs<1000>();
     } else {
       identifyPelicanSstFlash_GB();
     }
@@ -2717,17 +2705,17 @@ void writePelican_GB() {
 
       //Unprotect flash
       send28LF040Potection_GB(false);
-      delay(100);
+      fixedDelayMs<100>();
 
       //Erase flash
       writeGBSramRegisterA000(0x2);
       writeGBRegister3555(0x30);
       writeGBRegister3555(0x30);
-      delay(100);
+      fixedDelayMs<100>();
 
       writeGBSramRegisterA000(0x2);
       writeGBRegister3555(0xFF);
-      delay(100);
+      fixedDelayMs<100>();
     }
 
     // Blankcheck
@@ -2753,7 +2741,7 @@ void writePelican_GB() {
 
   //Unprotect flash
   send28LF040Potection_GB(false);
-  delay(100);
+  fixedDelayMs<100>();
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
@@ -2783,7 +2771,7 @@ void writePelican_GB() {
         currAddr += 128;
         processedProgressBar += 128;
         draw_progressbar(processedProgressBar, totalProgressBar);
-        delay(10);
+        fixedDelayMs<10>();
       }
     }
 
@@ -2802,7 +2790,7 @@ void writePelican_GB() {
   if (flashid == 0xBF04) {
     //Protect flash
     send28LF040Potection_GB(true);
-    delay(100);
+    fixedDelayMs<100>();
   }
 
   clearAndShowVerifying();
@@ -2852,8 +2840,7 @@ void readMegaMem_GB() {
   createFolder("GB", "ROM", "MegaMem", "GB");
 
   clearAndShowSavingFolder();
-  println_Msg(F("Rom.GB"));
-  display_Update();
+  printLineAndRefresh(F("Rom.GB"));
 
   //open file on sd card
   if (!openNamedOutputFile()) {
@@ -2878,8 +2865,7 @@ void readMegaMem_GB() {
   strcpy_P(fileName, megaMemSaveName);
 
   clearAndShowSavingFolder();
-  println_Msg(FS(megaMemSaveName));
-  display_Update();
+  printLineAndRefresh(FS(megaMemSaveName));
 
   // write new folder number back to eeprom
   advanceDumpFolderNumber();
@@ -2928,7 +2914,7 @@ static void setMegaMemFlashProtection_GB(word finalAddress) {
   readByte_GB(0x441B);
   readByte_GB(0x4419);
   readByte_GB(finalAddress);
-  delay(100);
+  fixedDelayMs<100>();
 }
 
 static void __attribute__((noinline)) verifyAccessoryBanksR102_GB(bool gameShark) {
@@ -2961,16 +2947,16 @@ void writeMegaMem_GB() {
 
     writeGBRegister2000(0x1);
     writeGBRegister5555(0xFF);
-    delay(100);
+    fixedDelayMs<100>();
     writeGBRegister2000(0x1);
     writeGBRegister5555(0x90);
-    delay(100);
+    fixedDelayMs<100>();
     writeGBRegister2000(0x0);
     flashid = readByte_GB(0x4000) << 8;
     flashid |= readByte_GB(0x4001);
     writeGBRegister2000(0x1);
     writeGBRegister5555(0xFF);
-    delay(100);
+    fixedDelayMs<100>();
     if (flashid != 0xBF04) {
       showUnknownFlashIdAndWait();
       mainMenu();
@@ -2989,11 +2975,11 @@ void writeMegaMem_GB() {
     writeGBRegister2000(0x1);
     writeGBRegister5555(0x30);
     writeGBRegister5555(0x30);
-    delay(100);
+    fixedDelayMs<100>();
 
     writeGBRegister2000(0x1);
     writeGBRegister5555(0xFF);
-    delay(100);
+    fixedDelayMs<100>();
   }
 
   // Blankcheck
@@ -3066,7 +3052,7 @@ static void identifyGamesharkFlash_GB() __attribute__((noinline));
 static void identifyGamesharkFlash_GB() {
   // SST 39SF010 ID command sequence
   sendGamesharkCommand_GB(0x90);
-  delay(10);
+  fixedDelayMs<10>();
 
   // Read the two id bytes into a string
   writeGBRegister7FE1( 0x0);
@@ -3096,14 +3082,13 @@ void readGameshark_GB() {
   readByte_GB(0x101);
 
   identifyGamesharkFlash_GB();
-  delay(100);
+  fixedDelayMs<100>();
 
   if (flashid == 0xBFB5) {
     display_Clear();
     println_Msg(FS(SharedFlashText::textSST39SF010));
     printRomSizeLabel();
-    println_Msg(FS(SharedFlashText::text128KB));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::text128KB));
   } else {
     showUnknownFlashP17_GB();
     mainMenu();
@@ -3147,7 +3132,7 @@ void writeGameshark_GB() {
   readByte_GB(0x101);
   readByte_GB(0x108);
   readByte_GB(0x101);
-  delay(100);
+  fixedDelayMs<100>();
 
   identifyGamesharkFlash_GB();
 
@@ -3176,7 +3161,7 @@ void writeGameshark_GB() {
     //Erase flash
     sendGamesharkCommand_GB(0x80);
     sendGamesharkCommand_GB(0x10);
-    delay(100);
+    fixedDelayMs<100>();
   }
 
   // Blankcheck

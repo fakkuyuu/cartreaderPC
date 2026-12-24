@@ -47,8 +47,7 @@ uint16_t gameMenuStartBank;
 
 // Compare checksum
 boolean compare_checksum_GBS() {
-  println_Msg(F("Calculating Checksum"));
-  display_Update();
+  printLineAndRefresh(F("Calculating Checksum"));
 
   strcpy(fileName, romName);
   strcat(fileName, ".GB");
@@ -63,8 +62,7 @@ boolean compare_checksum_GBS() {
   if (strcmp(calcsumStr, checksumStr) == 0) {
     print_Msg(FS(SharedFlashText::textResult));
     println_Msg(calcsumStr);
-    println_Msg(FS(SharedFlashText::textChecksumMatches));
-    display_Update();
+    printLineAndRefresh(FS(SharedFlashText::textChecksumMatches));
     return 1;
   } else {
     print_Msg(FS(SharedFlashText::textResult));
@@ -129,7 +127,7 @@ void setup_GBSmart() {
   // Set Data Pins (D0-D7) to Input
   DDRC = 0x00;
 
-  delay(400);
+  fixedDelayMs<400>();
 
   gbSmartRemapStartBank(0x00, 0x00, 0x00);
 
@@ -204,8 +202,7 @@ void gbSmartGameOptions() {
         writeSRAM_GB();
         uint32_t wrErrors = verifySRAM_GB();
         if (wrErrors == 0) {
-          println_Msg(FS(SharedFlashText::textVerifiedOK));
-          display_Update();
+          printLineAndRefresh(FS(SharedFlashText::textVerifiedOK));
         } else {
           print_STR(error_STR, 0);
           print_Msg(wrErrors);
@@ -396,8 +393,7 @@ void gbSmartGetGames(struct GBSmartGameInfo *gbSmartGames, boolean *hasMenu, byt
 void gbSmartReadFlash() {
   print_Msg(F("Saving as GB/GBS/"));
   print_Msg(fileName);
-  println_Msg(FS(SharedFlashText::ellipsis));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::ellipsis));
 
   if (!openNamedOutputFile())
     fatalCreateFileError();
@@ -432,29 +428,25 @@ void gbSmartReadFlash() {
 
   closeCurrentFile();
   println_Msg("");
-  println_Msg(FS(SharedFlashText::textFinishedReading));
-  display_Update();
+  printLineAndRefresh(FS(SharedFlashText::textFinishedReading));
 }
 
 void gbSmartWriteFlash() {
   for (uint16_t bank = 0x00; bank < gbSmartBanks; bank += gbSmartBanksPerFlashChip) {
     display_Clear();
 
-    print_Msg(FS(SharedFlashText::textErasing));
-    display_Update();
+    printAndRefresh(FS(SharedFlashText::textErasing));
 
     gbSmartEraseFlash(bank);
     gbSmartResetFlash(bank);
 
     printDoneLine();
-    print_Msg(FS(SharedFlashText::blankCheckProgress));
-    display_Update();
+    printAndRefresh(FS(SharedFlashText::blankCheckProgress));
 
     if (!gbSmartBlankCheckingFlash(bank))
       print_FatalError(FS(SharedFlashText::textCouldNotEraseFlash));
 
-    println_Msg(F("Passed"));
-    display_Update();
+    printLineAndRefresh(F("Passed"));
 
     // write full chip
     gbSmartWriteFlash(bank);
@@ -489,8 +481,7 @@ void gbSmartWriteFlash(uint32_t start_bank) {
 
   print_Msg(FS(SharedFlashText::textWritingBank0x));
   print_Msg(start_bank, HEX);
-  print_Msg(FS(SharedFlashText::ellipsis));
-  display_Update();
+  printAndRefresh(FS(SharedFlashText::ellipsis));
 
   // handle bank 0x00 on 0x0000
   gbSmartWriteFlashFromMyFile(0x0000);

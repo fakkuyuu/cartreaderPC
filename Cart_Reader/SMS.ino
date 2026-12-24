@@ -169,7 +169,7 @@ void setup_SMS() {
     writeByte_SMS(0xFFFF, 2);
   }
 
-  delay(400);
+  fixedDelayMs<400>();
 
   // Read and print cart info only if ROM size not manually selected
   if (manRomSizeSelected == false) {

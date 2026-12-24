@@ -81,8 +81,7 @@ void gbmMenu() {
         printOkLine();
         display_Update();
       } else {
-        println_Msg(FS(SharedFlashText::textERROR));
-        display_Update();
+        printLineAndRefresh(FS(SharedFlashText::textERROR));
       }
       break;
 
@@ -191,7 +190,7 @@ void setup_GBM() {
   // Set Data Pins (D0-D7) to Input
   DDRC = 0x00;
 
-  delay(400);
+  fixedDelayMs<400>();
 
   // Check for Nintendo Power GB Memory cart
   byte timeout = 0;
@@ -310,8 +309,7 @@ void printSdBuffer(word startByte, word numBytes) {
 }
 
 void readROM_GBM(word numBanks) {
-  println_Msg(F("Reading Rom..."));
-  display_Update();
+  printLineAndRefresh(F("Reading Rom..."));
 
   // Get name, add extension and convert to char array for sd lib
   EEPROM_readAnything(0, foldern);
@@ -475,7 +473,7 @@ void resetFlash_GBM() {
   send_GBM(0x0F, 0x5555, 0xAA);
   send_GBM(0x0F, 0x2AAA, 0x55);
   send_GBM(0x0F, 0x5555, 0xF0);
-  delay(100);
+  fixedDelayMs<100>();
 }
 
 boolean readFlashID_GBM() {
@@ -541,8 +539,7 @@ void eraseFlash_GBM() {
 }
 
 boolean blankcheckFlash_GBM() {
-  print_Msg(FS(SharedFlashText::blankCheckProgress));
-  display_Update();
+  printAndRefresh(FS(SharedFlashText::blankCheckProgress));
 
   //enable access to ports 0120h (F2)
   send_GBM(0x09);
@@ -688,8 +685,7 @@ void readMapping_GBM() {
   enterGbmHiddenMappingP51();
 
   // Read mapping
-  println_Msg(F("Reading Mapping..."));
-  display_Update();
+  printLineAndRefresh(F("Reading Mapping..."));
 
   // Get name, add extension and convert to char array for sd lib
   EEPROM_readAnything(0, foldern);
@@ -729,8 +725,7 @@ void eraseMapping_GBM() {
 }
 
 boolean blankcheckMapping_GBM() {
-  print_Msg(FS(SharedFlashText::blankCheckProgress));
-  display_Update();
+  printAndRefresh(FS(SharedFlashText::blankCheckProgress));
 
   // Enable ports 0x0120
   send_GBM(0x09);
