@@ -88,7 +88,8 @@ static const char *const menuOptionspceFlash[] PROGMEM = { flashMenuItemWrite, F
 // PCE start menu, first a device type is selected and set in pce_internal_mode
 static void refreshMenuP17_PCE() __attribute__((noinline));
 static void refreshMenuP17_PCE() {
-  clearAndUpdateDisplay();
+  display_Clear();
+  display_Update();
 }
 
 void pcsMenu(void) {
