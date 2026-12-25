@@ -5099,7 +5099,7 @@ static void programA29040DataR3_NES(uint32_t size, uint32_t address,
                                     uint8_t (*readByte)(uint16_t), char* data_str) {
   uint32_t bytesProcessed = 0;
   while (bytesProcessed < size) {
-    int bytesRead = readIntoSdBuffer(sizeof(sdBuffer));
+    int bytesRead = myFile.read(sdBuffer, sizeof(sdBuffer));
     if (bytesRead <= 0) break;
 
     for (int i = 0; i < bytesRead; i++) {
