@@ -33,7 +33,7 @@ code+=fram(base,'original')+fram('HEAD','candidate')
 with tempfile.TemporaryDirectory() as path:
     folder=Path(path)
     (folder/'selected.h').write_text(code)
-    for mode in [[],['-DENABLE_GBX','-DENABLE_N64']]:
+    for mode in [[],['-DENABLE_GBX','-DENABLE_N64','-DENABLE_NES']]:
         exe=folder/'test'
         sp.run(['g++','-std=gnu++11','-Wall','-Werror','-Os','-flto','-I',folder,*mode,
                 HERE/'events.cpp','-o',exe],check=True)

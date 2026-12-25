@@ -45,17 +45,30 @@ static PC136_FILE_FN size_t writeFromSdBuffer(size_t count) {
 """
 
 REPORT_HELPERS="""
-// Preserve the two Print overloads and their order in save and scan logs.
-static void __attribute__((noinline, noclone)) writeDumpField(const __FlashStringHelper* label, const char* value) {
+// Preserve Print overloads and order. Keep single-caller log writes inline
+// when neither a second save log nor a multi-field report is compiled.
+#if defined(ENABLE_NES) || defined(ENABLE_NGP) || (defined(ENABLE_N64) && defined(OPTION_N64_SAVESUMMARY))
+#define PC136_REPORT_FN __attribute__((noinline, noclone))
+#else
+#define PC136_REPORT_FN inline __attribute__((always_inline))
+#endif
+static PC136_REPORT_FN void writeDumpField(const __FlashStringHelper* label, const char* value) {
   myFile.print(label);
   myFile.println(value);
 }
+#undef PC136_REPORT_FN
 
-static void __attribute__((noinline, noclone)) writeDumpSizeLine(uint32_t bytes) {
+#if defined(ENABLE_NES) && (defined(ENABLE_GBX) || defined(ENABLE_SNES))
+#define PC136_REPORT_FN __attribute__((noinline, noclone))
+#else
+#define PC136_REPORT_FN inline __attribute__((always_inline))
+#endif
+static PC136_REPORT_FN void writeDumpSizeLine(uint32_t bytes) {
   myFile.print(FS(SharedFlashText::textSaveSizeLabel));
   myFile.print(bytes);
   myFile.println(FS(SharedFlashText::textBytes));
 }
+#undef PC136_REPORT_FN
 """
 
 WAIT_HELPER="""
@@ -155,7 +168,9 @@ def waits(name,s):
     if name=='N64.ino':
         a,b=s.index('  Flashram functions'),s.index('// Get flashram type')
         return s[:a]+s[a:b].replace('delay(1);','shortDelayMs(1);')+s[b:]
-    if name in (SKETCH,'GB.ino'):
+    if name=='GB.ino':
+        return s.replace('delay(1);','shortDelayMs(1);')  # Keep the CFI reset delay inside the R10 fixture.
+    if name==SKETCH:
         return re.sub(r'\bdelay\((1|5|10|20|50|100|150|250)\);',r'shortDelayMs(\1);',s)
     return s
 
