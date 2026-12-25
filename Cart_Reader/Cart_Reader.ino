@@ -276,7 +276,7 @@ void pcVerificationResult(uint8_t code) {
     rgbLed(red_color);
   }
 #if defined(ENABLE_LCD) || defined(ENABLE_OLED)
-  display.setCursor(0, display.ty + 8);
+  display.advanceDisplayRow();
   if (code == 1) display.print(F("PC verify: OK"));
   else if (code == 2) display.print(F("PC verify: no DB"));
   else display.print(F("PC verify: ERROR"));
@@ -2762,17 +2762,6 @@ static void updateProgressDisplayLocal() {
 #endif
 }
 
-// Share only the coordinates. Keep drawing order and refresh timing at the caller.
-#if defined(ENABLE_LCD) || defined(ENABLE_OLED)
-static void __attribute__((noinline,noclone)) advanceDisplayRow() {
-  display.setCursor(0, display.ty + 8);
-}
-
-static void __attribute__((noinline,noclone)) drawMenuCursor(int row, bool header) {
-  display.drawBox(1, header ? 3 : 8 * row + 11, 3, 3);
-}
-#endif
-
 static void progressbarMessage(const __FlashStringHelper* message, bool newline, bool reportToPc) {
   if (reportToPc) {
     if (newline) println_Msg(message);
@@ -2781,7 +2770,7 @@ static void progressbarMessage(const __FlashStringHelper* message, bool newline,
   }
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(message);
-  if (newline) advanceDisplayRow();
+  if (newline) display.advanceDisplayRow();
 #endif
 }
 
@@ -3701,7 +3690,7 @@ void printWrappedDisplayText(const char* text) {
   while (*text) {
     if (display.tx >= 122) {
       if (display.ty + 8 > 56) break;
-      advanceDisplayRow();
+      display.advanceDisplayRow();
     }
     display.print(*text++);
   }
@@ -3785,7 +3774,7 @@ void print_Msg_PaddedHex32(unsigned long message) {
 void println_Msg(String string) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(string);
-  advanceDisplayRow();
+  display.advanceDisplayRow();
 #endif
 #ifdef ENABLE_SERIAL
   PcConsole.println(string);
@@ -3798,7 +3787,7 @@ void println_Msg(String string) {
 void println_Msg(byte message, int outputFormat) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(message, outputFormat);
-  advanceDisplayRow();
+  display.advanceDisplayRow();
 #endif
 #ifdef ENABLE_SERIAL
   PcConsole.println(message, outputFormat);
@@ -3811,7 +3800,7 @@ void println_Msg(byte message, int outputFormat) {
 void println_Msg(const char myString[]) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   printWrappedDisplayText(myString);
-  advanceDisplayRow();
+  display.advanceDisplayRow();
 #endif
 #ifdef ENABLE_SERIAL
   PcConsole.println(myString);
@@ -3824,7 +3813,7 @@ void println_Msg(const char myString[]) {
 void println_Msg(const __FlashStringHelper* string) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(string);
-  advanceDisplayRow();
+  display.advanceDisplayRow();
 #endif
 #ifdef ENABLE_SERIAL
   PcConsole.println(string);
@@ -3841,7 +3830,7 @@ void println_Msg(const __FlashStringHelper* string) {
 void println_Msg(long unsigned int message) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(message);
-  advanceDisplayRow();
+  display.advanceDisplayRow();
 #endif
 #ifdef ENABLE_SERIAL
   PcConsole.println(message);
@@ -4649,13 +4638,13 @@ redraw:
 
   // print menu
   standaloneTitle(question);
-  advanceDisplayRow();
+  display.advanceDisplayRow();
   for (unsigned char i = 0; i < num_answers; i++) {
     // Add space for the selection dot
     display.print("   ");
     // Print menu item
     display.println(answers[i]);
-    advanceDisplayRow();
+    display.advanceDisplayRow();
   }
   display.updateDisplay();
 
@@ -4664,7 +4653,7 @@ redraw:
   choice = default_choice;
 
   // draw selection box
-  drawMenuCursor(choice, false);
+  display.drawMenuCursor(choice, false);
   display.updateDisplay();
 
   unsigned long idleTime = millis();
@@ -4755,7 +4744,7 @@ redraw:
       }
       if (headerAction != BD_NORMAL) {
         display.setDrawColor(0);
-        drawMenuCursor(choice, bootHeaderSelected);
+        display.drawMenuCursor(choice, bootHeaderSelected);
         display.setDrawColor(1);
         if (headerAction == BD_PREVIOUS_PAGE) {
           lastPage=currPage; currPage--; break;
@@ -4763,7 +4752,7 @@ redraw:
         bootHeaderSelected = headerAction == BD_HEADER;
         if (headerAction == BD_FIRST) choice=0;
         if (headerAction == BD_LAST) choice=num_answers-1;
-        drawMenuCursor(choice, bootHeaderSelected);
+        display.drawMenuCursor(choice, bootHeaderSelected);
         display.updateDisplay();
         idleTime=millis();
 #ifdef PC_MENU
@@ -4779,7 +4768,7 @@ redraw:
     if (b == 1 || b == 2) {
       idleTime = millis();
       display.setDrawColor(0);
-      drawMenuCursor(choice, false);
+      display.drawMenuCursor(choice, false);
       display.setDrawColor(1);
       display.updateDisplay();
 
@@ -4804,7 +4793,7 @@ redraw:
         if (++choice >= num_answers) choice = 0;
       }
 
-      drawMenuCursor(choice, false);
+      display.drawMenuCursor(choice, false);
       display.updateDisplay();
       rgbLed(choice);
     }
