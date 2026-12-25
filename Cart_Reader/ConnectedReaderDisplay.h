@@ -32,12 +32,9 @@ class ConnectedReaderDisplay : public Base {
   }
  public:
   using Base::Base;
-  // Leave the draw color, refresh and input timing to the caller.
+  // Advance the text cursor without changing refresh timing.
   void __attribute__((noinline,noclone)) advanceDisplayRow() {
     Base::setCursor(0, this->ty + 8);
-  }
-  void __attribute__((noinline,noclone)) drawMenuCursor(int row, bool header) {
-    Base::drawBox(1, header ? 3 : 8 * row + 11, 3, 3);
   }
   void updateDisplay() {
     if(PcLink::connected()) connectedTransfer(false); else Base::updateDisplay();

@@ -4653,7 +4653,7 @@ redraw:
   choice = default_choice;
 
   // draw selection box
-  display.drawMenuCursor(choice, false);
+  display.drawBox(1, 8 * choice + 11, 3, 3);
   display.updateDisplay();
 
   unsigned long idleTime = millis();
@@ -4744,7 +4744,7 @@ redraw:
       }
       if (headerAction != BD_NORMAL) {
         display.setDrawColor(0);
-        display.drawMenuCursor(choice, bootHeaderSelected);
+        display.drawBox(1, bootHeaderSelected ? 3 : 8*choice+11, 3, 3);
         display.setDrawColor(1);
         if (headerAction == BD_PREVIOUS_PAGE) {
           lastPage=currPage; currPage--; break;
@@ -4752,7 +4752,7 @@ redraw:
         bootHeaderSelected = headerAction == BD_HEADER;
         if (headerAction == BD_FIRST) choice=0;
         if (headerAction == BD_LAST) choice=num_answers-1;
-        display.drawMenuCursor(choice, bootHeaderSelected);
+        display.drawBox(1, bootHeaderSelected ? 3 : 8*choice+11, 3, 3);
         display.updateDisplay();
         idleTime=millis();
 #ifdef PC_MENU
@@ -4768,7 +4768,7 @@ redraw:
     if (b == 1 || b == 2) {
       idleTime = millis();
       display.setDrawColor(0);
-      display.drawMenuCursor(choice, false);
+      display.drawBox(1, 8 * choice + 11, 3, 3);
       display.setDrawColor(1);
       display.updateDisplay();
 
@@ -4793,7 +4793,7 @@ redraw:
         if (++choice >= num_answers) choice = 0;
       }
 
-      display.drawMenuCursor(choice, false);
+      display.drawBox(1, 8 * choice + 11, 3, 3);
       display.updateDisplay();
       rgbLed(choice);
     }
