@@ -3,8 +3,8 @@
   "base": "a67cd37176213168bbaca793125ac808d5474ea5",
   "candidates": [
     {
-      "id": "pc136-r27-console-menus-verification-save-v1",
-      "head": "bd85ce170111268184d62afcdb8ec10fa64e1e4e",
+      "id": "pc136-r27-console-menus-verification-save-v2",
+      "head": "8484eb659a2f7acd7e15e6494dda1bb2e623e5bb",
       "target": "Share PC display text and numeric menu output, 32-bit verification resets and EEPROM folder operations",
       "functions": [
         "pcMenuChar",

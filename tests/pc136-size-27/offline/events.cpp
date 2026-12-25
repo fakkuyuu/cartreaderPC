@@ -51,7 +51,7 @@ int main() {
     pcMenuRamLine("title");
     assert(PcConsole.out=="\t"+std::to_string(i)+"=title\r\n");
     foldern=i-32768;
-    nextSaveFolderNumber();
+    nextSaveFolderNumber(foldern);
     assert(foldern==(i==65535?0:i-32767));
     assert(logbook.empty());
   }

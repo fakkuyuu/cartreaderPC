@@ -48,16 +48,16 @@ static inline __attribute__((always_inline)) void resetVerifyCount(unsigned long
 """
 FOLDERS="""// The save directory search wraps at 32767. Keep the ordinary dump
 // increment separate, and only persist the value at the original commit points.
-static void __attribute__((noinline,noclone)) storeDumpFolderNumber() {
-  EEPROM_writeAnything(0, foldern);
+static void __attribute__((noinline,noclone)) storeDumpFolderNumber(const int& number) {
+  EEPROM_writeAnything(0, number);
 }
 
 #if defined(ENABLE_NES) && (defined(ENABLE_GBX) || defined(ENABLE_SNES))
-static void __attribute__((noinline,noclone)) nextSaveFolderNumber() {
+static void __attribute__((noinline,noclone)) nextSaveFolderNumber(int& number) {
 #else
-static inline __attribute__((always_inline)) void nextSaveFolderNumber() {
+static inline __attribute__((always_inline)) void nextSaveFolderNumber(int& number) {
 #endif
-  foldern = (foldern == 32767) ? 0 : foldern + 1;
+  number = (number == 32767) ? 0 : number + 1;
 }
 
 """
@@ -150,8 +150,8 @@ def counts(name,s):
 
 def folders(name,s):
     if name in (SKETCH,'NES.ino'):
-        s=s.replace('foldern = (foldern == 32767) ? 0 : foldern + 1;','nextSaveFolderNumber();')
-        s=s.replace('EEPROM_writeAnything(0, foldern);','storeDumpFolderNumber();')
+        s=s.replace('foldern = (foldern == 32767) ? 0 : foldern + 1;','nextSaveFolderNumber(foldern);')
+        s=s.replace('EEPROM_writeAnything(0, foldern);','storeDumpFolderNumber(foldern);')
         if name=='NES.ino':
             s=once(s,'EEPROM_readAnything(0, foldern);','loadDumpFolderNumber();')
         else:
