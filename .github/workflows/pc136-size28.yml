@@ -1,0 +1,124 @@
+name: PC136 R28 reports, database, hex, position and ID measurements
+on:
+  push:
+    branches: [experiment/pc136-size-28]
+    paths:
+      - 'Cart_Reader/**'
+      - '!Cart_Reader/data/**'
+      - 'tests/pc136-size-28/request.json'
+      - 'tests/pc136-size-28/*.py'
+      - 'tests/pc136-size-28/offline/check.py'
+      - 'tests/pc136-size-28/offline/events.cpp'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  precheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 -B tests/pc136-size-28/changes.py
+      - run: python3 -B tests/pc136-size-28/offline/check.py
+      - run: python3 -B tests/pc136-size-27/offline/check.py
+      - run: python3 -B tests/pc136-size-26/offline/check.py
+      - run: python3 -B tests/pc136-size-25/offline/check.py
+      - name: Verify prior EEPROM, LED and menu fixtures against the pinned R24 input
+        run: |
+          old="$RUNNER_TEMP/r24"
+          git worktree add --detach "$old" "$(jq -er .base tests/pc136-size-25/request.json)"
+          python3 -B "$old/tests/pc136-size-24/offline/check.py"
+          python3 -B "$old/tests/pc136-size-24/offline/menu.py"
+      - run: python3 -B tests/pc136-size-23/offline/check.py
+      - name: Check file construction and teardown
+        run: |
+          d=tests/pc136-size-22/offline
+          for flag in '' -D__AVR_ATmega2560__; do
+            g++ -std=gnu++11 -Wall -Werror -Os -flto -I"$d/stubs" -ICart_Reader $flag "$d/handles.cpp" -o "$RUNNER_TEMP/handles"
+            "$RUNNER_TEMP/handles"
+          done
+      - name: Check folder, file, seek and display events
+        run: |
+          g++ -std=gnu++11 -Os -Wall -Werror -ICart_Reader tests/pc136-size-21/check-operations.cpp -o "$RUNNER_TEMP/test-ui"
+          "$RUNNER_TEMP/test-ui"
+          g++ -std=gnu++11 -Os -Wall -Werror -ICart_Reader -DENABLE_GBX -DENABLE_NES -DENABLE_N64 -DENABLE_SMS -DENABLE_FLASH tests/pc136-size-21/check-operations.cpp -o "$RUNNER_TEMP/test-shared"
+          "$RUNNER_TEMP/test-shared"
+      - name: Check R28 firmware identity and candidate ledger
+        run: |
+          set -eo pipefail
+          request=tests/pc136-size-28/request.json
+          candidate=$(jq -er '.candidates[0].head' "$request")
+          git merge-base --is-ancestor "$candidate" HEAD
+          git diff --exit-code "$candidate" HEAD -- Cart_Reader/ ':!Cart_Reader/data/'
+          git diff --exit-code "$(jq -er .base "$request")" HEAD -- Cart_Reader/Config.h
+          git show origin/experiment/size-measurement-results:size-measurements/candidate-ledger.json > "$RUNNER_TEMP/ledger.json"
+          python3 .github/scripts/size-candidate-ledger.py precheck --repo . --request "$request" \
+            --ledger "$RUNNER_TEMP/ledger.json" --out "$RUNNER_TEMP/precheck.json"
+          jq -e '.eligible_count == 1 and .candidate_count == 1 and .ledger_entries_seen > 0' "$RUNNER_TEMP/precheck.json"
+  traces:
+    needs: precheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 .github/scripts/pc136-repro-trace.py 3ffdce1528bc934a7685495340ccbd3866c2cd86 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round2.py e84798399e530cf337160919603519326322dbc2 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round3.py fdb1ffb9e6deaa1268180ff089244ead6eea741a HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round4.py ba1aec5383e17a8db8f46a2dac99f19856185d47 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round5.py ab87b3e24347e6f8b849b160300384b63d9ff7ed HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round6.py 44bacdbc83abb321989f4873233e7943cbbac2e5 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round7.py 4ffb91d507704cfc19a43fef9bfd93906b609398 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round8.py a7e3401ff82603ccd12c87933f271ee43dca92c8 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round9.py 422d14c4340a271d66991168fba24955a7af369d HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round10.py 7eb5482d2f0c2328f3858dce4b20889539f77e2b HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round11.py c5e85874197ffbcd3b1e7ec7f8752034990b9242 HEAD
+      - run: python3 .github/scripts/pc136-repro-trace-round13.py
+      - run: python3 tests/pc136-size-16/check.py "$(jq -er .base tests/pc136-size-16/request.json)"
+      - if: success() || failure()
+        run: python3 .github/scripts/pc136-text-test.py
+      - if: success() || failure()
+        run: python3 .github/scripts/pc136-sd-path-test.py
+  measure:
+    needs: [precheck, traces]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Measure full AVR images
+        shell: pwsh
+        run: |
+          . ./tests/pc136-size-19/stage.ps1
+          python -B tests/pc136-size-28/measure.py $ide ${{ matrix.shard }} ${{ strategy.job-total }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measurements-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/R19 build/results/
+          if-no-files-found: error
+          retention-days: 7
+  summary:
+    needs: measure
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: measurements-*
+          path: data
+      - run: python3 -B tests/pc136-size-28/summary.py data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: summary-${{ github.run_attempt }}
+          path: data/measurements.json
+          if-no-files-found: error
+          retention-days: 30

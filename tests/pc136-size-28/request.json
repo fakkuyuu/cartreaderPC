@@ -1,0 +1,35 @@
+{
+  "id": "pc136-size-28",
+  "base": "93d7edaba0b3a6327c5cd23ea55d1b39da60f0c4",
+  "candidates": [
+    {
+      "id": "pc136-r28-report-db-hex-position-id-v1",
+      "head": "2e6a25e542e368385533b9cac529dd8f402e88a1",
+      "target": "Share SD output, database file calls, hex arguments, current file access and N64 secondary ID comparison",
+      "functions": [
+        "availableInCurrentFile",
+        "skipCurrentDbLine",
+        "readCurrentDbLine",
+        "formatByteHex",
+        "formatWordHex",
+        "currentFilePosition",
+        "seekCurrentRelative",
+        "matchesReproId_N64",
+        "writeReportLine",
+        "sdHostFileClosed",
+        "sdHostFinish",
+        "pcPrintSdMetric",
+        "pcPrintSdMetricLine",
+        "physicalRootAction",
+        "findGbaSaveInfoR83_GBA",
+        "compareCRCWithSource",
+        "idFlashrom_N64",
+        "eraseSector_N64",
+        "writeFlash_SFM",
+        "writeFLASH_GBA",
+        "verifyFLASH_GBA"
+      ],
+      "description": "Reuse the existing PC output and hex formatting paths. Retain seek guards in callers, exact string matching on N64 and database file identity. Compare each group from R27 and check the merged image across 101 profiles."
+    }
+  ]
+}
