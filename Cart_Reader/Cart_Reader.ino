@@ -262,17 +262,6 @@ ConnectedReaderDisplay<U8G2_SSD1306_128X64_NONAME_F_HW_I2C, false> display(U8G2_
 #endif
 #endif
 
-// Share only the coordinates. Keep drawing order and refresh timing at the caller.
-#if defined(ENABLE_LCD) || defined(ENABLE_OLED)
-static void __attribute__((noinline,noclone)) advanceDisplayRow() {
-  display.setCursor(0, display.ty + 8);
-}
-
-static void __attribute__((noinline,noclone)) drawMenuCursor(int row, bool header) {
-  display.drawBox(1, header ? 3 : 8 * row + 11, 3, 3);
-}
-#endif
-
 extern bool errorLvl;
 void rgbLed(byte Color);
 void pcVerificationResult(uint8_t code) {
@@ -287,7 +276,7 @@ void pcVerificationResult(uint8_t code) {
     rgbLed(red_color);
   }
 #if defined(ENABLE_LCD) || defined(ENABLE_OLED)
-  advanceDisplayRow();
+  display.setCursor(0, display.ty + 8);
   if (code == 1) display.print(F("PC verify: OK"));
   else if (code == 2) display.print(F("PC verify: no DB"));
   else display.print(F("PC verify: ERROR"));
@@ -642,8 +631,9 @@ static PC136_FILE_FN size_t writeFromSdBuffer(size_t count) {
 }
 #undef PC136_FILE_FN
 
-// Share the field writer when a multi-field report is enabled.
-#if defined(ENABLE_NGP) || (defined(ENABLE_N64) && defined(OPTION_N64_SAVESUMMARY))
+// Preserve Print overloads and order. Keep single-caller log writes inline
+// when neither a second save log nor a multi-field report is compiled.
+#if defined(ENABLE_NES) || defined(ENABLE_NGP) || (defined(ENABLE_N64) && defined(OPTION_N64_SAVESUMMARY))
 #define PC136_REPORT_FN __attribute__((noinline, noclone))
 #else
 #define PC136_REPORT_FN inline __attribute__((always_inline))
@@ -654,17 +644,12 @@ static PC136_REPORT_FN void writeDumpField(const __FlashStringHelper* label, con
 }
 #undef PC136_REPORT_FN
 
-#if defined(ENABLE_NES) && (defined(ENABLE_GBX) || defined(ENABLE_SNES))
-#define PC136_REPORT_FN __attribute__((noinline, noclone))
-#else
-#define PC136_REPORT_FN inline __attribute__((always_inline))
-#endif
-static PC136_REPORT_FN void writeDumpSizeLine(uint32_t bytes) {
+// Both callers can reuse their live file and formatting registers.
+static inline __attribute__((always_inline)) void writeDumpSizeLine(uint32_t bytes) {
   myFile.print(FS(SharedFlashText::textSaveSizeLabel));
   myFile.print(bytes);
   myFile.println(FS(SharedFlashText::textBytes));
 }
-#undef PC136_REPORT_FN
 
 // soft reset Arduino: jumps to 0
 // using the watchdog timer would be more elegant but some Mega2560 bootloaders are buggy with it
@@ -2776,6 +2761,17 @@ static void updateProgressDisplayLocal() {
   display.updateDisplay();
 #endif
 }
+
+// Share only the coordinates. Keep drawing order and refresh timing at the caller.
+#if defined(ENABLE_LCD) || defined(ENABLE_OLED)
+static void __attribute__((noinline,noclone)) advanceDisplayRow() {
+  display.setCursor(0, display.ty + 8);
+}
+
+static void __attribute__((noinline,noclone)) drawMenuCursor(int row, bool header) {
+  display.drawBox(1, header ? 3 : 8 * row + 11, 3, 3);
+}
+#endif
 
 static void progressbarMessage(const __FlashStringHelper* message, bool newline, bool reportToPc) {
   if (reportToPc) {
