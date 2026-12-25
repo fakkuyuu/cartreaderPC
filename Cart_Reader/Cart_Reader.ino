@@ -555,8 +555,9 @@ char folder[38];
 // Array that holds the data
 byte sdBuffer[512];
 
-// Keep short wrappers inline in sparse builds.
-#if (defined(ENABLE_GBX) + defined(ENABLE_N64) + defined(ENABLE_MD) + defined(ENABLE_SNES) + defined(ENABLE_NES)) >= 3
+// Count the modules that share path setup and numeric display code.
+// MSX uses the common folder operation and prints three mapper numbers.
+#if (defined(ENABLE_GBX) + defined(ENABLE_N64) + defined(ENABLE_MD) + defined(ENABLE_SNES) + defined(ENABLE_NES) + defined(ENABLE_MSX)) >= 3
 #define PC136_UI_FN __attribute__((noinline, noclone))
 #else
 #define PC136_UI_FN inline __attribute__((always_inline))
