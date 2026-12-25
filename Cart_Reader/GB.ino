@@ -2317,7 +2317,7 @@ void identifyCFI_GB() {
 
   // Reset flash
   writeByteCompensated(0xAAA, 0xf0);
-  shortDelayMs(100);
+  delay(100);
 }
 
 // Write 29F032 flashrom
