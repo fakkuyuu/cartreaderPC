@@ -555,6 +555,34 @@ char folder[38];
 // Array that holds the data
 byte sdBuffer[512];
 
+// Reset the caller's entire 32-bit counter, including its high bytes.
+#if defined(ENABLE_GBX) || defined(ENABLE_N64) || (defined(ENABLE_MD) && defined(ENABLE_SNES))
+static void __attribute__((noinline,noclone)) resetVerifyCount(unsigned long& count) {
+#else
+static inline __attribute__((always_inline)) void resetVerifyCount(unsigned long& count) {
+#endif
+  count = 0;
+}
+
+// Keep decimal menu values separate from literal characters and HEX indices.
+static void __attribute__((noinline,noclone)) pcMenuNumber(uint16_t number) {
+  PcConsole.print(number);
+}
+
+// The save directory search wraps at 32767. Keep the ordinary dump
+// increment separate, and only persist the value at the original commit points.
+static void __attribute__((noinline,noclone)) storeDumpFolderNumber() {
+  EEPROM_writeAnything(0, foldern);
+}
+
+#if defined(ENABLE_NES) && (defined(ENABLE_GBX) || defined(ENABLE_SNES))
+static void __attribute__((noinline,noclone)) nextSaveFolderNumber() {
+#else
+static inline __attribute__((always_inline)) void nextSaveFolderNumber() {
+#endif
+  foldern = (foldern == 32767) ? 0 : foldern + 1;
+}
+
 // Count the modules that share path setup and numeric display code.
 // MSX uses the common folder operation and prints three mapper numbers.
 #if (defined(ENABLE_GBX) + defined(ENABLE_N64) + defined(ENABLE_MD) + defined(ENABLE_SNES) + defined(ENABLE_NES) + defined(ENABLE_MSX)) >= 3
@@ -1291,9 +1319,9 @@ void createDbSaveFolder(const char* system, const char* suffix) {
     const bool available = !sd.exists(filePath);
     if (available && (!sd.mkdir(filePath, true) || !sd.chdir(filePath)))
       break;
-    foldern = (foldern == 32767) ? 0 : foldern + 1;
+    nextSaveFolderNumber();
     if (available) {
-      EEPROM_writeAnything(0, foldern);
+      storeDumpFolderNumber();
       return;
     }
   }
@@ -1402,7 +1430,18 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
 static void advanceDumpFolderNumber() __attribute__((noinline));
 static void advanceDumpFolderNumber() {
   ++foldern;
-  EEPROM_writeAnything(0, foldern);
+  storeDumpFolderNumber();
+}
+
+// Game Boy Memory and SF Memory share the NP directory. Preserve extension
+// case, the order of both directory operations, and the EEPROM update.
+static void __attribute__((noinline,noclone)) prepareNpDump(const char* fmt, const char* extension) {
+  loadDumpFolderNumber();
+  formatNumberedName(fmt, foldern);
+  strcat(fileName, extension);
+  sd.mkdir("NP", true);
+  sd.chdir("NP");
+  advanceDumpFolderNumber();
 }
 
 void printAndIncrementFolder(bool displayClear, bool fastSdDisplay) {
@@ -1865,8 +1904,8 @@ void pcAlphabetReady(byte index, const char* databaseName) {
 #endif  // ENABLE_NES
   pcPrintFlash(F("[Control] alphabet\t"));
   PcConsole.print(index);
-  PcConsole.print('\t');
-  PcConsole.println(databaseName);
+  pcMenuChar('\t');
+  pcMenuRamLine(databaseName);
   PcLink::menuReady();
 #endif
 }
@@ -2725,7 +2764,7 @@ void aboutScreen() {
       clearAndRefreshFlashLine(F("Resetting folder..."));
       delay(2000);
       foldern = 0;
-      EEPROM_writeAnything(0, foldern);
+      storeDumpFolderNumber();
     }
     if (b == 1 || b == 3 || b == 4) {
       resetArduino();
@@ -3238,7 +3277,7 @@ void setup() {
   loadDumpFolderNumber();
   if (foldern < 0) {
     foldern = 0;
-    EEPROM_writeAnything(0, foldern);
+    storeDumpFolderNumber();
   }
 
 #ifdef ENABLE_LCD
@@ -3679,7 +3718,7 @@ void print_Msg(const __FlashStringHelper* string) {
   display.print(string);
 #endif
 #ifdef ENABLE_SERIAL
-  PcConsole.print(string);
+  pcPrintFlash(string);
 #endif
 #ifdef ENABLE_GLOBAL_LOG
   if (shouldWriteDisplayLog()) myLog.print(string);
@@ -3804,7 +3843,7 @@ void println_Msg(const char myString[]) {
   display.advanceDisplayRow();
 #endif
 #ifdef ENABLE_SERIAL
-  PcConsole.println(myString);
+  pcMenuRamLine(myString);
 #endif
 #ifdef ENABLE_GLOBAL_LOG
   if (shouldWriteDisplayLog()) myLog.println(myString);
@@ -3817,7 +3856,7 @@ void println_Msg(const __FlashStringHelper* string) {
   display.advanceDisplayRow();
 #endif
 #ifdef ENABLE_SERIAL
-  PcConsole.println(string);
+  pcPrintlnFlash(string);
 #endif
 #ifdef ENABLE_GLOBAL_LOG
   char myBuffer[15];
@@ -4458,11 +4497,11 @@ unsigned char question_box(const __FlashStringHelper* question, char answers[7][
 #if defined(ENABLE_SERIAL) || defined(PC_MENU)
 static void __attribute__((noinline,noclone)) printPcMenuOptions(
     const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers) {
-  PcConsole.println(question);
+  pcPrintlnFlash(question);
   for (byte i = 0; i < num_answers; i++) {
     PcConsole.print(i);
     pcPrintFlash(F(")"));
-    PcConsole.println(answers[i]);
+    pcMenuRamLine(answers[i]);
   }
 }
 #endif

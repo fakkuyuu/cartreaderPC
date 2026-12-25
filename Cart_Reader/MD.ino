@@ -1882,7 +1882,7 @@ void readSram_MD() {
 
 unsigned long verifySram_MD() {
   dataIn_MD();
-  writeErrors = 0;
+  resetVerifyCount(writeErrors);
 
   // Open file on sd card
   if (openSelectedFileForRead()) {

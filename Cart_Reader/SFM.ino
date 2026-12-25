@@ -211,13 +211,7 @@ void sfmFlashMenu() {
         numBanks = 64;
 
         // Get name, add extension and convert to char array for sd lib
-        loadDumpFolderNumber();
-        formatNumberedName(PSTR("SFM%d"), foldern);
-        strcat(fileName, ".bin");
-        sd.mkdir("NP", true);
-        sd.chdir("NP");
-        // write new folder number back to eeprom
-        advanceDumpFolderNumber();
+        prepareNpDump(PSTR("SFM%d"), ".bin");
 
         // Read flash
         readFlash_SFM();

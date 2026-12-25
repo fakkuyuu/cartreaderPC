@@ -284,8 +284,7 @@ void gbSmartFlashMenu() {
         formatNumberedName(PSTR("GBS%d.bin"), foldern);
         sd.mkdir("GB/GBS", true);
         sd.chdir("GB/GBS");
-        foldern = foldern + 1;
-        EEPROM_writeAnything(0, foldern);
+        advanceDumpFolderNumber();
 
         gbSmartReadFlash();
         break;

@@ -495,7 +495,7 @@ void readSRAM_VB() {
 
 unsigned long verifySRAM_VB() {
   dataIn_VB();
-  writeErrors = 0;
+  resetVerifyCount(writeErrors);
 
   if (openSelectedFileForRead()) {
     for (unsigned long currBuffer = 0; currBuffer < sramSize; currBuffer += 512) {

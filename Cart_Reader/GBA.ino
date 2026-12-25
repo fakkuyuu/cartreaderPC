@@ -1942,7 +1942,7 @@ unsigned long verifySRAM_GBA(unsigned long sramSize, uint32_t pos) {
   //open file on sd card
   if (openSelectedFileForRead()) {
     // Variable for errors
-    writeErrors = 0;
+    resetVerifyCount(writeErrors);
 
     // Seek to a new position in the file
     if (pos != 0)
@@ -2107,7 +2107,7 @@ unsigned long verifyFRAM_GBA(unsigned long framSize) {
   if (openSelectedFileForRead()) {
 
     // Variable for errors
-    writeErrors = 0;
+    resetVerifyCount(writeErrors);
 
     for (unsigned long currAddress = 0; currAddress < framSize; currAddress += 512) {
       //fill sdBuffer
@@ -3127,7 +3127,7 @@ void writeMX29GL128E_GBA() {
 boolean verifyFlashrom_GBA() {
   // Open file on sd card
   if (openSelectedFileForRead()) {
-    writeErrors = 0;
+    resetVerifyCount(writeErrors);
 
     for (unsigned long currSector = 0; currSector < fileSize; currSector += 131072) {
       // Blink led

@@ -1566,6 +1566,13 @@ void pcPrintSdMetricLine(const __FlashStringHelper* label, uint32_t value) {
   PcConsole.println(value);
 }
 
+void pcMenuChar(char value) {
+  PcConsole.print(value);
+}
+void pcMenuRamLine(const char* text) {
+  PcConsole.println(text);
+}
+
 static uint8_t* sharedFileCache = nullptr;
 static PcFsFile* sharedFileOwner = nullptr;
 void PcFsFile::claimCache() {
@@ -2059,7 +2066,7 @@ bool HybridSdFs::chdir(const char* path) {
   bool ok=local.chdir(absolute);
   if(ok) strcpy(physicalCwd,absolute);
   else if(PcLink::connected()) {
-    pcPrintFlash(F("[SD] chdir failed path=")); PcConsole.println(absolute);
+    pcPrintFlash(F("[SD] chdir failed path=")); pcMenuRamLine(absolute);
   }
   return ok;
 }
@@ -2168,7 +2175,7 @@ bool HybridSdFs::setPhysicalDedicatedSpi(bool dedicated) {
 
 static bool sdBrowserFailure(const __FlashStringHelper* message) {
   pcPrintFlash(F("[SD Browser] "));
-  PcConsole.println(message);
+  pcPrintlnFlash(message);
   return false;
 }
 
@@ -2185,12 +2192,12 @@ static bool copyOnePhysicalFile(const char* name) {
   if(!physicalVolume || !source.open(physicalVolume,name,O_READ) || source.isDir()) return false;
   PcSdFs pc;
   if(pc.exists(browserToken)) {
-    pcPrintFlash(F("[SD Copy] skipped existing ")); PcConsole.println(browserToken);
+    pcPrintFlash(F("[SD Copy] skipped existing ")); pcMenuRamLine(browserToken);
     source.close(); return true;
   }
   PcFsFile destination;
   if(!destination.open(browserToken,O_WRITE|O_CREAT|O_TRUNC)) { source.close(); return false; }
-  pcPrintFlash(F("[SD Copy] ")); PcConsole.println(browserToken);
+  pcPrintFlash(F("[SD Copy] ")); pcMenuRamLine(browserToken);
   uint32_t done=0, total=source.fileSize();
   while(source.available()) {
     if(PcLink::takeCancelRequest()) {
@@ -2207,7 +2214,7 @@ static bool copyOnePhysicalFile(const char* name) {
     PcLink::sampleRam(PcLink::RAM_PC_WRITE);
     if(sdCopyProgressDue(done,total)) {
       pcPrintSdMetric(F("[SD Progress]\t"), done);
-      PcConsole.print('\t'); PcConsole.println(total);
+      pcMenuChar('\t'); PcConsole.println(total);
     }
   }
   destination.close(); source.close(); return true;
@@ -2217,8 +2224,8 @@ static bool copyOnePhysicalFile(const char* name) {
 // open ancestor stack. SdFat's current directory is restored before returning.
 static void printBrowserCopyStatus(const __FlashStringHelper* status) {
   pcPrintFlash(F("[SD Browser] copy "));
-  PcConsole.print(status);
-  PcConsole.println(browserToken);
+  pcPrintFlash(status);
+  pcMenuRamLine(browserToken);
 }
 
 bool __attribute__((noinline,noclone)) HybridSdFs::browserRequest(uint8_t chipSelect) {
@@ -2300,8 +2307,8 @@ bool __attribute__((noinline,noclone)) HybridSdFs::browserRequest(uint8_t chipSe
       if(!entry.getName((char*)sdBuffer,256)) {
         return sdBrowserFailure(F("filename too long"));
       }
-      pcPrintFlash(F("[SD Entry]\t")); PcConsole.print(entry.isDir()?'D':'F');
-      PcConsole.print('\t'); PcConsole.print((char*)sdBuffer); PcConsole.print('\t');
+      pcPrintFlash(F("[SD Entry]\t")); pcMenuChar(entry.isDir()?'D':'F');
+      pcMenuChar('\t'); PcConsole.print((char*)sdBuffer); pcMenuChar('\t');
       PcConsole.println(entry.isDir()?0UL:(unsigned long)entry.fileSize());
     }
     entry.close();

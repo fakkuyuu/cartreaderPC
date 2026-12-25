@@ -1548,7 +1548,7 @@ unsigned long verifySRAM_GB() {
   if (openSelectedFileForRead()) {
 
     // Variable for errors
-    writeErrors = 0;
+    resetVerifyCount(writeErrors);
 
     // MBC2 Fix
     readByte_GB(0x0134);
@@ -2205,7 +2205,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
 
     // Go back to file beginning
     rewindCurrentFile();
-    writeErrors = 0;
+    resetVerifyCount(writeErrors);
 
     if ((MBC == 1) && (romBanks > 32)) {
       for (word currBank = 0; currBank < romBanks; currBank++) {
@@ -2445,7 +2445,7 @@ bool writeCFI_GB() {
     // Go back to file beginning
     rewindCurrentFile();
     //unsigned int addr = 0;  // unused
-    writeErrors = 0;
+    resetVerifyCount(writeErrors);
 
     // Verify flashrom
     verifyReproBanksR8_GB(true);
@@ -2794,7 +2794,7 @@ void writePelican_GB() {
   // Go back to file beginning
   rewindCurrentFile();
   //unsigned int addr = 0;  // unused
-  writeErrors = 0;
+  resetVerifyCount(writeErrors);
 
   // Verify flashrom
   word romAddress = 0x2000;
@@ -2916,7 +2916,7 @@ static void setMegaMemFlashProtection_GB(word finalAddress) {
 static void __attribute__((noinline)) verifyAccessoryBanksR102_GB(bool gameShark) {
   clearAndShowVerifying();
   rewindCurrentFile();
-  writeErrors = 0;
+  resetVerifyCount(writeErrors);
   word romAddress = 0x4000;
   for (word bank = 0; bank < romBanks; bank++) {
     if (gameShark)

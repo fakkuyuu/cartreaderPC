@@ -242,6 +242,10 @@ void shortDelayMs(uint8_t ms) __attribute__((noinline, noclone));
 void pcPrintFlash(const __FlashStringHelper* text) __attribute__((noinline, noclone));
 void pcPrintlnFlash(const __FlashStringHelper* text) __attribute__((noinline, noclone));
 
+// PC text output only. A character and an unsigned decimal use different overloads.
+void pcMenuChar(char value) __attribute__((noinline, noclone));
+void pcMenuRamLine(const char* text) __attribute__((noinline, noclone));
+
 // Cold diagnostic text shared across the sketch and PcStorage.cpp.
 namespace SdSharedFlashText {
 extern const char fusedBlocks[] PROGMEM;

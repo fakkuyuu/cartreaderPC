@@ -1388,7 +1388,7 @@ void CreateRAMFileInSD() {
 
   setOutputFileName(title, "sav");
   changeToStorageRoot();
-  EEPROM_readAnything(0, foldern);
+  loadDumpFolderNumber();
   for (uint8_t attempt = 0; attempt < 100; ++attempt) {
     formatText_P(filePath, FILEPATH_LENGTH, PSTR("NES/SAVE/%s/%d"), title, foldern);
     if (!sd.exists(filePath) && sd.mkdir(filePath, true) && sd.chdir(filePath)) {
@@ -1397,13 +1397,13 @@ void CreateRAMFileInSD() {
         print_Msg(filePath);
         println_Msg(FS(SharedFlashText::pathEllipsis));
         display_Update();
-        foldern = (foldern == 32767) ? 0 : foldern + 1;
-        EEPROM_writeAnything(0, foldern);
+        nextSaveFolderNumber();
+        storeDumpFolderNumber();
         return;
       }
       changeToStorageRoot();
     }
-    foldern = (foldern == 32767) ? 0 : foldern + 1;
+    nextSaveFolderNumber();
   }
 
   rgbLed(red_color);
@@ -1457,10 +1457,10 @@ chooseMapper:
   if (PcLink::connected()) {
     pcCustomControlActive = true;
     pcPrintFlash(F("[Control] nes-mapper\t"));
-    PcConsole.print(newmapper);
+    pcMenuNumber(newmapper);
     for (uint8_t i = 0; i < mapcount; i++) {
-      PcConsole.print('\t');
-      PcConsole.print((pgm_read_word(mapsize + i) & 0x03FFu));
+      pcMenuChar('\t');
+      pcMenuNumber((pgm_read_word(mapsize + i) & 0x03FFu));
     }
     finishPcMenuP30_NES();
   }
@@ -1623,7 +1623,7 @@ void checkMapperSize() {
 static void __attribute__((noinline)) printRomSizeR70_NES(int index, bool chr) {
   display_Clear();
   print_Msg(chr ? F("CHR Size: ") : F("PRG Size: "));
-  println_Msg(nesRomSizeAt(index, chr));
+  printSmallNumberLine(nesRomSizeAt(index, chr));
 }
 void printPrgSize_NES(int index) {
   printRomSizeR70_NES(index, false);
@@ -1637,9 +1637,9 @@ static void setRomSize_NES(bool chr) __attribute__((noinline));
 #ifdef PC_MENU
 static void printMenuIndexP20_NES(uint8_t i) __attribute__((noinline));
 static void printMenuIndexP20_NES(uint8_t i) {
-  PcConsole.print('\t');
-  PcConsole.print(i);
-  PcConsole.print('=');
+  pcMenuChar('\t');
+  pcMenuNumber(i);
+  pcMenuChar('=');
 }
 #endif
 
@@ -1676,10 +1676,10 @@ static void setRomSize_NES(bool chr) {
     if (PcLink::connected()) {
       pcCustomControlActive = true;
       pcDirectMenuCode = chr ? 'C' : 'P';
-      PcConsole.print((chr ? F("[Control] nes-options\tC\tCHR ROMサイズ") : F("[Control] nes-options\tP\tPRG ROMサイズ")));
+      pcPrintFlash((chr ? F("[Control] nes-options\tC\tCHR ROMサイズ") : F("[Control] nes-options\tP\tPRG ROMサイズ")));
       for (uint8_t i = lo; i <= hi; i++) {
         printMenuIndexP20_NES(i);
-        PcConsole.print(nesRomSizeAt(i, chr));
+        pcMenuNumber(nesRomSizeAt(i, chr));
         pcPrintFlash(FS(SharedFlashText::unitKBWithSpace));
       }
       finishPcMenuP30_NES();
@@ -1688,7 +1688,7 @@ static void setRomSize_NES(bool chr) {
     selected = finishSizeNavigationR86_NES(lo, hi, chr ? &printChrSize_NES : &printPrgSize_NES);
   }
   print_Msg((chr ? F("CHR SIZE ") : F("PRG SIZE ")));
-  print_Msg(nesRomSizeAt(selected, chr));
+  printSmallNumber(nesRomSizeAt(selected, chr));
   printLineAndRefresh(FS(SharedFlashText::unitK));
   fixedDelayMs<500>();
 
@@ -1699,13 +1699,13 @@ static void setRomSize_NES(bool chr) {
 selectSize:
     String sizeInput;
     for (int i = 0; i < (hi - lo + 1); i++) {
-      PcConsole.print((chr ? F("Select CHR Size:  ") : F("Select PRG Size:  ")));
+      pcPrintFlash((chr ? F("Select CHR Size:  ") : F("Select PRG Size:  ")));
       PcConsole.print(i);
       pcPrintFlash(FS(SharedFlashText::equalsWithSpaces));
       PcConsole.print(nesRomSizeAt(i + lo, chr));
       pcPrintlnFlash(FS(SharedFlashText::unitK));
     }
-    PcConsole.print((chr ? F("Enter CHR Size: ") : F("Enter PRG Size: ")));
+    pcPrintFlash((chr ? F("Enter CHR Size: ") : F("Enter PRG Size: ")));
     while (PcConsole.available() == 0) {}
     sizeInput = PcConsole.readStringUntil('\n');
     PcConsole.println(sizeInput);
@@ -1716,7 +1716,7 @@ selectSize:
       goto selectSize;
     }
   }
-  PcConsole.print((chr ? F("CHR Size = ") : F("PRG Size = ")));
+  pcPrintFlash((chr ? F("CHR Size = ") : F("PRG Size = ")));
   PcConsole.print(nesRomSizeAt(selected, chr));
   pcPrintlnFlash(FS(SharedFlashText::unitK));
 #endif
@@ -1751,7 +1751,7 @@ static uint16_t __attribute__((noinline)) ramDisplaySizeR70_NES(int index) {
 
 void printRamSize_NES(int index) {
   clearAndPrintFlash(FS(SharedFlashText::textRamSizeLabel));
-  println_Msg(ramDisplaySizeR70_NES(index));
+  printSmallNumberLine(ramDisplaySizeR70_NES(index));
 }
 #endif
 
@@ -1775,8 +1775,8 @@ void setRAMSize() {
       pcPrintFlash(F("[Control] nes-options\tR\tRAM/Saveサイズ"));
       for (uint8_t i = 0; i <= ramhi; i++) {
         printMenuIndexP20_NES(i);
-        PcConsole.print(ramDisplaySizeR70_NES(i));
-        PcConsole.print((mapper == 16 || mapper == 159 || mapper == 80 || (mapper == 19 && i == 2)) ? F(" B") : FS(SharedFlashText::unitKBWithSpace));
+        pcMenuNumber(ramDisplaySizeR70_NES(i));
+        pcPrintFlash((mapper == 16 || mapper == 159 || mapper == 80 || (mapper == 19 && i == 2)) ? F(" B") : FS(SharedFlashText::unitKBWithSpace));
       }
       finishPcMenuP30_NES();
     }
@@ -1788,7 +1788,7 @@ void setRAMSize() {
   if (mapper == 19 && newramsize == 2) {
     println_Msg(FS(SharedFlashText::text128B));
   } else {
-    print_Msg(ramDisplaySizeR70_NES(newramsize));
+    printSmallNumber(ramDisplaySizeR70_NES(newramsize));
     println_Msg((eeprom || mapper == 80) ? FS(SharedFlashText::unitB) : FS(SharedFlashText::unitK));
   }
   display_Update();

@@ -165,9 +165,9 @@ static bool pcMSXReadOption(char code, byte low, byte high, byte skip, byte* sel
 
 static void printOptionPrefixP31_MSX(byte i) __attribute__((noinline));
 static void printOptionPrefixP31_MSX(byte i) {
-  PcConsole.print('\t');
+  pcMenuChar('\t');
   PcConsole.print(i, HEX);
-  PcConsole.print('=');
+  pcMenuChar('=');
 }
 
 static void finishPcOptionsP32_MSX() __attribute__((noinline));
@@ -181,7 +181,7 @@ static void pcMSXMapperReady() {
   for (byte i = 0; i < msxmapcount; i++) {
     byte mapper = i;
     printOptionPrefixP31_MSX(i);
-    PcConsole.print(mapper);
+    pcMenuNumber(mapper);
     pcPrintFlash(FS(SharedFlashText::textMapperLabel + sizeof(SharedFlashText::textMapperLabel) - 3));
     if (mapper < sizeof(msxMapperLabels) / sizeof(msxMapperLabels[0]))
       pcPrintFlash(FS((const char*)pgm_read_ptr(&msxMapperLabels[mapper])));
@@ -192,9 +192,9 @@ static void pcMSXMapperReady() {
 static void pcMSXSizeReady(char code, const __FlashStringHelper* title,
                            byte low, byte high, bool endpointsOnly, bool ramValues) {
   pcPrintFlash(F("[Control] msx-options\t"));
-  PcConsole.print(code);
-  PcConsole.print('\t');
-  PcConsole.print(title);
+  pcMenuChar(code);
+  pcMenuChar('\t');
+  pcPrintFlash(title);
   for (byte i = low; i <= high; i++) {
     if (endpointsOnly && i != low && i != high) continue;
     printOptionPrefixP31_MSX(i);
@@ -1035,7 +1035,7 @@ setrom:
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
 void printRamSize_MSX(uint8_t index) {
   clearAndPrintFlash(FS(SharedFlashText::textRamSizeLabel));
-  println_Msg(ramCapacityKiB_MSX(index));
+  printSmallNumberLine(ramCapacityKiB_MSX(index));
 }
 #endif
 
@@ -1050,7 +1050,7 @@ void setRAMSize_MSX() {
     display.setCursor(0, 56);  // Display selection at bottom
   }
   print_Msg(FS(SharedFlashText::textRAMSIZE));
-  print_Msg(ramCapacityKiB_MSX(newmsxramsize));
+  printSmallNumber(ramCapacityKiB_MSX(newmsxramsize));
   finishSizeDisplayP19_MSX();
 #else
   if (msxramlo == msxramhi)
@@ -1120,7 +1120,7 @@ void checkStatus_MSX() {
   print_Msg(displayRomCapacityKiB_MSX(msxsize));
   println_Msg(FS(SharedFlashText::unitK));
   print_Msg(FS(SharedFlashText::textRamSizeCapsLabel));
-  print_Msg(ramCapacityKiB_MSX(msxramsize));
+  printSmallNumber(ramCapacityKiB_MSX(msxramsize));
   println_Msg(FS(SharedFlashText::unitK));
   updateDisplayAndWait();
 #else

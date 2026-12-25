@@ -1636,7 +1636,7 @@ void readMPK() {
 
 // verifies if read was successful
 void verifyCRC() {
-  writeErrors = 0;
+  resetVerifyCount(writeErrors);
 
   showVerifyingLineAndUpdate();
 
@@ -1819,7 +1819,7 @@ void writeMPK() {
 // verifies if write was successful
 void verifyMPK() {
   byte block[32];
-  writeErrors = 0;
+  resetVerifyCount(writeErrors);
 
   showVerifyingLineAndUpdate();
 
@@ -2400,7 +2400,7 @@ static void compareSram_N64(unsigned long sramSize, byte flashramType, bool blan
 }
 
 unsigned long verifySram(unsigned long sramSize, byte flashramType) {
-  writeErrors = 0;
+  resetVerifyCount(writeErrors);
 
   // Open file on sd card
   if (openSelectedFileForRead()) {
@@ -3663,7 +3663,7 @@ void writeFlashrom_N64(unsigned long sectorSize) {
 unsigned long verifyFlashrom_N64() {
   // Open file on sd card
   if (openSelectedFileForRead()) {
-    writeErrors = 0;
+    resetVerifyCount(writeErrors);
 
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
@@ -4055,7 +4055,7 @@ unsigned long verifyGameshark_N64() {
   startProgressBar(totalProgressBar);
   // Open file on sd card
   if (openSelectedFileForRead()) {
-    writeErrors = 0;
+    resetVerifyCount(writeErrors);
 
     verifyAccessoryRange_N64(romBase + 0xEC00000, totalProgressBar);
     // Close the file:
@@ -4285,7 +4285,7 @@ unsigned long verifyXplorer_N64() {
   // Open file on sd card
   if (openSelectedFileForRead()) {
     myFile.seek(0);
-    writeErrors = 0;
+    resetVerifyCount(writeErrors);
 
     verifyAccessoryRange_N64(romBase + 0x400000, totalProgressBar);
     // Close the file:

@@ -781,8 +781,7 @@ void read_tennokoe_bank_PCE(int bank_index) {
   showFileNameAndUpdate();
 
   // write new folder number back to eeprom
-  foldern = foldern + 1;
-  EEPROM_writeAnything(0, foldern);
+  advanceDumpFolderNumber();
 
   //open file on sd card
   if (!openNamedOutputFile()) {

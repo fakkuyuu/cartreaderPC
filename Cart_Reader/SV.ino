@@ -300,7 +300,7 @@ unsigned long verifySRAM_SV() {
   //open file on sd card
   if (openSelectedFileForRead()) {
     // Variable for errors
-    writeErrors = 0;
+    resetVerifyCount(writeErrors);
 
     // Set control
     controlIn_SNES();

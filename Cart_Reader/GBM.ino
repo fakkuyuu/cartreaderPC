@@ -310,13 +310,7 @@ void readROM_GBM(word numBanks) {
   printLineAndRefresh(F("Reading Rom..."));
 
   // Get name, add extension and convert to char array for sd lib
-  loadDumpFolderNumber();
-  formatNumberedName(PSTR("GBM%d"), foldern);
-  strcat(fileName, ".bin");
-  sd.mkdir("NP", true);
-  sd.chdir("NP");
-  // write new folder number back to eeprom
-  advanceDumpFolderNumber();
+  prepareNpDump(PSTR("GBM%d"), ".bin");
 
   // Open file on sd card
   if (!openNamedOutputFile()) {
@@ -686,13 +680,7 @@ void readMapping_GBM() {
   printLineAndRefresh(F("Reading Mapping..."));
 
   // Get name, add extension and convert to char array for sd lib
-  loadDumpFolderNumber();
-  formatNumberedName(PSTR("GBM%d"), foldern);
-  strcat(fileName, ".map");
-  sd.mkdir("NP", true);
-  sd.chdir("NP");
-  // write new folder number back to eeprom
-  advanceDumpFolderNumber();
+  prepareNpDump(PSTR("GBM%d"), ".map");
 
   // Open file on sd card
   if (!openNamedOutputFile()) {

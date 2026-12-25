@@ -2175,7 +2175,7 @@ unsigned long verifySRAM() {
   if (openSelectedFileForRead()) {
 
     // Variable for errors
-    writeErrors = 0;
+    resetVerifyCount(writeErrors);
 
     // Set control
     controlIn_SNES();
@@ -2238,7 +2238,7 @@ boolean eraseSRAM(byte b) {
   dataIn();
 
   // Variable for errors
-  writeErrors = 0;
+  resetVerifyCount(writeErrors);
 
   // Set control
   controlIn_SNES();
