@@ -1,0 +1,32 @@
+{
+  "id": "pc136-size-27",
+  "base": "a67cd37176213168bbaca793125ac808d5474ea5",
+  "candidates": [
+    {
+      "id": "pc136-r27-console-menus-verification-save-v1",
+      "head": "bd85ce170111268184d62afcdb8ec10fa64e1e4e",
+      "target": "Share PC display text and numeric menu output, 32-bit verification resets and EEPROM folder operations",
+      "functions": [
+        "pcMenuChar",
+        "pcMenuRamLine",
+        "pcMenuNumber",
+        "resetVerifyCount",
+        "nextSaveFolderNumber",
+        "storeDumpFolderNumber",
+        "prepareNpDump",
+        "advanceDumpFolderNumber",
+        "printPcMenuOptions",
+        "createDbSaveFolder",
+        "CreateRAMFileInSD",
+        "printMenuIndexP20_NES",
+        "printOptionPrefixP31_MSX",
+        "copyOnePhysicalFile",
+        "browserRequest",
+        "verifySRAM_GB",
+        "verifyMPK",
+        "verifyFlashrom_N64"
+      ],
+      "description": "Keep PC-only output independent of the display and log. Preserve character, decimal, HEX and flash-string semantics. Reset the entire verification counter outside the read loops, keeping local counters unchanged. Share folder updates and NP directory operations without changing their order. Compare all four groups separately against the R26 baseline and recheck all 101 combined images."
+    }
+  ]
+}
