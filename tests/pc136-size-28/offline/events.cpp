@@ -80,6 +80,10 @@ int main() {
     seekCurrentRelative(offset);
     assert(myFile.seeks==1 && myFile.delta==offset && currentFilePosition()==42U+offset);
   }
+  pcPrintFlash(F("[SD] mkdir failed path="));
+  pcMenuRamLine("/subdir");
+  assert(console=="[SD] mkdir failed path=/subdir\r\n");
+  console.clear();
   writeReportLine("OK");
   assert(filelog=="OK\r\n" && console.empty());
   for(int flags=0;flags<256;++flags) {

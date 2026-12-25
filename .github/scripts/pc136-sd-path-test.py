@@ -55,7 +55,15 @@ def run(d,ref):
     path = src[src.index("static bool __attribute__((noinline,noclone)) physicalRootPath",src.index("// Preserve each caller")):src.index("static bool __attribute__((noinline)) openRemoteDatabase")]
     ops = src[src.index("enum class RootOp" if "enum class RootOp" in src else "bool HybridSdFs::mkdir"):src.index("bool HybridSdFs::selectPhysical")]
     cpp=d/"test.cpp"
-    cpp.write_text(prefix+path+ops+main)
+    # R28 shares the real console functions with the directory error path.
+    # Keep the original captured output and the pre-wrapper baseline.
+    printers = ""
+    if "pcPrintFlash(" in ops or "pcMenuRamLine(" in ops:
+        printers = "using __FlashStringHelper = char;\n"
+        for name in ("pcPrintFlash", "pcMenuRamLine"):
+            start = src.index("void " + name + "(")
+            printers += src[start:src.index("\n}", start)+2] + "\n"
+    cpp.write_text(prefix+printers+path+ops+main)
     exe = str(d/"test")
     subprocess.run(["g++","-std=c++17","-O2",str(cpp),"-o",exe],check=True)
     return subprocess.check_output([exe],timeout=20)
