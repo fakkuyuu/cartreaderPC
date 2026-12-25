@@ -31,12 +31,8 @@ struct {
 #define PROGMEM
 #include "ConnectedReaderDisplay.h"
 struct Panel {
-  int ty, box;
+  int ty;
   void setCursor(int x, int y) { assert(x==0); ty=y; }
-  void drawBox(int x, int y, int w, int h) {
-    assert(x==1 && w==3 && h==3);
-    box=y;
-  }
 };
 #ifdef ENABLE_LCD
 ConnectedReaderDisplay<Panel,true> display;
@@ -55,10 +51,6 @@ int main() {
     display.ty=i;
     display.advanceDisplayRow();
     assert(display.ty==i+8);
-    for(bool header : {true,false}) {
-      display.drawMenuCursor(i,header);
-      assert(display.box==(header?3:8*i+11));
-    }
   }
   for(bool result : {true,false}) {
     ok=result;

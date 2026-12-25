@@ -17,12 +17,9 @@ def source(ref,name):
     return sp.check_output(['git','show',ref+':Cart_Reader/'+name],cwd=ROOT)
 
 
-MENU="""  // Leave the draw color, refresh and input timing to the caller.
+MENU="""  // Advance the text cursor without changing refresh timing.
   void __attribute__((noinline,noclone)) advanceDisplayRow() {
     Base::setCursor(0, this->ty + 8);
-  }
-  void __attribute__((noinline,noclone)) drawMenuCursor(int row, bool header) {
-    Base::drawBox(1, header ? 3 : 8 * row + 11, 3, 3);
   }
 """
 START="""// Keep short wrappers inline in sparse builds.
@@ -86,13 +83,9 @@ def menu(name,s):
         return s.replace(anchor,anchor+MENU)
     if name!=SKETCH:
         return s
-    for old,new,count in [
-            ('display.setCursor(0, display.ty + 8);','display.advanceDisplayRow();',10),
-            ('display.drawBox(1, 8 * choice + 11, 3, 3);','display.drawMenuCursor(choice, false);',3),
-            ('display.drawBox(1, bootHeaderSelected ? 3 : 8*choice+11, 3, 3);','display.drawMenuCursor(choice, bootHeaderSelected);',2)]:
-        assert s.count(old)==count
-        s=s.replace(old,new)
-    return s
+    old='display.setCursor(0, display.ty + 8);'
+    assert s.count(old)==10
+    return s.replace(old,'display.advanceDisplayRow();')
 
 
 def paths(s):
