@@ -3,8 +3,8 @@
   "base": "1721fa16a03618c806abaa730ae93f0a4cc65cdb",
   "candidates": [
     {
-      "id": "pc136-r26-menu-paths-numbers-size-v2",
-      "head": "71fbacfcad0c4ba597d8bef832278849caf0058f",
+      "id": "pc136-r26-menu-paths-numbers-size-v3",
+      "head": "4e97bafe9929a01ee8a0932577069da17b0e25ce",
       "target": "Share OLED and LCD positioning, SD path setup and decimal output and inline the size log",
       "functions": [
         "advanceDisplayRow",
@@ -28,7 +28,7 @@
         "showUnknownFlashIdAndWait",
         "writeDumpSizeLine"
       ],
-      "description": "Keep coordinates and display events in order. Forward fixed argument lists to the existing path formatter, preserving its return value. Keep handle access and failure paths unchanged. Share widening of unsigned byte and word display values and repeated capacity arithmetic. Keep the first verification display in place to preserve the NES buffer address. Inline both size log calls. Compare the four changes individually and combined on the eight primary profiles."
+      "description": "Keep coordinates and display events in order. Forward fixed argument lists to the existing path formatter, preserving its return value. Keep handle access and failure paths unchanged. Share widening of unsigned byte and word display values and repeated capacity arithmetic. Use display instance methods instead of direct references to the global screen. Inline both size log calls. Compare the four changes individually and combined on the eight primary profiles."
     }
   ]
 }

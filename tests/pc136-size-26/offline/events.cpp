@@ -28,14 +28,21 @@ struct {
     return ok;
   }
 } sd;
-struct {
+#define PROGMEM
+#include "ConnectedReaderDisplay.h"
+struct Panel {
   int ty, box;
   void setCursor(int x, int y) { assert(x==0); ty=y; }
   void drawBox(int x, int y, int w, int h) {
     assert(x==1 && w==3 && h==3);
     box=y;
   }
-} display;
+};
+#ifdef ENABLE_LCD
+ConnectedReaderDisplay<Panel,true> display;
+#else
+ConnectedReaderDisplay<Panel,false> display;
+#endif
 unsigned long number;
 int events;
 void print_Msg(unsigned long n) { ++events; number=n; }
@@ -46,10 +53,10 @@ void println_Msg(unsigned long n) { events+=3; number=n; }
 int main() {
   for(int i=0;i<256;++i) {
     display.ty=i;
-    advanceDisplayRow();
+    display.advanceDisplayRow();
     assert(display.ty==i+8);
     for(bool header : {true,false}) {
-      drawMenuCursor(i,header);
+      display.drawMenuCursor(i,header);
       assert(display.box==(header?3:8*i+11));
     }
   }

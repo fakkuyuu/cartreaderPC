@@ -8,7 +8,7 @@ import sys
 BASE='1721fa16a03618c806abaa730ae93f0a4cc65cdb'
 ROOT=Path(__file__).resolve().parents[2]
 SKETCH='Cart_Reader.ino'
-FILES=tuple(x+'.ino' for x in 'Cart_Reader GB GBM GBS GBA WS SFM PCE MSX N64 NES SNES NGP MD SMS VBOY'.split())
+FILES=('ConnectedReaderDisplay.h',)+tuple(x+'.ino' for x in 'Cart_Reader GB GBM GBS GBA WS SFM PCE MSX N64 NES SNES NGP MD SMS VBOY'.split())
 GROUPS=('menu','paths','numbers','report')
 
 
@@ -17,17 +17,13 @@ def source(ref,name):
     return sp.check_output(['git','show',ref+':Cart_Reader/'+name],cwd=ROOT)
 
 
-MENU="""// Share only the coordinates. Keep drawing order and refresh timing at the caller.
-#if defined(ENABLE_LCD) || defined(ENABLE_OLED)
-static void __attribute__((noinline,noclone)) advanceDisplayRow() {
-  display.setCursor(0, display.ty + 8);
-}
-
-static void __attribute__((noinline,noclone)) drawMenuCursor(int row, bool header) {
-  display.drawBox(1, header ? 3 : 8 * row + 11, 3, 3);
-}
-#endif
-
+MENU="""  // Leave the draw color, refresh and input timing to the caller.
+  void __attribute__((noinline,noclone)) advanceDisplayRow() {
+    Base::setCursor(0, this->ty + 8);
+  }
+  void __attribute__((noinline,noclone)) drawMenuCursor(int row, bool header) {
+    Base::drawBox(1, header ? 3 : 8 * row + 11, 3, 3);
+  }
 """
 START="""// Keep short wrappers inline in sparse builds.
 #if (defined(ENABLE_GBX) + defined(ENABLE_N64) + defined(ENABLE_MD) + defined(ENABLE_SNES) + defined(ENABLE_NES)) >= 3
@@ -83,20 +79,20 @@ static PC136_UI_FN void printMebibytes(uint32_t bytes) {
 """
 
 
-def menu(s):
-    # Keep the early verification display independent. Defining the helpers
-    # immediately after display moved sdBuffer in the linked AVR image.
-    split=s.index('// Refresh only the reader')
-    first,s=s[:split],s[split:]
+def menu(name,s):
+    if name=='ConnectedReaderDisplay.h':
+        anchor='  using Base::Base;\n'
+        assert s.count(anchor)==1
+        return s.replace(anchor,anchor+MENU)
+    if name!=SKETCH:
+        return s
     for old,new,count in [
-            ('display.setCursor(0, display.ty + 8);','advanceDisplayRow();',9),
-            ('display.drawBox(1, 8 * choice + 11, 3, 3);','drawMenuCursor(choice, false);',3),
-            ('display.drawBox(1, bootHeaderSelected ? 3 : 8*choice+11, 3, 3);','drawMenuCursor(choice, bootHeaderSelected);',2)]:
+            ('display.setCursor(0, display.ty + 8);','display.advanceDisplayRow();',10),
+            ('display.drawBox(1, 8 * choice + 11, 3, 3);','display.drawMenuCursor(choice, false);',3),
+            ('display.drawBox(1, bootHeaderSelected ? 3 : 8*choice+11, 3, 3);','display.drawMenuCursor(choice, bootHeaderSelected);',2)]:
         assert s.count(old)==count
         s=s.replace(old,new)
-    anchor='static void progressbarMessage('
-    assert s.count(anchor)==1
-    return first+s.replace(anchor,MENU+anchor)
+    return s
 
 
 def paths(s):
@@ -143,8 +139,8 @@ def rewrite(name,data,mode='both'):
     assert mode in GROUPS+('both',)
     groups=GROUPS if mode=='both' else (mode,)
     s=data.decode().replace('\r\n','\n')
-    if 'menu' in groups and name==SKETCH:
-        s=menu(s)
+    if 'menu' in groups:
+        s=menu(name,s)
     if 'paths' in groups:
         s=paths(s)
     if 'numbers' in groups:
