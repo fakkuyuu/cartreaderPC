@@ -57,7 +57,7 @@ boolean compare_checksum_GBS() {
   formatRomFolder(PSTR("GB/ROM/%s/%d"), foldern - 1);
 
   char calcsumStr[5];
-  formatFixedHex(calcsumStr, calc_checksum_GB(fileName), 4);
+  formatWordHex(calcsumStr, calc_checksum_GB(fileName));
 
   if (strcmp(calcsumStr, checksumStr) == 0) {
     print_Msg(FS(SharedFlashText::textResult));

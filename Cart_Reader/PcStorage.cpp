@@ -1558,11 +1558,11 @@ void pcPrintlnFlash(const __FlashStringHelper* text) {
 }
 
 void pcPrintSdMetric(const __FlashStringHelper* label, uint32_t value) {
-  PcConsole.print(label);
+  pcPrintFlash(label);
   PcConsole.print(value);
 }
 void pcPrintSdMetricLine(const __FlashStringHelper* label, uint32_t value) {
-  PcConsole.print(label);
+  pcPrintFlash(label);
   PcConsole.println(value);
 }
 
@@ -2079,8 +2079,8 @@ static bool __attribute__((noinline, noclone)) physicalRootAction(
   if (op == RootOp::Mkdir) {
     const bool ok = volume.mkdir(absolute, parents);
     if (!ok && PcLink::connected()) {
-      PcConsole.print(F("[SD] mkdir failed path="));
-      PcConsole.println(absolute);
+      pcPrintFlash(F("[SD] mkdir failed path="));
+      pcMenuRamLine(absolute);
     }
     return ok;
   }

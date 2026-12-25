@@ -317,8 +317,8 @@ static uint8_t getCartInfo_WS() {
 
   getDeveloperName_WS(sdBuffer[6]);
   cartID[0] = romType ? 'C' : '0';
-  formatFixedHex(cartID + 1, sdBuffer[8], 2);
-  formatFixedHex(checksumStr, wsGameChecksum, 4);
+  formatByteHex(cartID + 1, sdBuffer[8]);
+  formatWordHex(checksumStr, wsGameChecksum);
   // The decoder emits at most four vendor characters; cartID has three plus NUL.
   char* nameEnd = romName;
   const char* vendor = vendorID;
@@ -426,7 +426,7 @@ static void getDeveloperName_WS(uint8_t id) {
     strcpy_P(vendorID, id == 0x7A ? PSTR("7AC") : PSTR("WWGP"));
     return;
   }
-  formatFixedHex(vendorID, id, 2);
+  formatByteHex(vendorID, id);
 }
 
 #if OPTION_WS_ROM_FAST
@@ -1123,9 +1123,9 @@ static void eraseWitchFlashSector_WS(uint32_t sector_addr) {
 
 static boolean compareChecksum_WS(uint16_t checksum, uint32_t rawCrc, bool supplied) {
   char result[11];
-  formatFixedHex(result, wsGameChecksum, 4);
+  formatWordHex(result, wsGameChecksum);
   result[4] = '(';
-  formatFixedHex(result + 5, checksum, 4);
+  formatWordHex(result + 5, checksum);
   result[9] = ')';
   result[10] = '\0';
   print_Msg(FS(SharedFlashText::textResult));

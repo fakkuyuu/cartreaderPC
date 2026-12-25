@@ -995,6 +995,71 @@ void get_line(char* str_buf, FsFile* readfile, uint8_t maxi) {
   skip_line(readfile);
 }
 
+// The text report belongs to myFile. Keep its Flash-string overload and CRLF.
+#if defined(ENABLE_NGP) && defined(ENABLE_NES)
+static void __attribute__((noinline,noclone)) writeReportLine(const __FlashStringHelper* text) {
+#else
+static inline __attribute__((always_inline)) void writeReportLine(const __FlashStringHelper* text) {
+#endif
+  myFile.println(text);
+}
+
+// Only use these for the current file. Other handles (including database
+// selection dialogs) must continue to use their own file and position.
+#if (defined(ENABLE_GBX) + defined(ENABLE_N64) + defined(ENABLE_SNES)) >= 2
+#define PC136_DB_FN __attribute__((noinline,noclone))
+#else
+#define PC136_DB_FN inline __attribute__((always_inline))
+#endif
+static PC136_DB_FN int availableInCurrentFile() {
+  return myFile.available();
+}
+
+static PC136_DB_FN void skipCurrentDbLine() {
+  skip_line(&myFile);
+}
+
+static PC136_DB_FN void readCurrentDbLine(char* dest, uint8_t capacity) {
+  get_line(dest, &myFile, capacity);
+}
+#undef PC136_DB_FN
+
+// Only the low two or four hexadecimal digits are requested at these sites.
+// Keep the same uppercase formatter, leading zeroes and terminating NUL.
+#if defined(ENABLE_GBX) && (defined(ENABLE_WS) || defined(ENABLE_NGP) || defined(ENABLE_SNES))
+static void __attribute__((noinline,noclone)) formatByteHex(char* dest, uint8_t value) {
+#else
+static inline __attribute__((always_inline)) void formatByteHex(char* dest, uint8_t value) {
+#endif
+  formatFixedHex(dest, value, 2);
+}
+
+#if (defined(ENABLE_GBX) + defined(ENABLE_SNES) + defined(ENABLE_WS) + defined(ENABLE_MD)) >= 2
+static void __attribute__((noinline,noclone)) formatWordHex(char* dest, uint16_t value) {
+#else
+static inline __attribute__((always_inline)) void formatWordHex(char* dest, uint16_t value) {
+#endif
+  formatFixedHex(dest, value, 4);
+}
+
+// Leave the original zero-offset decisions with each caller. In particular,
+// SFM verification always seeks, and readFLASH_GBA uses an absolute offset.
+#if defined(ENABLE_GBX) && defined(ENABLE_SFM)
+static void __attribute__((noinline,noclone)) seekCurrentRelative(int32_t offset) {
+#else
+static inline __attribute__((always_inline)) void seekCurrentRelative(int32_t offset) {
+#endif
+  myFile.seekCur(offset);
+}
+
+#if defined(ENABLE_GBX) && defined(ENABLE_SNES) && defined(ENABLE_NES)
+static uint32_t __attribute__((noinline,noclone)) currentFilePosition() {
+#else
+static inline __attribute__((always_inline)) uint32_t currentFilePosition() {
+#endif
+  return myFile.curPosition();
+}
+
 void rewind_line(FsFile& readfile, byte count = 1, uint32_t floor = 0) {
   uint32_t position = readfile.curPosition();
   // To seek one line back, this code must step over the first newline it finds
@@ -1130,11 +1195,11 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
   if (myFile.open(database, O_READ)) {
     seekDbRecordFast(myFile, 0, crcStr);
     //Search for same CRC in list
-    while (myFile.available()) {
+    while (availableInCurrentFile()) {
       //Read 2 lines (game name and CRC)
-      get_line(gamename, &myFile, sizeof(gamename));
-      get_line(crc_search, &myFile, sizeof(crc_search));
-      skip_line(&myFile);  //Skip every 3rd line
+      readCurrentDbLine(gamename, sizeof(gamename));
+      readCurrentDbLine(crc_search, sizeof(crc_search));
+      skipCurrentDbLine();  //Skip every 3rd line
 
       //if checksum search successful, rename the file and end search
       if (strcmp(crc_search, crcStr) == 0) {
@@ -1144,16 +1209,16 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 #ifdef ENABLE_NES
         if ((mode == CORE_NES) && (offset != 0)) {
           // Rewind to iNES Header
-          myFile.seekCur(-36);
+          seekCurrentRelative(-36);
 
           char iNES_STR[33];
           // Read iNES header
-          get_line(iNES_STR, &myFile, 33);
+          readCurrentDbLine(iNES_STR, 33);
 
           // Convert "4E4553" to (0x4E, 0x45, 0x53)
           decodeNesHeader(iNES_STR, iNES_HEADER);
           //Skip CRLF
-          myFile.seekCur(4);
+          seekCurrentRelative(4);
         }
 #endif  // ENABLE_NES
 
@@ -4230,7 +4295,7 @@ void __attribute__((noinline)) showFlashingFileAndUpdate() {
 }
 
 void __attribute__((noinline)) formatFlashId() {
-  formatFixedHex(flashid_str, flashid, 4);
+  formatWordHex(flashid_str, flashid);
 }
 
 void __attribute__((noinline)) showVerificationErrorCount(unsigned long errors) {

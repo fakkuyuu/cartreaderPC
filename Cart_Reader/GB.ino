@@ -1000,7 +1000,7 @@ void getCartInfo_GB() {
   // Get Checksum as string
   eepbit[6] = sdBuffer[0x14E];
   eepbit[7] = sdBuffer[0x14F];
-  formatFixedHex(checksumStr, (uint16_t(eepbit[6]) << 8) | eepbit[7], 4);
+  formatWordHex(checksumStr, (uint16_t(eepbit[6]) << 8) | eepbit[7]);
 
   // ROM banks
   romBanks = 2;
@@ -1406,9 +1406,9 @@ void compare_checksums_GB() {
 #if OPTION_SD_OTHER_FASTCRC
   const uint16_t actual = stream.total ?
       uint16_t(stream.sum - eepbit[6] - eepbit[7]) : calc_checksum_GB(fileName);
-  formatFixedHex(calcsumStr, actual, 4);
+  formatWordHex(calcsumStr, actual);
 #else
-  formatFixedHex(calcsumStr, calc_checksum_GB(fileName), 4);
+  formatWordHex(calcsumStr, calc_checksum_GB(fileName));
 #endif
 
   print_Msg(FS(FSTRING_CHECKSUM));

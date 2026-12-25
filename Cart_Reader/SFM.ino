@@ -851,7 +851,7 @@ void writeFlash_SFM(int startBank, uint32_t pos) {
 
     // Seek to a new position in the file
     if (pos != 0)
-      myFile.seekCur(pos);
+      seekCurrentRelative(pos);
 
     // Configure control pins
     controlOut_SFM();
@@ -1004,7 +1004,7 @@ unsigned long verifyFlash_SFM(int startBank, uint32_t pos) {
   if (openSelectedFileForRead()) {
 
     // Set file starting position
-    myFile.seekCur(pos);
+    seekCurrentRelative(pos);
 
     // Set data pins to input
     dataIn();
@@ -1286,7 +1286,7 @@ void writeMapping_SFM(byte startBank, uint32_t pos) {
 
         // Seek to a new position in the file
         if (pos != 0)
-          myFile.seekCur(pos);
+          seekCurrentRelative(pos);
 
         // Write to Page Buffer
         for (unsigned long currByte = 0xFF00; currByte < 0xFFFF; currByte += 128) {

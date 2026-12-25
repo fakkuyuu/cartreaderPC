@@ -974,7 +974,7 @@ void read_NES(const char* fileSuffix, const byte* header, const uint8_t headersi
   readPRG(true);
   // Some special mappers write different lengths. Never finish early
   // merely because the actual PRG size reaches the configured estimate.
-  const uint32_t processed = myFile.curPosition();
+  const uint32_t processed = currentFilePosition();
   if (processed > headersize && processed < totalProgressBar)
     drawSdRomProgress(processed, totalProgressBar);
 
@@ -4311,11 +4311,11 @@ static void writeNesSaveLog(uint32_t saveSize, uint32_t saveCrc) {
     writeDumpField(FS(SharedFlashText::textGame), *dbSaveTitle ? dbSaveTitle : "Unknown");
     myFile.print(F("Identification: "));
     if (!*dbSaveTitle)
-      myFile.println(F("Mapper settings"));
+      writeReportLine(F("Mapper settings"));
     else if (nesSaveTitleMatchesCrc)
-      myFile.println(F("DB CRC match"));
+      writeReportLine(F("DB CRC match"));
     else
-      myFile.println(F("Manual DB selection"));
+      writeReportLine(F("Manual DB selection"));
     myFile.print(F("Mapper: "));
     myFile.println(mapper);
     writeDumpSizeLine(saveSize);

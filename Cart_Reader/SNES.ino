@@ -991,7 +991,7 @@ static bool snesSaveTitleIsUnique(const char* headerCrc) {
   uint8_t line = 0;
   uint8_t column = 0;
   bool match = true;
-  while (myFile.available()) {
+  while (availableInCurrentFile()) {
     const int count = readIntoSdBuffer(sizeof(sdBuffer));
     if (count <= 0)
       return false;
@@ -1050,10 +1050,10 @@ void checkAltConf(char crcStr[9]) {
       seekIndexedTextP55(myFile, true, query, nullptr, &unique, false);
       indexedLookup = true;
     }
-    while (myFile.available()) {
-      const uint32_t titlePosition = myFile.curPosition();
+    while (availableInCurrentFile()) {
+      const uint32_t titlePosition = currentFilePosition();
       // Skip first line with name
-      skip_line(&myFile);
+      skipCurrentDbLine();
 
       // Skip over the CRC checksum
       skipDatabaseBytes(9);
@@ -1088,12 +1088,12 @@ void checkAltConf(char crcStr[9]) {
         // skip CRLF
         skipDatabaseBytes(2);
         // skip third empty line
-        skip_line(&myFile);
+        skipCurrentDbLine();
 
         // Some games have the same checksum, so compare CRC32 of header area with database too
         if (strcmp(tempStr3, crcStr) == 0) {
           if ((indexedLookup ? unique : snesSaveTitleIsUnique(crcStr)) && myFile.seekSet(titlePosition)) {
-            get_line(fileName, &myFile, FILENAME_LENGTH);
+            readCurrentDbLine(fileName, FILENAME_LENGTH);
             setDbSaveTitle(fileName);
           }
           printLineAndRefresh(F("Found"));
@@ -1123,7 +1123,7 @@ void checkAltConf(char crcStr[9]) {
         // skip rest of line
         skipDatabaseBytes(18);
         // skip third empty line
-        skip_line(&myFile);
+        skipCurrentDbLine();
       }
     }
     // Close the file:
@@ -1174,7 +1174,7 @@ boolean checkcart_SNES() {
   formatFixedHex(crcStr, calculateCRC(snesHeader, 80), 8);
 
   // Get Checksum as string
-  formatFixedHex(checksumStr, (uint16_t(snesHeader[0xFFDF - headerStart]) << 8) | snesHeader[0xFFDE - headerStart], 4);
+  formatWordHex(checksumStr, (uint16_t(snesHeader[0xFFDF - headerStart]) << 8) | snesHeader[0xFFDE - headerStart]);
 
   romType = snesHeader[0xFFD5 - headerStart];
   if ((romType >> 5) != 1) {  // Detect invalid romType byte due to too long ROM name (22 chars)
@@ -1377,9 +1377,9 @@ boolean compare_checksum() {
 
   char calcsumStr[5];
 #if OPTION_SNES_SD_FASTCRC
-  formatFixedHex(calcsumStr, supplied ? value : calc_checksum(fileName, folder), 4);
+  formatWordHex(calcsumStr, supplied ? value : calc_checksum(fileName, folder));
 #else
-  formatFixedHex(calcsumStr, calc_checksum(fileName, folder), 4);
+  formatWordHex(calcsumStr, calc_checksum(fileName, folder));
 #endif
   print_Msg(calcsumStr);
 
@@ -1679,7 +1679,7 @@ static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
 #endif
   showRomOutputFolder(true);
   if (!openNamedRomOutputFile() || myFile.isPc() ||
-      myFile.curPosition() != 0 || currentFileLength() != 0)
+      currentFilePosition() != 0 || currentFileLength() != 0)
     print_FatalError(F("SNES FASTCRC invalid output"));
 
 #if OPTION_SD_ROM_WRITE_FAST

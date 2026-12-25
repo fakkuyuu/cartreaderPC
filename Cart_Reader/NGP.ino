@@ -131,13 +131,13 @@ bool getCartInfo_NGP() {
   // Preserve the HW3 bus order (low byte, then high byte).
   const byte low = readByte_NGP(0x20);
   const uint16_t appId = (uint16_t(readByte_NGP(0x21)) << 8) | low;
-  formatFixedHex(cartID, appId, 4);
+  formatWordHex(cartID, appId);
 
   if (appId == 0x0060 || appId == 0x0061 || appId == 0x0069)
     cartSize = 4194304;
 
   // get app version
-  formatFixedHex(ngpRomVersion, readByte_NGP(0x22), 2);
+  formatByteHex(ngpRomVersion, readByte_NGP(0x22));
 
   // get app system compatibility
   ngpSystemType = readByte_NGP(0x23);
@@ -259,7 +259,7 @@ void scanChip_NGP() {
   myFile.println();
 
   if (cartSize == 0)
-    myFile.println(F("Cart size unknown"));
+    writeReportLine(F("Cart size unknown"));
   else {
     // enter autoselect mode
     enterAutoselect_NGP();
@@ -268,13 +268,13 @@ void scanChip_NGP() {
 
     // For 32Mbits carts, skip the 2nd 16Mbits chip
     if (cartSize == 4194304) {
-      myFile.println(F("Warning: this cart is 32Mbits. Only the first 16Mbits chip will be scanned."));
+      writeReportLine(F("Warning: this cart is 32Mbits. Only the first 16Mbits chip will be scanned."));
       myFile.println();
       addrMax = 2097152;
     } else
       addrMax = cartSize;
 
-    myFile.println(F("Sector | Start address | Status"));
+    writeReportLine(F("Sector | Start address | Status"));
 
     // browse sectors
     for (uint32_t addr = 0; addr < addrMax; addr += 0x1000) {
@@ -292,7 +292,7 @@ void scanChip_NGP() {
         // check the protection status
         static const char unprotectedLabel[] PROGMEM = "unprotected";
         const char* status = readByte_NGP(addr + 0x2) == 0 ? unprotectedLabel : unprotectedLabel + 2;
-        myFile.println(FS(status));
+        writeReportLine(FS(status));
 
         sectorID += 1;
       }

@@ -1470,7 +1470,7 @@ static void showChecksumMismatch_MD(uint16_t checksum, bool newline) {
     print_Msg(FS(SharedFlashText::textError));
   }
   char calcsumStr[5];
-  formatFixedHex(calcsumStr, checksum, 4);
+  formatWordHex(calcsumStr, checksum);
   println_Msg(calcsumStr);
   print_Error(FS(FSTRING_EMPTY));
   display_Update();

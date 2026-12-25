@@ -1929,7 +1929,7 @@ void printCartInfo_N64() {
   if (myFile.open("n64.txt", O_READ)) {
     if (myFile.isPc()) myFile.findRecord(1, checksumStr);
     // Loop through file
-    while (myFile.available()) {
+    while (availableInCurrentFile()) {
       // Read 8 bytes into String, do it one at a time so byte order doesn't get mixed up
       sprintf(tempStr1, "%c", myFile.read());
       for (byte i = 0; i < 7; i++) {
@@ -1998,9 +1998,9 @@ void getCartInfo_N64() {
   if (myFile.open("n64.txt", O_READ)) {
     seekDbRecordFast(myFile, 1, checksumStr);
     // Loop through file
-    while (myFile.available()) {
+    while (availableInCurrentFile()) {
       // Skip first line with name
-      skip_line(&myFile);
+      skipCurrentDbLine();
 
       // Skip over the CRC32 checksum
       skipDatabaseBytes(9);
@@ -2031,7 +2031,7 @@ void getCartInfo_N64() {
         // skip rest of line
         skipDatabaseBytes(7);
         // skip third empty line
-        skip_line(&myFile);
+        skipCurrentDbLine();
       }
     }
     // Close the file:
@@ -3276,6 +3276,12 @@ static word probeReproIdR5_N64(unsigned long base) {
   return readWord_N64();
 }
 
+// Match the complete secondary ID, including the terminator. cartID can
+// change while probing the second chip, so read it at each decision.
+static bool __attribute__((noinline,noclone)) matchesReproId_N64(const char* id) {
+  return strcmp(cartID, id) == 0;
+}
+
 void idFlashrom_N64() {
   // Set size to 0 if no ID is found
   cartSize = 0;
@@ -3294,7 +3300,7 @@ void idFlashrom_N64() {
   formatFixedHex(cartID, word((readWord_N64() << 8) | (readWord_N64() & 0xFF)), 4);
 
   // Spansion S29GL256N(32MB/64MB) with either one or two flashrom chips
-  if ((strcmp(cartID, "2201") == 0) && (flashid == 0x227E)) {
+  if ((matchesReproId_N64("2201")) && (flashid == 0x227E)) {
     cartSize = 32;
 
     // Reset flashrom
@@ -3333,7 +3339,7 @@ void idFlashrom_N64() {
     readWord_N64();
     // Read flashrom ID
     formatFixedHex(cartID, readWord_N64(), 4);
-    if (strcmp(cartID, "8813") == 0) {
+    if (matchesReproId_N64("8813")) {
       cartSize = 64;
       flashid = 0x8813;
       strncpy(flashid_str, cartID, 5);
@@ -3345,9 +3351,9 @@ void idFlashrom_N64() {
 
   // Remaining 0x227E devices have the same reset sequence.
   else if (flashid == 0x227E) {
-    if (strcmp(cartID, "2301") == 0 || strcmp(cartID, "3901") == 0)
+    if (matchesReproId_N64("2301") || matchesReproId_N64("3901"))
       cartSize = 64;
-    else if (strcmp(cartID, "2101") == 0 || strcmp(cartID, "2100") == 0)
+    else if (matchesReproId_N64("2101") || matchesReproId_N64("2100"))
       cartSize = 16;
     else
       cartSize = 0;
@@ -3370,14 +3376,14 @@ void idFlashrom_N64() {
     // Read 2 bytes flashrom ID
     formatFixedHex(cartID, readWord_N64(), 4);
 
-    if (strcmp(cartID, "7E7E") == 0) {
+    if (matchesReproId_N64("7E7E")) {
       resetMSP55LV100_N64(romBase);
       cartSize = 64;
       flashid = 0x7E7E;
       strncpy(flashid_str, cartID, 5);
     }
   }
-  if ((flashid == 0x1240) && (strcmp(cartID, "1240") == 0)) {
+  if ((flashid == 0x1240) && (matchesReproId_N64("1240"))) {
     print_FatalError(F("Please reseat cartridge"));
   }
 }
@@ -3523,7 +3529,7 @@ void eraseSector_N64(unsigned long sectorSize) {
     blinkLED();
 
     // Spansion S29GL256N(32MB/64MB) with two flashrom chips
-    if ((currSector == 0x2000000) && (strcmp(cartID, "2201") == 0) && (flashid == 0x227E)) {
+    if ((currSector == 0x2000000) && (matchesReproId_N64("2201")) && (flashid == 0x227E)) {
       // Change to second chip
       flashBase = romBase + 0x2000000;
     }

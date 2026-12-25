@@ -713,9 +713,9 @@ if (myFile.open("gba.txt", O_READ)) {
 #endif
 
   // Loop through file
-  while (myFile.available()) {
+  while (availableInCurrentFile()) {
     // Skip first line with name
-    skip_line(&myFile);
+    skipCurrentDbLine();
 
     // Skip over the CRC checksum
     skipDatabaseBytes(9);
@@ -731,11 +731,11 @@ if (myFile.open("gba.txt", O_READ)) {
       rewind_line(myFile, 1, dataStart);
 
       // Display database
-      while (myFile.available()) {
+      while (availableInCurrentFile()) {
         display_Clear();
 
         // Read game name
-        get_line(gamename, &myFile, 96);
+        readCurrentDbLine(gamename, 96);
 
         // Skip over the CRC checksum
         skipDatabaseBytes(9);
@@ -755,10 +755,10 @@ if (myFile.open("gba.txt", O_READ)) {
         skipDatabaseBytes(1);
 
         // Read save type into string
-        get_line(saveTypeStr, &myFile, 14);
+        readCurrentDbLine(saveTypeStr, 14);
 
         // skip third empty line
-        skip_line(&myFile);
+        skipCurrentDbLine();
 
         // Print current database entry
         println_Msg(gamename);
@@ -807,9 +807,9 @@ if (myFile.open("gba.txt", O_READ)) {
     // If no match advance and try again
     else {
       // skip rest of line
-      skip_line(&myFile);
+      skipCurrentDbLine();
       // skip third empty line
-      skip_line(&myFile);
+      skipCurrentDbLine();
     }
     if (entrySelected)
       break;
@@ -883,14 +883,14 @@ void getCartInfo_GBA() {
     // Convert checksum from header into string
     // (used in compare_checksum_GBA... it should just exchange an integer
     // instead)
-    formatFixedHex(checksumStr, sdBuffer[0xBD], 2);
+    formatByteHex(checksumStr, sdBuffer[0xBD]);
 
     // Compare checksum
     if (sdBuffer[0xBD] != calcChecksum) {
       char calcChecksumStr[3];
       clearAndPrintFlash(FS(SharedFlashText::textResult));
       // Turn into string
-      formatFixedHex(calcChecksumStr, calcChecksum, 2);
+      formatByteHex(calcChecksumStr, calcChecksum);
       println_Msg(calcChecksumStr);
       print_Error(FS(SharedFlashText::textChecksumError));
       blankLineAndWaitForButton();
@@ -1675,7 +1675,7 @@ void readROM_GBA() {
 #endif
 
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
-  if (preallocated && (myFile.curPosition() != cartSize || currentFileLength() != cartSize))
+  if (preallocated && (currentFilePosition() != cartSize || currentFileLength() != cartSize))
     print_FatalError(F("GBA SD preallocated length mismatch"));
 #endif
 
@@ -1702,7 +1702,7 @@ void readROM_GBA() {
     memset(sdBuffer + 1, sdBuffer[0], 255);
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
     if (preallocated) {
-      if (writeFromSdBuffer(256) != 256 || myFile.curPosition() != cartSize ||
+      if (writeFromSdBuffer(256) != 256 || currentFilePosition() != cartSize ||
           currentFileLength() != cartSize)
         print_FatalError(F("GBA SD padding write failed"));
     } else
@@ -1857,7 +1857,7 @@ boolean compare_checksum_GBA() {
 
     // Calculate Checksum and turn into string
     char calcChecksumStr[3];
-    formatFixedHex(calcChecksumStr, checksumHeader_GBA(sdBuffer), 2);
+    formatByteHex(calcChecksumStr, checksumHeader_GBA(sdBuffer));
     print_Msg(calcChecksumStr);
 
     if (strcmp(calcChecksumStr, checksumStr) == 0) {
@@ -1894,7 +1894,7 @@ void readSRAM_GBA(boolean browseFile, uint32_t sramSize, uint32_t pos) {
 
   // Seek to a new position in the file
   if (pos != 0)
-    myFile.seekCur(pos);
+    seekCurrentRelative(pos);
 
   for (uint32_t currAddress = 0; currAddress < sramSize; currAddress += 512) {
     for (int c = 0; c < 512; c++) {
@@ -1919,7 +1919,7 @@ void writeSRAM_GBA(boolean browseFile, uint32_t sramSize, uint32_t pos) {
 
     // Seek to a new position in the file
     if (pos != 0)
-      myFile.seekCur(pos);
+      seekCurrentRelative(pos);
 
     for (uint32_t currAddress = 0; currAddress < sramSize; currAddress += 512) {
       //fill sdBuffer
@@ -1946,7 +1946,7 @@ unsigned long verifySRAM_GBA(unsigned long sramSize, uint32_t pos) {
 
     // Seek to a new position in the file
     if (pos != 0)
-      myFile.seekCur(pos);
+      seekCurrentRelative(pos);
 
     for (unsigned long currAddress = 0; currAddress < sramSize; currAddress += 512) {
       //fill sdBuffer
@@ -2439,7 +2439,7 @@ void writeFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, boolea
 
     // Seek to a new position in the file
     if (pos != 0)
-      myFile.seekCur(pos);
+      seekCurrentRelative(pos);
 
     // Output a LOW signal on CE_FLASH(PH0)
     PORTH &= ~(1 << 0);
@@ -2499,7 +2499,7 @@ unsigned long verifyFLASH_GBA(uint32_t flashSize, uint32_t pos) {
 
   // Seek to a new position in the file
   if (pos != 0)
-    myFile.seekCur(pos);
+    seekCurrentRelative(pos);
 
   for (unsigned long currAddress = 0; currAddress < flashSize; currAddress += 512) {
     readSdBufferBlock();

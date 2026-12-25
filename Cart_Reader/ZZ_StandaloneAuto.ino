@@ -27,8 +27,8 @@ void sdHostBegin(uint8_t kind) {
   if (!PcLink::connected() || PcLink::usingPcStorage()) return;
   memset(&sdHost, 0, sizeof(sdHost));
   sdHost.kind = kind;
-  PcConsole.print(F("\n[SD measure] "));
-  PcConsole.println(sdHostKind());
+  pcPrintFlash(F("\n[SD measure] "));
+  pcPrintlnFlash(sdHostKind());
 }
 void sdHostError() {
   if (sdHost.kind) sdHost.failed = true;
@@ -63,11 +63,11 @@ void sdHostFileClosed(uint32_t started, uint32_t size, bool ok) {
   sdHost.closed = true;
   if (!ok || !size || sdHost.written < size ||
       (sdHost.kind == 2 && sdHost.written != size)) sdHost.failed = true;
-  PcConsole.print(F("\n[SD transfer]\t"));
-  PcConsole.print(sdHostKind());
-  PcConsole.print('\t'); PcConsole.print(sdHost.size);
-  PcConsole.print('\t'); PcConsole.print(sdHost.elapsed);
-  PcConsole.print('\t'); PcConsole.println(sdHost.writeUs);
+  pcPrintFlash(F("\n[SD transfer]\t"));
+  pcPrintFlash(sdHostKind());
+  pcMenuChar('\t'); PcConsole.print(sdHost.size);
+  pcMenuChar('\t'); PcConsole.print(sdHost.elapsed);
+  pcMenuChar('\t'); PcConsole.println(sdHost.writeUs);
 }
 uint32_t sdHostPhaseStart() {
   return sdHost.kind == 1 ? micros() : 0;
@@ -81,16 +81,16 @@ void sdHostFinish() {
   if (!sdHost.kind) return;
   const bool ok = sdHost.closed && !sdHost.failed &&
       (sdHost.kind == 2 || sdHost.verified);
-  PcConsole.print(F("\n[SD result] "));
-  PcConsole.print(sdHostKind());
-  PcConsole.print(ok ? F(" OK bytes=") : F(" FAIL bytes="));
+  pcPrintFlash(F("\n[SD result] "));
+  pcPrintFlash(sdHostKind());
+  pcPrintFlash(ok ? F(" OK bytes=") : F(" FAIL bytes="));
   PcConsole.println(sdHost.size);
   if (sdHost.kind == 1) {
     pcPrintSdMetric(F("[SD verify us] crc_post="), sdHost.crcUs);
     pcPrintSdMetricLine(F(" db_lookup="), sdHost.dbUs);
     if (sdHost.crcTable) {
-      PcConsole.print(F("[SD CRC32] table="));
-      PcConsole.println(sdHost.crcTable == 2 ? SD_SHARED_FLASH(ramName) : SD_SHARED_FLASH(flashName));
+      pcPrintFlash(F("[SD CRC32] table="));
+      pcPrintlnFlash(sdHost.crcTable == 2 ? SD_SHARED_FLASH(ramName) : SD_SHARED_FLASH(flashName));
     }
   }
   sdHost.kind = 0;
@@ -168,7 +168,7 @@ void standaloneError() {
   sdHostError();
   if(standaloneStage) {
     standaloneStage=0; standaloneRun=0; standaloneFlags=0;
-    PcConsole.println(F("[Auto] stopped; manual input required"));
+    pcPrintlnFlash(F("[Auto] stopped; manual input required"));
   }
 }
 void standaloneVerified() {
