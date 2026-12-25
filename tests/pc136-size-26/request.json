@@ -3,9 +3,9 @@
   "base": "1721fa16a03618c806abaa730ae93f0a4cc65cdb",
   "candidates": [
     {
-      "id": "pc136-r26-menu-paths-numbers-field",
-      "head": "5ad37d5585ce8acc1bef6142330356f61f51297d",
-      "target": "Share OLED and LCD positioning, SD path setup and decimal output and specialize the field writer",
+      "id": "pc136-r26-menu-paths-numbers-size-v2",
+      "head": "71fbacfcad0c4ba597d8bef832278849caf0058f",
+      "target": "Share OLED and LCD positioning, SD path setup and decimal output and inline the size log",
       "functions": [
         "advanceDisplayRow",
         "drawMenuCursor",
@@ -26,9 +26,9 @@
         "printMebibytes",
         "showRomRevision",
         "showUnknownFlashIdAndWait",
-        "writeDumpField"
+        "writeDumpSizeLine"
       ],
-      "description": "Keep coordinates and display events in order. Forward fixed argument lists to the existing path formatter, preserving its return value. Keep handle access and failure paths unchanged. Share widening of unsigned byte and word display values and repeated capacity arithmetic. Allow single-field logs to inline outside NGP and N64 reports. Compare the four changes individually and combined on the eight primary profiles."
+      "description": "Keep coordinates and display events in order. Forward fixed argument lists to the existing path formatter, preserving its return value. Keep handle access and failure paths unchanged. Share widening of unsigned byte and word display values and repeated capacity arithmetic. Keep the first verification display in place to preserve the NES buffer address. Inline both size log calls. Compare the four changes individually and combined on the eight primary profiles."
     }
   ]
 }

@@ -84,15 +84,19 @@ static PC136_UI_FN void printMebibytes(uint32_t bytes) {
 
 
 def menu(s):
+    # Keep the early verification display independent. Defining the helpers
+    # immediately after display moved sdBuffer in the linked AVR image.
+    split=s.index('// Refresh only the reader')
+    first,s=s[:split],s[split:]
     for old,new,count in [
-            ('display.setCursor(0, display.ty + 8);','advanceDisplayRow();',10),
+            ('display.setCursor(0, display.ty + 8);','advanceDisplayRow();',9),
             ('display.drawBox(1, 8 * choice + 11, 3, 3);','drawMenuCursor(choice, false);',3),
             ('display.drawBox(1, bootHeaderSelected ? 3 : 8*choice+11, 3, 3);','drawMenuCursor(choice, bootHeaderSelected);',2)]:
         assert s.count(old)==count
         s=s.replace(old,new)
-    anchor='extern bool errorLvl;'
+    anchor='static void progressbarMessage('
     assert s.count(anchor)==1
-    return s.replace(anchor,MENU+anchor)
+    return first+s.replace(anchor,MENU+anchor)
 
 
 def paths(s):
@@ -147,11 +151,10 @@ def rewrite(name,data,mode='both'):
         s=numbers(name,s)
     if name==SKETCH:
         if 'report' in groups:
-            old='#if defined(ENABLE_NES) || defined(ENABLE_NGP) || (defined(ENABLE_N64) && defined(OPTION_N64_SAVESUMMARY))'
-            assert s.count(old)==1
-            s=s.replace(old,old.replace('defined(ENABLE_NES) || ',''))
-            s=s.replace('// Preserve Print overloads and order. Keep single-caller log writes inline\n// when neither a second save log nor a multi-field report is compiled.',
-                        '// Share the field writer when a multi-field report is enabled.')
+            start=s.index('#if defined(ENABLE_NES) && (defined(ENABLE_GBX) || defined(ENABLE_SNES))',s.index('void writeDumpField('))
+            end=s.index('void writeDumpSizeLine(',start)
+            tail=s[end:].replace('#undef PC136_REPORT_FN\n','',1)
+            s=s[:start]+'// Both callers can reuse their live file and formatting registers.\nstatic inline __attribute__((always_inline)) '+tail
         extra=[code for group,code in [('paths',PATHS),('numbers',NUMBERS)] if group in groups]
         if extra:
             anchor='// Keep the file object'

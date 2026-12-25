@@ -6,7 +6,7 @@ import tempfile
 here=Path(__file__).resolve().parent
 root=here.parents[2]
 s=(root/'Cart_Reader/Cart_Reader.ino').read_text()
-menu=s[s.index('// Share only the coordinates.'):s.index('extern bool errorLvl;')]
+menu=s[s.index('// Share only the coordinates.'):s.index('static void progressbarMessage(')]
 ui=s[s.index('// Keep short wrappers inline'):s.index('// Keep the file object')]
 with tempfile.TemporaryDirectory() as temp:
     d=Path(temp)
