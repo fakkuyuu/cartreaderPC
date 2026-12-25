@@ -1,0 +1,33 @@
+{
+  "id": "pc136-size-25",
+  "base": "2fc1d8b44cf349b7952904f33193919ab41ffefa",
+  "candidates": [
+    {
+      "id": "pc136-r25-storage-brief-waits-flashram-report",
+      "head": "00a9dc3828cc5230c5935f027258caa1541c94af",
+      "target": "Share current file operations, brief Arduino waits, N64 FlashRAM commands and save log fields",
+      "functions": [
+        "readCurrentFileByte",
+        "currentFileLength",
+        "readIntoSdBuffer",
+        "writeFromSdBuffer",
+        "writeDumpSizeLine",
+        "writeDumpField",
+        "shortDelayMs",
+        "sendFramWords_N64",
+        "sendFramOp_N64",
+        "executeFram_N64",
+        "sendFramAndWait_N64",
+        "initFram",
+        "writeFram",
+        "eraseFram",
+        "waitForFram",
+        "getFramType",
+        "finishDbSaveLog",
+        "writeNesSaveLog",
+        "scanChip_NGP"
+      ],
+      "description": "Use common signed read, size and buffer operations on the current handle without caching. Pass short literal wait durations in one byte. Pass the N64 FlashRAM opcode and page separately, sharing execute and polling sequences while retaining every status pattern. Share labeled dump file output across consoles. Compare all four edits in isolation and together on the eight primary builds."
+    }
+  ]
+}
