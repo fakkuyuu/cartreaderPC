@@ -1397,13 +1397,13 @@ void CreateRAMFileInSD() {
         print_Msg(filePath);
         println_Msg(FS(SharedFlashText::pathEllipsis));
         display_Update();
-        nextSaveFolderNumber();
-        storeDumpFolderNumber();
+        nextSaveFolderNumber(foldern);
+        storeDumpFolderNumber(foldern);
         return;
       }
       changeToStorageRoot();
     }
-    nextSaveFolderNumber();
+    nextSaveFolderNumber(foldern);
   }
 
   rgbLed(red_color);

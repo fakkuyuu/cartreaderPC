@@ -571,16 +571,16 @@ static void __attribute__((noinline,noclone)) pcMenuNumber(uint16_t number) {
 
 // The save directory search wraps at 32767. Keep the ordinary dump
 // increment separate, and only persist the value at the original commit points.
-static void __attribute__((noinline,noclone)) storeDumpFolderNumber() {
-  EEPROM_writeAnything(0, foldern);
+static void __attribute__((noinline,noclone)) storeDumpFolderNumber(const int& number) {
+  EEPROM_writeAnything(0, number);
 }
 
 #if defined(ENABLE_NES) && (defined(ENABLE_GBX) || defined(ENABLE_SNES))
-static void __attribute__((noinline,noclone)) nextSaveFolderNumber() {
+static void __attribute__((noinline,noclone)) nextSaveFolderNumber(int& number) {
 #else
-static inline __attribute__((always_inline)) void nextSaveFolderNumber() {
+static inline __attribute__((always_inline)) void nextSaveFolderNumber(int& number) {
 #endif
-  foldern = (foldern == 32767) ? 0 : foldern + 1;
+  number = (number == 32767) ? 0 : number + 1;
 }
 
 // Count the modules that share path setup and numeric display code.
@@ -1319,9 +1319,9 @@ void createDbSaveFolder(const char* system, const char* suffix) {
     const bool available = !sd.exists(filePath);
     if (available && (!sd.mkdir(filePath, true) || !sd.chdir(filePath)))
       break;
-    nextSaveFolderNumber();
+    nextSaveFolderNumber(foldern);
     if (available) {
-      storeDumpFolderNumber();
+      storeDumpFolderNumber(foldern);
       return;
     }
   }
@@ -1430,7 +1430,7 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
 static void advanceDumpFolderNumber() __attribute__((noinline));
 static void advanceDumpFolderNumber() {
   ++foldern;
-  storeDumpFolderNumber();
+  storeDumpFolderNumber(foldern);
 }
 
 // Game Boy Memory and SF Memory share the NP directory. Preserve extension
@@ -2764,7 +2764,7 @@ void aboutScreen() {
       clearAndRefreshFlashLine(F("Resetting folder..."));
       delay(2000);
       foldern = 0;
-      storeDumpFolderNumber();
+      storeDumpFolderNumber(foldern);
     }
     if (b == 1 || b == 3 || b == 4) {
       resetArduino();
@@ -3277,7 +3277,7 @@ void setup() {
   loadDumpFolderNumber();
   if (foldern < 0) {
     foldern = 0;
-    storeDumpFolderNumber();
+    storeDumpFolderNumber(foldern);
   }
 
 #ifdef ENABLE_LCD
