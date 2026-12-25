@@ -579,17 +579,30 @@ static PC136_FILE_FN size_t writeFromSdBuffer(size_t count) {
 }
 #undef PC136_FILE_FN
 
-// Preserve the two Print overloads and their order in save and scan logs.
-static void __attribute__((noinline, noclone)) writeDumpField(const __FlashStringHelper* label, const char* value) {
+// Preserve Print overloads and order. Keep single-caller log writes inline
+// when neither a second save log nor a multi-field report is compiled.
+#if defined(ENABLE_NES) || defined(ENABLE_NGP) || (defined(ENABLE_N64) && defined(OPTION_N64_SAVESUMMARY))
+#define PC136_REPORT_FN __attribute__((noinline, noclone))
+#else
+#define PC136_REPORT_FN inline __attribute__((always_inline))
+#endif
+static PC136_REPORT_FN void writeDumpField(const __FlashStringHelper* label, const char* value) {
   myFile.print(label);
   myFile.println(value);
 }
+#undef PC136_REPORT_FN
 
-static void __attribute__((noinline, noclone)) writeDumpSizeLine(uint32_t bytes) {
+#if defined(ENABLE_NES) && (defined(ENABLE_GBX) || defined(ENABLE_SNES))
+#define PC136_REPORT_FN __attribute__((noinline, noclone))
+#else
+#define PC136_REPORT_FN inline __attribute__((always_inline))
+#endif
+static PC136_REPORT_FN void writeDumpSizeLine(uint32_t bytes) {
   myFile.print(FS(SharedFlashText::textSaveSizeLabel));
   myFile.print(bytes);
   myFile.println(FS(SharedFlashText::textBytes));
 }
+#undef PC136_REPORT_FN
 
 // soft reset Arduino: jumps to 0
 // using the watchdog timer would be more elegant but some Mega2560 bootloaders are buggy with it
