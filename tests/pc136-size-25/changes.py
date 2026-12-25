@@ -115,6 +115,8 @@ def storage(name,s):
         code=line.partition('//')[0]
         if name=='MD.ino' and 'myFile.fileSize()' in code:
             pass  # R6 and R9 have independent command-sequence fixtures.
+        elif name=='NES.ino' and 'int bytesRead = myFile.read(sdBuffer, sizeof(sdBuffer));' in code:
+            pass  # Leave the independently compiled A29040 programmer intact.
         elif name=='N64.ino' and 'sprintf(' in code:
             pass  # Disabled historical searchCRC example.
         else:

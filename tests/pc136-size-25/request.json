@@ -3,8 +3,8 @@
   "base": "2fc1d8b44cf349b7952904f33193919ab41ffefa",
   "candidates": [
     {
-      "id": "pc136-r25-storage-brief-waits-flashram-report",
-      "head": "00a9dc3828cc5230c5935f027258caa1541c94af",
+      "id": "pc136-r25-storage-brief-waits-flashram-report-v2",
+      "head": "a996662cb2febe6c6958024506b3b813d140025b",
       "target": "Share current file operations, brief Arduino waits, N64 FlashRAM commands and save log fields",
       "functions": [
         "readCurrentFileByte",
