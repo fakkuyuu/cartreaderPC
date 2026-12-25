@@ -1369,7 +1369,7 @@ unsigned int calc_checksum_GB(char* fileName) {
   // If file exists
   if (myFile.open(fileName, O_READ)) {
     //calcFilesize = myFile.fileSize() * 8 / 1024 / 1024; // unused
-    for (i = 0; i < (myFile.fileSize() / 512); i++) {
+    for (i = 0; i < (currentFileLength() / 512); i++) {
       calcChecksum += checksumSdBlock();
     }
     closeCurrentFile();
@@ -1454,7 +1454,7 @@ static void openGbSaveOutput() {
 
 static void processSramBlock_GB(word sramAddress, bool verifying) __attribute__((noinline));
 static void processSramBlock_GB(word sramAddress, bool verifying) {
-  if (verifying) myFile.read(sdBuffer, 64);
+  if (verifying) readIntoSdBuffer(64);
   for (byte i = 0; i < 64; i++) {
     byte value = readByteSRAM_GB(sramAddress + i);
     if (verifying) {
@@ -1463,7 +1463,7 @@ static void processSramBlock_GB(word sramAddress, bool verifying) {
       sdBuffer[i] = value;
     }
   }
-  if (!verifying) myFile.write(sdBuffer, 64);
+  if (!verifying) writeFromSdBuffer(64);
 }
 
 void writeByte_GB(int, byte);
@@ -1476,7 +1476,7 @@ static void writeGBRegister0000(uint8_t data) {
 static void writeSramFileBank_GB() __attribute__((noinline));
 static void writeSramFileBank_GB() {
   for (word sramAddress = 0xA000; sramAddress <= lastByte; sramAddress++) {
-    writeByteSRAM_GB(sramAddress, myFile.read());
+    writeByteSRAM_GB(sramAddress, readCurrentFileByte());
   }
 }
 
@@ -1695,7 +1695,7 @@ void writeSRAMFLASH_MBC6_GB() {
         while (1) {
           byte sr = readByte_GB(0x4000);
           if (sr == 0x80) break;
-          delay(1);
+          shortDelayMs(1);
           if (lives-- <= 0) {
             disableFlashSaveMemory();
             closeAndClearDisplay();
@@ -1712,14 +1712,14 @@ void writeSRAMFLASH_MBC6_GB() {
         writeGBRegister7555( 0xA0);
         selectMbc6FlashBank_GB(currBank);
         for (int i = 0; i < 128; i++) {
-          writeByte_GB(romAddress++, myFile.read());
+          writeByte_GB(romAddress++, readCurrentFileByte());
         }
         writeByte_GB(romAddress - 1, 0x00);
         byte lives = 100;
         while (1) {
           byte sr = readByte_GB(romAddress - 1);
           if (sr == 0x80) break;
-          delay(1);
+          shortDelayMs(1);
           if (lives-- <= 0) {
             disableFlashSaveMemory();
             closeAndClearDisplay();
@@ -1785,7 +1785,7 @@ void readEEPROM_MBC7_GB() {
   writeGBRegister0000(0x00);
   writeGBRegister4000(0x00);
 
-  myFile.write(sdBuffer, lastByte);
+  writeFromSdBuffer(lastByte);
   closeAndShowDone();
 }
 
@@ -1807,7 +1807,7 @@ void writeEEPROM_MBC7_GB() {
   if (!openSelectedFileForRead())
     reportMissingFile();
 
-  myFile.read(sdBuffer, lastByte);
+  readIntoSdBuffer(lastByte);
   closeCurrentFile();
 
   display_Clear();
@@ -1981,8 +1981,8 @@ static void showFlashBankCount_GB(const __FlashStringHelper* suffix) {
 static void readReproRomBanks_GB() __attribute__((noinline));
 static void readReproRomBanks_GB() {
   myFile.seekCur(0x147);
-  romType = myFile.read();
-  romSize = myFile.read();
+  romType = readCurrentFileByte();
+  romSize = readCurrentFileByte();
   rewindCurrentFile();
   romBanks = 2;
   if (romSize >= 0x01 && romSize <= 0x07) {
@@ -2317,7 +2317,7 @@ void identifyCFI_GB() {
 
   // Reset flash
   writeByteCompensated(0xAAA, 0xf0);
-  delay(100);
+  shortDelayMs(100);
 }
 
 // Write 29F032 flashrom

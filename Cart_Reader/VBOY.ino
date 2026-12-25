@@ -464,7 +464,7 @@ void writeSRAM_VB() {
   if (openSelectedFileForRead()) {
     for (unsigned long currByte = 0; currByte < sramSize; currByte++) {
       //        writeWord_VB(currByte, ((myFile.read() << 8 ) & 0xFF));
-      writeByte_VB(currByte, (myFile.read()));
+      writeByte_VB(currByte, (readCurrentFileByte()));
     }
     closeAndShowDone();
   } else {
@@ -504,7 +504,7 @@ unsigned long verifySRAM_VB() {
         sdBuffer[currByte] = myByte;
       }
       for (int i = 0; i < 512; i++) {
-        if (myFile.read() != sdBuffer[i]) {
+        if (readCurrentFileByte() != sdBuffer[i]) {
           writeErrors++;
         }
       }

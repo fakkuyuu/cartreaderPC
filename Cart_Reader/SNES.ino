@@ -992,7 +992,7 @@ static bool snesSaveTitleIsUnique(const char* headerCrc) {
   uint8_t column = 0;
   bool match = true;
   while (myFile.available()) {
-    const int count = myFile.read(sdBuffer, sizeof(sdBuffer));
+    const int count = readIntoSdBuffer(sizeof(sdBuffer));
     if (count <= 0)
       return false;
     for (int i = 0; i < count; ++i) {
@@ -1014,7 +1014,7 @@ static bool snesSaveTitleIsUnique(const char* headerCrc) {
 
 static void readSnesDbField(char* dest, byte count) __attribute__((noinline));
 static void readSnesDbField(char* dest, byte count) {
-  while (count--) *dest++ = char(myFile.read());
+  while (count--) *dest++ = char(readCurrentFileByte());
   *dest = 0;
 }
 
@@ -1022,7 +1022,7 @@ static byte readSnesDbDecimalP41(byte count) __attribute__((noinline));
 static byte readSnesDbDecimalP41(byte count) {
   byte value = 0;
   do {
-    value = value * 10 + (myFile.read() - '0');
+    value = value * 10 + (readCurrentFileByte() - '0');
   } while (--count);
   return value;
 }
@@ -1296,7 +1296,7 @@ unsigned int calc_checksum(char* fileName, char* folder) {
 
   // If file exists
   if (myFile.open(fileName, O_READ)) {
-    calcFilesize = myFile.fileSize() * 8 / 1024 / 1024;
+    calcFilesize = currentFileLength() * 8 / 1024 / 1024;
 
     // Nintendo Power (SF Memory Cassette)
     // Read up to 0x60000 then add FFs to 0x80000
@@ -1314,12 +1314,12 @@ unsigned int calc_checksum(char* fileName, char* folder) {
         calcBase = 2097152;
       else
         calcBase = 1048576;
-      calcMirror = myFile.fileSize() - calcBase;
+      calcMirror = currentFileLength() - calcBase;
       calcMirrorCount = calcBase / calcMirror;
 
       // Momotarou Dentetsu Happy Fix 3MB (24Mbit)
       if ((calcFilesize == 24) && (romChips == 245)) {
-        for (i = 0; i < (myFile.fileSize() / 512); i++) {
+        for (i = 0; i < (currentFileLength() / 512); i++) {
           calcChecksumChunk += checksumSdBlock();
         }
         calcChecksum = 2 * calcChecksumChunk;
@@ -1353,7 +1353,7 @@ unsigned int calc_checksum(char* fileName, char* folder) {
         calcChecksum += 2 * calcChecksumChunk;
     } else {
       //calcFilesize == 2 || 4 || 8 || 16 || 32 || 40 || etc
-      for (i = 0; i < (myFile.fileSize() / 512); i++) {
+      for (i = 0; i < (currentFileLength() / 512); i++) {
         calcChecksumChunk += checksumSdBlock();
         calcChecksum = calcChecksumChunk;
       }
@@ -1679,7 +1679,7 @@ static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
 #endif
   showRomOutputFolder(true);
   if (!openNamedRomOutputFile() || myFile.isPc() ||
-      myFile.curPosition() != 0 || myFile.fileSize() != 0)
+      myFile.curPosition() != 0 || currentFileLength() != 0)
     print_FatalError(F("SNES FASTCRC invalid output"));
 
 #if OPTION_SD_ROM_WRITE_FAST
@@ -1971,7 +1971,7 @@ void readROM_SNES() {
 static void writeSramRange_SNES(byte bank, long start, long end, bool fromFile, byte value) __attribute__((noinline));
 static void writeSramRange_SNES(byte bank, long start, long end, bool fromFile, byte value) {
   for (long address = start; address < end; ++address) {
-    writeBank_SNES(bank, address, fromFile ? myFile.read() : value);
+    writeBank_SNES(bank, address, fromFile ? readCurrentFileByte() : value);
   }
 }
 
@@ -2101,7 +2101,7 @@ void writeSRAM(boolean browseFile) {
       writeSa1SramBlocks_SNES(true, 0);
       // Rewrite first 16 bytes since they often get written incorrectly(fixes Super Bomberman Panic Bomber W), first byte needs to be written last(fixes PGA Tour 96)
       rewindCurrentFile();
-      myFile.read(sdBuffer, 16);
+      readIntoSdBuffer(16);
       enableSa1BlockZeroP16_SNES();
       for (int c = 15; c >= 0; c--) {
         writeBank_SNES(0, 0x6000 + c,  sdBuffer[c]);

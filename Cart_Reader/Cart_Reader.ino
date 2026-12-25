@@ -555,6 +555,42 @@ char folder[38];
 // Array that holds the data
 byte sdBuffer[512];
 
+// Keep the file object and buffer address at one call site in larger builds.
+// Always query the open handle. A short read, EOF or partial write is observable.
+#if (defined(ENABLE_GBX) + defined(ENABLE_N64) + defined(ENABLE_MD) + defined(ENABLE_SNES) + defined(ENABLE_NES)) >= 2
+#define PC136_FILE_FN __attribute__((noinline, noclone))
+#else
+#define PC136_FILE_FN inline __attribute__((always_inline))
+#endif
+static PC136_FILE_FN int readCurrentFileByte() {
+  return myFile.read();
+}
+
+static PC136_FILE_FN uint32_t currentFileLength() {
+  return myFile.fileSize();
+}
+
+static PC136_FILE_FN int readIntoSdBuffer(size_t count) {
+  return myFile.read(sdBuffer, count);
+}
+
+static PC136_FILE_FN size_t writeFromSdBuffer(size_t count) {
+  return myFile.write(sdBuffer, count);
+}
+#undef PC136_FILE_FN
+
+// Preserve the two Print overloads and their order in save and scan logs.
+static void __attribute__((noinline, noclone)) writeDumpField(const __FlashStringHelper* label, const char* value) {
+  myFile.print(label);
+  myFile.println(value);
+}
+
+static void __attribute__((noinline, noclone)) writeDumpSizeLine(uint32_t bytes) {
+  myFile.print(FS(SharedFlashText::textSaveSizeLabel));
+  myFile.print(bytes);
+  myFile.println(FS(SharedFlashText::textBytes));
+}
+
 // soft reset Arduino: jumps to 0
 // using the watchdog timer would be more elegant but some Mega2560 bootloaders are buggy with it
 void resetArduino(void) __attribute__((noreturn));
@@ -563,7 +599,7 @@ void resetArduino(void) {
   if (PcLink::connected()) {
     // The host keeps COM open and waits for the boot-rate HELLO.
     pcPrintlnFlash(F("[+] Reset"));
-    delay(150);
+    shortDelayMs(150);
   }
 #endif
   standaloneSuppressNextBoot();
@@ -1069,7 +1105,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
 #ifdef ENABLE_NES
               && mode != CORE_NES
 #endif
-              ) delay(100);
+              ) shortDelayMs(100);
           if (myFile.open(fileName, O_READ)) {
             if (!myFile.rename(gamename) && strcasecmp(fileName, gamename) != 0) sdHostError();
             // Close the file:
@@ -1208,12 +1244,12 @@ static void __attribute__((noinline)) finishDbSaveLog(uint32_t startedAt) {
     print_Error(FS(SharedFlashText::textCannotReadSavedFileForCRC32));
     return;
   }
-  const uint32_t size = myFile.fileSize();
+  const uint32_t size = currentFileLength();
   uint32_t remaining = size;
   uint32_t crc = 0xFFFFFFFF;
   while (remaining) {
     const size_t wanted = remaining > sizeof(sdBuffer) ? sizeof(sdBuffer) : remaining;
-    const int count = myFile.read(sdBuffer, wanted);
+    const int count = readIntoSdBuffer(wanted);
     if (count <= 0) {
       closeCurrentFile();
       print_Error(FS(SharedFlashText::textCannotReadSavedFileForCRC32));
@@ -1241,11 +1277,8 @@ static void __attribute__((noinline)) finishDbSaveLog(uint32_t startedAt) {
     print_Error(F("Cannot create save TXT"));
     return;
   }
-  myFile.print(FS(SharedFlashText::textSaveSizeLabel));
-  myFile.print(size);
-  myFile.println(FS(SharedFlashText::textBytes));
-  myFile.print(FS(SharedFlashText::textSaveCRC32));
-  myFile.println(crcText);
+  writeDumpSizeLine(size);
+  writeDumpField(FS(SharedFlashText::textSaveCRC32), crcText);
   const uint32_t finishedAt = PcLink::hostTime();
   PcLink::writeDumpTimestamp(myFile, FS(SharedFlashText::textDumpStarted), startedAt);
   PcLink::writeDumpTimestamp(myFile, FS(SharedFlashText::textDumpFinished), finishedAt);
@@ -1832,7 +1865,7 @@ static uint32_t __attribute__((noinline,noclone)) parseBoundedHexP53(const char*
 static void __attribute__((noinline)) readDirectMenuDigitsR128(char* encoded, uint8_t digits) {
   for (uint8_t i = 0; i < digits; ++i) {
     unsigned long deadline = millis() + 3000UL;
-    while (!pcMenuInputReady() && (long)(millis() - deadline) < 0) delay(1);
+    while (!pcMenuInputReady() && (long)(millis() - deadline) < 0) shortDelayMs(1);
     int value = readPcMenuByte();
     encoded[i] = value < 0 ? '0' : (char)value;
   }
@@ -1881,7 +1914,7 @@ int navigateMenu(int min, int max, void (*printSelection)(int)) {
         i = min;
       else
         i++;
-      delay(250);
+      shortDelayMs(250);
     }
   }
   b = 0;
@@ -3558,7 +3591,7 @@ void save_log() {
       for (; i < 512 && myLog.available(); i++) {
         sdBuffer[i] = myLog.read();
       }
-      myFile.write(sdBuffer, i);
+      writeFromSdBuffer(i);
     }
   }
   // Close the file:
@@ -3794,7 +3827,7 @@ void rewindCurrentFile() {
 }
 
 void readSdBuffer128() {
-  myFile.read(sdBuffer, 128);
+  readIntoSdBuffer(128);
 }
 
 void fatalSdError() {
@@ -3830,7 +3863,7 @@ void closeCurrentFile() {
 }
 
 void readSdBufferBlock() {
-  myFile.read(sdBuffer, 512);
+  readIntoSdBuffer(512);
 }
 
 // Sum one complete existing SD buffer block, with native unsigned-word wrap.
@@ -3842,7 +3875,7 @@ unsigned int __attribute__((noinline)) checksumSdBlock() {
 }
 
 void writeSdBufferBlock() {
-  myFile.write(sdBuffer, 512);
+  writeFromSdBuffer(512);
 }
 
 bool openSelectedFileForRead() {
@@ -4221,7 +4254,7 @@ static void updateDisplay(bool waitForSerial, bool refreshPanel) {
   // Progress bars use short, non-newline writes. Push them immediately so the
   // PC UI shows live progress instead of receiving the whole bar at the end.
   PcConsole.flush();
-  if (waitForSerial) delay(100);
+  if (waitForSerial) shortDelayMs(100);
 #endif
 #ifdef ENABLE_GLOBAL_LOG
   if (shouldWriteDisplayLog()) myLog.flush();
@@ -4439,14 +4472,14 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
       }
       if (incomingByte == 'K') {
         unsigned long deadline = millis() + 3000UL;
-        while (!pcMenuInputReady() && (long)(millis() - deadline) < 0) delay(5);
+        while (!pcMenuInputReady() && (long)(millis() - deadline) < 0) shortDelayMs(5);
         int action = readPcMenuByte();
         // New browser commands contain only Q plus newline. Drain old commands
         // without allocating a String or a path-sized stack array.
         bool ended=false, invalid=false;
         uint16_t drained=0;
         while((long)(millis()-deadline)<0 && drained<1024) {
-          if(!pcMenuInputReady()) { delay(1); continue; }
+          if(!pcMenuInputReady()) { shortDelayMs(1); continue; }
           int c=readPcMenuByte();
           if(c=='\n') { ended=true; break; }
           if(c!='\r') invalid=true;

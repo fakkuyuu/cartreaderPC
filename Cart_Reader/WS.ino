@@ -928,7 +928,7 @@ static void readEEPROM_WS() {
       sdBuffer[j + 1] = readByte_WSPort(0xc5);
     }
 
-    myFile.write(sdBuffer, bufSize);
+    writeFromSdBuffer(bufSize);
   }
 
   closeCurrentFile();
@@ -945,7 +945,7 @@ static void verifyEEPROM_WS() {
     uint16_t bufSize = eepromGeometry_WS(eepromSize);
 
     for (uint32_t i = 0; i < eepromSize; i += bufSize) {
-      myFile.read(sdBuffer, bufSize);
+      readIntoSdBuffer(bufSize);
 
       for (uint16_t j = 0; j < bufSize; j += 2) {
         // blink LED
@@ -982,7 +982,7 @@ static void writeEEPROM_WS() {
     uint16_t bufSize = eepromGeometry_WS(eepromSize);
 
     for (uint32_t i = 0; i < eepromSize; i += bufSize) {
-      myFile.read(sdBuffer, bufSize);
+      readIntoSdBuffer(bufSize);
 
       for (uint16_t j = 0; j < bufSize; j += 2) {
         // blink LED
@@ -1038,7 +1038,7 @@ static void writeWitchOS_WS() {
       print_Msg(F("Flashing OS "));
       showFileProgressP18_WS();
 
-      uint32_t fbin_length = myFile.fileSize();
+      uint32_t fbin_length = currentFileLength();
       uint32_t i, bytes_read;
       uint16_t pd;
       uint8_t key;
@@ -1060,7 +1060,7 @@ static void writeWitchOS_WS() {
 
         // reset key
         key = 0xff;
-        bytes_read = myFile.read(sdBuffer, 128);
+        bytes_read = readIntoSdBuffer(128);
 
         for (uint32_t j = 0; j < bytes_read; j += 2) {
           // for each decoded[n] = encoded[n] ^ key

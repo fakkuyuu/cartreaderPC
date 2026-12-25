@@ -419,7 +419,7 @@ void writeROM_SV(void) {
       for (long currByte = 0; currByte < 65536; currByte++) {
 
         writeBank_SV(0xC0, 0x0000, 0x10);  //Program Byte
-        writeBank_SV(currBank, currByte, myFile.read());
+        writeBank_SV(currBank, currByte, readCurrentFileByte());
         writeBank_SV(0xC0, 0x0000, 0x70);  //Status Mode
         writeCheck_SV();
       }
@@ -440,7 +440,7 @@ void writeROM_SV(void) {
     for (int currBank = 0xC0; currBank < 0xD0; currBank++) {
       draw_progressbar(((currBank - 0xC0) * 0x10000), 0x100000);
       for (long currByte = 0; currByte < 65536; currByte++) {
-        if (myFile.read() != readBank_SV(currBank, currByte)) {
+        if (readCurrentFileByte() != readBank_SV(currBank, currByte)) {
           printBlankLine();
           printLineAndRefresh(F("Verify failed"));
           closeCurrentFile();

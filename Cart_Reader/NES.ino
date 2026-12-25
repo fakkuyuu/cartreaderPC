@@ -4302,16 +4302,14 @@ void readCHR(bool readrom) {
  *****************************************/
 static void __attribute__((noinline)) printNesSaveCrcR73_NES(char* buf, uint32_t crc, const __FlashStringHelper* label) {
   formatFixedHex(buf, crc, 8);
-  myFile.print(label);
-  myFile.println(buf);
+  writeDumpField(label, buf);
 }
 
 static void writeNesSaveLog(uint32_t saveSize, uint32_t saveCrc) {
   size_t extension = strlen(fileName) - 4;
   memcpy(fileName + extension, ".txt", 5);
   if (!sd.exists(fileName) && myFile.open(fileName, O_WRONLY | O_CREAT)) {
-    myFile.print(FS(SharedFlashText::textGame));
-    myFile.println(*dbSaveTitle ? dbSaveTitle : "Unknown");
+    writeDumpField(FS(SharedFlashText::textGame), *dbSaveTitle ? dbSaveTitle : "Unknown");
     myFile.print(F("Identification: "));
     if (!*dbSaveTitle)
       myFile.println(F("Mapper settings"));
@@ -4321,9 +4319,7 @@ static void writeNesSaveLog(uint32_t saveSize, uint32_t saveCrc) {
       myFile.println(F("Manual DB selection"));
     myFile.print(F("Mapper: "));
     myFile.println(mapper);
-    myFile.print(FS(SharedFlashText::textSaveSizeLabel));
-    myFile.print(saveSize);
-    myFile.println(FS(SharedFlashText::textBytes));
+    writeDumpSizeLine(saveSize);
     char crcText[9];
     printNesSaveCrcR73_NES(crcText, saveCrc, FS(SharedFlashText::textSaveCRC32));
     if (validSaveCrcR70_NES(oldcrc32))
@@ -4470,7 +4466,7 @@ void readRAM() {
             for (size_t address = 0; address < eepsize; address++) {
               EepromREAD(address);
             }
-            myFile.write(sdBuffer, eepsize);
+            writeFromSdBuffer(eepsize);
             //          display_Clear(); // TEST PURPOSES - DISPLAY EEPROM DATA
             break;
           }
@@ -4480,7 +4476,7 @@ void readRAM() {
               write_ram_byte(0xF800, x);            // PRG RAM ENABLE
               sdBuffer[x] = read_prg_byte(0x4800);  // DATA PORT
             }
-            myFile.write(sdBuffer, 128);
+            writeFromSdBuffer(128);
           } else {                             // SRAM 8K
             initMapper19Ram_NES();
             dumpPRG8KiB(base);  // 8K
@@ -4492,7 +4488,7 @@ void readRAM() {
           for (size_t x = 0; x < 128; x++) {  // PRG RAM 1K ($7F00-$7FFF) MIRRORED ONCE
             sdBuffer[x] = read_prg_byte(0x7F00 + x);
           }
-          myFile.write(sdBuffer, 128);
+          writeFromSdBuffer(128);
           setMapper80SramAccess_NES(0xFF);
           break;
 
@@ -4512,7 +4508,7 @@ void readRAM() {
           break;
       }
       myFile.flush();
-      uint32_t saveSize = myFile.fileSize();
+      uint32_t saveSize = currentFileLength();
       closeCurrentFile();
 
       println_Msg(F("RAM FILE DUMPED!"));
@@ -4590,7 +4586,7 @@ void writeRAM() {
               eepsize = 128;
             else
               eepsize = 256;
-            myFile.read(sdBuffer, eepsize);
+            readIntoSdBuffer(eepsize);
             for (size_t address = 0; address < eepsize; address++) {
               EepromWRITE(address);
               if ((address % 128) == 0)
@@ -5103,7 +5099,7 @@ static void programA29040DataR3_NES(uint32_t size, uint32_t address,
                                     uint8_t (*readByte)(uint16_t), char* data_str) {
   uint32_t bytesProcessed = 0;
   while (bytesProcessed < size) {
-    int bytesRead = myFile.read(sdBuffer, sizeof(sdBuffer));
+    int bytesRead = readIntoSdBuffer(sizeof(sdBuffer));
     if (bytesRead <= 0) break;
 
     for (int i = 0; i < bytesRead; i++) {

@@ -228,12 +228,6 @@ void readROM_NGP(char* outPathBuf, size_t bufferSize) {
   closeCurrentFile();
 }
 
-static void printReportLabelLine_NGP(const __FlashStringHelper* label, const char* value) __attribute__((noinline));
-static void printReportLabelLine_NGP(const __FlashStringHelper* label, const char* value) {
-  myFile.print(label);
-  myFile.println(value);
-}
-
 void scanChip_NGP() {
   display_Clear();
 
@@ -253,15 +247,15 @@ void scanChip_NGP() {
   advanceDumpFolderNumber();
 
   // write software info to report file
-  printReportLabelLine_NGP(F("Name: "), romName);
-  printReportLabelLine_NGP(FS(ngpAppIdLabel), cartID);
-  printReportLabelLine_NGP(FS(ngpAppVersionLabel), ngpRomVersion);
+  writeDumpField(F("Name: "), romName);
+  writeDumpField(FS(ngpAppIdLabel), cartID);
+  writeDumpField(FS(ngpAppVersionLabel), ngpRomVersion);
   myFile.println();
 
   // write chip info to report file
   char hexId[3];
-  printReportLabelLine_NGP(F("Chip manufacturer ID : 0x"), utoa(manufacturerID, hexId, 16));
-  printReportLabelLine_NGP(F("Chip device ID : 0x"), utoa(deviceID, hexId, 16));
+  writeDumpField(F("Chip manufacturer ID : 0x"), utoa(manufacturerID, hexId, 16));
+  writeDumpField(F("Chip device ID : 0x"), utoa(deviceID, hexId, 16));
   myFile.println();
 
   if (cartSize == 0)

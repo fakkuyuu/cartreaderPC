@@ -194,7 +194,7 @@ static uint16_t __attribute__((noinline)) writeFrameHeader(uint8_t op, uint16_t 
 // A failed transport cannot be ignored by upstream dump loops: stop permanently.
 void stop() {
   pinMode(LED_BUILTIN, OUTPUT);
-  for (;;) { digitalWrite(LED_BUILTIN, HIGH); delay(150); digitalWrite(LED_BUILTIN, LOW); delay(150); }
+  for (;;) { digitalWrite(LED_BUILTIN, HIGH); shortDelayMs(150); digitalWrite(LED_BUILTIN, LOW); shortDelayMs(150); }
 }
 void resetAfterHostLoss() {
   // Returning into an arbitrary filesystem call after the host disappears can
@@ -1781,6 +1781,11 @@ bool PcFsFile::rename(const char* name) {
   PcLink::data[0]=handle; memcpy(PcLink::data+1,name,n);
   PcLink::call(16,n+1); return PcLink::data[0]==0;
 }
+// Only for constant waits of at most 255 ms. Arduino still performs the wait.
+void shortDelayMs(uint8_t ms) {
+  delay(ms);
+}
+
 void PcSerial::flush() {
   if(!PcLink::connected()) { out=0; return; }
   if(!out) return;
@@ -1801,15 +1806,15 @@ int PcSerial::available() {
   flush();
   if(at<count) return count-at;
   uint16_t n=0;
-  if(!PcLink::pollInput(n)) { delay(20); return 0; }
-  if(PcLink::data[0] || n>65) { delay(20); return 0; }
+  if(!PcLink::pollInput(n)) { shortDelayMs(20); return 0; }
+  if(PcLink::data[0] || n>65) { shortDelayMs(20); return 0; }
   count=n-1; at=0; memcpy(input,PcLink::data+1,count);
   // Acknowledge the complete poll response once. The old per-character ACK
   // could flood the link and freeze after copying a file with a long path.
   // The received input is already in our private buffer. Send it directly;
   // notifyPayload does not require the shared request buffer.
   if(count) PcLink::notifyPayload(19,input,count);
-  if(!count) delay(10);
+  if(!count) shortDelayMs(10);
   return count;
 }
 int PcSerial::read() {
@@ -2011,7 +2016,7 @@ bool HybridSdFs::beginPhysical(uint8_t chipSelect) {
   }
   pinMode(chipSelect, OUTPUT);
   digitalWrite(chipSelect, HIGH);
-  delay(20);
+  shortDelayMs(20);
   // First use SdFat's original OSCR initialization and SPI speed.  Only fall
   // back after a real failure; running a healthy HW3 card at 1 MHz made the
   // 285 KB SNES database scan take far longer than upstream firmware.
@@ -2020,7 +2025,7 @@ bool HybridSdFs::beginPhysical(uint8_t chipSelect) {
     if(attempt) {
       local.end();
       digitalWrite(chipSelect, HIGH);
-      delay(50);
+      shortDelayMs(50);
     }
     const uint32_t speed = attempt == 0 ? SD_SCK_MHZ(50) :
                            attempt == 1 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1);
@@ -2031,7 +2036,7 @@ bool HybridSdFs::beginPhysical(uint8_t chipSelect) {
   for(uint8_t i=0; i<2; i++) {
     local.end();
     digitalWrite(chipSelect, HIGH);
-    delay(50);
+    shortDelayMs(50);
     if(local.begin(chipSelect, i == 0 ? SD_SCK_MHZ(4) : SD_SCK_MHZ(1))) goto initialized;
   }
 #endif

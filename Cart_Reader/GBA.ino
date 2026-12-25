@@ -722,7 +722,7 @@ if (myFile.open("gba.txt", O_READ)) {
 
     // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
     for (byte i = 0; i < 4; i++) {
-      tempStr[i] = char(myFile.read());
+      tempStr[i] = char(readCurrentFileByte());
     }
 
     // Check if string is a match
@@ -742,14 +742,14 @@ if (myFile.open("gba.txt", O_READ)) {
 
         // Read 4 bytes into String, do it one at a time so byte order doesn't get mixed up
         for (byte i = 0; i < 4; i++) {
-          tempStr[i] = char(myFile.read());
+          tempStr[i] = char(readCurrentFileByte());
         }
 
         // Skip the , in the file
         skipDatabaseBytes(1);
 
         // Read the next ascii character and subtract 48 to convert to decimal
-        cartSize = ((myFile.read() - 48) * 10) + (myFile.read() - 48);
+        cartSize = ((readCurrentFileByte() - 48) * 10) + (readCurrentFileByte() - 48);
 
         // Skip the , in the file
         skipDatabaseBytes(1);
@@ -1628,13 +1628,13 @@ void readROM_GBA() {
 #endif
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
     if (preallocated) {
-      if (myFile.write(sdBuffer, 512) != 512)
+      if (writeFromSdBuffer(512) != 512)
         print_FatalError(F("GBA SD preallocated write failed"));
     } else
 #endif
 #if OPTION_GBA_SD_CRC_MODE != 0
     if (fastEnabled) {
-      if (myFile.write(sdBuffer, 512) != 512)
+      if (writeFromSdBuffer(512) != 512)
         print_FatalError(F("GBA FASTCRC write failed"));
     } else
 #endif
@@ -1676,7 +1676,7 @@ void readROM_GBA() {
 #endif
 
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
-  if (preallocated && (myFile.curPosition() != cartSize || myFile.fileSize() != cartSize))
+  if (preallocated && (myFile.curPosition() != cartSize || currentFileLength() != cartSize))
     print_FatalError(F("GBA SD preallocated length mismatch"));
 #endif
 
@@ -1690,12 +1690,12 @@ void readROM_GBA() {
 #endif
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
     if (preallocated) {
-      if (!myFile.seek(0x1FFFEFF) || myFile.read(sdBuffer, 1) != 1)
+      if (!myFile.seek(0x1FFFEFF) || readIntoSdBuffer(1) != 1)
         print_FatalError(F("GBA SD padding read failed"));
     } else {
 #endif
       myFile.seek(0x1FFFEFF);
-      myFile.read(sdBuffer, 1);
+      readIntoSdBuffer(1);
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
     }
 #endif
@@ -1703,12 +1703,12 @@ void readROM_GBA() {
     memset(sdBuffer + 1, sdBuffer[0], 255);
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
     if (preallocated) {
-      if (myFile.write(sdBuffer, 256) != 256 || myFile.curPosition() != cartSize ||
-          myFile.fileSize() != cartSize)
+      if (writeFromSdBuffer(256) != 256 || myFile.curPosition() != cartSize ||
+          currentFileLength() != cartSize)
         print_FatalError(F("GBA SD padding write failed"));
     } else
 #endif
-      myFile.write(sdBuffer, 256);
+      writeFromSdBuffer(256);
   }
 
   // Close/sync the ROM while the same SPI mode is still active.
@@ -1839,7 +1839,7 @@ boolean compare_checksum_GBA() {
 #endif
 #if OPTION_GBA_SD_CRC_MODE != 0
       // FAST requires a complete header read from the saved file.
-      if (myFile.read(sdBuffer, 512) != 512) {
+      if (readIntoSdBuffer(512) != 512) {
         closeCurrentFile();
         print_Error(F("GBA FASTCRC header read failed"));
         return 0;
@@ -2801,7 +2801,7 @@ unsigned long verifyEEP_GBA(word eepSize) {
 
     // Compare
     for (int currByte = 0; currByte < 512; currByte++) {
-      if (sdBuffer[currByte] != myFile.read()) {
+      if (sdBuffer[currByte] != readCurrentFileByte()) {
         wrError++;
       }
     }

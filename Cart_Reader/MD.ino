@@ -1802,13 +1802,13 @@ void writeSram_MD() {
         word data = 0;
         // Consume the high byte first, including optional padding.
         if (saveType != 1)
-          data = word(byte(myFile.read())) << 8;
+          data = word(byte(readCurrentFileByte())) << 8;
         else if (segaSram16bit > 0)
-          myFile.read();
+          readCurrentFileByte();
         if (saveType != 2)
-          data |= byte(myFile.read());
+          data |= byte(readCurrentFileByte());
         else if (segaSram16bit > 0)
-          myFile.read();
+          readCurrentFileByte();
         writeWord_MD(currByte, data);
       }
     } else {
@@ -1863,7 +1863,7 @@ void readSram_MD() {
     if (saveType == 3 || segaSram16bit > 0)
       writeSdBufferBlock();
     else
-      myFile.write(sdBuffer, 256);
+      writeFromSdBuffer(256);
   }
   if (segaSram16bit == 2) {
     // pad to 64KB
@@ -1893,12 +1893,12 @@ unsigned long verifySram_MD() {
       for (int i = 0; i < 512; i += step) {
         if (saveType == 1 && segaSram16bit > 0) {
           // skip high byte
-          myFile.read();
+          readCurrentFileByte();
         }
-        byte b = myFile.read();
+        byte b = readCurrentFileByte();
         if (saveType == 2 && segaSram16bit > 0) {
           // skip low byte
-          myFile.read();
+          readCurrentFileByte();
         }
         if (b != sdBuffer[i]) {
           writeErrors++;
@@ -2580,7 +2580,7 @@ void readEEP_MD() {
       for (int i = 0; i < 256; i++) {
         readEepromByte(currByte + i);
       }
-      myFile.write(sdBuffer, 256);
+      writeFromSdBuffer(256);
     }
   } else {  // 24C01/24C02
     for (word currByte = 0; currByte < eepSize; currByte++) {
@@ -2589,7 +2589,7 @@ void readEEP_MD() {
       }
       readEepromByte(currByte);
     }
-    myFile.write(sdBuffer, eepSize);
+    writeFromSdBuffer(eepSize);
   }
   // Close the file:
   closeBlankAndClear();
@@ -2608,7 +2608,7 @@ void writeEEP_MD() {
   if (openSelectedFileForRead()) {
     if (eepSize > 0x100) {  // 24C04+
       for (word currByte = 0; currByte < eepSize; currByte += 256) {
-        myFile.read(sdBuffer, 256);
+        readIntoSdBuffer(256);
         for (int i = 0; i < 256; i++) {
           writeEepromByte(currByte + i);
           fixedDelayMs<50>();  // DELAY NEEDED
@@ -2616,7 +2616,7 @@ void writeEEP_MD() {
         printAndRefresh(F("."));
       }
     } else {  // 24C01/24C02
-      myFile.read(sdBuffer, eepSize);
+      readIntoSdBuffer(eepSize);
       for (word currByte = 0; currByte < eepSize; currByte++) {
         writeEepromByte(currByte);
         print_Msg(F("."));

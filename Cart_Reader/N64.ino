@@ -1622,7 +1622,7 @@ void readMPK() {
     }
     // This will take 1300us
     blinkLED();
-    myFile.write(sdBuffer, sizeof(sdBuffer));
+    writeFromSdBuffer(sizeof(sdBuffer));
     // Blink led
     blinkLED();
     // Update progress bar
@@ -1836,7 +1836,7 @@ void verifyMPK() {
   // Controller paks, which all have 32kB of space, are mapped between 0x0000 – 0x7FFF
   for (word currSdBuffer = 0x0000; currSdBuffer < 0x8000; currSdBuffer += sizeof(sdBuffer)) {
     // Read 512 bytes into SD buffer
-    myFile.read(sdBuffer, sizeof(sdBuffer));
+    readIntoSdBuffer(sizeof(sdBuffer));
 
     // Compare 32 byte block
     for (word currBlock = 0; currBlock < sizeof(sdBuffer); currBlock += 32) {
@@ -2020,7 +2020,7 @@ void getCartInfo_N64() {
         skipDatabaseBytes(1);
 
         // Read the next ascii character and subtract 48 to convert to decimal
-        saveType = myFile.read() - 48;
+        saveType = readCurrentFileByte() - 48;
         n64PcRetryKnownCart = true;
 
         // End loop
@@ -2257,7 +2257,7 @@ void readEeprom_N64() {
         break;
       }
       // Write 64 pages at once to the SD card
-      myFile.write(sdBuffer, sizeof(sdBuffer));
+      writeFromSdBuffer(sizeof(sdBuffer));
     }
     // Close the file:
     closeCurrentFile();
@@ -2282,7 +2282,7 @@ unsigned long verifyEeprom_N64() {
         readEepromPageList(sdBuffer, i, sizeof(sdBuffer) / 8);
         // Check sdBuffer content against file on sd card
         for (size_t c = 0; c < sizeof(sdBuffer); c++) {
-          if (myFile.read() != sdBuffer[c]) {
+          if (readCurrentFileByte() != sdBuffer[c]) {
             writeErrors++;
           }
         }
@@ -2368,7 +2368,7 @@ void readSram(unsigned long sramSize, byte flashramType) {
     readN64WordsToBuffer(bufferSize);
     // Pull ale_H(PC1) high
     PORTC |= (1 << 1);
-    myFile.write(sdBuffer, bufferSize);
+    writeFromSdBuffer(bufferSize);
   }
   // Close the file:
   closeCurrentFile();
@@ -2391,7 +2391,7 @@ static void compareSram_N64(unsigned long sramSize, byte flashramType, bool blan
       }
     } else {
       for (int i = 0; i < bufferSize; i++) {
-        if (myFile.read() != sdBuffer[i]) {
+        if (readCurrentFileByte() != sdBuffer[i]) {
           writeErrors++;
         }
       }
@@ -2417,32 +2417,39 @@ unsigned long verifySram(unsigned long sramSize, byte flashramType) {
 /******************************************
   Flashram functions
 *****************************************/
-// Send a command to the flashram command register
-void sendFramCmd(unsigned long myCommand) {
-  // Split command into two words
-  word myComLowOut = myCommand & 0xFFFF;
-  word myComHighOut = myCommand >> 16;
-
-  // Set address to command register
+// The second command byte is always zero. Send the same two words in order.
+static void __attribute__((noinline, noclone)) sendFramWords_N64(byte op, word arg) {
   setAddress_N64(0x08010000);
-  // Send command
-  writeWord_N64(myComHighOut);
-  writeWord_N64(myComLowOut);
-  // Pull ale_H(PC1) high
+  writeWord_N64(word(op) << 8);
+  writeWord_N64(arg);
   PORTC |= (1 << 1);
+}
+
+static void __attribute__((noinline, noclone)) sendFramOp_N64(byte op) {
+  sendFramWords_N64(op, 0);
+}
+
+static void __attribute__((noinline, noclone)) sendFramAndWait_N64(byte op) {
+  sendFramOp_N64(op);
+  fixedDelayMs<10>();
+}
+
+byte waitForFram(byte flashramType);
+static void __attribute__((noinline, noclone)) executeFram_N64(byte type) {
+  sendFramOp_N64(0xD2);
+  while (waitForFram(type)) {
+    shortDelayMs(1);
+  }
 }
 
 // Init fram
 void initFram() {
   // FRAM_EXECUTE_CMD
-  sendFramCmd(0xD2000000);
-  fixedDelayMs<10>();
+  sendFramAndWait_N64(0xD2);
   // FRAM_EXECUTE_CMD
-  sendFramCmd(0xD2000000);
-  fixedDelayMs<10>();
+  sendFramAndWait_N64(0xD2);
   //FRAM_STATUS_MODE_CMD
-  sendFramCmd(0xE1000000);
-  fixedDelayMs<10>();
+  sendFramAndWait_N64(0xE1);
 }
 
 void writeFram(byte flashramType) {
@@ -2478,8 +2485,8 @@ void writeFram(byte flashramType) {
           readSdBuffer128();
 
           // FRAM_WRITE_MODE_CMD
-          sendFramCmd(0xB4000000);
-          delay(1);
+          sendFramOp_N64(0xB4);
+          shortDelayMs(1);
 
           // Set the address for the next 128 bytes
           setAddress_N64(0x08000000);
@@ -2492,17 +2499,14 @@ void writeFram(byte flashramType) {
             writeWord_N64(myWord);
           }
           // Delay between each "DMA"
-          delay(1);
+          shortDelayMs(1);
 
           //FRAM_WRITE_OFFSET_CMD + offset
-          sendFramCmd((0xA5000000 | (((bank * 128) + offset) & 0xFFFF)));
-          delay(1);
+          sendFramWords_N64(0xA5, word(bank) * 128 + offset);
+          shortDelayMs(1);
 
           // FRAM_EXECUTE_CMD
-          sendFramCmd(0xD2000000);
-          while (waitForFram(flashramType)) {
-            delay(1);
-          }
+          executeFram_N64(flashramType);
         }
         // Delay between banks
         fixedDelayMs<20>();
@@ -2528,17 +2532,13 @@ void eraseFram() {
 
     // Erase fram
     // 0x4B00007F 0x4B0000FF 0x4B00017F 0x4B0001FF 0x4B00027F 0x4B0002FF 0x4B00037F 0x4B0003FF
-    for (unsigned long bank = 0x4B00007F; bank < 0x4B00047F; bank += 0x80) {
-      sendFramCmd(bank);
+    for (word endPage = 0x007F; endPage < 0x047F; endPage += 0x80) {
+      sendFramWords_N64(0x4B, endPage);
       fixedDelayMs<10>();
       // FRAM_ERASE_MODE_CMD
-      sendFramCmd(0x78000000);
-      fixedDelayMs<10>();
+      sendFramAndWait_N64(0x78);
       // FRAM_EXECUTE_CMD
-      sendFramCmd(0xD2000000);
-      while (waitForFram(flashramType)) {
-        delay(1);
-      }
+      executeFram_N64(flashramType);
     }
   } else {
     fatalSaveTypeN64();
@@ -2550,7 +2550,7 @@ void readFram(byte flashramType) {
   if (saveType == 4) {
     // Put flashram into read mode
     // FRAM_READ_MODE_CMD
-    sendFramCmd(0xF0000000);
+    sendFramOp_N64(0xF0);
     // Read Flashram
     readSram(131072, flashramType);
   } else {
@@ -2562,7 +2562,7 @@ void readFram(byte flashramType) {
 unsigned long verifyFram(byte flashramType) {
   // Put flashram into read mode
   // FRAM_READ_MODE_CMD
-  sendFramCmd(0xF0000000);
+  sendFramOp_N64(0xF0);
   writeErrors = verifySram(131072, flashramType);
   return writeErrors;
 }
@@ -2572,7 +2572,7 @@ unsigned long blankcheck_N64(byte flashramType) {
   writeErrors = 0;
 
   // Put FlashRAM into read mode.
-  sendFramCmd(0xF0000000);
+  sendFramOp_N64(0xF0);
   compareSram_N64(131072, flashramType, true);
   // Return 0 if verified ok, or number of errors
   return writeErrors;
@@ -2588,8 +2588,8 @@ byte waitForFram(byte flashramType) {
   };
 
   // FRAM_STATUS_MODE_CMD
-  sendFramCmd(0xE1000000);
-  delay(1);
+  sendFramOp_N64(0xE1);
+  shortDelayMs(1);
 
   // Set address to Fram status register
   setAddress_N64(0x08000000);
@@ -2610,8 +2610,7 @@ byte waitForFram(byte flashramType) {
 void getFramType() {
 
   // FRAM_STATUS_MODE_CMD
-  sendFramCmd(0xE1000000);
-  fixedDelayMs<10>();
+  sendFramAndWait_N64(0xE1);
 
   // Set address to Fram status register
   setAddress_N64(0x08000000);
@@ -2922,11 +2921,9 @@ void savesummary_N64(boolean checkfound, char crcStr[9], unsigned long timeElaps
   }
 
   //Write the info
-  myFile.print(F("Name\t: "));
-  myFile.println(romName);
+  writeDumpField(F("Name\t: "), romName);
 
-  myFile.print(F("ID\t: "));
-  myFile.println(cartID);
+  writeDumpField(F("ID\t: "), cartID);
 
   myFile.print(F("ROM CRC1: "));
   myFile.println(CRC1);
@@ -2961,8 +2958,7 @@ void savesummary_N64(boolean checkfound, char crcStr[9], unsigned long timeElaps
   myFile.print(F("Version\t: 1."));
   myFile.println(romVersion);
 
-  myFile.print(F("Saved To: "));
-  myFile.println(folder);
+  writeDumpField(F("Saved To: "), folder);
 
 #ifdef ENABLE_RTC
   myFile.print(F("Dumped\t: "));
@@ -3974,7 +3970,7 @@ void writeGameshark_N64() {
     myFile.seek(0);
     for (unsigned long currPage = 0; currPage < fileSize / 2; currPage += 128) {
       // Fill SD buffer with twice the amount since we flash 2 chips
-      myFile.read(sdBuffer, 256);
+      readIntoSdBuffer(256);
 
       //Send page write command to both flashroms
       sendFlashromGamesharkCommand_N64(0xA0A0);
@@ -4004,7 +4000,7 @@ void writeGameshark_N64() {
     for (unsigned long currSector = 0; currSector < fileSize; currSector += 16384) {
       for (unsigned long currSdBuffer = 0; currSdBuffer < 16384; currSdBuffer += 256) {
         // Fill SD buffer
-        myFile.read(sdBuffer, 256);
+        readIntoSdBuffer(256);
         for (unsigned long currByte = 0; currByte < 256; currByte += 2) {
 
           // Send byte program command

@@ -625,7 +625,7 @@ void writeSRAM_SMS() {
 
     if (openSelectedFileForRead()) {
       // Get SRAM size from file, with a maximum of 32KB
-      uint32_t sramSize = myFile.fileSize();
+      uint32_t sramSize = currentFileLength();
       if (sramSize > ((uint32_t)32 * (uint32_t)1024)) {
         sramSize = (uint32_t)32 * (uint32_t)1024;
       }

@@ -236,6 +236,7 @@ class PcSerial : public Stream {
   void flush() override;
 };
 extern PcSerial PcConsole;
+void shortDelayMs(uint8_t ms) __attribute__((noinline, noclone));
 
 // Console only. Keep the two Flash-string overloads separate from display and log output.
 void pcPrintFlash(const __FlashStringHelper* text) __attribute__((noinline, noclone));

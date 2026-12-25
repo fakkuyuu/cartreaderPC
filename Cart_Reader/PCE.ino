@@ -856,7 +856,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
 
     for (int block_index = 0; block_index < 4; block_index++) {
       for (uint16_t c = 0; c < 512; c++) {
-        sdBuffer[c] = myFile.read();
+        sdBuffer[c] = readCurrentFileByte();
       }
       //Unlock Tennokoe Bank RAM
       //Disable interrupts
@@ -884,7 +884,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
       int diffcnt = 0;
       for (int c = 0; c < 512; c += 16) {
         uint8_t ram_b = sdBuffer[c];
-        uint8_t file_b = myFile.read();
+        uint8_t file_b = readCurrentFileByte();
         if (ram_b != file_b) {
           diffcnt++;
         }
@@ -1161,7 +1161,7 @@ void flash_PCE() {
     flash_mode_PCE();
     const size_t BUFSIZE = 512;
     for (unsigned long currAddr = 0; currAddr < fileSize; currAddr += BUFSIZE) {
-      myFile.read(sdBuffer, BUFSIZE);
+      readIntoSdBuffer(BUFSIZE);
 
       if ((uint16_t(currAddr) & 0x0FFFu) == 0) {
         blinkLED();
