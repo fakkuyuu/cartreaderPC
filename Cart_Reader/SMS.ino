@@ -319,7 +319,7 @@ byte readNibble(byte data, byte number) {
 //*****************************************
 static void showSizeP21_SMS() __attribute__((noinline));
 static void showSizeP21_SMS() {
-  print_Msg(cartSize / 1024);
+  printKibibytes(cartSize);
   println_Msg(FS(SharedFlashText::unitKB));
 }
 

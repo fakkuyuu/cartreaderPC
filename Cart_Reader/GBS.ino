@@ -54,7 +54,7 @@ boolean compare_checksum_GBS() {
 
   // last used rom folder
   loadDumpFolderNumber();
-  formatText_P(folder, sizeof(folder), PSTR("GB/ROM/%s/%d"), romName, foldern - 1);
+  formatRomFolder(PSTR("GB/ROM/%s/%d"), foldern - 1);
 
   char calcsumStr[5];
   formatFixedHex(calcsumStr, calc_checksum_GB(fileName), 4);
@@ -281,7 +281,7 @@ void gbSmartFlashMenu() {
         changeToStorageRoot();
 
         loadDumpFolderNumber();
-        formatText_P(fileName, sizeof(fileName), PSTR("GBS%d.bin"), foldern);
+        formatNumberedName(PSTR("GBS%d.bin"), foldern);
         sd.mkdir("GB/GBS", true);
         sd.chdir("GB/GBS");
         foldern = foldern + 1;

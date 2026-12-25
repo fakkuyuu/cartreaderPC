@@ -262,6 +262,17 @@ ConnectedReaderDisplay<U8G2_SSD1306_128X64_NONAME_F_HW_I2C, false> display(U8G2_
 #endif
 #endif
 
+// Share only the coordinates. Keep drawing order and refresh timing at the caller.
+#if defined(ENABLE_LCD) || defined(ENABLE_OLED)
+static void __attribute__((noinline,noclone)) advanceDisplayRow() {
+  display.setCursor(0, display.ty + 8);
+}
+
+static void __attribute__((noinline,noclone)) drawMenuCursor(int row, bool header) {
+  display.drawBox(1, header ? 3 : 8 * row + 11, 3, 3);
+}
+#endif
+
 extern bool errorLvl;
 void rgbLed(byte Color);
 void pcVerificationResult(uint8_t code) {
@@ -276,7 +287,7 @@ void pcVerificationResult(uint8_t code) {
     rgbLed(red_color);
   }
 #if defined(ENABLE_LCD) || defined(ENABLE_OLED)
-  display.setCursor(0, display.ty + 8);
+  advanceDisplayRow();
   if (code == 1) display.print(F("PC verify: OK"));
   else if (code == 2) display.print(F("PC verify: no DB"));
   else display.print(F("PC verify: ERROR"));
@@ -555,6 +566,58 @@ char folder[38];
 // Array that holds the data
 byte sdBuffer[512];
 
+// Keep short wrappers inline in sparse builds.
+#if (defined(ENABLE_GBX) + defined(ENABLE_N64) + defined(ENABLE_MD) + defined(ENABLE_SNES) + defined(ENABLE_NES)) >= 3
+#define PC136_UI_FN __attribute__((noinline, noclone))
+#else
+#define PC136_UI_FN inline __attribute__((always_inline))
+#endif
+// Pass fixed argument lists to the existing formatter, retaining its length result.
+static PC136_UI_FN int formatNumberedName(const char* fmt, int number) {
+  return formatText_P(fileName, sizeof(fileName), fmt, number);
+}
+
+static PC136_UI_FN int formatRomFolder(const char* fmt, int number) {
+  return formatText_P(folder, sizeof(folder), fmt, romName, number);
+}
+
+static PC136_UI_FN int formatTextPair(char* out, size_t capacity, const char* fmt, const char* a, const char* b) {
+  return formatText_P(out, capacity, fmt, a, b);
+}
+
+static PC136_UI_FN bool openNamedFileForRead() {
+  return myFile.open(fileName, O_READ);
+}
+
+static PC136_UI_FN void enterDumpFolder() {
+  sd.mkdir(folder, true);
+  sd.chdir(folder);
+}
+
+// Decimal output only. Widen unsigned byte/word arguments once inside each helper.
+void print_Msg(unsigned long message);
+void println_Msg(unsigned long message);
+static PC136_UI_FN void printSmallNumber(uint16_t value) {
+  print_Msg(static_cast<unsigned long>(value));
+}
+
+static PC136_UI_FN void printSmallNumberLine(uint16_t value) {
+  println_Msg(static_cast<unsigned long>(value));
+}
+
+static PC136_UI_FN void printRomMegabits(uint32_t bytes) {
+  print_Msg(bytes * 8 / 1024 / 1024);
+}
+
+static PC136_UI_FN void printKibibytes(uint32_t bytes) {
+  print_Msg(bytes / 1024);
+}
+
+static PC136_UI_FN void printMebibytes(uint32_t bytes) {
+  print_Msg(bytes / 1048576);
+}
+#undef PC136_UI_FN
+
 // Keep the file object and buffer address at one call site in larger builds.
 // Always query the open handle. A short read, EOF or partial write is observable.
 #if (defined(ENABLE_GBX) + defined(ENABLE_N64) + defined(ENABLE_MD) + defined(ENABLE_SNES) + defined(ENABLE_NES)) >= 2
@@ -579,9 +642,8 @@ static PC136_FILE_FN size_t writeFromSdBuffer(size_t count) {
 }
 #undef PC136_FILE_FN
 
-// Preserve Print overloads and order. Keep single-caller log writes inline
-// when neither a second save log nor a multi-field report is compiled.
-#if defined(ENABLE_NES) || defined(ENABLE_NGP) || (defined(ENABLE_N64) && defined(OPTION_N64_SAVESUMMARY))
+// Share the field writer when a multi-field report is enabled.
+#if defined(ENABLE_NGP) || (defined(ENABLE_N64) && defined(OPTION_N64_SAVESUMMARY))
 #define PC136_REPORT_FN __attribute__((noinline, noclone))
 #else
 #define PC136_REPORT_FN inline __attribute__((always_inline))
@@ -1119,7 +1181,7 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
               && mode != CORE_NES
 #endif
               ) shortDelayMs(100);
-          if (myFile.open(fileName, O_READ)) {
+          if (openNamedFileForRead()) {
             if (!myFile.rename(gamename) && strcasecmp(fileName, gamename) != 0) sdHostError();
             // Close the file:
             closeCurrentFile();
@@ -1227,7 +1289,7 @@ static void reportControlMode(const __FlashStringHelper* mode) {
 #endif
 
 static void setOutputFileName(const char* title, const char* suffix) {
-  formatText_P(fileName, FILENAME_LENGTH, PSTR("%s.%s"), title, suffix);
+  formatTextPair(fileName, FILENAME_LENGTH, PSTR("%s.%s"), title, suffix);
 }
 
 #if defined(ENABLE_GBX) || defined(ENABLE_SNES)
@@ -1253,7 +1315,7 @@ void createDbSaveFolder(const char* system, const char* suffix) {
 }
 
 static void __attribute__((noinline)) finishDbSaveLog(uint32_t startedAt) {
-  if (!myFile.open(fileName, O_READ)) {
+  if (!openNamedFileForRead()) {
     print_Error(FS(SharedFlashText::textCannotReadSavedFileForCRC32));
     return;
   }
@@ -1348,8 +1410,7 @@ void createFolder(const char* system, const char* subfolder, const char* gameNam
     return;
   }
 #endif
-  sd.mkdir(folder, true);
-  sd.chdir(folder);
+  enterDumpFolder();
 }
 
 static void advanceDumpFolderNumber() __attribute__((noinline));
@@ -2724,7 +2785,7 @@ static void progressbarMessage(const __FlashStringHelper* message, bool newline,
   }
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(message);
-  if (newline) display.setCursor(0, display.ty + 8);
+  if (newline) advanceDisplayRow();
 #endif
 }
 
@@ -3644,7 +3705,7 @@ void printWrappedDisplayText(const char* text) {
   while (*text) {
     if (display.tx >= 122) {
       if (display.ty + 8 > 56) break;
-      display.setCursor(0, display.ty + 8);
+      advanceDisplayRow();
     }
     display.print(*text++);
   }
@@ -3728,7 +3789,7 @@ void print_Msg_PaddedHex32(unsigned long message) {
 void println_Msg(String string) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(string);
-  display.setCursor(0, display.ty + 8);
+  advanceDisplayRow();
 #endif
 #ifdef ENABLE_SERIAL
   PcConsole.println(string);
@@ -3741,7 +3802,7 @@ void println_Msg(String string) {
 void println_Msg(byte message, int outputFormat) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(message, outputFormat);
-  display.setCursor(0, display.ty + 8);
+  advanceDisplayRow();
 #endif
 #ifdef ENABLE_SERIAL
   PcConsole.println(message, outputFormat);
@@ -3754,7 +3815,7 @@ void println_Msg(byte message, int outputFormat) {
 void println_Msg(const char myString[]) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   printWrappedDisplayText(myString);
-  display.setCursor(0, display.ty + 8);
+  advanceDisplayRow();
 #endif
 #ifdef ENABLE_SERIAL
   PcConsole.println(myString);
@@ -3767,7 +3828,7 @@ void println_Msg(const char myString[]) {
 void println_Msg(const __FlashStringHelper* string) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(string);
-  display.setCursor(0, display.ty + 8);
+  advanceDisplayRow();
 #endif
 #ifdef ENABLE_SERIAL
   PcConsole.println(string);
@@ -3784,7 +3845,7 @@ void println_Msg(const __FlashStringHelper* string) {
 void println_Msg(long unsigned int message) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(message);
-  display.setCursor(0, display.ty + 8);
+  advanceDisplayRow();
 #endif
 #ifdef ENABLE_SERIAL
   PcConsole.println(message);
@@ -3959,7 +4020,7 @@ void __attribute__((noinline)) browseRootFileWithPathAndClear(const __FlashStrin
 }
 
 void __attribute__((noinline)) appendSelectedFilePath() {
-  if (formatText_P(filePath, sizeof(filePath), PSTR("%s/%s"), filePath, fileName) >= (int)sizeof(filePath))
+  if (formatTextPair(filePath, sizeof(filePath), PSTR("%s/%s"), filePath, fileName) >= (int)sizeof(filePath))
     fatalSdError();
 }
 
@@ -3978,7 +4039,7 @@ static void showHeaderRetryPrompt() {
 
 void __attribute__((noinline)) showRomRevision() {
   print_Msg(FS(FSTRING_REVISION));
-  println_Msg(romVersion);
+  printSmallNumberLine(romVersion);
 }
 
 static void showCartIdentityAndSizeLabel() __attribute__((noinline));
@@ -4113,7 +4174,7 @@ void __attribute__((noinline)) showInvalidChecksumTail() {
 
 void __attribute__((noinline)) showUnknownFlashIdAndWait() {
   println_Msg(FS(SharedFlashText::textUnknownFlashID));
-  println_Msg(flashid);
+  printSmallNumberLine(flashid);
   promptAndWaitForButton();
 }
 
@@ -4592,13 +4653,13 @@ redraw:
 
   // print menu
   standaloneTitle(question);
-  display.setCursor(0, display.ty + 8);
+  advanceDisplayRow();
   for (unsigned char i = 0; i < num_answers; i++) {
     // Add space for the selection dot
     display.print("   ");
     // Print menu item
     display.println(answers[i]);
-    display.setCursor(0, display.ty + 8);
+    advanceDisplayRow();
   }
   display.updateDisplay();
 
@@ -4607,7 +4668,7 @@ redraw:
   choice = default_choice;
 
   // draw selection box
-  display.drawBox(1, 8 * choice + 11, 3, 3);
+  drawMenuCursor(choice, false);
   display.updateDisplay();
 
   unsigned long idleTime = millis();
@@ -4698,7 +4759,7 @@ redraw:
       }
       if (headerAction != BD_NORMAL) {
         display.setDrawColor(0);
-        display.drawBox(1, bootHeaderSelected ? 3 : 8*choice+11, 3, 3);
+        drawMenuCursor(choice, bootHeaderSelected);
         display.setDrawColor(1);
         if (headerAction == BD_PREVIOUS_PAGE) {
           lastPage=currPage; currPage--; break;
@@ -4706,7 +4767,7 @@ redraw:
         bootHeaderSelected = headerAction == BD_HEADER;
         if (headerAction == BD_FIRST) choice=0;
         if (headerAction == BD_LAST) choice=num_answers-1;
-        display.drawBox(1, bootHeaderSelected ? 3 : 8*choice+11, 3, 3);
+        drawMenuCursor(choice, bootHeaderSelected);
         display.updateDisplay();
         idleTime=millis();
 #ifdef PC_MENU
@@ -4722,7 +4783,7 @@ redraw:
     if (b == 1 || b == 2) {
       idleTime = millis();
       display.setDrawColor(0);
-      display.drawBox(1, 8 * choice + 11, 3, 3);
+      drawMenuCursor(choice, false);
       display.setDrawColor(1);
       display.updateDisplay();
 
@@ -4747,7 +4808,7 @@ redraw:
         if (++choice >= num_answers) choice = 0;
       }
 
-      display.drawBox(1, 8 * choice + 11, 3, 3);
+      drawMenuCursor(choice, false);
       display.updateDisplay();
       rgbLed(choice);
     }

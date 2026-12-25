@@ -767,14 +767,13 @@ void read_tennokoe_bank_PCE(int bank_index) {
   println_Msg(F("RAM bank size: 2KB"));
 
   // Get name, add extension and convert to char array for sd lib
-  formatText_P(fileName, sizeof(fileName), PSTR("BANKRAM%d.sav"), bank_index + 1);
+  formatNumberedName(PSTR("BANKRAM%d.sav"), bank_index + 1);
 
   // create a new folder for the save file
   loadDumpFolderNumber();
   changeToStorageRoot();
   formatText_P(folder, sizeof(folder), PSTR("PCE/RAM/%d"), foldern);
-  sd.mkdir(folder, true);
-  sd.chdir(folder);
+  enterDumpFolder();
 
   print_Msg(F("Saving RAM to "));
   print_Msg(folder);

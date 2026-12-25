@@ -1333,8 +1333,7 @@ void dumpCHR_pulsem2(word address) {
 void CreateROMFolderInSD() {
   resetStorageDirectory();
   strcpy(folder, "NES/ROM");
-  sd.mkdir(folder, true);
-  sd.chdir(folder);
+  enterDumpFolder();
 }
 
 // Open the chosen name on the final handle, as for combined ROM dumps.
@@ -1554,7 +1553,7 @@ chooseMapper:
 
   display.setCursor(0, 56 + 8);
   print_Msg(FS(SharedFlashText::textMAPPER));
-  print_Msg(newmapper);
+  printSmallNumber(newmapper);
   printLineAndRefresh(FS(SharedFlashText::textSELECTED));
   fixedDelayMs<500>();
 
@@ -1919,7 +1918,7 @@ void checkStatus_NES() {
 
 static void printNESSettings(void) {
   print_Msg(FS(SharedFlashText::textMapperLabel));
-  println_Msg(mapper);
+  printSmallNumberLine(mapper);
   print_Msg(F("PRG SIZE: "));
   print_Msg(prg);
   println_Msg(FS(SharedFlashText::unitK));

@@ -212,7 +212,7 @@ void sfmFlashMenu() {
 
         // Get name, add extension and convert to char array for sd lib
         loadDumpFolderNumber();
-        formatText_P(fileName, sizeof(fileName), PSTR("SFM%d"), foldern);
+        formatNumberedName(PSTR("SFM%d"), foldern);
         strcat(fileName, ".bin");
         sd.mkdir("NP", true);
         sd.chdir("NP");
@@ -623,13 +623,13 @@ void getCartInfo_SFM() {
   println_Msg(FS(FSTRING_SPACE));
 
   print_Msg(FS(SharedFlashText::textVersion1));
-  println_Msg(romVersion);
+  printSmallNumberLine(romVersion);
 
   print_Msg(FS(FSTRING_CHECKSUM));
   println_Msg(checksumStr);
 
   print_Msg(FS(FSTRING_SIZE));
-  print_Msg(romSize);
+  printSmallNumber(romSize);
   println_Msg(F("Mbit "));
 
   print_Msg(FS(SharedFlashText::textType));
@@ -641,7 +641,7 @@ void getCartInfo_SFM() {
     println_Msg(romType);
 
   print_Msg(FS(SharedFlashText::textBanks));
-  println_Msg(numBanks);
+  printSmallNumberLine(numBanks);
 
   print_Msg(FS(SharedFlashText::textSram));
   print_Msg(sramSize);

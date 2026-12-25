@@ -1367,7 +1367,7 @@ unsigned int calc_checksum_GB(char* fileName) {
   //  int calcFilesize = 0; // unused
   unsigned long i = 0;
   // If file exists
-  if (myFile.open(fileName, O_READ)) {
+  if (openNamedFileForRead()) {
     //calcFilesize = myFile.fileSize() * 8 / 1024 / 1024; // unused
     for (i = 0; i < (currentFileLength() / 512); i++) {
       calcChecksum += checksumSdBlock();
@@ -1397,7 +1397,7 @@ void compare_checksums_GB() {
 
   // last used rom folder
   loadDumpFolderNumber();
-  formatText_P(folder, sizeof(folder), PSTR("GB/ROM/%s/%d"), romName, foldern - 1);
+  formatRomFolder(PSTR("GB/ROM/%s/%d"), foldern - 1);
 
   sd.chdir(folder);
 
@@ -1973,7 +1973,7 @@ void busyCheck_GB(unsigned long address, byte data) {
 static void showFlashBankCount_GB(const __FlashStringHelper* suffix) __attribute__((noinline));
 static void showFlashBankCount_GB(const __FlashStringHelper* suffix) {
   print_Msg(FS(SharedFlashText::textBanks));
-  print_Msg(romBanks);
+  printSmallNumber(romBanks);
   println_Msg(suffix);
   display_Update();
 }
@@ -2334,7 +2334,7 @@ bool writeCFI_GB() {
 
     if (romBanks <= flashBanks) {
       print_Msg(F("Using "));
-      print_Msg(romBanks);
+      printSmallNumber(romBanks);
       print_Msg(FS(SharedFlashText::pathSeparator));
       print_Msg(flashBanks);
       printLineAndRefresh(F(" Banks"));
@@ -2344,7 +2344,7 @@ bool writeCFI_GB() {
       print_Msg(flashBanks);
       println_Msg(F(" banks,"));
       print_Msg(F("but needs "));
-      print_Msg(romBanks);
+      printSmallNumber(romBanks);
       println_Msg(F("."));
       feedbackPressAndReset();
     }

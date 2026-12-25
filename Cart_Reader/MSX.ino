@@ -665,8 +665,7 @@ void readRAM_MSX() {
       // create a new folder for storing ram file
       loadDumpFolderNumber();
       formatText_P(folder, sizeof(folder), PSTR("MSX/RAM/%d"), foldern);
-      sd.mkdir(folder, true);
-      sd.chdir(folder);
+      enterDumpFolder();
     }
 
     clearAndShowSavingFolder();
@@ -846,7 +845,7 @@ void writeRAM_MSX() {
 void printMapperSelection_MSX(int index) {
   clearAndPrintFlash(FS(FSTRING_MAPPER));
   msxmapselect = index;
-  println_Msg(msxmapselect);
+  printSmallNumberLine(msxmapselect);
   printMapper(msxmapselect);
 }
 #endif
@@ -868,7 +867,7 @@ void setMapper_MSX() {
 
   display.setCursor(0, 56);
   print_Msg(FS(SharedFlashText::textMAPPER));
-  print_Msg(newmsxmapper);
+  printSmallNumber(newmsxmapper);
   printLineAndRefresh(FS(SharedFlashText::textSELECTED));
   fixedDelayMs<1000>();
 #else
@@ -1115,7 +1114,7 @@ void checkStatus_MSX() {
   printCurrentSettingsLine();
   printBlankLine();
   print_Msg(FS(SharedFlashText::textMapperLabel));
-  println_Msg(msxmapper);
+  printSmallNumberLine(msxmapper);
   printMapper(msxmapper);
   printRomSizeLabel();
   print_Msg(displayRomCapacityKiB_MSX(msxsize));

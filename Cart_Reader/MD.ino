@@ -1216,13 +1216,13 @@ void getCartInfo_MD() {
   }
   print_Msg(FS(FSTRING_SIZE));
   static const char plus[] PROGMEM = "+";
-  print_Msg(cartSize * 8 / 1024 / 1024);
+  printRomMegabits(cartSize);
   if (SnKmode >= 2 && SnKmode <= 5) {
     print_Msg(FS(plus));
-    print_Msg(cartSizeLockon * 8 / 1024 / 1024);
+    printRomMegabits(cartSizeLockon);
     if (SnKmode == 3) {
       print_Msg(FS(plus));
-      print_Msg(cartSizeSonic2 * 8 / 1024 / 1024);
+      printRomMegabits(cartSizeSonic2);
     }
   }
   println_Msg(FS(SharedFlashText::textMBit));
@@ -2770,7 +2770,7 @@ void force_cartSize_MD() {
 void eraseFlashCFI_MD() {
   for (byte currChip = 0; currChip < totalChipsCFI; currChip++) {
     print_Msg(F("Erasing Chip"));
-    print_Msg(currChip);
+    printSmallNumber(currChip);
     println_Msg("...");
     display_Update();
     eraseFlashCFIChip_MD(currChip);
@@ -2851,7 +2851,7 @@ void writeCFIChip_MD(byte currChip, unsigned long toFlash, unsigned long fileSiz
     println_Msg("...");
   } else {
     print_Msg(" Chip");
-    print_Msg(currChip);
+    printSmallNumber(currChip);
     println_Msg("...");
   }
   display_Update();
@@ -2893,7 +2893,7 @@ void verifyFlashCFI_MD() {
 
 void verifyFlashCFIChip_MD(byte currChip, unsigned long toVerify) {
   print_Msg(F("Verifying Chip"));
-  print_Msg(currChip);
+  printSmallNumber(currChip);
   printLineAndRefresh(FS(SharedFlashText::ellipsis));
 
   blank = 0;
@@ -3013,7 +3013,7 @@ bool identifyCFI_29F800_MD(byte currChip) {
     totalChipsCFI++;
     flashSizeCFI[currChip] = 1048576;
     print_Msg(FS(SharedFlashText::textChip));
-    print_Msg(currChip);
+    printSmallNumber(currChip);
     printLineAndRefresh(F(" 8MBit 29F800"));
     return true;
   }

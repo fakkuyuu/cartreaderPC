@@ -311,7 +311,7 @@ void readROM_GBM(word numBanks) {
 
   // Get name, add extension and convert to char array for sd lib
   loadDumpFolderNumber();
-  formatText_P(fileName, sizeof(fileName), PSTR("GBM%d"), foldern);
+  formatNumberedName(PSTR("GBM%d"), foldern);
   strcat(fileName, ".bin");
   sd.mkdir("NP", true);
   sd.chdir("NP");
@@ -687,7 +687,7 @@ void readMapping_GBM() {
 
   // Get name, add extension and convert to char array for sd lib
   loadDumpFolderNumber();
-  formatText_P(fileName, sizeof(fileName), PSTR("GBM%d"), foldern);
+  formatNumberedName(PSTR("GBM%d"), foldern);
   strcat(fileName, ".map");
   sd.mkdir("NP", true);
   sd.chdir("NP");

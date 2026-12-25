@@ -556,14 +556,13 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
 
   // create a new folder for storing rom file
   loadDumpFolderNumber();
-  formatText_P(folder, sizeof(folder), PSTR("WS/ROM/%s/%d"), romName, foldern);
-  sd.mkdir(folder, true);
-  sd.chdir(folder);
+  formatRomFolder(PSTR("WS/ROM/%s/%d"), foldern);
+  enterDumpFolder();
 #endif
 
   // filling output file path to buffer
   if (outPathBuf != NULL && bufferSize > 0)
-    formatText_P(outPathBuf, bufferSize, PSTR("%s/%s"), folder, fileName);
+    formatTextPair(outPathBuf, bufferSize, PSTR("%s/%s"), folder, fileName);
 
 #if OPTION_WS_ROM_FAST
   showRomOutputFolder(true);

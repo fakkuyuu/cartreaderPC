@@ -1578,7 +1578,7 @@ void readMPK() {
 
   // Get name, add extension and convert to char array for sd lib
   loadDumpFolderNumber();
-  formatText_P(fileName, sizeof(fileName), PSTR("%d.mpk"), foldern);
+  formatNumberedName(PSTR("%d.mpk"), foldern);
 
   // write new folder number back to eeprom
   advanceDumpFolderNumber();
@@ -1647,7 +1647,7 @@ void verifyCRC() {
   }
 
   //open MPK file on sd card
-  if (!myFile.open(fileName, O_READ)) {
+  if (!openNamedFileForRead()) {
     fatalOpenFileError();
   }
 
@@ -3147,7 +3147,7 @@ void flashRepro_N64() {
     // Get rom size from file
     storeCurrentFileSize();
     print_Msg(FS(SharedFlashText::textFileSize));
-    print_Msg(fileSize / 1048576);
+    printMebibytes(fileSize);
     printLineAndRefresh(FS(SharedFlashText::unitMB));
 
     // Compare file size to flashrom size
@@ -3723,7 +3723,7 @@ static void readAndShowFlashFileSize_N64() __attribute__((noinline));
 static void readAndShowFlashFileSize_N64() {
   storeCurrentFileSize();
   clearAndPrintFlash(FS(SharedFlashText::textFileSize));
-  print_Msg(fileSize / 1024);
+  printKibibytes(fileSize);
   printLineAndRefresh(FS(SharedFlashText::unitKBWithSpace));
 }
 

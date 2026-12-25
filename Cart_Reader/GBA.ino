@@ -1303,8 +1303,7 @@ static void __attribute__((noinline)) createRomFile_GBA() {
   setOutputFileName(romName, "gba");
   loadDumpFolderNumber();
   // The fixed directory components stay in flash, not AVR SRAM.
-  const int pathLength = formatText_P(folder, sizeof(folder),
-                                    gbaRomFolderFormat, romName, foldern);
+  const int pathLength = formatRomFolder(gbaRomFolderFormat, foldern);
   if (pathLength < 0 || pathLength >= (int)sizeof(folder)) {
     print_FatalError(F("GBA ROM path too long"));
   }
@@ -1817,7 +1816,7 @@ boolean compare_checksum_GBA() {
 
   // last used rom folder
   loadDumpFolderNumber();
-  formatText_P(folder, sizeof(folder), gbaRomFolderFormat, romName, foldern - 1);
+  formatRomFolder(gbaRomFolderFormat, foldern - 1);
 #if OPTION_GBA_SD_CRC_MODE == 0
   sd.chdir(folder);
 #else
@@ -1832,7 +1831,7 @@ boolean compare_checksum_GBA() {
 #endif
 
   // If file exists
-  if (myFile.open(fileName, O_READ)) {
+  if (openNamedFileForRead()) {
     // Read rom header
 #if OPTION_GBA_SD_CRC_MODE == 2
     if (strict) {
@@ -3331,7 +3330,7 @@ void flashRepro_GBA(boolean option) {
     print_Msg(FS(SharedFlashText::textID));
     print_Msg(flashid_str);
     print_Msg(FS(SharedFlashText::textSize));
-    print_Msg(cartSize / 0x100000);
+    printMebibytes(cartSize);
     println_Msg(FS(SharedFlashText::unitMB));
     // MX29GL128E or MSP55LV128(N)
     if (flashid == 0x227E) {
@@ -3382,7 +3381,7 @@ void flashRepro_GBA(boolean option) {
       // Get rom size from file
       storeCurrentFileSize();
       print_Msg(FS(SharedFlashText::textFileSize));
-      print_Msg(fileSize / 0x100000);
+      printMebibytes(fileSize);
       printLineAndRefresh(FS(SharedFlashText::unitMB));
 
       // Select the 369-in-1 block before showing the erase caption.

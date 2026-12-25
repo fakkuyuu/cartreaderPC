@@ -372,10 +372,10 @@ void getCartInfo_VB() {
     println_Msg(F("Unknown (set manually)"));
   }
   else if (cartSize < 0x100000) {
-    print_Msg(cartSize / 1024);
+    printKibibytes(cartSize);
     println_Msg(FS(SharedFlashText::textKBit));
   } else {
-    print_Msg(cartSize * 8 / 1024 / 1024);
+    printRomMegabits(cartSize);
     println_Msg(FS(SharedFlashText::textMBit));
   }
 

@@ -876,7 +876,7 @@ void getCartInfo_SNES() {
   else if (romSpeed == 3)
     println_Msg(F("FastROM"));
   else
-    println_Msg(romSpeed);
+    printSmallNumberLine(romSpeed);
 
   print_Msg(F("ICs: ROM "));
   struct SnesChipText {
@@ -958,7 +958,7 @@ void getCartInfo_SNES() {
     print_Msg(FS(SharedFlashText::unitMBWithSpace));
   }
   print_Msg(F(" ("));
-  print_Msg(numBanks);
+  printSmallNumber(numBanks);
   println_Msg(F(" banks)"));
 
   //print_Msg(F("Chips: "));
@@ -987,7 +987,7 @@ void getCartInfo_SNES() {
 
 static bool snesSaveTitleIsUnique(const char* headerCrc) {
   char key[16];
-  formatText_P(key, sizeof(key), PSTR(",%s,%s,"), checksumStr, headerCrc);
+  formatTextPair(key, sizeof(key), PSTR(",%s,%s,"), checksumStr, headerCrc);
   uint8_t line = 0;
   uint8_t column = 0;
   bool match = true;
@@ -1041,7 +1041,7 @@ void checkAltConf(char crcStr[9]) {
     bool indexedLookup = myFile.isPc() && PcLink::hasHostSnesLookup();
     if (myFile.isPc()) {
       char pcQuery[14];
-      formatText_P(pcQuery, sizeof(pcQuery), PSTR("%s,%s"), checksumStr, crcStr);
+      formatTextPair(pcQuery, sizeof(pcQuery), PSTR("%s,%s"), checksumStr, crcStr);
       myFile.findRecord(255, pcQuery, nullptr, &unique);
     } else {
       char query[13];
@@ -1102,14 +1102,14 @@ void checkAltConf(char crcStr[9]) {
             // Correct size
             println_Msg(F("Correcting size"));
             print_Msg(FS(FSTRING_SIZE));
-            print_Msg(romSize);
+            printSmallNumber(romSize);
             print_Msg(FS(correctionArrow));
-            print_Msg(romSize2);
+            printSmallNumber(romSize2);
             println_Msg(FS(SharedFlashText::textMbit + 1));
             print_Msg(FS(SharedFlashText::textBanks));
-            print_Msg(numBanks);
+            printSmallNumber(numBanks);
             print_Msg(FS(correctionArrow));
-            println_Msg(numBanks2);
+            printSmallNumberLine(numBanks2);
             display_Update();
             fixedDelayMs<1000>();
             romSize = romSize2;
@@ -1295,7 +1295,7 @@ unsigned int calc_checksum(char* fileName, char* folder) {
     sd.chdir(folder);
 
   // If file exists
-  if (myFile.open(fileName, O_READ)) {
+  if (openNamedFileForRead()) {
     calcFilesize = currentFileLength() * 8 / 1024 / 1024;
 
     // Nintendo Power (SF Memory Cassette)
