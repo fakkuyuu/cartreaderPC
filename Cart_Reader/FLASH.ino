@@ -597,44 +597,51 @@ byte selectFlashtype(boolean option) {
   return selectionByte;
 }
 
+// All auto-detected chip capacities are multiples of 128 KiB.
+// Expand the one-byte block count once at the shared store.
+static void setChipSize128K(byte blocks) __attribute__((noinline,noclone));
+static void setChipSize128K(byte blocks) {
+  WRITE_STATE32(flashSize, (unsigned long)blocks << 17);
+}
+
 // IDs shared by the 8- and 16-bit programmers. Only the wide MX29F1610
 // display has a blank line after its model name.
 static bool identifyCommonFlash(bool wide) {
   if (flashid == 0xC2F1) {
     println_Msg(UI_SHARED(textMX29F1610Detected));
     if (wide) printEmptyRamLine();
-    WRITE_STATE32(flashSize, 2097152);
+    setChipSize128K(16);
   } else if (flashid == 0xC2F3) {
     println_Msg(UI_SHARED(textMX29F1601Detected));
-    WRITE_STATE32(flashSize, 2097152);
+    setChipSize128K(16);
   } else if (flashid == 0xC2F9) {
     println_Msg(UI_SHARED(textMX29L3211Detected));
     println_Msg(FS(ATTENTION_3_3V));
-    WRITE_STATE32(flashSize, 4194304);
+    setChipSize128K(32);
   } else if ((flashid == 0xC2C4) || (flashid == 0xC249)) {
     println_Msg(UI_SHARED(textMX29LV160Detected));
     println_Msg(FS(ATTENTION_3_3V));
-    WRITE_STATE32(flashSize, 2097152);
+    setChipSize128K(16);
   } else if ((flashid == 0xC2A7) || (flashid == 0xC2A8)) {
     println_Msg(UI_SHARED(textMX29LV320Detected));
     println_Msg(FS(ATTENTION_3_3V));
-    WRITE_STATE32(flashSize, 4194304);
+    setChipSize128K(32);
   } else if ((flashid == 0xC2C9) || (flashid == 0xC2CB)) {
     println_Msg(UI_SHARED(textMX29LV640Detected));
     println_Msg(FS(ATTENTION_3_3V));
-    WRITE_STATE32(flashSize, 8388608);
+    setChipSize128K(64);
   } else if ((flashid == 0x0149) || (flashid == 0x01C4)) {
     println_Msg(UI_SHARED(textAM29LV160Detected));
     println_Msg(FS(ATTENTION_3_3V));
-    WRITE_STATE32(flashSize, 2097152);
+    setChipSize128K(16);
   } else if ((flashid == 0x01F9) || (flashid == 0x01F6)) {
     println_Msg(UI_SHARED(textAM29LV320Detected));
     println_Msg(FS(ATTENTION_3_3V));
-    WRITE_STATE32(flashSize, 4194304);
+    setChipSize128K(32);
   } else if (flashid == 0x01D7) {
     println_Msg(UI_SHARED(textAM29LV640Detected));
     println_Msg(FS(ATTENTION_3_3V));
-    WRITE_STATE32(flashSize, 8388608);
+    setChipSize128K(64);
   } else {
     return false;
   }
@@ -659,71 +666,71 @@ idtheflash:
     // Known type 2 chip.
   } else if (flashid == 0x0141) {
     println_Msg(UI_TEXT("AM29F032B detected"));
-    WRITE_STATE32(flashSize, 4194304);
+    setChipSize128K(32);
     flashromType = 1;
   } else if (flashid == 0x01AD) {
     println_Msg(UI_TEXT("AM29F016B detected"));
-    WRITE_STATE32(flashSize, 2097152);
+    setChipSize128K(16);
     flashromType = 1;
   } else if (flashid == 0x20AD) {
     println_Msg(UI_TEXT("AM29F016D detected"));
-    WRITE_STATE32(flashSize, 2097152);
+    setChipSize128K(16);
     flashromType = 1;
   } else if (flashid == 0x04AD) {
     println_Msg(UI_TEXT("MBM29F016A detected"));
-    WRITE_STATE32(flashSize, 2097152);
+    setChipSize128K(16);
     flashromType = 1;
   } else if (flashid == 0x04D4) {
     println_Msg(UI_TEXT("MBM29F033C detected"));
-    WRITE_STATE32(flashSize, 4194304);
+    setChipSize128K(32);
     flashromType = 1;
   } else if (flashid == 0x04D5) {
     println_Msg(UI_TEXT("MBM29F080C detected"));
-    WRITE_STATE32(flashSize, 1048576);
+    setChipSize128K(8);
     flashromType = 1;
   } else if (flashid == 0x0458) {
     println_Msg(UI_TEXT("MBM29F800BA detected"));
-    WRITE_STATE32(flashSize, 1048576);
+    setChipSize128K(8);
     flashromType = 2;
   } else if (flashid == 0x01AB) {
     println_Msg(UI_TEXT("AM29F400AB detected"));
-    WRITE_STATE32(flashSize, 131072 * 4);
+    setChipSize128K(4);
     flashromType = 2;
   } else if (flashid == 0x0423) {
     println_Msg(UI_TEXT("MBM29F400TC detected"));
-    WRITE_STATE32(flashSize, 131072 * 4);
+    setChipSize128K(4);
     flashromType = 2;
   } else if (flashid == 0x0422) {
     println_Msg(UI_TEXT("MBM29F400BC detected"));
-    WRITE_STATE32(flashSize, 131072 * 4);
+    setChipSize128K(4);
     flashromType = 2;
   } else if (flashid == 0x0158) {
     println_Msg(UI_TEXT("AM29F800BB detected"));
-    WRITE_STATE32(flashSize, 1048576);
+    setChipSize128K(8);
     flashromType = 2;
   } else if (flashid == 0x01A3) {
     println_Msg(UI_TEXT("AM29LV033C detected"));
-    WRITE_STATE32(flashSize, 131072 * 32);
+    setChipSize128K(32);
     flashromType = 1;
   } else if (flashid == 0x017E) {
     // S29GL032M
     if (readByte_Flash(28) == 0x1A) {
       println_Msg(UI_TEXT("S29GL032M detected"));
-      WRITE_STATE32(flashSize, 4194304);
+      setChipSize128K(32);
       sectorSize = 65536;
       bufferSize = 32;
     }
     // S29GL064M
     else if (readByte_Flash(28) == 0x10) {
       println_Msg(UI_TEXT("S29GL064M detected"));
-      WRITE_STATE32(flashSize, 8388608);
+      setChipSize128K(64);
       sectorSize = 65536;
       bufferSize = 32;
     }
     // Unknown S29GL type
     else {
       println_Msg(UI_TEXT("Unknown S29GL Type"));
-      WRITE_STATE32(flashSize, 8388608);
+      setChipSize128K(64);
       sectorSize = 65536;
       bufferSize = 32;
     }
@@ -733,7 +740,7 @@ idtheflash:
     // LH28F016SUT
     println_Msg(UI_TEXT("LH28F016SUT detected"));
     println_Msg(UI_TEXT("ATTENTION 3/5 setting"));
-    WRITE_STATE32(flashSize, 2097152);
+    setChipSize128K(16);
     sectorSize = 65536;
     bufferSize = 256;
     flashromType = 3;
@@ -742,15 +749,15 @@ idtheflash:
     print_Msg(UI_TEXT("E28F"));
     switch (flashid & 0x00f0) {
       case 0x60:
-        WRITE_STATE32(flashSize, 131072 * 32);
+        setChipSize128K(32);
         print_Msg(F("320"));
         break;
       case 0x70:
-        WRITE_STATE32(flashSize, 131072 * 64);
+        setChipSize128K(64);
         print_Msg(F("640"));
         break;
       case 0x80:
-        WRITE_STATE32(flashSize, 131072 * 128);
+        setChipSize128K(128);
         print_Msg(F("128"));
         break;
     }
@@ -760,15 +767,15 @@ idtheflash:
     flashromType = 3;
   } else if (flashid == 0xBFB7) {
     println_Msg(UI_TEXT("39F040 detected"));
-    WRITE_STATE32(flashSize, 524288);
+    setChipSize128K(4);
     flashromType = 1;
   } else if (flashid == 0xBFB6) {
     println_Msg(UI_TEXT("39F020 detected"));
-    WRITE_STATE32(flashSize, 262144);
+    setChipSize128K(2);
     flashromType = 1;
   } else if (flashid == 0xBFB5) {
     println_Msg(UI_TEXT("39F010 detected"));
-    WRITE_STATE32(flashSize, 131072);
+    setChipSize128K(1);
     flashromType = 1;
   } else if (secondID == 1) {
     // Read ID a second time using a different command (type 1 flashrom)
@@ -838,7 +845,7 @@ void id_Flash16() {
   } else if (flashid == 0xC2FC) {
     println_Msg(UI_TEXT("MX26L6420 detected"));
     println_Msg(FS(ATTENTION_3_3V));
-    WRITE_STATE32(flashSize, 8388608);
+    setChipSize128K(64);
     flashromType = 2;
   } else {
     print_FatalError(UI_SHARED(textUnknownFlashrom));

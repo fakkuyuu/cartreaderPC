@@ -3927,20 +3927,6 @@ void println_Msg(const char myString[]) {
 #endif
 }
 
-#ifdef ENABLE_GLOBAL_LOG
-// Compare the two Flash strings in place. Longer prompts with these
-// prefixes are filtered too, just as in the original buffered comparison.
-static bool hasLogPrefix(const __FlashStringHelper* text, const char* prefix, byte length) {
-  const char* ptr = reinterpret_cast<const char*>(text);
-  while (length--) {
-    const byte c = pgm_read_byte(ptr++);
-    if (c != pgm_read_byte(prefix++)) return false;
-    if (!c) break;
-  }
-  return true;
-}
-#endif
-
 void println_Msg(const __FlashStringHelper* string) {
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
   display.print(string);
@@ -3950,8 +3936,9 @@ void println_Msg(const __FlashStringHelper* string) {
   pcPrintlnFlash(string);
 #endif
 #ifdef ENABLE_GLOBAL_LOG
-  if (!hasLogPrefix(string, SharedFlashText::textPressButton, 14) &&
-      !hasLogPrefix(string, FSTRING_SELECT_FILE, 10)) {
+  char myBuffer[15];
+  strlcpy_P(myBuffer, (char*)string, 15);
+  if ((strncmp_P(myBuffer, SharedFlashText::textPressButton, 14) != 0) && (strncmp_P(myBuffer, FSTRING_SELECT_FILE, 10) != 0)) {
     if (shouldWriteDisplayLog()) myLog.println(string);
   }
 #endif
