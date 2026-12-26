@@ -1,0 +1,50 @@
+{
+  "id": "pc136-size-33",
+  "base": "98d1deb7c579730d6df942a4d7033c16feed795c",
+  "candidates": [
+    {
+      "id": "pc136-r33-flash-programmer-v1",
+      "head": "f34eeb608c52487f0cc5d16f26ffa242bf61ebf3",
+      "target": "PC136 standalone Flash8 and Flash16 with the 14-system cartridge repro configuration",
+      "functions": [
+        "formatText_P",
+        "formatFlashLowerHex",
+        "applyCFIQueryMode",
+        "reproCfiKindR10",
+        "applyReproCfiModeR10",
+        "identifyCommonFlash",
+        "id_Flash8",
+        "id_Flash16",
+        "identifyCFI_Flash",
+        "idFlash16",
+        "idFlash28FXXX",
+        "idFlash29F032",
+        "idFlash29F1610",
+        "idFlash39SF040",
+        "setupCFI",
+        "epromMenu",
+        "setup_Eprom",
+        "flashMenu",
+        "printFlash",
+        "printFlash16",
+        "print_Eprom",
+        "adjustFileSizeOffset",
+        "reproCFIMenu",
+        "flashromCPS_Cartridge",
+        "id_SIMM2x8",
+        "id_SIMM4x8",
+        "printSIMM4x8",
+        "gbSmartWriteFlash",
+        "mdCartMenu",
+        "n64CartMenu",
+        "verifyFram",
+        "flashRepro_N64",
+        "flashGameshark_N64",
+        "flashXplorer_N64",
+        "write_SFM",
+        "vboyMenu"
+      ],
+      "description": "Use the shared fixed-width formatters, bounded selected paths and numeric CFI signatures in the programmer. Share chip identification and four-chip offset handling. Measure these changes separately from the common bounded text cursor and verification stores. Verify both all-Flash configurations against rebuilt R32 images alongside the 101 historical profiles."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "key": "usual-HW3-programmer-1",
+    "both": {
+      "flash": 247470,
+      "ram": 4922,
+      "sha256": "9c9c9914b04ef11323def2be085a97b1e351c820e8a63eff62a81051e73b6a88"
+    }
+  },
+  {
+    "key": "usual-HW5-programmer-1",
+    "both": {
+      "flash": 244700,
+      "ram": 5300,
+      "sha256": "69b78ecee9a8e38e541cc1156d799b1111d16441a70576a1a3bb083edbf29e72"
+    }
+  }
+]
