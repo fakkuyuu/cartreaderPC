@@ -54,6 +54,11 @@ def run(d,ref):
     src = subprocess.check_output(["git","show",ref+":Cart_Reader/PcStorage.cpp"],text=True)
     path = src[src.index("static bool __attribute__((noinline,noclone)) physicalRootPath",src.index("// Preserve each caller")):src.index("static bool __attribute__((noinline)) openRemoteDatabase")]
     ops = src[src.index("enum class RootOp" if "enum class RootOp" in src else "bool HybridSdFs::mkdir"):src.index("bool HybridSdFs::selectPhysical")]
+    # Include the actual AVR option guard. Host builds use its empty expansion.
+    if "PC136_SD_OPT(" in ops:
+        macro = src.index("#define PC136_SD_OPT(")
+        start = src.rindex("\n#if ", 0, macro)
+        ops = src[start:src.index("\n#endif", macro)+len("\n#endif")] + "\n" + ops
     cpp=d/"test.cpp"
     # R28 shares the real console functions with the directory error path.
     # Keep the original captured output and the pre-wrapper baseline.

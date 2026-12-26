@@ -6,6 +6,7 @@ on:
       - 'Cart_Reader/**'
       - '!Cart_Reader/data/**'
       - 'pc/test_sd_log_bulk.cpp'
+      - '.github/scripts/pc136-sd-path-test.py'
       - 'tests/pc136-size-16/check.py'
       - 'tests/pc136-size-23/offline/check.py'
       - 'tests/pc136-size-30/offline/verify.py'
