@@ -18,7 +18,7 @@ for path in root.glob("measurements-*-attempt-*"):
 for shard, (_, path) in latest.items():
     f = path / f"shard-{shard}.json"
     if f.exists():
-        records.extend(json.common(f.read_text()))
+        records.extend(json.loads(f.read_text()))
 index = {r["key"]: r for r in records}
 ordered = [index[r["key"]] for r in plan() if r["key"] in index]
 (root / "measurements.json").write_text(
