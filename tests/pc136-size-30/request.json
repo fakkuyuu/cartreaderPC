@@ -3,8 +3,8 @@
   "base": "b79be768d50b7aa261668efbd113977c5dc97196",
   "candidates": [
     {
-      "id": "pc136-r30-menu-sd-log-n64-mib-v1",
-      "head": "b978121515c5c136a1953ab6f9b3e04b835545f7",
+      "id": "pc136-r30-menu-sd-log-n64-mib-v2",
+      "head": "f958c782c04e4d4db737a8f145909404add01a1c",
       "target": "PC136 AVR menu and SD setup code, common file opens, log invalidation and N64 repro size",
       "functions": [
         "draw_progressbar", "gbxMenu", "gbMenu", "gbmMenu", "getCartInfo_GB", "gbaMenu",
@@ -25,7 +25,7 @@
         "readSRAM_VB", "verifySRAM_VB", "readROM_WS", "writeEEPROM_WS", "verifyEEPROM_WS",
         "writeSRAM_WS", "verifySRAM_WS", "writeWitchOS_WS"
       ],
-      "description": "Use measured per-function AVR GCC 15.2 options, share the SD log parser reset and identical file-open failure paths, and hold N64 flash ID results in MiB until needed. Keep both Intel reset sizes and all success bodies. Measure the four groups and the linked sketch against R29."
+      "description": "Use measured per-function AVR GCC 15.2 options, share the SD log parser reset and identical file-open failure paths, and hold N64 flash ID results in MiB until needed. Allow modules without save_log to discard the cache. Keep both Intel reset sizes and all success bodies. Measure the four groups and the linked sketch against R29."
     }
   ]
 }

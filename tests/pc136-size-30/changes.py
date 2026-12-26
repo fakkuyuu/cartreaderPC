@@ -108,7 +108,13 @@ def storage(name, s):
         return once(s, ' public:\n', ''' public:
   // All invalidation paths must also discard any partial prefix or CR.
 #if defined(__AVR_ATmega2560__) && defined(__GNUC__) && !defined(__clang__)
+  // Only cores that call save_log() read the cache. Inline other resets
+  // so dead stores and the entire ten-byte cache can be eliminated.
+#if defined(ENABLE_GBX) || defined(ENABLE_MD) || defined(ENABLE_N64) || defined(ENABLE_NES) || defined(ENABLE_SMS) || defined(ENABLE_SNES)
   __attribute__((noinline,noclone))
+#else
+  __attribute__((always_inline))
+#endif
 #endif
   void reset() { *this = SdLogLastHeader(); }
 
