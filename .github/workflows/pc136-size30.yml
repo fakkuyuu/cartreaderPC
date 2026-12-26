@@ -7,6 +7,7 @@ on:
       - '!Cart_Reader/data/**'
       - 'pc/test_sd_log_bulk.cpp'
       - 'tests/pc136-size-16/check.py'
+      - 'tests/pc136-size-23/offline/check.py'
       - 'tests/pc136-size-30/offline/verify.py'
       - 'tests/pc136-size-30/request.json'
       - 'tests/pc136-size-30/*.py'

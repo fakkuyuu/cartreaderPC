@@ -30,6 +30,9 @@ def generate(ref,new):
         names[:1]=['sendReproCommandR4_SFM','selectMappingPage_SFM','resetMappingPair_SFM']
     if not new: names.remove('sendReproCommandR4_SFM')
     body=''.join(definition(sfm,n) for n in names)
+    # R30 shares the same open and fatal SD error branch with other readers.
+    if 'requireOutputOrSdError();' in body:
+        body=definition(source(ref,'Cart_Reader.ino'),'requireOutputOrSdError')+body
     if new:
         body+=definition(msx,'readBlocks_MSX')
     body+=definition(msx,'readSegment_MSX')+definition(msx,'readMappedBanksR89_MSX')
