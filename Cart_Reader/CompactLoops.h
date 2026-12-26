@@ -40,7 +40,11 @@ void visitSramBanks_SNES(byte,long,long,long,void (*)(byte,long,long,byte),byte)
 #endif
 
 #if defined(ENABLE_MSX)
+// The MSX-only image is 70 bytes smaller with the default. Limit this
+// option to the measured combinations that also include SNES.
+#if defined(ENABLE_SNES)
 void readROM_MSX() __attribute__((optimize("no-split-wide-types")));
+#endif
 static void readMappedBanksR89_MSX(uint16_t,uint8_t,uint8_t,uint16_t) __attribute__((optimize("no-move-loop-invariants")));
 #endif
 
