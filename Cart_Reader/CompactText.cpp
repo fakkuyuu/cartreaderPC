@@ -1,8 +1,6 @@
 #include "CompactText.h"
 #include <stdarg.h>
 #include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
 #include <avr/pgmspace.h>
 
 int formatText_P(char* out, size_t capacity, const char* format, ...) {
@@ -31,7 +29,7 @@ int formatText_P(char* out, size_t capacity, const char* format, ...) {
       continue;
     }
     const char* text;
-    char digits[6];  // 16-bit magnitude plus terminator
+    char digits[sizeof(unsigned) * 5 / 2 + 1];  // 5 decimal digits on AVR, plus NUL
     if (c == 's') {
       text = va_arg(args, const char*);
     } else {
@@ -52,10 +50,18 @@ int formatText_P(char* out, size_t capacity, const char* format, ...) {
       } else {
         value = va_arg(args, unsigned);
       }
-      utoa(value, digits, c == 'x' || c == 'X' ? 16 : 10);
-      if (c == 'X') strupr(digits);
-      for (int8_t i = strlen(digits); i < width; ++i) put('0');
-      text = digits;
+      // Fill backwards, counting padding as each digit is produced.
+      const uint8_t radix = (c == 'x' || c == 'X') ? 16 : 10;
+      char* first = digits + sizeof(digits) - 1;
+      *first = 0;
+      do {
+        const uint8_t digit = value % radix;
+        value /= radix;
+        *--first = digit < 10 ? '0' + digit : (c == 'X' ? 'A' : 'a') + digit - 10;
+        --width;
+      } while (value);
+      while (width-- > 0) put('0');
+      text = first;
     }
     while (*text) put(*text++);
   }

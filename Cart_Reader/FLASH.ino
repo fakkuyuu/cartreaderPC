@@ -111,7 +111,7 @@ static const char flashMenuItemRead[] PROGMEM = "Read";
 static const char flashMenuItemErase[] PROGMEM = "Erase";
 static const char flashMenuItemPrint[] PROGMEM = "Print";
 
-// 8bit Flash menu items
+// 8- and 16-bit Flash menu items
 static const char* const menuOptionsFLASH8[] PROGMEM = { flashMenuItemBlankcheck, flashMenuItemErase, flashMenuItemRead, flashMenuItemWrite, flashMenuItemID, flashMenuItemPrint, FSTRING_RESET };
 
 #ifndef ENABLE_FLASH16
@@ -133,9 +133,6 @@ static const char flashMenuItem3[] PROGMEM = "PLCC32 to SNES";
 static const char flashMenuItem4[] PROGMEM = "Eprom";
 static const char flashMenuItem5[] PROGMEM = "16bit Flash";
 static const char* const menuOptionsFlash[] PROGMEM = { flashMenuItem1, flashMenuItem2, flashMenuItem3, flashMenuItem4, flashMenuItem5, FSTRING_RESET };
-
-// 16bit Flash menu items
-static const char* const menuOptionsFLASH16[] PROGMEM = { flashMenuItemBlankcheck, flashMenuItemErase, flashMenuItemRead, flashMenuItemWrite, flashMenuItemID, flashMenuItemPrint, FSTRING_RESET };
 
 // Eprom menu items
 static const char epromMenuItem4[] PROGMEM = "Verify";
@@ -265,6 +262,45 @@ void readOnlyMode() {
   blankLineAndUpdate();
 }
 
+// FLASH16 also uses the LV640 writer for 0xC2FC. FLASH8 handles the
+// manual selection (ID zero) separately.
+static bool usesLv640Writer() {
+  switch (flashid) {
+    case 0xC2C4: case 0xC249: case 0xC2A7: case 0xC2A8: case 0xC2C9: case 0xC2CB:
+    case 0x0149: case 0x01C4: case 0x01F9: case 0x01F6: case 0x01D7:
+      return true;
+    default:
+      return false;
+  }
+}
+
+static void startProgrammerTimer() {
+  time = millis();
+}
+
+static void stopProgrammerTimer() {
+  time = 0;
+}
+
+static void selectProgrammerFile() {
+  filePath[0] = '\0';
+  changeToStorageRoot();
+  fileBrowser(FS(FSTRING_SELECT_FILE));
+  display_Clear();
+  startProgrammerTimer();
+}
+
+static void showProgrammerTime(bool narrow) {
+  if (!time) return;
+  // Preserve the extra space before the colon on the 8-bit menu.
+  if (narrow)
+    print_Msg(UI_SHARED(textOperationTook));
+  else
+    print_Msg(UI_TEXT("Operation took: "));
+  print_Msg((millis() - time) / 1000, DEC);
+  printLineAndRefresh(F("s"));
+}
+
 void flashromMenu8() {
   // create menu with title and 7 options to choose from
   unsigned char mainMenu;
@@ -275,7 +311,7 @@ void flashromMenu8() {
   switch (mainMenu) {
     case 0:
       clearAndRefreshFlashLine(FS(SharedFlashText::textBlankcheck));
-      time = millis();
+      startProgrammerTimer();
       resetFlash8();
       blankcheck_Flash();
       break;
@@ -288,7 +324,7 @@ void flashromMenu8() {
         rgbLed(black_color);
         printBlankLine();
         printLineAndRefresh(UI_SHARED(textPleaseWait));
-        time = millis();
+        startProgrammerTimer();
 
         switch (flashromType) {
           case 1: eraseFlash29F032(); break;
@@ -304,18 +340,14 @@ void flashromMenu8() {
       break;
 
     case 2:
-      time = millis();
+      startProgrammerTimer();
       resetFlash8();
       readFlash();
       break;
 
     case 3:
       if (flashromType != 0) {
-        filePath[0] = '\0';
-        changeToStorageRoot();
-        fileBrowser(FS(FSTRING_SELECT_FILE));
-        display_Clear();
-        time = millis();
+        selectProgrammerFile();
 
         switch (flashromType) {
           case 1:
@@ -326,7 +358,7 @@ void flashromMenu8() {
               writeFlash29F1601();
             else if ((flashid == 0xC2F1) || (flashid == 0xC2F9))
               writeFlash29F1610();
-            else if ((flashid == 0xC2C4) || (flashid == 0xC249) || (flashid == 0xC2A7) || (flashid == 0xC2A8) || (flashid == 0xC2C9) || (flashid == 0xC2CB) || (flashid == 0x0149) || (flashid == 0x01C4) || (flashid == 0x01F9) || (flashid == 0x01F6) || (flashid == 0x01D7))
+            else if (usesLv640Writer())
               writeFlash29LV640();
             else if (flashid == 0x017E)
               writeFlash29GL(sectorSize, bufferSize);
@@ -353,7 +385,7 @@ void flashromMenu8() {
       break;
 
     case 4:
-      time = 0;
+      stopProgrammerTimer();
       display_Clear();
       resetFlash8();
       println_Msg(UI_SHARED(textIDFlashrom));
@@ -370,24 +402,20 @@ void flashromMenu8() {
       break;
 
     case 5:
-      time = 0;
+      stopProgrammerTimer();
       clearAndRefreshFlashLine(FS(SharedFlashText::textPrintFirst70Bytes));
       resetFlash8();
       printFlash(70);
       break;
 
     case 6:
-      time = 0;
+      stopProgrammerTimer();
       clearAndUpdateDisplay();
       resetFlash8();
       resetArduino();
       break;
   }
-  if (time != 0) {
-    print_Msg(UI_SHARED(textOperationTook));
-    print_Msg((millis() - time) / 1000, DEC);
-    printLineAndRefresh(F("s"));
-  }
+  showProgrammerTime(true);
   // Prints string out of the common strings array either with or without newline
   print_STR(press_button_STR, 0);
   updateDisplayAndWait();
@@ -398,20 +426,20 @@ void flashromMenu16() {
   // create menu with title "Flashrom Writer 16" and 7 options to choose from
   unsigned char mainMenu;
   // Copy menuOptions out of progmem
-  mainMenu = chooseFlashMenuOption(F("Flashrom Writer 16"), menuOptionsFLASH16, 7);
+  mainMenu = chooseFlashMenuOption(F("Flashrom Writer 16"), menuOptionsFLASH8, 7);
 
   // wait for user choice to come back from the question box menu
   switch (mainMenu) {
     case 0:
       clearAndRefreshFlashLine(FS(SharedFlashText::textBlankcheck));
-      time = millis();
+      startProgrammerTimer();
       resetFlash16();
       blankcheck16();
       break;
 
     case 1:
       clearAndRefreshFlashLine(F("Erase Flashrom"));
-      time = millis();
+      startProgrammerTimer();
       resetFlash16();
       eraseFlash16();
       printLineAndRefresh(UI_TEXT("Flashrom erased."));
@@ -419,20 +447,16 @@ void flashromMenu16() {
 
     case 2:
       display_Clear();
-      time = millis();
+      startProgrammerTimer();
       resetFlash16();
       readFlash16();
       break;
 
     case 3:
-      filePath[0] = '\0';
-      changeToStorageRoot();
-      fileBrowser(FS(FSTRING_SELECT_FILE));
-      display_Clear();
-      time = millis();
+      selectProgrammerFile();
       if (flashid == 0xC2F3) {
         writeFlash16_29F1601();
-      } else if ((flashid == 0xC2C4) || (flashid == 0xC249) || (flashid == 0xC2A7) || (flashid == 0xC2A8) || (flashid == 0xC2C9) || (flashid == 0xC2CB) || (flashid == 0x0149) || (flashid == 0x01C4) || (flashid == 0x01F9) || (flashid == 0x01F6) || (flashid == 0x01D7) || (flashid == 0xC2FC)) {
+      } else if (usesLv640Writer() || flashid == 0xC2FC) {
         writeFlash16_29LV640();
       } else {
         writeFlash16();
@@ -444,7 +468,7 @@ void flashromMenu16() {
       break;
 
     case 4:
-      time = 0;
+      stopProgrammerTimer();
       clearAndPrintFlashLine(UI_SHARED(textIDFlashrom));
       idFlash16();
       printBlankLine();
@@ -454,24 +478,20 @@ void flashromMenu16() {
       break;
 
     case 5:
-      time = 0;
+      stopProgrammerTimer();
       clearAndRefreshFlashLine(FS(SharedFlashText::textPrintFirst70Bytes));
       resetFlash16();
       printFlash16(70);
       break;
 
     case 6:
-      time = 0;
+      stopProgrammerTimer();
       clearAndUpdateDisplay();
       resetFlash16();
       resetArduino();
       break;
   }
-  if (time != 0) {
-    print_Msg(UI_TEXT("Operation took: "));
-    print_Msg((millis() - time) / 1000, DEC);
-    printLineAndRefresh(F("s"));
-  }
+  showProgrammerTime(false);
   wait();
 }
 
@@ -485,22 +505,18 @@ void epromMenu() {
   switch (mainMenu) {
     case 0:
       clearAndRefreshFlashLine(FS(SharedFlashText::textBlankcheck));
-      time = millis();
+      startProgrammerTimer();
       blankcheck_Eprom();
       break;
 
     case 1:
       display_Clear();
-      time = millis();
+      startProgrammerTimer();
       read_Eprom();
       break;
 
     case 2:
-      filePath[0] = '\0';
-      changeToStorageRoot();
-      fileBrowser(FS(FSTRING_SELECT_FILE));
-      display_Clear();
-      time = millis();
+      selectProgrammerFile();
       write_Eprom();
       fixedDelayMs<1000>();
       verify_Eprom();
@@ -512,27 +528,23 @@ void epromMenu() {
       fileBrowser(F("Verify against"));
       appendSelectedFilePath();
       display_Clear();
-      time = millis();
+      startProgrammerTimer();
       verify_Eprom();
       break;
 
     case 4:
       display_Clear();
-      time = millis();
+      startProgrammerTimer();
       print_Eprom(80);
       break;
 
     case 5:
-      time = 0;
+      stopProgrammerTimer();
       clearAndUpdateDisplay();
       resetArduino();
       break;
   }
-  if (time != 0) {
-    print_Msg(UI_TEXT("Operation took: "));
-    print_Msg((millis() - time) / 1000, DEC);
-    printLineAndRefresh(F("s"));
-  }
+  showProgrammerTime(false);
   wait();
 }
 #endif
@@ -1497,6 +1509,12 @@ void resetFlash29F032() {
   fixedDelayMs<500>();
 }
 
+static void readProgrammerId(byte deviceAddress) {
+  flashid = word(readByte_Flash(0)) << 8;
+  flashid |= readByte_Flash(deviceAddress);
+  formatWordHex(flashid_str, flashid);
+}
+
 void idFlash39SF040() {
   // Set data pins to output
   dataOut();
@@ -1509,9 +1527,7 @@ void idFlash39SF040() {
   dataIn8();
 
   // Read the two id bytes into a string
-  flashid = readByte_Flash(0) << 8;
-  flashid |= readByte_Flash(1);
-  formatWordHex(flashid_str, flashid);
+  readProgrammerId(1);
 }
 
 void idFlash29F032() {
@@ -1525,9 +1541,7 @@ void idFlash29F032() {
   dataIn8();
 
   // Read the two id bytes into a string
-  flashid = readByte_Flash(0) << 8;
-  flashid |= readByte_Flash(1);
-  formatWordHex(flashid_str, flashid);
+  readProgrammerId(1);
 }
 static void waitFlashEraseD7P52() __attribute__((noinline));
 static void waitFlashEraseD7P52() {
@@ -1763,9 +1777,7 @@ void idFlash29F1610() {
   dataIn8();
 
   // Read the two id bytes into a string
-  flashid = readByte_Flash(0) << 8;
-  flashid |= readByte_Flash(2);
-  formatWordHex(flashid_str, flashid);
+  readProgrammerId(2);
 }
 
 byte readStatusReg() {
@@ -1985,9 +1997,7 @@ void idFlash28FXXX() {
   dataIn8();
 
   // Read the two id bytes into a string
-  flashid = readByte_Flash(0) << 8;
-  flashid |= readByte_Flash(1);
-  formatWordHex(flashid_str, flashid);
+  readProgrammerId(1);
 }
 
 void resetFlash28FXXX() {
@@ -2132,34 +2142,36 @@ void writeFlashLH28F0XX() {
 /******************************************
   Common flashrom functions
 *****************************************/
+static void updateFlashProgress(uint32_t processed, uint32_t total, unsigned long address) {
+  draw_progressbar(processed, total);
+  if (address % 25600 == 0) blinkLED();
+}
+
+static void readFlashBlock(unsigned long address) {
+  for (int c = 0; c < 512; ++c) sdBuffer[c] = readByte_Flash(address + c);
+}
+
 void blankcheck_Flash() {
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = flashSize;
+  uint32_t totalProgressBar = READ_STATE32(flashSize);
   startProgressBar(totalProgressBar);
 
   blank = 1;
-  for (unsigned long currBuffer = 0; currBuffer < flashSize; currBuffer += 512) {
-    // Fill buffer
-    for (int c = 0; c < 512; c++) {
-      // Read byte
-      sdBuffer[c] = readByte_Flash(currBuffer + c);
-    }
+  for (unsigned long currBuffer = 0; currBuffer < READ_STATE32(flashSize); currBuffer += 512) {
+    readFlashBlock(currBuffer);
     // Check if all bytes are 0xFF
     for (uint32_t currByte = 0; currByte < 512; currByte++) {
       if (sdBuffer[currByte] != 0xFF) {
         currByte = 512;
-        currBuffer = flashSize;
+        currBuffer = READ_STATE32(flashSize);
         blank = 0;
       }
     }
     // Update progress bar
     processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
-    // Blink led
-    if (currBuffer % 25600 == 0)
-      blinkLED();
+    updateFlashProgress(processedProgressBar, totalProgressBar, currBuffer);
   }
   if (blank) {
     printLineAndRefresh(UI_TEXT("Flashrom is empty"));
@@ -2167,6 +2179,20 @@ void blankcheck_Flash() {
     printBlankLine();
     print_Error(UI_SHARED(textErrorNotBlank));
   }
+}
+
+// Reversed single-chip ExROMs wrap at 4 MiB (8 MiB image), or skip
+// a 2 MiB hole and continue at 4 MiB (6 MiB image). Keep the progress
+// counter independent of the physical chip address.
+static unsigned long nextReproBlock(unsigned long address) {
+  if (address == 4194304 && READ_STATE32(fileSize) == 8388608) {
+    rewindCurrentFile();
+  } else if (address == 2097152 && READ_STATE32(fileSize) == 6291456) {
+    rewindCurrentFile();
+    address = 4194304;
+    WRITE_STATE32(fileSize, 8388608);
+  }
+  return address;
 }
 
 void verifyFlash() {
@@ -2186,14 +2212,8 @@ void verifyFlash(byte currChip, byte totalChips, boolean reversed) {
     startProgressBar(totalProgressBar);
 
     for (unsigned long currByte = 0; currByte < READ_STATE32(fileSize); currByte += 512) {
-      if ((reversed) && (currChip == 1) && (totalChips == 1) && (READ_STATE32(fileSize) == 8388608) && (currByte == 4194304)) {
-        rewindCurrentFile();
-      }
-      if ((reversed) && (currChip == 1) && (totalChips == 1) && (READ_STATE32(fileSize) == 6291456) && (currByte == 2097152)) {
-        rewindCurrentFile();
-        currByte = 4194304;
-        fileSize = 8388608;
-      }
+      if (reversed && currChip == 1 && totalChips == 1)
+        currByte = nextReproBlock(currByte);
 
       //fill sdBuffer
       readSdBufferBlock();
@@ -2204,10 +2224,7 @@ void verifyFlash(byte currChip, byte totalChips, boolean reversed) {
       }
       // Update progress bar
       processedProgressBar += 512;
-      draw_progressbar(processedProgressBar, totalProgressBar);
-      // Blink led
-      if (currByte % 25600 == 0)
-        blinkLED();
+      updateFlashProgress(processedProgressBar, totalProgressBar, currByte);
     }
     if (blank == 0) {
       printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
@@ -2230,20 +2247,15 @@ void readFlash() {
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = flashSize;
+  uint32_t totalProgressBar = READ_STATE32(flashSize);
   startProgressBar(totalProgressBar);
 
-  for (unsigned long currByte = 0; currByte < flashSize; currByte += 512) {
-    for (int c = 0; c < 512; c++) {
-      sdBuffer[c] = readByte_Flash(currByte + c);
-    }
+  for (unsigned long currByte = 0; currByte < READ_STATE32(flashSize); currByte += 512) {
+    readFlashBlock(currByte);
     writeSdBufferBlock();
     // Update progress bar
     processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
-    // Blink led
-    if (currByte % 25600 == 0)
-      blinkLED();
+    updateFlashProgress(processedProgressBar, totalProgressBar, currByte);
   }
 
   // Close the file:
@@ -2395,24 +2407,19 @@ void eraseFlash16() {
   busyCheck16();
 }
 
+// Addresses on both 16-bit buses count words. The device selection is
+// outside each pin transaction. SD blocks store the low byte first.
+static word readProgrammerWord(bool eprom, unsigned long address) {
+  return eprom ? readWord_Eprom(address) : readWord_Flash(address);
+}
+
 static void blankcheckWordP52(bool eprom) {
-
   printLineAndRefresh(UI_SHARED(textPleaseWait));
-
   blank = 1;
-  if (eprom) {
-    for (unsigned long currWord = 0; currWord < flashSize / 2; currWord++) {
-      if (readWord_Eprom(currWord) != 0xFFFF) {
-        currWord = flashSize / 2;
-        blank = 0;
-      }
-    }
-  } else {
-    for (unsigned long currByte = 0; currByte < flashSize / 2; currByte++) {
-      if (readWord_Flash(currByte) != 0xFFFF) {
-        currByte = flashSize / 2;
-        blank = 0;
-      }
+  for (unsigned long address = 0; address < READ_STATE32(flashSize) / 2; ++address) {
+    if (readProgrammerWord(eprom, address) != 0xFFFF) {
+      blank = 0;
+      break;
     }
   }
   if (blank) {
@@ -2426,92 +2433,80 @@ void blankcheck16() {
   blankcheckWordP52(false);
 }
 
-void verifyFlash16() {
-  if (openVerifyFlashFile()) {
-    blank = 0;
-    word d = 0;
-    for (unsigned long currByte = 0; currByte < READ_STATE32(fileSize) / 2; currByte += 256) {
-      //fill sdBuffer
-      readSdBufferBlock();
-      for (int c = 0; c < 256; c++) {
-        word currWord = ((sdBuffer[d + 1] << 8) | sdBuffer[d]);
-
-        if (readWord_Flash(currByte + c) != currWord) {
-          blank++;
-        }
-        d += 2;
-      }
-      d = 0;
+static void verifyProgrammerWords(bool eprom) {
+  if (!openVerifyFlashFile()) return;
+  blank = 0;
+  for (unsigned long base = 0; base < READ_STATE32(fileSize) / 2; base += 256) {
+    readSdBufferBlock();
+    const byte* src = sdBuffer;
+    for (word c = 0; c < 256; ++c) {
+      const word expected = src[0] | (word(src[1]) << 8);
+      if (readProgrammerWord(eprom, base + c) != expected) ++blank;
+      src += 2;
     }
-    if (blank == 0) {
-      printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
-    } else {
-      println_Msg(UI_SHARED(textVerificationERROR));
-      print_Msg(blank);
-      print_Error(UI_TEXT("B did not verify."));
-      display_Update();
-    }
-    // Close the file:
-    closeCurrentFile();
   }
+  if (!blank) {
+    if (eprom)
+      printLineAndRefresh(UI_TEXT("Eprom verified OK"));
+    else
+      printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
+  } else {
+    println_Msg(UI_SHARED(textVerificationERROR));
+    print_Msg(blank);
+    if (eprom)
+      print_Error(UI_TEXT(" words did not verify."));
+    else
+      print_Error(UI_TEXT("B did not verify."));
+    display_Update();
+  }
+  closeCurrentFile();
 }
 
-void readFlash16() {
-  // Reset to root directory
+void verifyFlash16() {
+  verifyProgrammerWords(false);
+}
+
+static void readProgrammerWords(bool eprom) {
   changeToStorageRoot();
-
   createFolderAndOpenFile("FLASH", NULL, "FL", "bin");
-
-  word d = 0;
-  for (unsigned long currByte = 0; currByte < flashSize / 2; currByte += 256) {
-    for (word c = 0; c < 256; c++) {
-      word currWord = readWord_Flash(currByte + c);
-      // Split word into two bytes
-      // Right
-      sdBuffer[d + 1] = ((currWord >> 8) & 0xFF);
-      // Left
-      sdBuffer[d] = (currWord & 0xFF);
-      d += 2;
+  for (unsigned long base = 0; base < READ_STATE32(flashSize) / 2; base += 256) {
+    byte* dest = sdBuffer;
+    for (word c = 0; c < 256; ++c) {
+      const word value = readProgrammerWord(eprom, base + c);
+      *dest++ = lowByte(value);
+      *dest++ = highByte(value);
     }
     writeSdBufferBlock();
-    d = 0;
   }
-
-  // Close the file:
   closeCurrentFile();
   printLineAndRefresh(UI_TEXT("Finished reading."));
 }
 
-void printFlash16(int numBytes) {
-  /*
-    right_byte = short_val & 0xFF;
-    left_byte = ( short_val >> 8 ) & 0xFF
-    short_val = ( ( left_byte & 0xFF ) << 8 ) | ( right_byte & 0xFF );
-  */
+void readFlash16() {
+  readProgrammerWords(false);
+}
 
+static void printProgrammerWords(bool eprom, int numBytes) {
   char buf[3];
-
-  for (int currByte = 0; currByte < numBytes / 2; currByte += 5) {
-    // 5 words per line
-    for (int c = 0; c < 5; c++) {
-      word currWord = readWord_Flash(currByte + c);
-
-      // Split word into two bytes
-      byte left_byte = currWord & 0xFF;
-      byte right_byte = (currWord >> 8) & 0xFF;
-
-
-      formatByteHex(buf, left_byte);
-      // Now print the significant bits
-      print_Msg(buf);
-
-      formatByteHex(buf, right_byte);
-      // Now print the significant bits
-      print_Msg(buf);
+  for (int base = 0; base < numBytes / 2; base += 5) {
+    for (int c = 0; c < 5; ++c) {
+      word value = readProgrammerWord(eprom, base + c);
+      for (byte i = 0; i < 2; ++i) {
+        if (eprom)
+          formatFlashLowerHex(buf, lowByte(value));
+        else
+          formatByteHex(buf, lowByte(value));
+        print_Msg(buf);
+        value >>= 8;
+      }
     }
     printEmptyRamLine();
   }
   display_Update();
+}
+
+void printFlash16(int numBytes) {
+  printProgrammerWords(false, numBytes);
 }
 
 // Delay between write operations based on status register
@@ -2695,29 +2690,7 @@ void blankcheck_Eprom() {
 }
 
 void read_Eprom() {
-  // Reset to root directory
-  changeToStorageRoot();
-
-  createFolderAndOpenFile("FLASH", NULL, "FL", "bin");
-
-  word d = 0;
-  for (unsigned long currWord = 0; currWord < flashSize / 2; currWord += 256) {
-    for (word c = 0; c < 256; c++) {
-      word myWord = readWord_Eprom(currWord + c);
-      // Split word into two bytes
-      // Right
-      sdBuffer[d + 1] = ((myWord >> 8) & 0xFF);
-      // Left
-      sdBuffer[d] = (myWord & 0xFF);
-      d += 2;
-    }
-    writeSdBufferBlock();
-    d = 0;
-  }
-
-  // Close the file:
-  closeCurrentFile();
-  printLineAndRefresh(UI_TEXT("Finished reading."));
+  readProgrammerWords(true);
 }
 
 void write_Eprom() {
@@ -2768,59 +2741,11 @@ void write_Eprom() {
 }
 
 void verify_Eprom() {
-  if (openVerifyFlashFile()) {
-    blank = 0;
-    word d = 0;
-    for (unsigned long currWord = 0; currWord < (READ_STATE32(fileSize) / 2); currWord += 256) {
-      //fill sdBuffer
-      readSdBufferBlock();
-      for (int c = 0; c < 256; c++) {
-        word myWord = (((sdBuffer[d + 1] & 0xFF) << 8) | (sdBuffer[d] & 0xFF));
-
-        if (readWord_Eprom(currWord + c) != myWord) {
-          blank++;
-        }
-        d += 2;
-      }
-      d = 0;
-    }
-    if (blank == 0) {
-      printLineAndRefresh(UI_TEXT("Eprom verified OK"));
-    } else {
-      println_Msg(UI_SHARED(textVerificationERROR));
-      print_Msg(blank);
-      print_Error(UI_TEXT(" words did not verify."));
-      display_Update();
-    }
-    // Close the file:
-    closeCurrentFile();
-  }
+  verifyProgrammerWords(true);
 }
 
 void print_Eprom(int numBytes) {
-  char buf[3];
-
-  for (int currByte = 0; currByte < numBytes / 2; currByte += 5) {
-    // 5 words per line
-    for (int c = 0; c < 5; c++) {
-      word currWord = readWord_Eprom(currByte + c);
-
-      // Split word into two bytes
-      byte left_byte = currWord & 0xFF;
-      byte right_byte = (currWord >> 8) & 0xFF;
-
-
-      formatFlashLowerHex(buf, left_byte);
-      // Now print the significant bits
-      print_Msg(buf);
-
-      formatFlashLowerHex(buf, right_byte);
-      // Now print the significant bits
-      print_Msg(buf);
-    }
-    printEmptyRamLine();
-  }
-  display_Update();
+  printProgrammerWords(true, numBytes);
 }
 
 #endif
@@ -3040,14 +2965,8 @@ void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {
     startProgressBar(totalProgressBar);
 
     for (unsigned long currAddr = 0; currAddr < READ_STATE32(fileSize); currAddr += 512) {
-      if ((reversed) && (currChip == 1) && (totalChips == 1) && (READ_STATE32(fileSize) == 8388608) && (currAddr == 4194304)) {
-        rewindCurrentFile();
-      }
-      if ((reversed) && (currChip == 1) && (totalChips == 1) && (READ_STATE32(fileSize) == 6291456) && (currAddr == 2097152)) {
-        rewindCurrentFile();
-        currAddr = 4194304;
-        fileSize = 8388608;
-      }
+      if (reversed && currChip == 1 && totalChips == 1)
+        currAddr = nextReproBlock(currAddr);
 
       readSdBufferBlock();
 
