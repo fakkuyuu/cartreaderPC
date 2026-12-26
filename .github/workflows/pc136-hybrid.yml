@@ -1,10 +1,10 @@
-name: PC136 R30 Windows profile checks
+name: PC136 R31 Windows profile checks
 on:
   push:
-    branches: [experiment/pc136-size-30]
+    branches: [experiment/pc136-size-31]
     paths:
       - 'Cart_Reader/data/PC136/**'
-      - 'tests/pc136-size-30/measurements.json'
+      - 'tests/pc136-size-31/measurements.json'
       - 'tests/pc136-size-19/**'
       - '.github/workflows/pc136-hybrid.yml'
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
           fetch-depth: 0
       - run: |
           set -eo pipefail
-          request=tests/pc136-size-30/request.json
+          request=tests/pc136-size-31/request.json
           ref=$(jq -er .candidates[0].head "$request")
           git merge-base --is-ancestor "$ref" HEAD
           git diff --exit-code "$ref" HEAD -- Cart_Reader/ ':!Cart_Reader/data/'
@@ -59,22 +59,22 @@ jobs:
           ./.github/scripts/package-portable.ps1
           $log = Get-Content "$env:RUNNER_TEMP/ide-check/avr-build/pc136-local/report.txt"
           $log
-          $images = Get-Content 'tests/pc136-size-30/measurements.json' -Raw | ConvertFrom-Json
+          $images = Get-Content 'tests/pc136-size-31/measurements.json' -Raw | ConvertFrom-Json
           $target = ($images | Where-Object { $_.key -eq 'basic-HW3-0' }).both
           $expected = "linked $($target.flash) $($target.ram) $($target.sha256)"
           if (!($log -match '^known basic-HW3-0 ') -or !($log -contains $expected)) {
-            throw 'Expected verified R30 image from the packaged IDE'
+            throw 'Expected verified R31 image from the packaged IDE'
           }
       - uses: actions/upload-artifact@v4
         with:
-          name: PC136-R30-Portable-Windows
+          name: PC136-R31-Portable-Windows
           path: ${{ runner.temp }}/CartReaderPC-PC136-Portable.zip
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: PC136-R30-Sketch
+          name: PC136-R31-Sketch
           path: ${{ runner.temp }}/sketch.zip
           compression-level: 0
           if-no-files-found: error
