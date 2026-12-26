@@ -455,7 +455,7 @@ void gbSmartWriteFlash() {
   print_STR(verifying_STR, 0);
   display_Update();
 
-  writeErrors = gbSmartVerifyFlash();
+  WRITE_STATE32(writeErrors, gbSmartVerifyFlash());
   if (READ_STATE32(writeErrors) == 0) {
     showOkAndUpdate();
   } else {

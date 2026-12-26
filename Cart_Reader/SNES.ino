@@ -116,14 +116,14 @@ void reproCFIMenu() {
   switch (snsReproCFI) {
     case 0:
       setupCFI();
-      flashSize = 2097152;
+      WRITE_STATE32(flashSize, 2097152);
       writeCFI_Flash(1, 1, 0);
       verifyFlash(1, 1, 0);
       break;
 
     case 1:
       setupCFI();
-      flashSize = 4194304;
+      WRITE_STATE32(flashSize, 4194304);
       // Write first rom chip
       writeCFI_Flash(1, 2, 0);
       verifyFlash(1, 2, 0);
@@ -145,7 +145,7 @@ void reproCFIMenu() {
 
     case 2:
       setupCFI();
-      flashSize = 4194304;
+      WRITE_STATE32(flashSize, 4194304);
       writeCFI_Flash(1, 1, 0);
       verifyFlash(1, 1, 0);
       break;
@@ -153,7 +153,7 @@ void reproCFIMenu() {
     case 3:
       //reversed = reproEXMenu();
       setupCFI();
-      flashSize = 8388608;
+      WRITE_STATE32(flashSize, 8388608);
       // Write first rom chip
       writeCFI_Flash(1, 2, reversed);
       verifyFlash(1, 2, reversed);
@@ -176,7 +176,7 @@ void reproCFIMenu() {
     case 4:
       //reversed = reproEXMenu();
       setupCFI();
-      flashSize = 8388608;
+      WRITE_STATE32(flashSize, 8388608);
       // Write first rom chip
       writeCFI_Flash(1, 4, reversed);
       verifyFlash(1, 4, reversed);
@@ -225,7 +225,7 @@ void reproCFIMenu() {
     case 5:
       //reversed = reproEXMenu();
       setupCFI();
-      flashSize = 8388608;
+      WRITE_STATE32(flashSize, 8388608);
       writeCFI_Flash(1, 1, reversed);
       verifyFlash(1, 1, reversed);
       break;

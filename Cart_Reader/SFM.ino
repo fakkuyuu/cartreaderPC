@@ -1420,7 +1420,7 @@ void write_SFM(int startBank, uint32_t pos) {
       // Checking for errors
       print_STR(verifying_STR, 0);
       display_Update();
-      writeErrors = verifyFlash_SFM(startBank, pos);
+      WRITE_STATE32(writeErrors, verifyFlash_SFM(startBank, pos));
       if (READ_STATE32(writeErrors) == 0) {
         showOkAndUpdate();
       } else {

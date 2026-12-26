@@ -384,7 +384,7 @@ void mdCartMenu() {
           display_Clear();
           enableSram_MD(1);
           writeSram_MD();
-          writeErrors = verifySram_MD();
+          WRITE_STATE32(writeErrors, verifySram_MD());
           enableSram_MD(0);
           if (READ_STATE32(writeErrors) == 0) {
             printLineAndRefresh(UI_SHARED(textSramVerifiedOK));

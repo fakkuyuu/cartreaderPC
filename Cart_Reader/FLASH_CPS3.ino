@@ -162,7 +162,7 @@ void flashromCPS_Cartridge() {
         println_Msg(FS(SharedFlashText::textPleaseWait));
         display_Update();
         char crcStr[9];
-        sprintf(crcStr, "%08lX", calculateCRC(fileName, filePath, 0));
+        formatFixedHex(crcStr, calculateCRC(fileName, filePath, 0), 8);
         setCartridgePatchData(crcStr);
         display_Clear();
         time = millis();
@@ -872,7 +872,7 @@ void id_SIMM2x8() {
 
   if (flashids[6] == flashids[7]) {
     flashid = flashids[7];
-    sprintf(flashid_str, "%04X", flashid);
+    formatWordHex(flashid_str, flashid);
     okFlash = 2;
     for (byte i = 0; i < 6; i++) {
       if (flashid == flashids[i])
@@ -1188,7 +1188,7 @@ void id_SIMM4x8() {
   uint8_t okFlash = 0;
 
   flashid = flashids[7];
-  sprintf(flashid_str, "%04X", flashid);
+  formatWordHex(flashid_str, flashid);
   for (byte i = 4; i < 8; i++) {
     if (flashid == flashids[i])
       okFlash += 1;
@@ -1477,11 +1477,11 @@ void printSIMM4x8(int numBytes) {
       byte left_byte = currWord & 0xFF;
       byte right_byte = (currWord >> 8) & 0xFF;
 
-      sprintf(buf, "%.2X", left_byte);
+      formatByteHex(buf, left_byte);
       // Now print the significant bits
       print_Msg(buf);
 
-      sprintf(buf, "%.2X", right_byte);
+      formatByteHex(buf, right_byte);
       // Now print the significant bits
       print_Msg(buf);
       enable64LSB();
@@ -1491,11 +1491,11 @@ void printSIMM4x8(int numBytes) {
       left_byte = currWord & 0xFF;
       right_byte = (currWord >> 8) & 0xFF;
 
-      sprintf(buf, "%.2X", left_byte);
+      formatByteHex(buf, left_byte);
       // Now print the significant bits
       print_Msg(buf);
 
-      sprintf(buf, "%.2X", right_byte);
+      formatByteHex(buf, right_byte);
       // Now print the significant bits
       print_Msg(buf);
     }

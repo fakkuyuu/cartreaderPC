@@ -53,33 +53,7 @@ bool openFlashFile() {
   return openFileOnSD();
 }
 
-// Shared CFI query-mode classification for GB and standalone Flash.
-static bool applyCFIQueryMode(const char* cfiQRYx8, const char* cfiQRYx16) __attribute__((noinline));
-static bool applyCFIQueryMode(const char* cfiQRYx8, const char* cfiQRYx16) {
-  if (strcmp(cfiQRYx8, "515259") == 0) {
-    println_Msg(UI_SHARED(textNormalCFIX8Mode));
-    flashX16Mode = false;
-    flashSwitchLastBits = false;
-  } else if (strcmp(cfiQRYx8, "52515A") == 0) {
-    println_Msg(UI_SHARED(textSwitchedCFIX8Mode));
-    flashX16Mode = false;
-    flashSwitchLastBits = true;
-  } else if (strcmp(cfiQRYx16, "515259") == 0) {
-    println_Msg(UI_SHARED(textNormalCFIX16Mode));
-    flashX16Mode = true;
-    flashSwitchLastBits = false;
-  } else if (strcmp(cfiQRYx16, "52515A") == 0) {
-    println_Msg(UI_SHARED(textSwitchedCFIX16Mode));
-    flashX16Mode = true;
-    flashSwitchLastBits = true;
-  } else {
-    return false;
-  }
-  return true;
-}
-// Numeric CFI signature classification for cartridge repro. The standalone
-// programmer keeps its existing string-based path.
-#ifdef ENABLE_FLASH
+// Numeric CFI signatures shared by the cartridge and standalone programmers.
 static byte reproCfiKindR10(word q, word r, word y) __attribute__((noinline,noclone));
 static byte reproCfiKindR10(word q, word r, word y) {
   if (q == 0x51 && r == 0x52 && y == 0x59) return 1;
@@ -110,7 +84,6 @@ static bool applyReproCfiModeR10(byte x8, byte x16) {
   }
   return true;
 }
-#endif
 #endif
 
 #ifdef ENABLE_FLASH8
@@ -181,7 +154,7 @@ void flashMenu() {
   switch (flashSlot) {
     case 0:
       setupCFI();
-      flashSize = 8388608;
+      WRITE_STATE32(flashSize, 8388608);
       writeCFI_Flash(1, 1, 0);
       verifyFlash();
       print_STR(press_button_STR, 0);
@@ -238,7 +211,7 @@ void flashMenu() {
   switch (flashMode) {
     case 0:
       setupCFI();
-      flashSize = 8388608;
+      WRITE_STATE32(flashSize, 8388608);
       writeCFI_Flash(1, 1, 0);
       verifyFlash();
       print_STR(press_button_STR, 0);
@@ -279,7 +252,7 @@ void setupCFI() {
   display_Clear();
   setup_Flash8();
   identifyCFI_Flash();
-  sprintf(filePath, "%s/%s", filePath, fileName);
+  appendSelectedFilePath();
   display_Clear();
 }
 
@@ -537,7 +510,7 @@ void epromMenu() {
       filePath[0] = '\0';
       changeToStorageRoot();
       fileBrowser(F("Verify against"));
-      sprintf(filePath, "%s/%s", filePath, fileName);
+      appendSelectedFilePath();
       display_Clear();
       time = millis();
       verify_Eprom();
@@ -612,6 +585,51 @@ byte selectFlashtype(boolean option) {
   return selectionByte;
 }
 
+// IDs shared by the 8- and 16-bit programmers. Only the wide MX29F1610
+// display has a blank line after its model name.
+static bool identifyCommonFlash(bool wide) {
+  if (flashid == 0xC2F1) {
+    println_Msg(UI_SHARED(textMX29F1610Detected));
+    if (wide) printEmptyRamLine();
+    WRITE_STATE32(flashSize, 2097152);
+  } else if (flashid == 0xC2F3) {
+    println_Msg(UI_SHARED(textMX29F1601Detected));
+    WRITE_STATE32(flashSize, 2097152);
+  } else if (flashid == 0xC2F9) {
+    println_Msg(UI_SHARED(textMX29L3211Detected));
+    println_Msg(FS(ATTENTION_3_3V));
+    WRITE_STATE32(flashSize, 4194304);
+  } else if ((flashid == 0xC2C4) || (flashid == 0xC249)) {
+    println_Msg(UI_SHARED(textMX29LV160Detected));
+    println_Msg(FS(ATTENTION_3_3V));
+    WRITE_STATE32(flashSize, 2097152);
+  } else if ((flashid == 0xC2A7) || (flashid == 0xC2A8)) {
+    println_Msg(UI_SHARED(textMX29LV320Detected));
+    println_Msg(FS(ATTENTION_3_3V));
+    WRITE_STATE32(flashSize, 4194304);
+  } else if ((flashid == 0xC2C9) || (flashid == 0xC2CB)) {
+    println_Msg(UI_SHARED(textMX29LV640Detected));
+    println_Msg(FS(ATTENTION_3_3V));
+    WRITE_STATE32(flashSize, 8388608);
+  } else if ((flashid == 0x0149) || (flashid == 0x01C4)) {
+    println_Msg(UI_SHARED(textAM29LV160Detected));
+    println_Msg(FS(ATTENTION_3_3V));
+    WRITE_STATE32(flashSize, 2097152);
+  } else if ((flashid == 0x01F9) || (flashid == 0x01F6)) {
+    println_Msg(UI_SHARED(textAM29LV320Detected));
+    println_Msg(FS(ATTENTION_3_3V));
+    WRITE_STATE32(flashSize, 4194304);
+  } else if (flashid == 0x01D7) {
+    println_Msg(UI_SHARED(textAM29LV640Detected));
+    println_Msg(FS(ATTENTION_3_3V));
+    WRITE_STATE32(flashSize, 8388608);
+  } else {
+    return false;
+  }
+  flashromType = 2;
+  return true;
+}
+
 void id_Flash8() {
   // Test if 28FXXX series flash (type 3 flashrom)
   idFlash28FXXX();
@@ -625,116 +643,75 @@ idtheflash:
   print_Msg(UI_SHARED(textFlashID));
   println_Msg(flashid_str);
 
-  if (flashid == 0xC2F1) {
-    println_Msg(UI_SHARED(textMX29F1610Detected));
-    flashSize = 2097152;
-    flashromType = 2;
-  } else if (flashid == 0xC2F3) {
-    println_Msg(UI_SHARED(textMX29F1601Detected));
-    flashSize = 2097152;
-    flashromType = 2;
-  } else if (flashid == 0xC2F9) {
-    println_Msg(UI_SHARED(textMX29L3211Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 4194304;
-    flashromType = 2;
-  } else if ((flashid == 0xC2C4) || (flashid == 0xC249)) {
-    println_Msg(UI_SHARED(textMX29LV160Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 2097152;
-    flashromType = 2;
-  } else if ((flashid == 0xC2A7) || (flashid == 0xC2A8)) {
-    println_Msg(UI_SHARED(textMX29LV320Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 4194304;
-    flashromType = 2;
-  } else if ((flashid == 0xC2C9) || (flashid == 0xC2CB)) {
-    println_Msg(UI_SHARED(textMX29LV640Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 8388608;
-    flashromType = 2;
-  } else if ((flashid == 0x0149) || (flashid == 0x01C4)) {
-    println_Msg(UI_SHARED(textAM29LV160Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 2097152;
-    flashromType = 2;
-  } else if ((flashid == 0x01F9) || (flashid == 0x01F6)) {
-    println_Msg(UI_SHARED(textAM29LV320Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 4194304;
-    flashromType = 2;
-  } else if (flashid == 0x01D7) {
-    println_Msg(UI_SHARED(textAM29LV640Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 8388608;
-    flashromType = 2;
+  if (identifyCommonFlash(false)) {
+    // Known type 2 chip.
   } else if (flashid == 0x0141) {
     println_Msg(UI_TEXT("AM29F032B detected"));
-    flashSize = 4194304;
+    WRITE_STATE32(flashSize, 4194304);
     flashromType = 1;
   } else if (flashid == 0x01AD) {
     println_Msg(UI_TEXT("AM29F016B detected"));
-    flashSize = 2097152;
+    WRITE_STATE32(flashSize, 2097152);
     flashromType = 1;
   } else if (flashid == 0x20AD) {
     println_Msg(UI_TEXT("AM29F016D detected"));
-    flashSize = 2097152;
+    WRITE_STATE32(flashSize, 2097152);
     flashromType = 1;
   } else if (flashid == 0x04AD) {
     println_Msg(UI_TEXT("MBM29F016A detected"));
-    flashSize = 2097152;
+    WRITE_STATE32(flashSize, 2097152);
     flashromType = 1;
   } else if (flashid == 0x04D4) {
     println_Msg(UI_TEXT("MBM29F033C detected"));
-    flashSize = 4194304;
+    WRITE_STATE32(flashSize, 4194304);
     flashromType = 1;
   } else if (flashid == 0x04D5) {
     println_Msg(UI_TEXT("MBM29F080C detected"));
-    flashSize = 1048576;
+    WRITE_STATE32(flashSize, 1048576);
     flashromType = 1;
   } else if (flashid == 0x0458) {
     println_Msg(UI_TEXT("MBM29F800BA detected"));
-    flashSize = 1048576;
+    WRITE_STATE32(flashSize, 1048576);
     flashromType = 2;
   } else if (flashid == 0x01AB) {
     println_Msg(UI_TEXT("AM29F400AB detected"));
-    flashSize = 131072 * 4;
+    WRITE_STATE32(flashSize, 131072 * 4);
     flashromType = 2;
   } else if (flashid == 0x0423) {
     println_Msg(UI_TEXT("MBM29F400TC detected"));
-    flashSize = 131072 * 4;
+    WRITE_STATE32(flashSize, 131072 * 4);
     flashromType = 2;
   } else if (flashid == 0x0422) {
     println_Msg(UI_TEXT("MBM29F400BC detected"));
-    flashSize = 131072 * 4;
+    WRITE_STATE32(flashSize, 131072 * 4);
     flashromType = 2;
   } else if (flashid == 0x0158) {
     println_Msg(UI_TEXT("AM29F800BB detected"));
-    flashSize = 1048576;
+    WRITE_STATE32(flashSize, 1048576);
     flashromType = 2;
   } else if (flashid == 0x01A3) {
     println_Msg(UI_TEXT("AM29LV033C detected"));
-    flashSize = 131072 * 32;
+    WRITE_STATE32(flashSize, 131072 * 32);
     flashromType = 1;
   } else if (flashid == 0x017E) {
     // S29GL032M
     if (readByte_Flash(28) == 0x1A) {
       println_Msg(UI_TEXT("S29GL032M detected"));
-      flashSize = 4194304;
+      WRITE_STATE32(flashSize, 4194304);
       sectorSize = 65536;
       bufferSize = 32;
     }
     // S29GL064M
     else if (readByte_Flash(28) == 0x10) {
       println_Msg(UI_TEXT("S29GL064M detected"));
-      flashSize = 8388608;
+      WRITE_STATE32(flashSize, 8388608);
       sectorSize = 65536;
       bufferSize = 32;
     }
     // Unknown S29GL type
     else {
       println_Msg(UI_TEXT("Unknown S29GL Type"));
-      flashSize = 8388608;
+      WRITE_STATE32(flashSize, 8388608);
       sectorSize = 65536;
       bufferSize = 32;
     }
@@ -744,7 +721,7 @@ idtheflash:
     // LH28F016SUT
     println_Msg(UI_TEXT("LH28F016SUT detected"));
     println_Msg(UI_TEXT("ATTENTION 3/5 setting"));
-    flashSize = 2097152;
+    WRITE_STATE32(flashSize, 2097152);
     sectorSize = 65536;
     bufferSize = 256;
     flashromType = 3;
@@ -753,15 +730,15 @@ idtheflash:
     print_Msg(UI_TEXT("E28F"));
     switch (flashid & 0x00f0) {
       case 0x60:
-        flashSize = 131072 * 32;
+        WRITE_STATE32(flashSize, 131072 * 32);
         print_Msg(F("320"));
         break;
       case 0x70:
-        flashSize = 131072 * 64;
+        WRITE_STATE32(flashSize, 131072 * 64);
         print_Msg(F("640"));
         break;
       case 0x80:
-        flashSize = 131072 * 128;
+        WRITE_STATE32(flashSize, 131072 * 128);
         print_Msg(F("128"));
         break;
     }
@@ -771,15 +748,15 @@ idtheflash:
     flashromType = 3;
   } else if (flashid == 0xBFB7) {
     println_Msg(UI_TEXT("39F040 detected"));
-    flashSize = 524288;
+    WRITE_STATE32(flashSize, 524288);
     flashromType = 1;
   } else if (flashid == 0xBFB6) {
     println_Msg(UI_TEXT("39F020 detected"));
-    flashSize = 262144;
+    WRITE_STATE32(flashSize, 262144);
     flashromType = 1;
   } else if (flashid == 0xBFB5) {
     println_Msg(UI_TEXT("39F010 detected"));
-    flashSize = 131072;
+    WRITE_STATE32(flashSize, 131072);
     flashromType = 1;
   } else if (secondID == 1) {
     // Read ID a second time using a different command (type 1 flashrom)
@@ -818,7 +795,7 @@ idtheflash:
     flashSize = selectFlashtype(0) * 1024UL * 1024UL;
     flashromType = selectFlashtype(1);
     flashid = 0;
-    sprintf(flashid_str, "%04X", 0);
+    formatWordHex(flashid_str, 0);
 
     // print first 40 bytes of flash
     clearAndPrintFlashLine(UI_SHARED(textFirst40Bytes));
@@ -844,54 +821,12 @@ void id_Flash16() {
   printEmptyRamLine();
   print_Msg(UI_SHARED(textFlashID));
   println_Msg(flashid_str);
-  if (flashid == 0xC2F1) {
-    println_Msg(UI_SHARED(textMX29F1610Detected));
-    printEmptyRamLine();
-    flashSize = 2097152;
-    flashromType = 2;
-  } else if (flashid == 0xC2F3) {
-    println_Msg(UI_SHARED(textMX29F1601Detected));
-    flashSize = 2097152;
-    flashromType = 2;
-  } else if (flashid == 0xC2F9) {
-    println_Msg(UI_SHARED(textMX29L3211Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 4194304;
-    flashromType = 2;
-  } else if ((flashid == 0xC2C4) || (flashid == 0xC249)) {
-    println_Msg(UI_SHARED(textMX29LV160Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 2097152;
-    flashromType = 2;
-  } else if ((flashid == 0xC2A7) || (flashid == 0xC2A8)) {
-    println_Msg(UI_SHARED(textMX29LV320Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 4194304;
-    flashromType = 2;
-  } else if ((flashid == 0xC2C9) || (flashid == 0xC2CB)) {
-    println_Msg(UI_SHARED(textMX29LV640Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 8388608;
-    flashromType = 2;
-  } else if ((flashid == 0x0149) || (flashid == 0x01C4)) {
-    println_Msg(UI_SHARED(textAM29LV160Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 2097152;
-    flashromType = 2;
-  } else if ((flashid == 0x01F9) || (flashid == 0x01F6)) {
-    println_Msg(UI_SHARED(textAM29LV320Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 4194304;
-    flashromType = 2;
-  } else if (flashid == 0x01D7) {
-    println_Msg(UI_SHARED(textAM29LV640Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 8388608;
-    flashromType = 2;
+  if (identifyCommonFlash(true)) {
+    // Known type 2 chip.
   } else if (flashid == 0xC2FC) {
     println_Msg(UI_TEXT("MX26L6420 detected"));
     println_Msg(FS(ATTENTION_3_3V));
-    flashSize = 8388608;
+    WRITE_STATE32(flashSize, 8388608);
     flashromType = 2;
   } else {
     print_FatalError(UI_SHARED(textUnknownFlashrom));
@@ -1015,7 +950,7 @@ void setup_Eprom() {
   PORTH &= ~(1 << 5);
 
   // 27C322 is a 4MB eprom
-  flashSize = 4194304;
+  WRITE_STATE32(flashSize, 4194304);
 }
 #endif
 
@@ -1576,7 +1511,7 @@ void idFlash39SF040() {
   // Read the two id bytes into a string
   flashid = readByte_Flash(0) << 8;
   flashid |= readByte_Flash(1);
-  sprintf(flashid_str, "%04X", flashid);
+  formatWordHex(flashid_str, flashid);
 }
 
 void idFlash29F032() {
@@ -1592,7 +1527,7 @@ void idFlash29F032() {
   // Read the two id bytes into a string
   flashid = readByte_Flash(0) << 8;
   flashid |= readByte_Flash(1);
-  sprintf(flashid_str, "%04X", flashid);
+  formatWordHex(flashid_str, flashid);
 }
 static void waitFlashEraseD7P52() __attribute__((noinline));
 static void waitFlashEraseD7P52() {
@@ -1830,7 +1765,7 @@ void idFlash29F1610() {
   // Read the two id bytes into a string
   flashid = readByte_Flash(0) << 8;
   flashid |= readByte_Flash(2);
-  sprintf(flashid_str, "%04X", flashid);
+  formatWordHex(flashid_str, flashid);
 }
 
 byte readStatusReg() {
@@ -2052,7 +1987,7 @@ void idFlash28FXXX() {
   // Read the two id bytes into a string
   flashid = readByte_Flash(0) << 8;
   flashid |= readByte_Flash(1);
-  sprintf(flashid_str, "%04X", flashid);
+  formatWordHex(flashid_str, flashid);
 }
 
 void resetFlash28FXXX() {
@@ -2316,12 +2251,18 @@ void readFlash() {
   printLineAndRefresh(UI_SHARED(textFinishedReading));
 }
 
+static void formatFlashLowerHex(char* dest, byte value) {
+  formatByteHex(dest, value);
+  if (dest[0] >= 'A') dest[0] += 'a' - 'A';
+  if (dest[1] >= 'A') dest[1] += 'a' - 'A';
+}
+
 void printFlash(int numBytes) {
   char myBuffer[3];
 
   for (int currByte = 0; currByte < numBytes; currByte += 10) {
     for (int c = 0; c < 10; c++) {
-      sprintf(myBuffer, "%.2x", readByte_Flash(currByte + c));
+      formatFlashLowerHex(myBuffer, readByte_Flash(currByte + c));
       // Now print the significant bits
       print_Msg(myBuffer);
     }
@@ -2422,7 +2363,7 @@ void idFlash16() {
   // Read the two id bytes into a string
   flashid = (readWord_Flash(0) & 0xFF) << 8;
   flashid |= readWord_Flash(1) & 0xFF;
-  sprintf(flashid_str, "%04X", flashid);
+  formatWordHex(flashid_str, flashid);
 }
 
 byte readStatusReg16() {
@@ -2560,11 +2501,11 @@ void printFlash16(int numBytes) {
       byte right_byte = (currWord >> 8) & 0xFF;
 
 
-      sprintf(buf, "%.2X", left_byte);
+      formatByteHex(buf, left_byte);
       // Now print the significant bits
       print_Msg(buf);
 
-      sprintf(buf, "%.2X", right_byte);
+      formatByteHex(buf, right_byte);
       // Now print the significant bits
       print_Msg(buf);
     }
@@ -2869,11 +2810,11 @@ void print_Eprom(int numBytes) {
       byte right_byte = (currWord >> 8) & 0xFF;
 
 
-      sprintf(buf, "%.2x", left_byte);
+      formatFlashLowerHex(buf, left_byte);
       // Now print the significant bits
       print_Msg(buf);
 
-      sprintf(buf, "%.2x", right_byte);
+      formatFlashLowerHex(buf, right_byte);
       // Now print the significant bits
       print_Msg(buf);
     }
@@ -2936,16 +2877,14 @@ void identifyCFI_Flash() {
   startCFIMode_Flash(false);
   dataIn8();
 
-  char cfiQRYx8[7];
-  char cfiQRYx16[7];
-  sprintf(cfiQRYx8, "%02X%02X%02X", readByte_Flash(0x20), readByte_Flash(0x22), readByte_Flash(0x24));
-  sprintf(cfiQRYx16, "%02X%02X%02X", readByte_Flash(0x10), readByte_Flash(0x11), readByte_Flash(0x12));
+  byte cfiQRYx8 = reproCfiKindR10(readByte_Flash(0x20), readByte_Flash(0x22), readByte_Flash(0x24));
+  byte cfiQRYx16 = reproCfiKindR10(readByte_Flash(0x10), readByte_Flash(0x11), readByte_Flash(0x12));
 
-  if (!applyCFIQueryMode(cfiQRYx8, cfiQRYx16)) {
+  if (!applyReproCfiModeR10(cfiQRYx8, cfiQRYx16)) {
     // Try x16 mode next
     startCFIMode_Flash(true);
-    sprintf(cfiQRYx16, "%02X%02X%02X", readByte_Flash(0x10), readByte_Flash(0x11), readByte_Flash(0x12));
-    if (!applyCFIQueryMode("", cfiQRYx16)) {
+    cfiQRYx16 = reproCfiKindR10(readByte_Flash(0x10), readByte_Flash(0x11), readByte_Flash(0x12));
+    if (!applyReproCfiModeR10(0, cfiQRYx16)) {
       println_Msg(UI_SHARED(textCFIQueryFailed));
       print_STR(press_button_STR, 0);
       updateDisplayAndWait();
@@ -2975,80 +2914,46 @@ void adjustFileSizeOffset(byte currChip, byte totalChips, boolean reversed) {
   else if ((currChip == 1) && (totalChips == 2)) {
     if (reversed) {
       if (READ_STATE32(fileSize) > 4194304) {
-        fileSize = READ_STATE32(fileSize) - flashSize / 2;
+        WRITE_STATE32(fileSize, READ_STATE32(fileSize) - READ_STATE32(flashSize) / 2);
         myFile.seekSet(4194304);
       } else
-        fileSize = 0;
-    } else if (READ_STATE32(fileSize) > flashSize / 2)
-      fileSize = flashSize / 2;
+        WRITE_STATE32(fileSize, 0);
+    } else if (READ_STATE32(fileSize) > READ_STATE32(flashSize) / 2)
+      WRITE_STATE32(fileSize, READ_STATE32(flashSize) / 2);
 
   } else if ((currChip == 2) && (totalChips == 2)) {
     if (reversed) {
-      fileSize = flashSize / 2;
+      WRITE_STATE32(fileSize, READ_STATE32(flashSize) / 2);
       rewindCurrentFile();
-    } else if (READ_STATE32(fileSize) > flashSize / 2) {
-      fileSize = READ_STATE32(fileSize) - flashSize / 2;
-      myFile.seekSet(flashSize / 2);
+    } else if (READ_STATE32(fileSize) > READ_STATE32(flashSize) / 2) {
+      WRITE_STATE32(fileSize, READ_STATE32(fileSize) - READ_STATE32(flashSize) / 2);
+      myFile.seekSet(READ_STATE32(flashSize) / 2);
     } else
-      fileSize = 0;
+      WRITE_STATE32(fileSize, 0);
   }
 
-  // 4*2MB
-  else if ((currChip == 1) && (totalChips == 4)) {
-    if (reversed) {
-      if (READ_STATE32(fileSize) > 4194304) {
-        myFile.seekSet(4194304);
-        fileSize = 2097152;
-      } else
-        fileSize = 0;
-    } else if (READ_STATE32(fileSize) > 2097152)
-      fileSize = 2097152;
-
-  } else if ((currChip == 2) && (totalChips == 4)) {
-    if (reversed) {
-      if (READ_STATE32(fileSize) > 6291456) {
-        myFile.seekSet(6291456);
-        fileSize = 2097152;
-      } else
-        fileSize = 0;
+  // Four 2 MiB chips. Reversing swaps the two 4 MiB halves (2,3,0,1).
+  else if (totalChips == 4 && currChip >= 1 && currChip <= 4) {
+    const byte slot = (currChip - 1) ^ (reversed ? 2 : 0);
+    const unsigned long length = 2097152UL;
+    const unsigned long start = slot * length;
+    if (slot == 0) {
+      if (reversed) {
+        rewindCurrentFile();
+        WRITE_STATE32(fileSize, length);
+      } else if (READ_STATE32(fileSize) > length) {
+        WRITE_STATE32(fileSize, length);
+      }
+    } else if (READ_STATE32(fileSize) > start) {
+      myFile.seekSet(start);
+      WRITE_STATE32(fileSize, length);
     } else {
-      if (READ_STATE32(fileSize) > 2097152) {
-        myFile.seekSet(2097152);
-        fileSize = 2097152;
-      } else
-        fileSize = 0;
-    }
-
-  } else if ((currChip == 3) && (totalChips == 4)) {
-    if (reversed) {
-      rewindCurrentFile();
-      fileSize = 2097152;
-    } else {
-      if (READ_STATE32(fileSize) > 4194304) {
-        myFile.seekSet(4194304);
-        fileSize = 2097152;
-      } else
-        fileSize = 0;
-    }
-
-  } else if ((currChip == 4) && (totalChips == 4)) {
-    if (reversed) {
-      if (READ_STATE32(fileSize) > 2097152) {
-        myFile.seekSet(2097152);
-        fileSize = 2097152;
-      } else
-        fileSize = 0;
-    } else {
-      if (READ_STATE32(fileSize) > 6291456) {
-        myFile.seekSet(6291456);
-        fileSize = 2097152;
-      } else
-        fileSize = 0;
+      WRITE_STATE32(fileSize, 0);
     }
   }
   // skip write
   else
-    fileSize = 0;
+    WRITE_STATE32(fileSize, 0);
 }
 
 // Write flashrom

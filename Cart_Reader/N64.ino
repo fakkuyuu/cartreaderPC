@@ -318,7 +318,7 @@ void n64CartMenu() {
         display_Clear();
         const unsigned long size = largeSram ? 98304UL : 32768UL;
         writeSram(size);
-        writeErrors = verifySram(size, 1);
+        WRITE_STATE32(writeErrors, verifySram(size, 1));
         if (READ_STATE32(writeErrors) == 0) {
           showSaveReadP27_N64(largeSram ? FS(SharedFlashText::textSramVerifiedOK) : FS(SharedFlashText::textSRAMVerifiedOK));
         } else {
@@ -331,7 +331,7 @@ void n64CartMenu() {
         getFramType();
         writeFram(flashramType);
         showVerifyingAndUpdate();
-        writeErrors = verifyFram(flashramType);
+        WRITE_STATE32(writeErrors, verifyFram(flashramType));
         if (READ_STATE32(writeErrors) == 0) {
           showOkAndUpdate();
         } else {
@@ -345,7 +345,7 @@ void n64CartMenu() {
         resetEeprom_N64();
         writeEeprom_N64();
         resetEeprom_N64();
-        writeErrors = verifyEeprom_N64();
+        WRITE_STATE32(writeErrors, verifyEeprom_N64());
 
         if (READ_STATE32(writeErrors) == 0) {
           showSaveReadP27_N64(F("EEPROM verified OK"));
@@ -2560,7 +2560,7 @@ unsigned long verifyFram(byte flashramType) {
   // Put flashram into read mode
   // FRAM_READ_MODE_CMD
   sendFramOp_N64(0xF0);
-  writeErrors = verifySram(131072, flashramType);
+  WRITE_STATE32(writeErrors, verifySram(131072, flashramType));
   return READ_STATE32(writeErrors);
 }
 
@@ -3211,7 +3211,7 @@ void flashRepro_N64() {
 
       // Verify
       showVerifyingLineAndUpdate();
-      writeErrors = verifyFlashrom_N64();
+      WRITE_STATE32(writeErrors, verifyFlashrom_N64());
       if (READ_STATE32(writeErrors) != 0) {
         display_Clear();
         print_Msg(READ_STATE32(writeErrors));
@@ -3816,7 +3816,7 @@ void flashGameshark_N64() {
 
       // Verify
       showVerifyingAndUpdate();
-      writeErrors = verifyGameshark_N64();
+      WRITE_STATE32(writeErrors, verifyGameshark_N64());
 
       showAccessoryFlashVerify_N64();
     } else {
@@ -4124,7 +4124,7 @@ void flashXplorer_N64() {
 
       // Verify
       showVerifyingAndUpdate();
-      writeErrors = verifyXplorer_N64();
+      WRITE_STATE32(writeErrors, verifyXplorer_N64());
 
       showAccessoryFlashVerify_N64();
     } else {

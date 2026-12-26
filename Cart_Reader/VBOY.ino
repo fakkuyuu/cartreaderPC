@@ -125,7 +125,7 @@ void vboyMenu() {
         fileBrowser(FS(SharedFlashText::textSelectSRMFile));
         display_Clear();
         writeSRAM_VB();
-        writeErrors = verifySRAM_VB();
+        WRITE_STATE32(writeErrors, verifySRAM_VB());
         if (READ_STATE32(writeErrors) == 0) {
           printLineAndRefresh(UI_SHARED(textSRAMVerifiedOK));
         } else {
