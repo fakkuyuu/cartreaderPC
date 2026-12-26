@@ -31,7 +31,9 @@ for r in ordered:
     if not r['pass']:
         print('FAIL',r['key'],delta,r.get('guard',{}).get('status'))
 table.append('\nProfiles verified: '+str(sum(r['pass'] for r in ordered))+'/101')
-usual = [r['before']['flash']-r['both']['flash'] for r in ordered if r['key'].startswith('usual-')]
+# usual-subset-* are separate coverage cases, not the four 14-system builds.
+usual_keys = {f'usual-HW{board}-{flag}' for board in (3, 5) for flag in (0, 1)}
+usual = [r['before']['flash']-r['both']['flash'] for r in ordered if r['key'] in usual_keys]
 table.append('Usual 14-system builds saving at least 1,000 B: '+str(sum(x >= 1000 for x in usual))+'/4')
 print('\n'.join(table))
 if 'GITHUB_STEP_SUMMARY' in os.environ:
