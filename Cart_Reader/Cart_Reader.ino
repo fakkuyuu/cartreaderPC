@@ -1978,7 +1978,7 @@ void pcAlphabetReady(byte index, const char* databaseName) {
     reportControlMode(F("nes-reset-supported"));
 #endif  // ENABLE_NES
   pcPrintFlash(F("[Control] alphabet\t"));
-  pcMenuNumber(index);
+  PcConsole.print(index);
   pcMenuChar('\t');
   pcMenuRamLine(databaseName);
   PcLink::menuReady();
@@ -4584,7 +4584,7 @@ static void __attribute__((noinline,noclone)) printPcMenuOptions(
     const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers) {
   pcPrintlnFlash(question);
   for (byte i = 0; i < num_answers; i++) {
-    pcMenuNumber(i);
+    PcConsole.print(i);
     pcPrintFlash(F(")"));
     pcMenuRamLine(answers[i]);
   }
