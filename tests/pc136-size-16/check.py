@@ -18,7 +18,15 @@ old = baseline("NES.ino")
 now = (src/"NES.ino").read_text()
 oldled = fn(baseline("Cart_Reader.ino"), "void rgbLed(byte Color) {")
 led = fn((src/"Cart_Reader.ino").read_text(), "void rgbLed(byte Color) {")
-assert led[led.index("#ifdef PC_MENU"):] == oldled[oldled.index("#ifdef PC_MENU"):]
+# R29 routes the same Flash strings through the shared console functions.
+# Expand only verified one-statement wrappers before the exact comparison.
+report = led[led.index("#ifdef PC_MENU"):]
+storage = (src/"PcStorage.cpp").read_text()
+for helper, method in [("pcPrintFlash", "print"), ("pcPrintlnFlash", "println")]:
+    signature = "void "+helper+"(const __FlashStringHelper* text) {"
+    assert fn(storage, signature) == signature+"\n  PcConsole."+method+"(text);\n}"
+    report = report.replace(helper+"(", "PcConsole."+method+"(")
+assert report == oldled[oldled.index("#ifdef PC_MENU"):]
 assert led.split("#else\n")[1].split("#endif")[0] == oldled.split("{\n",1)[1].split("#ifdef PC_MENU")[0]
 assert 'if (!sd.exists(fileName) && openNamedOutputFile())' in fn(now, "void CreateRAMFileInSD() {")
 assert 'myFile = sd.open' not in now
