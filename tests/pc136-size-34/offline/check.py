@@ -26,6 +26,7 @@ with tempfile.TemporaryDirectory() as tmp:
         code += "void formatByteHex(char* p,byte n){formatFixedHex(p,n,2);}\n"
         code += "void formatWordHex(char* p,word n){formatFixedHex(p,n,4);}\n"
         code += body(s, "formatFlashLowerHex")
+        code += "void println_Msg(const __FlashStringHelper*);\n"
         if mode == "after":
             code += body(core, "hasLogPrefix")
             for name in ("usesLv640Writer startProgrammerTimer stopProgrammerTimer selectProgrammerFile "
