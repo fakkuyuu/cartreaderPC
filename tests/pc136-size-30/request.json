@@ -1,0 +1,31 @@
+{
+  "id": "pc136-size-30",
+  "base": "b79be768d50b7aa261668efbd113977c5dc97196",
+  "candidates": [
+    {
+      "id": "pc136-r30-menu-sd-log-n64-mib-v1",
+      "head": "b978121515c5c136a1953ab6f9b3e04b835545f7",
+      "target": "PC136 AVR menu and SD setup code, common file opens, log invalidation and N64 repro size",
+      "functions": [
+        "draw_progressbar", "gbxMenu", "gbMenu", "gbmMenu", "getCartInfo_GB", "gbaMenu",
+        "findGbaSaveInfoR83_GBA", "gbSmartGameMenu", "gbSmartFlashMenu", "flashRepro_GBA",
+        "n64CartMenu", "getCartInfo_MD", "smsMenu", "ngpMenu", "enterNgpSystemMenuR51",
+        "pceMenu", "enterWsSystemMenuR51", "wsMenu", "setup_Snes", "enterSnesSystemMenuR51",
+        "snesMenu", "sfmGameMenu", "HybridSdFs::beginPhysical", "physicalRootAction",
+        "HybridSdFs::browserRequest", "SdLogLastHeader::reset", "sdLogFindStartCached", "setup",
+        "save_log", "handlePcMenuInputR82", "idFlashrom_N64", "requireSelectedFileForRead",
+        "openSelectedOrReportMissing", "requireOutputOrSdError", "requireOutputOrCreateError",
+        "openGbSaveOutput", "writeSRAM_GB", "writeSRAMFLASH_MBC6_GB", "readMegaMem_GB",
+        "readGameshark_GB", "readMapping", "createRomFile_GBA", "readSRAM_GBA", "writeSRAM_GBA",
+        "readFRAM_GBA", "writeFRAM_GBA", "readEeprom_GBA", "gbSmartReadFlash",
+        "writeSram_MD", "verifySram_MD", "writeEEP_MD", "writeBram_MD", "readRAM_MSX", "writeRAM_MSX",
+        "writeEeprom_N64", "writeSram", "verifySram", "writeRAM", "read_tennokoe_bank_PCE",
+        "write_tennokoe_bank_PCE", "readROM_SFM", "readFlash_SFM", "writeSRAM_SMS",
+        "writeSRAM", "readSRAM_SV", "writeSRAM_SV", "writeROM_SV", "writeSRAM_VB",
+        "readSRAM_VB", "verifySRAM_VB", "readROM_WS", "writeEEPROM_WS", "verifyEEPROM_WS",
+        "writeSRAM_WS", "verifySRAM_WS", "writeWitchOS_WS"
+      ],
+      "description": "Use measured per-function AVR GCC 15.2 options, share the SD log parser reset and identical file-open failure paths, and hold N64 flash ID results in MiB until needed. Keep both Intel reset sizes and all success bodies. Measure the four groups and the linked sketch against R29."
+    }
+  ]
+}
