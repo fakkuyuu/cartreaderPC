@@ -146,7 +146,7 @@ void mdCfi(unsigned long n,byte chip) { blank=0; dataIn_MD(); verifyFlashWordsR3
         cpp=d/(label+'.cpp')
         exe=d/label
         cpp.write_text(common+gb+nes+md+main)
-        subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
+        subprocess.run(['g++','-include','Cart_Reader/PackedMessages.h','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
         outputs.append(subprocess.check_output([str(exe)],text=True,timeout=60))
     base_lines, head_lines = (s.splitlines() for s in outputs)
     assert len(base_lines) == len(head_lines) == 212, (

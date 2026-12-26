@@ -35,6 +35,6 @@ with tempfile.TemporaryDirectory() as path:
     (folder/'selected.h').write_text(code)
     for mode in [[],['-DENABLE_GBX','-DENABLE_N64','-DENABLE_NES']]:
         exe=folder/'test'
-        sp.run(['g++','-std=gnu++11','-Wall','-Werror','-Os','-flto','-I',folder,*mode,
+        sp.run(['g++','-include',ROOT/'Cart_Reader/PackedMessages.h','-std=gnu++11','-Wall','-Werror','-Os','-flto','-I',folder,*mode,
                 HERE/'events.cpp','-o',exe],check=True)
         sp.run([exe],check=True,timeout=30)

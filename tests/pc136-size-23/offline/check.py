@@ -45,5 +45,5 @@ code+=definition(cpp,'pcPrintFlash')+definition(cpp,'pcPrintlnFlash')
 with tempfile.TemporaryDirectory() as tmp:
     folder=Path(tmp)
     (folder/'selected.h').write_text(code)
-    sp.run(['g++','-std=gnu++17','-O2','-Wall','-Werror','-I',folder,HERE/'events.cpp','-o',folder/'run'],check=True)
+    sp.run(['g++','-include',ROOT/'Cart_Reader/PackedMessages.h','-std=gnu++17','-O2','-Wall','-Werror','-I',folder,HERE/'events.cpp','-o',folder/'run'],check=True)
     sp.run([folder/'run'],check=True)

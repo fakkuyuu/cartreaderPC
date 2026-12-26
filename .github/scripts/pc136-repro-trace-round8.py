@@ -103,7 +103,7 @@ with tempfile.TemporaryDirectory() as d:
         nc+='bool selectErase(byte n64FlashErase){bool selectedErase=false;'+erase+'return selectedErase;}\n'
         cpp=d/(label+'.cpp');exe=d/label
         cpp.write_text(common+gb+gba+nc+main)
-        subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
+        subprocess.run(['g++','-include','Cart_Reader/PackedMessages.h','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
         results.append(subprocess.check_output([str(exe)],text=True,timeout=60).splitlines())
     x,y=results
     assert len(x)==len(y)==1010,(len(x),len(y))

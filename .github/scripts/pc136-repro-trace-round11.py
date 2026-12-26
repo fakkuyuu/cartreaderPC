@@ -104,7 +104,7 @@ with tempfile.TemporaryDirectory() as d:
         code+='void menuNES(byte answer){'+nes+'}}\n'+gb+'void labelN64(){'+label+'}\n'+main
         cpp=d/(ref+'.cpp');exe=d/ref
         cpp.write_text(code)
-        subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
+        subprocess.run(['g++','-include','Cart_Reader/PackedMessages.h','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
         out.append(subprocess.check_output([str(exe)],text=True,timeout=60).splitlines())
     a,b=out
     assert len(a)==len(b)==802,(len(a),len(b))
