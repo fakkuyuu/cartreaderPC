@@ -31,8 +31,11 @@ for r in ordered:
     if not r['pass']:
         print('FAIL',r['key'],delta,r.get('guard',{}).get('status'))
 table.append('\nProfiles verified: '+str(sum(r['pass'] for r in ordered))+'/101')
+usual = [r['before']['flash']-r['both']['flash'] for r in ordered if r['key'].startswith('usual-')]
+table.append('Usual 14-system builds saving at least 1,000 B: '+str(sum(x >= 1000 for x in usual))+'/4')
 print('\n'.join(table))
 if 'GITHUB_STEP_SUMMARY' in os.environ:
     with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
         print('\n'.join(table),file=f)
 assert len(ordered)==len(records)==101 and all(r['pass'] for r in ordered)
+assert len(usual) == 4 and min(usual) >= 1000, usual
