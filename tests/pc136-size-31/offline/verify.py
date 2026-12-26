@@ -1,4 +1,5 @@
 """Verify R31 summary, AVR images, linked message data and output paths."""
+from collections import Counter
 import json
 from pathlib import Path
 import re
@@ -9,6 +10,23 @@ HERE = Path(__file__).resolve().parents[1]
 OLD = HERE.parent/'pc136-size-30'
 R30 = runpy.run_path(str(OLD/'offline/verify.py'))
 image = R30['image']
+
+
+def raw_messages(folder, mode):
+    """Keep local PSTR counts per function and global phrases by name."""
+    data = (folder/(mode+'-loader-check.bin')).read_bytes()
+    nm = (folder/mode/'avr-nm.txt').read_text()
+    by_function, named = Counter(), set()
+    for addr, size, name in re.findall(r'^(\w+) (\w+) [Tt] (.+)$', nm, re.M):
+        start = int(addr, 16)
+        raw = data[start:start+int(size, 16)]
+        if not raw.endswith(b'\0'):
+            continue
+        if name.endswith('::__c'):
+            by_function[name.removesuffix('::__c'), raw[:-1]] += 1
+        elif name.startswith('SharedFlashText::'):
+            named.add((name.split('::')[-1], raw[:-1]))
+    return by_function, named
 
 
 def check_calls(folder):
@@ -51,6 +69,7 @@ def check_calls(folder):
                     node = 0
         raise AssertionError('Missing packed terminator')
 
+    by_function, named = raw_messages(folder, 'both')
     shared = set()
     count = 0
     for addr, size, name in objects:
@@ -61,9 +80,15 @@ def check_calls(folder):
         if key:
             assert text == phrases[key[1]] and key[1] not in shared, (name, text)
             shared.add(key[1])
+            # Unconverted users may still require the plain array as well.
+            named.add((key[1], text.encode('ascii')))
         else:
             assert text in literals, (name, text)
+            by_function[name.removesuffix('::encoded'), text.encode('ascii')] += 1
         count += 1
+    original, phrases_before = raw_messages(folder, 'before')
+    assert original == by_function, (original-by_function, by_function-original)
+    assert named == phrases_before, named ^ phrases_before
     calls = re.findall(r'\br?(?:call|jmp)\s+[^<\n]*<PackedUi::(\w+)\(', listing)
     assert count >= 200 and len(shared) >= 50 and len(calls) >= 200
     assert calls.count('emitMessage') >= 4 and calls.count('packedMessage') >= 2

@@ -97,7 +97,12 @@ def options(s):
         s, n = re.subn(r'\b'+name+r'\([^;]+?optimize\("[^"]+', lambda m: m[0]+','+flag, s)
         assert n == 1, (name, n)
     for anchor, decl in [
-        ('static void readMappedBanksR89_MSX', 'void readROM_MSX() __attribute__((optimize("no-split-wide-types")));'),
+        ('static void readMappedBanksR89_MSX',
+         '// The MSX-only image is 70 bytes smaller with the default. Limit this\n'
+         '// option to the measured combinations that also include SNES.\n'
+         '#if defined(ENABLE_SNES)\n'
+         'void readROM_MSX() __attribute__((optimize("no-split-wide-types")));\n'
+         '#endif'),
         ('void setup_Snes()', 'void readROM_SNES() __attribute__((optimize("no-tree-dominator-opts")));'),
         ('void gbSmartGameMenu()', 'bool gbxFlashCFI() __attribute__((optimize("no-tree-ter")));')
     ]:

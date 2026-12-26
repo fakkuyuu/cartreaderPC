@@ -3,8 +3,8 @@
   "base": "297ccf77f1d6218c1c15ee969abe027adb2e6298",
   "candidates": [
     {
-      "id": "pc136-r31-packed-messages-loops-v1",
-      "head": "11afdfd6f095adcb32e8306df900356bf8692ffd",
+      "id": "pc136-r31-packed-messages-loops-v2",
+      "head": "5fd639a95749399bd6fac1cc39489ff6e40ca1af",
       "target": "PC136 AVR display, console and log text storage and per-function AVR code generation",
       "functions": [
         "PackedUi::code",
@@ -278,7 +278,7 @@
         "identifyCFI_Flash",
         "writeCFI_Flash"
       ],
-      "description": "Pack printable Flash messages and named phrases with a constexpr Huffman encoder on multi-system AVR GCC 15.2 builds. Decode to each Print destination without a scratch buffer. Keep filtered prompts, protected NES operations and smaller profiles on the raw path. Measure literals, shared phrases and 16 local compiler choices independently against R30 and together."
+      "description": "Pack printable Flash messages and named phrases with a constexpr Huffman encoder on multi-system AVR GCC 15.2 builds. Decode to each Print destination without a scratch buffer. Keep filtered prompts, protected NES operations and smaller profiles on the raw path. Measure literals, shared phrases and 16 local compiler choices independently against R30 and together. Apply the readROM_MSX setting only with SNES enabled to avoid the standalone MSX regression."
     }
   ]
 }
