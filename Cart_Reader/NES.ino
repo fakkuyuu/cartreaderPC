@@ -1354,7 +1354,7 @@ static void __attribute__((noinline)) createChipFile_NES(const char* prefix) {
   rgbLed(red_color);
   display_Clear();
   print_Msg(prefix);
-  println_Msg(UI_TEXT(".bin: no available name"));
+  println_Msg(F(".bin: no available name"));
   display_Update();
   fatalSdError();
   rgbLed(black_color);
@@ -2196,7 +2196,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
       case nesCase(184):  // 32K
       case nesCase(185):  // 16K/32K
         if (matchesNesHeaderCrc(nesSmallPrgCrcs, sizeof(nesSmallPrgCrcs) / sizeof(uint32_t))) {
-          println_Msg(UI_TEXT("DUMPING 8KiB PRG"));
+          println_Msg(F("DUMPING 8KiB PRG"));
           display_Update();
           dumpPRG8KiB(base);
         } else {
@@ -3148,7 +3148,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 
       case nesCase(232):
         if (matchesNesHeaderCrc(nesQuattroCrcs, sizeof(nesQuattroCrcs) / sizeof(uint32_t))) {
-          println_Msg(UI_TEXT("DUMPING QUATTRO CART"));
+          println_Msg(F("DUMPING QUATTRO CART"));
           display_Update();
           for (size_t i = 0; i < 16; i++) {
             writeNESRegister8000(((i & 0x04) << 2) | (i & 0x08));
@@ -3179,17 +3179,17 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         writeNESRegister8000(0);
         eeptemp = read_prg_byte(0x8001);  // Use eeptemp to hold byte
         if (eeptemp == 0x00) {            // PRG CHIP 1
-          println_Msg(UI_TEXT("READING LOWER CHIP"));
+          println_Msg(F("READING LOWER CHIP"));
           display_Update();
         } else {  // PRG CHIP 2 - Should be 0xEF
-          println_Msg(UI_TEXT("READING UPPER CHIP"));
+          println_Msg(F("READING UPPER CHIP"));
           display_Update();
         }
         for (size_t i = 0; i < banks; i += 2) {
           writeNESRegister8000(i & 0x1F);
           dumpPRG32KiB(base);
         }
-        println_Msg(UI_TEXT("POWER CYCLE TO SWITCH"));
+        println_Msg(F("POWER CYCLE TO SWITCH"));
         display_Update();
         break;
 
@@ -3417,7 +3417,7 @@ void readPRG(bool readrom) {
       myFile.flush();
       closeCurrentFile();
 
-      println_Msg(UI_TEXT("PRG FILE DUMPED!"));
+      println_Msg(F("PRG FILE DUMPED!"));
       blankLineAndUpdate();
     }
   }
@@ -3505,7 +3505,7 @@ void readCHR(bool readrom) {
   set_address(0);
   _delay_us(1);
   if (chrsize == 0) {
-    println_Msg(UI_TEXT("CHR SIZE 0K"));
+    println_Msg(F("CHR SIZE 0K"));
     display_Update();
   } else {
     if (!readrom) {
@@ -3745,7 +3745,7 @@ void readCHR(bool readrom) {
             writeNESRegister8000(15);  // Load last bank
             uint16_t m23reg = 0xB001;
             if ((read_prg_byte(0x9FF6) == 0x30) && !(mapper == 272)) {
-              println_Msg(UI_TEXT("VRC4e detected!"));
+              println_Msg(F("VRC4e detected!"));
               display_Update();
               m23reg = 0xB004;
             }
@@ -4288,7 +4288,7 @@ void readCHR(bool readrom) {
         myFile.flush();
         closeCurrentFile();
 
-        println_Msg(UI_TEXT("CHR FILE DUMPED!"));
+        println_Msg(F("CHR FILE DUMPED!"));
         blankLineAndUpdate();
       }
     }

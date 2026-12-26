@@ -1373,7 +1373,7 @@ void setDbSaveTitle(const char* input) {
 
 #ifdef PC_MENU
 static void reportControlMode(const __FlashStringHelper* mode) {
-  pcPrintFlash(UI_TEXT("[Control] "));
+  pcPrintFlash(F("[Control] "));
   pcPrintlnFlash(mode);
 }
 #endif
