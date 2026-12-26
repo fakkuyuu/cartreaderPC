@@ -19,7 +19,7 @@ bool openFileOnSD() {
   if (openSelectedFileForRead()) {
     // Get rom size from file
     storeCurrentFileSize();
-    if (fileSize > flashSize) {
+    if (READ_STATE32(fileSize) > flashSize) {
       display_Clear();
       println_Msg(filePath);
       printBlankLine();
@@ -28,7 +28,7 @@ bool openFileOnSD() {
       print_Msg(FS(FSTRING_SPACE));
       print_Msg(FS(FSTRING_SPACE));
       print_Msg(FS(FSTRING_SPACE));
-      print_Msg(fileSize);
+      print_Msg(READ_STATE32(fileSize));
       printBytesLine();
       print_Msg(UI_TEXT("Flash:"));
       print_Msg(FS(FSTRING_SPACE));
@@ -1630,11 +1630,11 @@ void writeFlash29F032() {
 
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)fileSize;
+    uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
     startProgressBar(totalProgressBar);
 
     // Fill sdBuffer
-    for (unsigned long currByte = 0; currByte < fileSize; currByte += 512) {
+    for (unsigned long currByte = 0; currByte < READ_STATE32(fileSize); currByte += 512) {
       // if (currByte >= 0) {
       //   print_Msg(currByte);
       //   print_Msg(FS(FSTRING_SPACE));
@@ -1766,10 +1766,10 @@ void writeFlash29F1610Common(boolean repeatLastByte) {
 
     // Initialize progress bar
     uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)fileSize;
+    uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
     startProgressBar(totalProgressBar);
 
-    for (unsigned long currByte = 0; currByte < fileSize; currByte += 128) {
+    for (unsigned long currByte = 0; currByte < READ_STATE32(fileSize); currByte += 128) {
       // Fill sdBuffer with 1 page at a time then write it repeat until all bytes are written
       readSdBuffer128();
 
@@ -1910,10 +1910,10 @@ void writeFlash29LV640() {
 
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)fileSize;
+    uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
     startProgressBar(totalProgressBar);
 
-    for (unsigned long currByte = 0; currByte < fileSize; currByte += 512) {
+    for (unsigned long currByte = 0; currByte < READ_STATE32(fileSize); currByte += 512) {
       // Fill sdBuffer
       readSdBufferBlock();
       // Blink led
@@ -1950,10 +1950,10 @@ void writeFlash29GL(unsigned long sectorSize, byte bufferSize) {
 
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)fileSize;
+    uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
     startProgressBar(totalProgressBar);
 
-    for (unsigned long currSector = 0; currSector < fileSize; currSector += sectorSize) {
+    for (unsigned long currSector = 0; currSector < READ_STATE32(fileSize); currSector += sectorSize) {
       // Blink led
       blinkLED();
 
@@ -2010,11 +2010,11 @@ void writeFlash29F800() {
 
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)fileSize;
+    uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
     startProgressBar(totalProgressBar);
 
     // Fill sdBuffer
-    for (unsigned long currByte = 0; currByte < fileSize; currByte += 512) {
+    for (unsigned long currByte = 0; currByte < READ_STATE32(fileSize); currByte += 512) {
       readSdBufferBlock();
       // Blink led
       if (currByte % 2048 == 0)
@@ -2105,11 +2105,11 @@ void writeFlashE28FXXXJ3A() {
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)fileSize;
+  uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
   startProgressBar(totalProgressBar);
 
   // Fill sdBuffer
-  for (uint32_t currByte = 0; currByte < fileSize; currByte += 512) {
+  for (uint32_t currByte = 0; currByte < READ_STATE32(fileSize); currByte += 512) {
     readSdBufferBlock();
 
     // Blink led
@@ -2156,11 +2156,11 @@ void writeFlashLH28F0XX() {
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)fileSize;
+  uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
   startProgressBar(totalProgressBar);
 
   // Fill sdBuffer
-  for (uint32_t currByte = 0; currByte < fileSize; currByte += 512) {
+  for (uint32_t currByte = 0; currByte < READ_STATE32(fileSize); currByte += 512) {
     readSdBufferBlock();
     // Blink led
     if (currByte % 2048 == 0)
@@ -2247,14 +2247,14 @@ void verifyFlash(byte currChip, byte totalChips, boolean reversed) {
 
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = fileSize;
+    uint32_t totalProgressBar = READ_STATE32(fileSize);
     startProgressBar(totalProgressBar);
 
-    for (unsigned long currByte = 0; currByte < fileSize; currByte += 512) {
-      if ((reversed) && (currChip == 1) && (totalChips == 1) && (fileSize == 8388608) && (currByte == 4194304)) {
+    for (unsigned long currByte = 0; currByte < READ_STATE32(fileSize); currByte += 512) {
+      if ((reversed) && (currChip == 1) && (totalChips == 1) && (READ_STATE32(fileSize) == 8388608) && (currByte == 4194304)) {
         rewindCurrentFile();
       }
-      if ((reversed) && (currChip == 1) && (totalChips == 1) && (fileSize == 6291456) && (currByte == 2097152)) {
+      if ((reversed) && (currChip == 1) && (totalChips == 1) && (READ_STATE32(fileSize) == 6291456) && (currByte == 2097152)) {
         rewindCurrentFile();
         currByte = 4194304;
         fileSize = 8388608;
@@ -2362,7 +2362,7 @@ void writeFlash16Common(boolean repeatLastWord) {
 
     // Fill sdBuffer with 1 page at a time then write it repeat until all bytes are written
     int d = 0;
-    for (unsigned long currByte = 0; currByte < fileSize / 2; currByte += 64) {
+    for (unsigned long currByte = 0; currByte < READ_STATE32(fileSize) / 2; currByte += 64) {
       readSdBuffer128();
 
       // Blink led
@@ -2489,7 +2489,7 @@ void verifyFlash16() {
   if (openVerifyFlashFile()) {
     blank = 0;
     word d = 0;
-    for (unsigned long currByte = 0; currByte < fileSize / 2; currByte += 256) {
+    for (unsigned long currByte = 0; currByte < READ_STATE32(fileSize) / 2; currByte += 256) {
       //fill sdBuffer
       readSdBufferBlock();
       for (int c = 0; c < 256; c++) {
@@ -2613,7 +2613,7 @@ void writeFlash16_29LV640() {
     dataOut16();
 
     int d = 0;
-    for (unsigned long currWord = 0; currWord < fileSize / 2; currWord += 256) {
+    for (unsigned long currWord = 0; currWord < READ_STATE32(fileSize) / 2; currWord += 256) {
       // Fill sdBuffer
       readSdBufferBlock();
 
@@ -2785,7 +2785,7 @@ void write_Eprom() {
     PORTH |= (1 << 5);
     fixedDelayMs<1000>();
 
-    for (unsigned long currWord = 0; currWord < fileSize / 2; currWord += 256) {
+    for (unsigned long currWord = 0; currWord < READ_STATE32(fileSize) / 2; currWord += 256) {
       // Fill SD buffer
       readSdBufferBlock();
       int d = 0;
@@ -2830,7 +2830,7 @@ void verify_Eprom() {
   if (openVerifyFlashFile()) {
     blank = 0;
     word d = 0;
-    for (unsigned long currWord = 0; currWord < (fileSize / 2); currWord += 256) {
+    for (unsigned long currWord = 0; currWord < (READ_STATE32(fileSize) / 2); currWord += 256) {
       //fill sdBuffer
       readSdBufferBlock();
       for (int c = 0; c < 256; c++) {
@@ -2974,20 +2974,20 @@ void adjustFileSizeOffset(byte currChip, byte totalChips, boolean reversed) {
   // 2*2MB or 2*4MB
   else if ((currChip == 1) && (totalChips == 2)) {
     if (reversed) {
-      if (fileSize > 4194304) {
-        fileSize = fileSize - flashSize / 2;
+      if (READ_STATE32(fileSize) > 4194304) {
+        fileSize = READ_STATE32(fileSize) - flashSize / 2;
         myFile.seekSet(4194304);
       } else
         fileSize = 0;
-    } else if (fileSize > flashSize / 2)
+    } else if (READ_STATE32(fileSize) > flashSize / 2)
       fileSize = flashSize / 2;
 
   } else if ((currChip == 2) && (totalChips == 2)) {
     if (reversed) {
       fileSize = flashSize / 2;
       rewindCurrentFile();
-    } else if (fileSize > flashSize / 2) {
-      fileSize = fileSize - flashSize / 2;
+    } else if (READ_STATE32(fileSize) > flashSize / 2) {
+      fileSize = READ_STATE32(fileSize) - flashSize / 2;
       myFile.seekSet(flashSize / 2);
     } else
       fileSize = 0;
@@ -2996,23 +2996,23 @@ void adjustFileSizeOffset(byte currChip, byte totalChips, boolean reversed) {
   // 4*2MB
   else if ((currChip == 1) && (totalChips == 4)) {
     if (reversed) {
-      if (fileSize > 4194304) {
+      if (READ_STATE32(fileSize) > 4194304) {
         myFile.seekSet(4194304);
         fileSize = 2097152;
       } else
         fileSize = 0;
-    } else if (fileSize > 2097152)
+    } else if (READ_STATE32(fileSize) > 2097152)
       fileSize = 2097152;
 
   } else if ((currChip == 2) && (totalChips == 4)) {
     if (reversed) {
-      if (fileSize > 6291456) {
+      if (READ_STATE32(fileSize) > 6291456) {
         myFile.seekSet(6291456);
         fileSize = 2097152;
       } else
         fileSize = 0;
     } else {
-      if (fileSize > 2097152) {
+      if (READ_STATE32(fileSize) > 2097152) {
         myFile.seekSet(2097152);
         fileSize = 2097152;
       } else
@@ -3024,7 +3024,7 @@ void adjustFileSizeOffset(byte currChip, byte totalChips, boolean reversed) {
       rewindCurrentFile();
       fileSize = 2097152;
     } else {
-      if (fileSize > 4194304) {
+      if (READ_STATE32(fileSize) > 4194304) {
         myFile.seekSet(4194304);
         fileSize = 2097152;
       } else
@@ -3033,13 +3033,13 @@ void adjustFileSizeOffset(byte currChip, byte totalChips, boolean reversed) {
 
   } else if ((currChip == 4) && (totalChips == 4)) {
     if (reversed) {
-      if (fileSize > 2097152) {
+      if (READ_STATE32(fileSize) > 2097152) {
         myFile.seekSet(2097152);
         fileSize = 2097152;
       } else
         fileSize = 0;
     } else {
-      if (fileSize > 6291456) {
+      if (READ_STATE32(fileSize) > 6291456) {
         myFile.seekSet(6291456);
         fileSize = 2097152;
       } else
@@ -3059,7 +3059,7 @@ void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {
     print_Msg(filePath);
     println_Msg(FS(SharedFlashText::ellipsis));
     // Check size
-    if ((flashSize == 8388608) && (fileSize < 6291456) && reversed) {
+    if ((flashSize == 8388608) && (READ_STATE32(fileSize) < 6291456) && reversed) {
       printBlankLine();
       print_STR(error_STR, 0);
       print_FatalError(UI_TEXT("ROM file not ExROM"));
@@ -3131,14 +3131,14 @@ void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {
 
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)fileSize;
+    uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
     startProgressBar(totalProgressBar);
 
-    for (unsigned long currAddr = 0; currAddr < fileSize; currAddr += 512) {
-      if ((reversed) && (currChip == 1) && (totalChips == 1) && (fileSize == 8388608) && (currAddr == 4194304)) {
+    for (unsigned long currAddr = 0; currAddr < READ_STATE32(fileSize); currAddr += 512) {
+      if ((reversed) && (currChip == 1) && (totalChips == 1) && (READ_STATE32(fileSize) == 8388608) && (currAddr == 4194304)) {
         rewindCurrentFile();
       }
-      if ((reversed) && (currChip == 1) && (totalChips == 1) && (fileSize == 6291456) && (currAddr == 2097152)) {
+      if ((reversed) && (currChip == 1) && (totalChips == 1) && (READ_STATE32(fileSize) == 6291456) && (currAddr == 2097152)) {
         rewindCurrentFile();
         currAddr = 4194304;
         fileSize = 8388608;

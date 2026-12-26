@@ -1,5 +1,5 @@
 #pragma once
-// Local GCC choices measured in PC136 rounds 22, 30 and 31. Keep other toolchains on their defaults.
+// Local GCC choices measured in PC136 rounds 22, 30, 31 and 32. Keep other toolchains on their defaults.
 #if defined(__AVR_ATmega2560__) && defined(__GNUC__) && !defined(__clang__) && \
     __GNUC__ == 15 && __GNUC_MINOR__ == 2 && !defined(PC136_DISABLE_AUTO_OPTIMIZE) && \
     (defined(HW3) || defined(HW5)) && defined(PC_MENU) && defined(PC_DUAL_STORAGE) && \
@@ -110,4 +110,25 @@ void sfmGameMenu() __attribute__((optimize("no-split-wide-types")));
 #endif
 #endif
 
+// R32. File selection and selected console routines.
+void wait() __attribute__((optimize("no-reorder-blocks")));
+void seek_first_letter_in_database(FsFile&,byte) __attribute__((optimize("no-move-loop-invariants")));
+#ifdef ENABLE_PCE
+void read_rom_PCE(void) __attribute__((optimize("no-tree-loop-optimize")));
+#endif
+#ifdef ENABLE_MSX
+void readDataLine_MSX(FsFile&,void*) __attribute__((optimize("no-tree-ter")));
+void setRomName_MSX(const char*) __attribute__((optimize("no-split-wide-types")));
+static byte selectDisplaySizeR85_MSX(bool) __attribute__((optimize("no-move-loop-invariants")));
+#endif
+#ifdef ENABLE_SNES
+static void verifySramRange_SNES(byte,long,long,bool,byte) __attribute__((optimize("no-tree-coalesce-vars")));
+#endif
+#ifdef ENABLE_GBX
+void readBlock_EEP(word,word) __attribute__((optimize("no-gcse")));
+#endif
+#ifdef ENABLE_N64
+void n64Menu() __attribute__((optimize("no-tree-reassoc")));
+void writeMPK() __attribute__((optimize("no-tree-loop-optimize")));
+#endif
 #endif

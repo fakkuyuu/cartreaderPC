@@ -61,6 +61,7 @@
 #include "OSCR.h"
 #include "AutoOptimize.h"
 #include "CompactLoops.h"
+#include "CompactState.h"
 #include "CompactUi.h"
 #include "StandaloneAuto.h"
 #include "ConnectedReaderDisplay.h"
@@ -531,7 +532,7 @@ void __attribute__((noinline)) setUnknownPrefixR49(char* dest) {
 }
 
 bool __attribute__((noinline)) accessoryWriteOkR48() {
-  return writeErrors == 0;
+  return READ_STATE32(writeErrors) == 0;
 }
 
 // Only menu input. Keep the signed read result (including -1) and poll once per call.
@@ -4264,7 +4265,7 @@ void __attribute__((noinline)) showPathEllipsisAndUpdate() {
 }
 
 void __attribute__((noinline)) showReproCartSizeMb() {
-  print_Msg(cartSize);
+  print_Msg(READ_STATE32(cartSize));
   println_Msg(FS(SharedFlashText::unitMBWithSpace));
 }
 
@@ -4282,7 +4283,7 @@ void __attribute__((noinline)) showSavingFolderLine() {
 
 void __attribute__((noinline)) showFatalWriteVerification() {
   println_Msg(FS(SharedFlashText::textError));
-  print_Msg(writeErrors);
+  print_Msg(READ_STATE32(writeErrors));
   printBytesLine();
   print_FatalError(did_not_verify_STR);
 }

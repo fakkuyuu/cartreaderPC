@@ -625,7 +625,7 @@ static void writeGbmR9(bool mapping) {
         print_FatalError(UI_SHARED(textFileIsTooBig));
     } else {
       fileSize = myFile.fileSize();
-      if ((fileSize / 0x4000) > 64)
+      if ((READ_STATE32(fileSize) / 0x4000) > 64)
         print_FatalError(UI_SHARED(textFileIsTooBig));
     }
     prepareGbmWriteR5();
@@ -635,7 +635,7 @@ static void writeGbmR9(bool mapping) {
       programGbmPageR9(0, 0, true);
     } else {
       word currAddress = 0;
-      for (byte currBank = 0x1; currBank < (fileSize / 0x4000); currBank++) {
+      for (byte currBank = 0x1; currBank < (READ_STATE32(fileSize) / 0x4000); currBank++) {
         blinkLED();
         if (currBank > 1) currAddress = 0x4000;
         for (; currAddress < 0x7FFF; currAddress += 128) {

@@ -84,16 +84,16 @@ void gbaMenu() {
   switch (mainMenu) {
     case 0:
       // Read rom
-      if (cartSize == 0) {
+      if (READ_STATE32(cartSize) == 0) {
         // create submenu with title and 4 options to choose from
         unsigned char GBARomMenu;
         // Copy menuOptions out of progmem
         GBARomMenu = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), romOptionsGBA, 6);
 
         // wait for user choice to come back from the question box menu
-        cartSize = 1u << GBARomMenu;
+        WRITE_STATE32(cartSize, 1u << GBARomMenu);
       }
-      if (cartSize < 128)  // Don't multiply cartSize on second dump
+      if (READ_STATE32(cartSize) < 128)  // Don't multiply cartSize on second dump
         cartSize *= 0x100000;
       clearAndRootDirectory();
       sdHostBegin(1);
@@ -391,7 +391,7 @@ void setup_GBA() {
   getCartInfo_GBA();
   // Print start page
   showCartIdentityAndSizeLabel();
-  if (cartSize == 0)
+  if (READ_STATE32(cartSize) == 0)
     println_Msg(FS(SharedFlashText::textUnknown));
   else {
     showReproCartSizeMb();
@@ -857,7 +857,7 @@ void getCartInfo_GBA() {
   } else {
 
     // cart not in list
-    cartSize = 0;
+    WRITE_STATE32(cartSize, 0);
     saveType = 0;
 
     // Get cart ID
@@ -1381,7 +1381,7 @@ bool readROM_GBA(uint32_t& fastRaw) {
 void readROM_GBA() {
 #endif
   createRomFile_GBA();
-  const bool needsPadding = cartSize == 0x2000000 && (saveType == 1 || saveType == 2);
+  const bool needsPadding = READ_STATE32(cartSize) == 0x2000000 && (saveType == 1 || saveType == 2);
   if (needsPadding && myFile.isPc()) {
     // Match the normal dump's byte at 0x1FFFEFF (upper byte of this word).
     // Sample before entering the raw 2M protocol; no console I/O during it.
@@ -1394,7 +1394,7 @@ void readROM_GBA() {
   repairSeqProbeGBA = 0;
   if (OPTION_VERBOSE_PROFILE) repairSeqBlocksGBA = 0;
   repairSeqFallbackGBA = false;
-  const bool retrySucceeded=myFile.romRetry2M(cartSize, beginRetryBlock_GBA, prefetchWordGBA,
+  const bool retrySucceeded=myFile.romRetry2M(READ_STATE32(cartSize), beginRetryBlock_GBA, prefetchWordGBA,
                                              false, false, repairDigestBlock_GBA);
   retryPaddingGBA=false;
   retryPaddingBlockGBA=false;
@@ -1419,11 +1419,11 @@ void readROM_GBA() {
 #if OPTION_GBA_SD_CRC_MODE != 0
 #if OPTION_GBA_SD_CRC_MODE == 1
   const bool fastEnabled = !myFile.isPc() && !PcLink::usingPcStorage();
-  if (fastEnabled && (!cartSize || (cartSize & 511UL)))
+  if (fastEnabled && (!READ_STATE32(cartSize) || (READ_STATE32(cartSize) & 511UL)))
     print_FatalError(UI_TEXT("GBA FASTCRC unsupported size"));
 #else
   const bool fastEnabled = gbaFastCrcSelected && !myFile.isPc() &&
-      !PcLink::usingPcStorage() && cartSize && !(cartSize & 511UL);
+      !PcLink::usingPcStorage() && READ_STATE32(cartSize) && !(READ_STATE32(cartSize) & 511UL);
 #endif
   GbaSdFastCrcState fastCrc;
   fastCrc.reset();
@@ -1438,7 +1438,7 @@ void readROM_GBA() {
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(cartSize);
+  uint32_t totalProgressBar = (uint32_t)(READ_STATE32(cartSize));
   startProgressBar(totalProgressBar);
 
 #if defined(HW3) && !defined(ENABLE_LCD)
@@ -1463,7 +1463,7 @@ void readROM_GBA() {
   bool seqActive = fastEnabled && sd.physicalDedicatedSpi();
 #else
   bool seqActive = !myFile.isPc() && !PcLink::usingPcStorage() &&
-                   sd.physicalDedicatedSpi() && !(cartSize & 511UL);
+                   sd.physicalDedicatedSpi() && !(READ_STATE32(cartSize) & 511UL);
 #endif
   const bool seqAttempted = seqActive;
   uint32_t seqBlocks = 0;
@@ -1474,7 +1474,7 @@ void readROM_GBA() {
   uint32_t preallocUs = 0;
   if (seqActive) {
     const uint32_t started = OPTION_VERBOSE_PROFILE ? micros() : 0;
-    preallocStatus = myFile.preallocatePhysicalRom(cartSize);
+    preallocStatus = myFile.preallocatePhysicalRom(READ_STATE32(cartSize));
     if (OPTION_VERBOSE_PROFILE) preallocUs = micros() - started;
     if (preallocStatus == GBA_SD_PREALLOC_FAILED)
       print_FatalError(UI_TEXT("GBA SD preallocate failed; disable option"));
@@ -1504,7 +1504,7 @@ void readROM_GBA() {
 #endif
 
   // Read rom
-  for (unsigned long myAddress = 0; myAddress < cartSize;) {
+  for (unsigned long myAddress = 0; myAddress < READ_STATE32(cartSize);) {
     // Blink led
     if ((uint16_t(myAddress) & 0x3FFFu) == 0)
       blinkLED();
@@ -1572,7 +1572,7 @@ void readROM_GBA() {
     if (seqActive) fastData = seqData;
 #endif
     bool fastFused = false;
-    if (fastEnabled && !fastCrc.prepare(fastData, myAddress, cartSize, needsPadding))
+    if (fastEnabled && !fastCrc.prepare(fastData, myAddress, READ_STATE32(cartSize), needsPadding))
       print_FatalError(UI_TEXT("GBA FASTCRC block order"));
 #endif
 
@@ -1582,7 +1582,7 @@ void readROM_GBA() {
       // The driver only arms for the exact source pointer and full sector.
       // Ping-pong buffers: never write into storage still owned by SdFat.
       uint8_t* next = seqData == sdBuffer ? extra : sdBuffer;
-      const bool more = myAddress + 512UL < cartSize;
+      const bool more = myAddress + 512UL < READ_STATE32(cartSize);
 #if OPTION_GBA_SD_CRC_MODE == 1
       if (more) {
         gbaFastCrcCandidate = fastCrc.raw;
@@ -1673,7 +1673,7 @@ void readROM_GBA() {
 #endif
 
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
-  if (preallocated && (currentFilePosition() != cartSize || currentFileLength() != cartSize))
+  if (preallocated && (currentFilePosition() != READ_STATE32(cartSize) || currentFileLength() != READ_STATE32(cartSize)))
     print_FatalError(UI_TEXT("GBA SD preallocated length mismatch"));
 #endif
 
@@ -1683,7 +1683,7 @@ void readROM_GBA() {
   if (fastEnabled && needsPadding) showRomPadding_GBA(fastCrc.paddingByte);
   if (!fastEnabled && needsPadding) {
 #else
-  if ((cartSize == 0x2000000) && ((saveType == 1) || (saveType == 2))) {
+  if ((READ_STATE32(cartSize) == 0x2000000) && ((saveType == 1) || (saveType == 2))) {
 #endif
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
     if (preallocated) {
@@ -1700,8 +1700,8 @@ void readROM_GBA() {
     memset(sdBuffer + 1, sdBuffer[0], 255);
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
     if (preallocated) {
-      if (writeFromSdBuffer(256) != 256 || currentFilePosition() != cartSize ||
-          currentFileLength() != cartSize)
+      if (writeFromSdBuffer(256) != 256 || currentFilePosition() != READ_STATE32(cartSize) ||
+          currentFileLength() != READ_STATE32(cartSize))
         print_FatalError(UI_TEXT("GBA SD padding write failed"));
     } else
 #endif
@@ -1712,7 +1712,7 @@ void readROM_GBA() {
 #if OPTION_GBA_SD_CRC_MODE != 0
   bool fastValid = false;
   if (fastEnabled) {
-    fastValid = fastCrc.closeComplete(myFile, cartSize);
+    fastValid = fastCrc.closeComplete(myFile, READ_STATE32(cartSize));
   } else
 #endif
     closeCurrentFile();
@@ -2134,7 +2134,7 @@ unsigned long verifyFRAM_GBA(unsigned long framSize) {
 
     // Close the file:
     closeCurrentFile();
-    return writeErrors;
+    return READ_STATE32(writeErrors);
   } else {
     print_Error(open_file_STR);
     return 1;
@@ -2811,7 +2811,7 @@ unsigned long verifyEEP_GBA(word eepSize) {
 *****************************************/
 // Reset to read mode
 void resetIntel_GBA(unsigned long partitionSize) {
-  for (unsigned long currPartition = 0; currPartition < cartSize; currPartition += partitionSize) {
+  for (unsigned long currPartition = 0; currPartition < READ_STATE32(cartSize); currPartition += partitionSize) {
     writeWord_GBA(currPartition, 0xFFFF);
   }
 }
@@ -2861,11 +2861,11 @@ void idFlashrom_GBA() {
 
   // Intel Strataflash
   if (flashid == 0x8802 || (flashid == 0x8816)) {
-    cartSize = 0x2000000;
+    WRITE_STATE32(cartSize, 0x2000000);
   }
   // F0088H0
   else if (flashid == 0x8812) {
-    cartSize = 0x10000000;
+    WRITE_STATE32(cartSize, 0x10000000);
   } else {
     // Send swapped MX29GL128E/MSP55LV128 ID command to flashrom
     writeWord_GAB(0xAAA, 0xAA);
@@ -2888,7 +2888,7 @@ void idFlashrom_GBA() {
     if (flashid == 0x227E) {
       // MX is 0xC2 and MSP is 0x4 or 0x1
       romType = (readWord_GAB(0x0) & 0xFF);
-      cartSize = 0x1000000;
+      WRITE_STATE32(cartSize, 0x1000000);
       resetMX29GL128E_GBA();
     } else {
       showUnknownFlashVoltage_GBA();
@@ -2941,13 +2941,13 @@ static void eraseIntelPrefix_GBA(unsigned long lastBlock) {
 void eraseIntel4000_GBA() {
   // If the game is smaller than 16Mbit only erase the needed blocks
   unsigned long lastBlock = 0xFFFFFF;
-  if (fileSize < 0xFFFFFF)
-    lastBlock = fileSize;
+  if (READ_STATE32(fileSize) < 0xFFFFFF)
+    lastBlock = READ_STATE32(fileSize);
 
   eraseIntelPrefix_GBA(lastBlock);
 
   // Erase the second chip
-  if (fileSize > 0xFFFFFF) {
+  if (READ_STATE32(fileSize) > 0xFFFFFF) {
     // 126 blocks with 64kwords each
     for (unsigned long currBlock = 0x1000000; currBlock < 0x1FDFFFF; currBlock += 0x1FFFF) {
       eraseIntelBlock_GBA(currBlock);
@@ -2967,13 +2967,13 @@ void eraseIntel4000_GBA() {
 void eraseIntel4400_GBA() {
   // If the game is smaller than 32Mbit only erase the needed blocks
   unsigned long lastBlock = 0x1FFFFFF;
-  if (fileSize < 0x1FFFFFF)
-    lastBlock = fileSize;
+  if (READ_STATE32(fileSize) < 0x1FFFFFF)
+    lastBlock = READ_STATE32(fileSize);
 
   eraseIntelPrefix_GBA(lastBlock);
 
   /* No need to erase the second chip as max rom size is 32MB
-    if (fileSize > 0x2000000) {
+    if (READ_STATE32(fileSize) > 0x2000000) {
     // 255 blocks with 64kwords each
     for (unsigned long currBlock = 0x2000000; currBlock < 0x3FDFFFF; currBlock += 0x1FFFF) {
       // Unlock Block
@@ -3118,7 +3118,7 @@ boolean verifyFlashrom_GBA() {
   if (openSelectedFileForRead()) {
     resetVerifyCount(writeErrors);
 
-    for (unsigned long currSector = 0; currSector < fileSize; currSector += 131072) {
+    for (unsigned long currSector = 0; currSector < READ_STATE32(fileSize); currSector += 131072) {
       // Blink led
       blinkLED();
       for (unsigned long currSdBuffer = 0; currSdBuffer < 131072; currSdBuffer += 512) {
@@ -3140,7 +3140,7 @@ boolean verifyFlashrom_GBA() {
     }
     // Close the file:
     closeCurrentFile();
-    if (writeErrors == 0) {
+    if (READ_STATE32(writeErrors) == 0) {
       return 1;
     } else {
       return 0;
@@ -3228,19 +3228,19 @@ void read369in1(byte blockNumber, byte fileSizeByte) {
   unsigned long startBank = (uint32_t(blockNumber >> 3) << 25);
   unsigned long startBlock = (uint32_t(blockNumber & 7U) << 22);
   unsigned long lastBlock = 0x2000000;
-  if (fileSize < lastBlock)
-    lastBlock = startBlock + fileSize;
+  if (READ_STATE32(fileSize) < lastBlock)
+    lastBlock = startBlock + READ_STATE32(fileSize);
   unsigned long lastBuffer = 0x400000;
-  if (fileSize < lastBuffer)
-    lastBuffer = fileSize;
+  if (READ_STATE32(fileSize) < lastBuffer)
+    lastBuffer = READ_STATE32(fileSize);
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = fileSize;
+  uint32_t totalProgressBar = READ_STATE32(fileSize);
   startProgressBar(totalProgressBar);
 
   // 256MB repro size
-  for (unsigned long currBank = startBank; currBank < startBank + fileSize; currBank += 0x2000000) {
+  for (unsigned long currBank = startBank; currBank < startBank + READ_STATE32(fileSize); currBank += 0x2000000) {
     // 32MB bank
     for (unsigned long currBlock = startBlock; currBlock < lastBlock; currBlock += 0x400000) {
       // Set-up 369-in-1 mapper
@@ -3271,13 +3271,13 @@ static void modify369in1R7(byte blockNumber, byte* writeBuffer) {
   unsigned long startBank = (uint32_t(blockNumber >> 3) << 25);
   unsigned long startBlock = (uint32_t(blockNumber & 7U) << 22);
   unsigned long lastBlock = 0x2000000;
-  if (fileSize < lastBlock) lastBlock = startBlock + fileSize;
+  if (READ_STATE32(fileSize) < lastBlock) lastBlock = startBlock + READ_STATE32(fileSize);
   unsigned long lastSector = 0x400000;
-  if (fileSize < lastSector) lastSector = fileSize;
+  if (READ_STATE32(fileSize) < lastSector) lastSector = READ_STATE32(fileSize);
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)fileSize;
+  uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
   startProgressBar(totalProgressBar);
-  for (unsigned long currBank = startBank; currBank < startBank + fileSize; currBank += 0x2000000) {
+  for (unsigned long currBank = startBank; currBank < startBank + READ_STATE32(fileSize); currBank += 0x2000000) {
     for (unsigned long currBlock = startBlock; currBlock < lastBlock; currBlock += 0x400000) {
       mapBlock369in1((currBank + currBlock) >> 20);
       for (unsigned long currSector = 0; currSector < lastSector; currSector += 0x40000) {
@@ -3319,7 +3319,7 @@ void flashRepro_GBA(boolean option) {
     print_Msg(UI_SHARED(textID));
     print_Msg(flashid_str);
     print_Msg(UI_SHARED(textSize));
-    printMebibytes(cartSize);
+    printMebibytes(READ_STATE32(cartSize));
     println_Msg(FS(SharedFlashText::unitMB));
     // MX29GL128E or MSP55LV128(N)
     if (flashid == 0x227E) {
@@ -3370,7 +3370,7 @@ void flashRepro_GBA(boolean option) {
       // Get rom size from file
       storeCurrentFileSize();
       print_Msg(UI_SHARED(textFileSize));
-      printMebibytes(fileSize);
+      printMebibytes(READ_STATE32(fileSize));
       printLineAndRefresh(FS(SharedFlashText::unitMB));
 
       // Select the 369-in-1 block before showing the erase caption.

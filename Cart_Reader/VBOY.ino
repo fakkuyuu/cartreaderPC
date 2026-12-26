@@ -73,8 +73,8 @@ void setup_VBOY() {
   PORTJ |= (1 << 0);  // TIME(PJ0)
 
   // Reset Rom/Sram values
-  cartSize = 0;
-  sramSize = 0;
+  WRITE_STATE32(cartSize, 0);
+  WRITE_STATE32(sramSize, 0);
 
   getCartInfo_VB();
 
@@ -102,7 +102,7 @@ void vboyMenu() {
 
     case 1:
       // Read SRAM
-      if (sramSize) {
+      if (READ_STATE32(sramSize)) {
         changeToStorageRoot();
         clearAndRefreshFlashLine(FS(SharedFlashText::textReadingSRAM));
         readSRAM_VB();
@@ -119,17 +119,17 @@ void vboyMenu() {
 
     case 2:
       // Write SRAM
-      if (sramSize) {
+      if (READ_STATE32(sramSize)) {
         // Change working dir to root
         changeToStorageRoot();
         fileBrowser(FS(SharedFlashText::textSelectSRMFile));
         display_Clear();
         writeSRAM_VB();
         writeErrors = verifySRAM_VB();
-        if (writeErrors == 0) {
+        if (READ_STATE32(writeErrors) == 0) {
           printLineAndRefresh(UI_SHARED(textSRAMVerifiedOK));
         } else {
-          showVerificationErrorCount(writeErrors);
+          showVerificationErrorCount(READ_STATE32(writeErrors));
         }
       } else {
         print_Error(UI_SHARED(textCartHasNoSRAM));
@@ -335,19 +335,19 @@ void getCartInfo_VB() {
       byte group = 0;
       while (i >= pgm_read_byte(&groups[group].end)) ++group;
       const byte flags = pgm_read_byte(&groups[group].flags);
-      cartSize = (uint32_t)(flags & 0x7F) << 16;
-      if (flags & 0x80) sramSize = 0x2000;
+      WRITE_STATE32(cartSize, (uint32_t)(flags & 0x7F) << 16);
+      if (flags & 0x80) WRITE_STATE32(sramSize, 0x2000);
       break;
     }
 
-    if (cartSize)
+    if (READ_STATE32(cartSize))
       break;
   }
 
   // Get name
   for (byte c = 0; c < 20; c += 2) {
     // split word
-    word myWord = readWord_VB((cartSize - 0x220 + c) / 2);
+    word myWord = readWord_VB((READ_STATE32(cartSize) - 0x220 + c) / 2);
     byte loByte = myWord & 0xFF;
     byte hiByte = myWord >> 8;
 
@@ -368,20 +368,20 @@ void getCartInfo_VB() {
   showRomNameLine();
 
   print_Msg(FS(FSTRING_SIZE));
-  if (cartSize == 0) {
+  if (READ_STATE32(cartSize) == 0) {
     println_Msg(UI_TEXT("Unknown (set manually)"));
   }
-  else if (cartSize < 0x100000) {
-    printKibibytes(cartSize);
+  else if (READ_STATE32(cartSize) < 0x100000) {
+    printKibibytes(READ_STATE32(cartSize));
     println_Msg(UI_SHARED(textKBit));
   } else {
-    printRomMegabits(cartSize);
+    printRomMegabits(READ_STATE32(cartSize));
     println_Msg(UI_SHARED(textMBit));
   }
 
   print_Msg(UI_SHARED(textSram));
-  if (sramSize > 0) {
-    print_Msg(sramSize * 8 / 1024);
+  if (READ_STATE32(sramSize) > 0) {
+    print_Msg(READ_STATE32(sramSize) * 8 / 1024);
     println_Msg(UI_SHARED(textKBit));
   } else
     println_Msg(UI_SHARED(textNone));
@@ -405,13 +405,13 @@ void readROM_VB() {
 
   word d = 0;
   uint32_t progress = 0;
-  startProgressBar(cartSize);
+  startProgressBar(READ_STATE32(cartSize));
   // HYPER FIGHTING FIX
   // VIRTUAL BOY ADDRESSING IS TOP DOWN
   // ONLY FOR HYPER FIGHTING PLUGIN WITH ALL ADDRESS LINES CONNECTED
   // NORMAL PLUGIN DOES NOT HAVE THE UPPER ADDRESS LINES CONNECTED
-  if (cartSize == 0x400000) {
-    unsigned long romData = 0x1000000 - (cartSize / 2);
+  if (READ_STATE32(cartSize) == 0x400000) {
+    unsigned long romData = 0x1000000 - (READ_STATE32(cartSize) / 2);
     for (unsigned long currBuffer = romData; currBuffer < 0x1000000; currBuffer += 256) {
       for (int currWord = 0; currWord < 256; currWord++) {
         word myWord = readWord_VB(currBuffer + currWord);
@@ -423,10 +423,10 @@ void readROM_VB() {
       writeSdBufferBlock();
       d = 0;
       progress += 512;
-      drawSdRomProgress(progress, cartSize);
+      drawSdRomProgress(progress, READ_STATE32(cartSize));
     }
   } else {
-    for (unsigned long currBuffer = 0; currBuffer < cartSize / 2; currBuffer += 256) {
+    for (unsigned long currBuffer = 0; currBuffer < READ_STATE32(cartSize) / 2; currBuffer += 256) {
       for (int currWord = 0; currWord < 256; currWord++) {
         word myWord = readWord_VB(currBuffer + currWord);
         // Split word into two bytes
@@ -437,7 +437,7 @@ void readROM_VB() {
       writeSdBufferBlock();
       d = 0;
       progress += 512;
-      drawSdRomProgress(progress, cartSize);
+      drawSdRomProgress(progress, READ_STATE32(cartSize));
     }
   }
   closeCurrentFile();
@@ -480,7 +480,7 @@ void readSRAM_VB() {
   advanceDumpFolderNumber();
 
   requireOutputOrSdError();
-  for (unsigned long currBuffer = 0; currBuffer < sramSize; currBuffer += 512) {
+  for (unsigned long currBuffer = 0; currBuffer < READ_STATE32(sramSize); currBuffer += 512) {
     for (int currByte = 0; currByte < 512; currByte++) {
       byte myByte = readByte_VB(currBuffer + currByte);
       sdBuffer[currByte] = myByte;
@@ -496,7 +496,7 @@ unsigned long verifySRAM_VB() {
 
   {
     requireSelectedFileForRead();
-    for (unsigned long currBuffer = 0; currBuffer < sramSize; currBuffer += 512) {
+    for (unsigned long currBuffer = 0; currBuffer < READ_STATE32(sramSize); currBuffer += 512) {
       for (int currByte = 0; currByte < 512; currByte++) {
         byte myByte = readByte_VB(currBuffer + currByte);
         sdBuffer[currByte] = myByte;
@@ -510,7 +510,7 @@ unsigned long verifySRAM_VB() {
     closeCurrentFile();
   }
 
-  return writeErrors;
+  return READ_STATE32(writeErrors);
 }
 
 //******************************************
@@ -522,7 +522,7 @@ void setRomSize() {
   VBRomSize = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), VBRomSizeMenu, 5);
   static const byte units64K[] PROGMEM = { 1, 8, 16, 32, 64 };
   if (VBRomSize < sizeof(units64K))
-    cartSize = uint32_t(pgm_read_byte(&units64K[VBRomSize])) << 16;
+    WRITE_STATE32(cartSize, uint32_t(pgm_read_byte(&units64K[VBRomSize])) << 16);
   getCartInfo_VB();
 }
 #endif

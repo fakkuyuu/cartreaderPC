@@ -638,7 +638,7 @@ void getCartInfo_SFM() {
   printSmallNumberLine(numBanks);
 
   print_Msg(UI_SHARED(textSram));
-  print_Msg(sramSize);
+  print_Msg(READ_STATE32(sramSize));
   println_Msg(UI_TEXT("Kbit"));
   // Prints string out of the common strings array either with or without newline
   printPressButtonPrompt();
@@ -717,7 +717,7 @@ boolean checkcart_SFM() {
   byte sramSizeExp = readBank_SFM(0, 0xFFD8);
 
   // Calculate sramSize
-  sramSize = headerSramSize(sramSizeExp);
+  WRITE_STATE32(sramSize, headerSramSize(sramSizeExp));
 
   // ROM Version
   romVersion = readBank_SFM(0, 65499);
@@ -1421,11 +1421,11 @@ void write_SFM(int startBank, uint32_t pos) {
       print_STR(verifying_STR, 0);
       display_Update();
       writeErrors = verifyFlash_SFM(startBank, pos);
-      if (writeErrors == 0) {
+      if (READ_STATE32(writeErrors) == 0) {
         showOkAndUpdate();
       } else {
         print_STR(error_STR, 0);
-        print_Msg(writeErrors);
+        print_Msg(READ_STATE32(writeErrors));
         printBytesLine();
         print_FatalError(did_not_verify_STR);
       }

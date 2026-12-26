@@ -311,7 +311,7 @@ static uint8_t getCartInfo_WS() {
   romType = (sdBuffer[7] & 0x01);  // wsc only = 1
   romVersion = sdBuffer[9];
   romSize = sdBuffer[10];
-  sramSize = sdBuffer[11];
+  WRITE_STATE32(sramSize, sdBuffer[11]);
   wsGameOrientation = (sdBuffer[12] & 0x01);
   wsGameHasRTC = (sdBuffer[13] & 0x01);
 
@@ -327,15 +327,15 @@ static uint8_t getCartInfo_WS() {
   memcpy(nameEnd, cartID, 4);
 
   static const uint8_t romSizeUnits[] PROGMEM = { 0, 2, 4, 8, 16, 0, 32, 0, 64, 128 };
-  cartSize = romSize < sizeof(romSizeUnits) ? (uint32_t)pgm_read_byte(&romSizeUnits[romSize]) * 131072UL : 0;
+  WRITE_STATE32(cartSize, romSize < sizeof(romSizeUnits) ? (uint32_t)pgm_read_byte(&romSizeUnits[romSize]) * 131072UL : 0);
 
   static const uint8_t sramSizesIn64s[] PROGMEM = { 0, 1, 4, 16, 32, 64 };
-  if (sramSize <= 5) {
-    saveType = sramSize != 0;
-    sramSize = uint16_t(pgm_read_byte(&sramSizesIn64s[sramSize])) << 6;
-  } else if (sramSize == 0x10 || sramSize == 0x20 || sramSize == 0x50) {
+  if (READ_STATE32(sramSize) <= 5) {
+    saveType = READ_STATE32(sramSize) != 0;
+    WRITE_STATE32(sramSize, uint16_t(pgm_read_byte(&sramSizesIn64s[READ_STATE32(sramSize)])) << 6);
+  } else if (READ_STATE32(sramSize) == 0x10 || READ_STATE32(sramSize) == 0x20 || READ_STATE32(sramSize) == 0x50) {
     saveType = 2;
-    sramSize = sramSize == 0x10 ? 1 : (sramSize == 0x20 ? 16 : 8);
+    WRITE_STATE32(sramSize, READ_STATE32(sramSize) == 0x10 ? 1 : (READ_STATE32(sramSize) == 0x20 ? 16 : 8));
   } else {
     saveType = 0xff;
   }
@@ -356,10 +356,10 @@ static void showCartInfo_WS() {
   println_Msg(romName);
 
   printRomSizeLabel();
-  if (cartSize == 0x00)
+  if (READ_STATE32(cartSize) == 0x00)
     println_Msg(romSize, HEX);
   else {
-    print_Msg((cartSize >> 17));
+    print_Msg((READ_STATE32(cartSize) >> 17));
     println_Msg(F(" Mb"));
   }
 
@@ -369,10 +369,10 @@ static void showCartInfo_WS() {
     case 1:
     case 2:
       print_Msg(saveType == 1 ? F("Sram ") : F("Eeprom "));
-      print_Msg(sramSize);
+      print_Msg(READ_STATE32(sramSize));
       println_Msg(F(" Kb"));
       break;
-    default: println_Msg(sramSize, HEX); break;
+    default: println_Msg(READ_STATE32(sramSize), HEX); break;
   }
 
   print_Msg(UI_SHARED(textVersion1));
@@ -472,8 +472,8 @@ static uint16_t wsPcBank = 256;
 static uint8_t wsPcLow;
 
 static void beginWsPcRetryBlock(uint32_t offset) {
-  wsPcChecksum.begin(offset, cartSize, wsWitch);
-  const uint8_t bank = wsPcRomBankForOffset(cartSize, offset);
+  wsPcChecksum.begin(offset, READ_STATE32(cartSize), wsWitch);
+  const uint8_t bank = wsPcRomBankForOffset(READ_STATE32(cartSize), offset);
   if (wsPcBank != bank) {
     dataOut_WS();
     writeByte_WSPort(0xc2, bank);
@@ -570,20 +570,20 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
     fatalCreateFileError();
 #if OPTION_PCE_WS_PC_2M
   const bool pcRetry = PcLink::usingPcStorage() && myFile.isPc()
-                       && wsPcRomSizeSupported(cartSize);
+                       && wsPcRomSizeSupported(READ_STATE32(cartSize));
   if (pcRetry) {
     static_assert(sizeof(sdBuffer) >= WsPcRomChecksum::storageBytes,
                   "WS retry sums fit the idle sector buffer");
-    startProgressBar(cartSize);
+    startProgressBar(READ_STATE32(cartSize));
     wsPcChecksum.reset(sdBuffer);
     wsPcBank = 256;
     const bool transferred = myFile.romRetry2M(
-        cartSize, beginWsPcRetryBlock, readWsPcRetryWord,
+        READ_STATE32(cartSize), beginWsPcRetryBlock, readWsPcRetryWord,
         PcLink::RETRY_PROFILE_WS, wsPcRetryRoundStarted, false, wsPcRetryProgress);
     wsPcChecksum.finish();
     if (transferred) {
       const uint16_t checksum = wsPcChecksum.value();
-      draw_progressbar(cartSize, cartSize);
+      draw_progressbar(READ_STATE32(cartSize), READ_STATE32(cartSize));
       closeCurrentFile();
       finishRomLed_WS();
       return checksum;
@@ -600,10 +600,10 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
   uint16_t excludedSum = 0;
 #endif
 #if OPTION_SD_OTHER_FASTCRC
-  beginSdFastStream(stream, cartSize);
+  beginSdFastStream(stream, READ_STATE32(cartSize));
 #endif
 #if OPTION_SD_ROM_WRITE_FAST
-  beginSdRomWrite(scope, cartSize);
+  beginSdRomWrite(scope, READ_STATE32(cartSize));
 #endif
 #if SD_OTHER_PREFETCH_ENABLED
   SdRomPairPipeline pipeline;
@@ -626,14 +626,14 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
 #endif
 
   // get correct starting rom bank
-  uint16_t bank = (256 - (cartSize >> 16));
+  uint16_t bank = (256 - (READ_STATE32(cartSize) >> 16));
   uint32_t progress = 0;
   uint16_t checksum = 0;
 
 #if OPTION_WS_ROM_FAST && OPTION_PCE_WS_PC_2M
   if (!pcRetry)
 #endif
-    startProgressBar(cartSize);
+    startProgressBar(READ_STATE32(cartSize));
 
   // start reading rom
   for (; bank <= 0xff; bank++) {
@@ -664,7 +664,7 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
 #endif
         readFastRomBlock_WS(uint16_t(addr), block);
 
-      const uint16_t count = wsRomChecksumCount(wsWitch, bank, progress, cartSize);
+      const uint16_t count = wsRomChecksumCount(wsWitch, bank, progress, READ_STATE32(cartSize));
 #if OPTION_SD_OTHER_FASTCRC
       if (stream.total) {
         // The combined sum kernel includes all 512 bytes. Correct the
@@ -698,7 +698,7 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
 
       // Witch carts checksum only the OS/BIOS banks. Exclude the stored checksum.
       if (!wsWitch || bank >= 0xfe) {
-        const uint16_t count = progress == cartSize - 512 ? 510 : 512;
+        const uint16_t count = progress == READ_STATE32(cartSize) - 512 ? 510 : 512;
         for (uint16_t i = 0; i < count; ++i)
           checksum += sdBuffer[i];
       }
@@ -709,10 +709,10 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
     }
 
 #if OPTION_WS_ROM_FAST && OPTION_PCE_WS_SD_PHASE45 && defined(HW3) && !defined(ENABLE_LCD)
-    if (!PcLink::usingPcStorage()) drawSdRomProgress(progress, cartSize);
+    if (!PcLink::usingPcStorage()) drawSdRomProgress(progress, READ_STATE32(cartSize));
     else
 #endif
-      draw_progressbar(progress, cartSize);
+      draw_progressbar(progress, READ_STATE32(cartSize));
   }
 
 #if OPTION_WS_ROM_FAST && SD_OTHER_PREFETCH_ENABLED
@@ -739,7 +739,7 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
 
 static uint32_t sramBankGeometry_WS(uint16_t& end_bank) __attribute__((noinline));
 static uint32_t sramBankGeometry_WS(uint16_t& end_bank) {
-  uint32_t bank_size = (sramSize << 7);
+  uint32_t bank_size = (READ_STATE32(sramSize) << 7);
   end_bank = (bank_size >> 16);
   if (bank_size > 0x10000)
     bank_size = 0x10000;
@@ -900,7 +900,7 @@ static void issueEepromRead_WS(uint16_t address) {
 
 static uint16_t eepromGeometry_WS(uint32_t& eepromSize) __attribute__((noinline));
 static uint16_t eepromGeometry_WS(uint32_t& eepromSize) {
-  eepromSize = (sramSize << 7);
+  eepromSize = (READ_STATE32(sramSize) << 7);
   return eepromSize < 512 ? eepromSize : 512;
 }
 
@@ -1275,7 +1275,7 @@ static void unprotectEEPROM_WS() {
 // generate data for port 0xc6 to 0xc7
 // number of CLK pulses needed for each instruction is 1 + (16 or 32) + 3
 static void generateEepromInstruction_WS(uint8_t *instruction, uint8_t opcode, uint16_t addr) {
-  const bool large = sramSize > 1;
+  const bool large = READ_STATE32(sramSize) > 1;
   uint16_t bits;
   if (opcode == 0) {
     const uint8_t command = 16 | (addr & 3);

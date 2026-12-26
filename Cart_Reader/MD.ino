@@ -339,7 +339,7 @@ void mdCartMenu() {
       // common ROM read fail state: no cart inserted - tends to report impossibly large cartSize
       // largest known game so far is supposedly "Paprium" at 10MB, so cap sanity check at 16MB
       sdHostBegin(1);
-      if (cartSize != 0 && cartSize <= 16777216) {
+      if (READ_STATE32(cartSize) != 0 && READ_STATE32(cartSize) <= 16777216) {
         // Change working dir to root
         changeToStorageRoot();
         if (realtec) {
@@ -386,10 +386,10 @@ void mdCartMenu() {
           writeSram_MD();
           writeErrors = verifySram_MD();
           enableSram_MD(0);
-          if (writeErrors == 0) {
+          if (READ_STATE32(writeErrors) == 0) {
             printLineAndRefresh(UI_SHARED(textSramVerifiedOK));
           } else {
-            showVerificationErrorCount(writeErrors);
+            showVerificationErrorCount(READ_STATE32(writeErrors));
           }
         }
       } else if (saveType == 4) {
@@ -837,12 +837,12 @@ void applyMdSizeFixes() {
     if (chksum != pgm_read_word(&mdFixChecksums[i])) continue;
     const byte pair = pgm_read_byte(&mdFixGroupPairs[i / 2]);
     const auto& sizes = mdSizeGroups[(i & 1) ? pair >> 4 : pair & 15];
-    if (cartSize != ((uint32_t)pgm_read_byte(&sizes.original64KiB) << 16)) continue;
+    if (READ_STATE32(cartSize) != ((uint32_t)pgm_read_byte(&sizes.original64KiB) << 16)) continue;
     if (i < sizeof(mdReplacementChecksums) / sizeof(mdReplacementChecksums[0]))
       chksum = pgm_read_word(&mdReplacementChecksums[i]);
     const uint8_t units = pgm_read_byte(&sizes.corrected64KiB);
     const uint32_t size = units == 0xFF ? 0xEAF2F4UL : (uint32_t(units) << 16);
-    if (size) cartSize = size;
+    if (size) WRITE_STATE32(cartSize, size);
     break;
   }
 }
@@ -921,7 +921,7 @@ void applyMdIdFixes(const char* id) {
     if (!mdIdHasPrefix(id, prefix)) continue;
     chksum = pgm_read_word(&fix.correctedChecksum);
     const byte units = pgm_read_byte(&fix.sizeIn64KiB);
-    if (units) cartSize = (uint32_t)units << 16;
+    if (units) WRITE_STATE32(cartSize, (uint32_t)units << 16);
   }
 }
 
@@ -955,7 +955,7 @@ void getCartInfo_MD() {
   dataIn_MD();
 
   // Get cart size
-  cartSize = ((long(readWord_MD(0xD2)) << 16) | readWord_MD(0xD3)) + 1;
+  WRITE_STATE32(cartSize, ((long(readWord_MD(0xD2)) << 16) | readWord_MD(0xD3)) + 1);
 
   // Check for 32x compatibility
   if ((readWord_MD(0x104 / 2) == 0x2033) && (readWord_MD(0x106 / 2) == 0x3258))
@@ -987,7 +987,7 @@ void getCartInfo_MD() {
   // Fatman (Japan)
   if (mdIdHasPrefix(id, PSTR("GM T-44013 ")) && (chksum == 0xFFFF)) {
     chksum = 0xC560;
-    cartSize = 0xA0000;
+    WRITE_STATE32(cartSize, 0xA0000);
   }
 
   // Slaughter Sport (USA)
@@ -1000,7 +1000,7 @@ void getCartInfo_MD() {
   // Romeow & Julicat
   if (mdIdHasPrefix(romName, PSTR("ROMEOWJULICAT")) && (chksum == 0x0000)) {
     chksum = 0xB094;
-    cartSize = 0x200000;
+    WRITE_STATE32(cartSize, 0x200000);
   }
 
   // Sonic & Knuckles checks
@@ -1090,7 +1090,7 @@ void getCartInfo_MD() {
   if (saveType != 4) {  // NOT SERIAL EEPROM
     // Check if cart has sram
     saveType = 0;
-    sramSize = 0;
+    WRITE_STATE32(sramSize, 0);
 
     // FIXED CODE FOR SRAM/FRAM/PARALLEL EEPROM
     // 0x5241F820 SRAM (ODD BYTES/EVEN BYTES)
@@ -1155,7 +1155,7 @@ void getCartInfo_MD() {
     // Normalize only recognized SRAM types, after the shared header reads.
     if (saveType == 1 || saveType == 2 || saveType == 3) {
       const unsigned long span = sramEnd - sramBase + (sramBase & 1 ? 2UL : 1UL);
-      sramSize = saveType == 3 ? span : span / 2;
+      WRITE_STATE32(sramSize, saveType == 3 ? span : span / 2);
       sramBase >>= 1;
     }
   }
@@ -1185,12 +1185,12 @@ void getCartInfo_MD() {
   if ((realtecCheck1 == 0x5345) && (realtecCheck2 == 0x4741)) {
     realtec = 1;
     strcpy(romName, "Realtec");
-    cartSize = 0x80000;
+    WRITE_STATE32(cartSize, 0x80000);
   }
 
   // Some games are missing the ROM size in the header, in this case calculate ROM size by looking for mirror of the first line of the ROM
   // This does not work for cartridges that have SRAM mapped directly after the maskrom like Striker (Europe)
-  if ((cartSize < 0x8000) || (cartSize > 0xEAF400)) {
+  if ((READ_STATE32(cartSize) < 0x8000) || (READ_STATE32(cartSize) > 0xEAF400)) {
     for (cartSize = 0x20000 / 2; cartSize < 0x400000 / 2; cartSize += 0x20000 / 2) {
       byte wordIndex = 0;
       for (; wordIndex < 9; ++wordIndex) {
@@ -1199,7 +1199,7 @@ void getCartInfo_MD() {
       }
       if (wordIndex == 9) break;
     }
-    cartSize = cartSize * 2;
+    WRITE_STATE32(cartSize, READ_STATE32(cartSize) * 2);
   }
 
   clearAndPrintFlashLine(UI_SHARED(textCartInfo));
@@ -1216,7 +1216,7 @@ void getCartInfo_MD() {
   }
   print_Msg(FS(FSTRING_SIZE));
   static const char plus[] PROGMEM = "+";
-  printRomMegabits(cartSize);
+  printRomMegabits(READ_STATE32(cartSize));
   if (SnKmode >= 2 && SnKmode <= 5) {
     print_Msg(FS(plus));
     printRomMegabits(cartSizeLockon);
@@ -1243,8 +1243,8 @@ void getCartInfo_MD() {
     println_Msg(UI_SHARED(textKBit));
   } else {
     print_Msg(UI_SHARED(textSram));
-    if (sramSize > 0) {
-      print_Msg(sramSize * 8 / 1024);
+    if (READ_STATE32(sramSize) > 0) {
+      print_Msg(READ_STATE32(sramSize) * 8 / 1024);
       println_Msg(UI_SHARED(textKBit));
     } else
       println_Msg(UI_SHARED(textNone));
@@ -1543,19 +1543,19 @@ void readROM_MD() {
   createFolderAndOpenFile("MD", "ROM", romName, "BIN");
 
   // Phantasy Star/Beyond Oasis with 74HC74 and 74HC139 switch ROM/SRAM at address 0x200000
-  if (0x200000 < cartSize && cartSize < 0x400000) {
+  if (0x200000 < READ_STATE32(cartSize) && READ_STATE32(cartSize) < 0x400000) {
     enableSram_MD(0);
   }
 
   // Prepare SSF2 Banks
-  if (cartSize > 0x400000) {
+  if (READ_STATE32(cartSize) > 0x400000) {
     writeSSF2PairR60_MD(6);
   }
   byte offsetSSF2Bank = 0;
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(cartSize);
+  uint32_t totalProgressBar = (uint32_t)(READ_STATE32(cartSize));
   if (SnKmode >= 2) totalProgressBar += (uint32_t)cartSizeLockon;
   if (SnKmode == 3) totalProgressBar += (uint32_t)cartSizeSonic2;
   startProgressBar(totalProgressBar);
@@ -1566,7 +1566,7 @@ void readROM_MD() {
   // Mapper/clock-sensitive cartridges retain the original reader path.
   const bool md2mEligible = PcLink::usingPcStorage() && myFile.isPc()
                             && !is32x && !isSVP && SnKmode == 0
-                            && cartSize <= 0x400000;
+                            && READ_STATE32(cartSize) <= 0x400000;
   if (md2mEligible) {
     md2mChecksum = 0;
     md2mBlockPending = false;
@@ -1579,7 +1579,7 @@ void readROM_MD() {
       }
     }
     md2mRoundStarted(0);
-    md2mTransferred = myFile.romRetry2M(cartSize, beginMd2mBlock, readMd2mWord,
+    md2mTransferred = myFile.romRetry2M(READ_STATE32(cartSize), beginMd2mBlock, readMd2mWord,
                                         md2mWideChecksums ? PcLink::RETRY_PROFILE_MD_WIDE : PcLink::RETRY_PROFILE_MD,
                                         md2mRoundStarted);
     finishMd2mBlock();
@@ -1590,16 +1590,16 @@ void readROM_MD() {
 
   const bool useMdStandaloneFastPath = !PcLink::usingPcStorage() && !myFile.isPc()
                                       && !is32x && !isSVP && SnKmode == 0
-                                      && cartSize <= 0x400000;
+                                      && READ_STATE32(cartSize) <= 0x400000;
 
 #if OPTION_SD_ROM_WRITE_FAST || OPTION_SD_OTHER_FASTCRC
   SdRomWriteScope scope;
-  if (!md2mTransferred && useMdStandaloneFastPath && !(cartSize & 1023UL)) {
+  if (!md2mTransferred && useMdStandaloneFastPath && !(READ_STATE32(cartSize) & 1023UL)) {
 #if OPTION_SD_OTHER_FASTCRC
-    beginSdFastStream(stream, cartSize);
+    beginSdFastStream(stream, READ_STATE32(cartSize));
 #endif
 #if OPTION_SD_ROM_WRITE_FAST
-    beginSdRomWrite(scope, cartSize);
+    beginSdRomWrite(scope, READ_STATE32(cartSize));
 #endif
   }
 #endif
@@ -1612,7 +1612,7 @@ void readROM_MD() {
     if (pipeline.extra) {
       pipeline.resetBank(sdBuffer);
       // Eligible stream is nonzero, sector-aligned, and at most 4 MiB.
-      uint16_t blocksLeft = uint16_t(cartSize >> 9);
+      uint16_t blocksLeft = uint16_t(READ_STATE32(cartSize) >> 9);
       uint32_t nextAddress = 512;
       do {
         if ((nextAddress & 32767UL) == 512) blinkLED();
@@ -1639,7 +1639,7 @@ void readROM_MD() {
       println_Msg(UI_TEXT("[MD SD] 1 KiB batch buffer allocation failed; using 512-byte writes"));
     }
 
-    for (unsigned long currBuffer = 0; currBuffer < cartSize / 2; currBuffer += 512) {
+    for (unsigned long currBuffer = 0; currBuffer < READ_STATE32(cartSize) / 2; currBuffer += 512) {
       if ((uint16_t(currBuffer) & 0x3FFFu) == 0) blinkLED();
 
       for (uint8_t half = 0; half < 2; ++half) {
@@ -1677,7 +1677,7 @@ void readROM_MD() {
 #endif
   } else if (!md2mTransferred) {
 
-  for (unsigned long currBuffer = 0; currBuffer < cartSize / 2; currBuffer += 512) {
+  for (unsigned long currBuffer = 0; currBuffer < READ_STATE32(cartSize) / 2; currBuffer += 512) {
     // Blink led
     if ((uint16_t(currBuffer) & 0x3FFFu) == 0)
       blinkLED();
@@ -1704,7 +1704,7 @@ void readROM_MD() {
         blinkLED();
 
 
-      readMdBufferBlockR83_MD(currBuffer + cartSize / 2, &calcCKSLockon, currBuffer == 0, false);
+      readMdBufferBlockR83_MD(currBuffer + READ_STATE32(cartSize) / 2, &calcCKSLockon, currBuffer == 0, false);
 
       // update progress bar
       processedProgressBar += 1024;
@@ -1718,7 +1718,7 @@ void readROM_MD() {
         blinkLED();
 
 
-      readMdBufferBlockR83_MD(currBuffer + (cartSize + cartSizeLockon) / 2, &calcCKSSonic2, false, true);
+      readMdBufferBlockR83_MD(currBuffer + (READ_STATE32(cartSize) + cartSizeLockon) / 2, &calcCKSSonic2, false, true);
 
       // update progress bar
       processedProgressBar += 1024;
@@ -1739,7 +1739,7 @@ void readROM_MD() {
   closeCurrentFile();
 #endif
   // Reset SSF2 Banks
-  if (cartSize > 0x400000) {
+  if (READ_STATE32(cartSize) > 0x400000) {
     writeSSF2PairR60_MD(6);
   }
 
@@ -1857,7 +1857,7 @@ void readSram_MD() {
     fatalSdError();
   }
 
-  for (unsigned long currBuffer = sramBase; currBuffer < sramBase + sramSize; currBuffer += 256) {
+  for (unsigned long currBuffer = sramBase; currBuffer < sramBase + READ_STATE32(sramSize); currBuffer += 256) {
     readSramBuffer_MD(currBuffer, false);
     if (saveType == 3 || segaSram16bit > 0)
       writeSdBufferBlock();
@@ -1869,7 +1869,7 @@ void readSram_MD() {
     for (int i = 0; i < 512; i++) {
       sdBuffer[i] = 0xFF;
     }
-    unsigned long padsize = (1UL << 16) - (sramSize << 1);
+    unsigned long padsize = (1UL << 16) - (READ_STATE32(sramSize) << 1);
     unsigned long padblockcount = padsize >> 9;  // number of 512 byte blocks
     for (unsigned long i = 0; i < padblockcount; i++) {
       writeSdBufferBlock();
@@ -1886,7 +1886,7 @@ unsigned long verifySram_MD() {
   // Open file on sd card
   {
     requireSelectedFileForRead();
-    for (unsigned long currBuffer = sramBase; currBuffer < sramBase + sramSize; currBuffer += 256) {
+    for (unsigned long currBuffer = sramBase; currBuffer < sramBase + READ_STATE32(sramSize); currBuffer += 256) {
       readSramBuffer_MD(currBuffer, true);
       int step = saveType == 3 ? 1 : 2;
       // Check sdBuffer content against file on sd card
@@ -1910,7 +1910,7 @@ unsigned long verifySram_MD() {
     closeCurrentFile();
   }
   // Return 0 if verified ok, or number of errors
-  return writeErrors;
+  return READ_STATE32(writeErrors);
 }
 
 #ifdef ENABLE_FLASH
@@ -1941,7 +1941,7 @@ static bool openReproWrite_MD() {
   showFlashingFileAndUpdate();
   if (!openSelectedFileForRead()) return false;
   fileSize = myFile.fileSize();
-  if (fileSize > flashSize) print_FatalError(file_too_big_STR);
+  if (READ_STATE32(fileSize) > flashSize) print_FatalError(file_too_big_STR);
   dataOut_MD();
   return true;
 }
@@ -2090,12 +2090,12 @@ void verifyFlash_MD() {
   if (openSelectedFileForRead()) {
     // Get rom size from file
     storeCurrentFileSize();
-    if (fileSize > flashSize) {
+    if (READ_STATE32(fileSize) > flashSize) {
       print_FatalError(file_too_big_STR);
     }
 
     blank = 0;
-    verifyFlashWordsR3_MD(fileSize, 0, true);
+    verifyFlashWordsR3_MD(READ_STATE32(fileSize), 0, true);
     if (blank == 0) {
       printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
     } else {
@@ -2714,7 +2714,7 @@ void readRealtec_MD() {
   writeRealtec(0x202000, 0);  // ROM Upper Address 0x404000 (0x202000)
 
   word d = 0;
-  for (unsigned long currBuffer = 0; currBuffer < cartSize / 2; currBuffer += 256) {
+  for (unsigned long currBuffer = 0; currBuffer < READ_STATE32(cartSize) / 2; currBuffer += 256) {
     // Blink led
     if ((uint16_t(currBuffer) & 0x3FFFu) == 0)
       blinkLED();
@@ -2749,9 +2749,9 @@ void printRomSize_MD(int index) {
 }
 
 void force_cartSize_MD() {
-  cartSize = navigateMenu(0, sizeof(MDSize) - 1, &printRomSize_MD);
-  const byte selectedMbit = pgm_read_byte(&(MDSize[cartSize]));
-  cartSize = uint32_t(selectedMbit) << 17;
+  WRITE_STATE32(cartSize, navigateMenu(0, sizeof(MDSize) - 1, &printRomSize_MD));
+  const byte selectedMbit = pgm_read_byte(&(MDSize[READ_STATE32(cartSize)]));
+  WRITE_STATE32(cartSize, uint32_t(selectedMbit) << 17);
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   display.setCursor(0, 56);  // Display selection at bottom
 #endif
@@ -2809,16 +2809,16 @@ static void transferCfiFileR6_MD(bool writing) __attribute__((noinline,noclone))
 static void transferCfiFileR6_MD(bool writing) {
   if (openSelectedFileForRead()) {
     fileSize = myFile.fileSize();
-    if (fileSize > totalFlashSizeCFI) {
+    if (READ_STATE32(fileSize) > totalFlashSizeCFI) {
       print_FatalError(file_too_big_STR);
       if (writing) return;
     }
     unsigned long processed = 0;
     byte currChip = 0;
-    while (processed < fileSize) {
-      unsigned long count = min(fileSize - processed, flashSizeCFI[currChip]);
+    while (processed < READ_STATE32(fileSize)) {
+      unsigned long count = min(READ_STATE32(fileSize) - processed, flashSizeCFI[currChip]);
       if (writing)
-        writeCFIChip_MD(currChip, count, fileSize);
+        writeCFIChip_MD(currChip, count, READ_STATE32(fileSize));
       else
         verifyFlashCFIChip_MD(currChip, count);
       processed += count;

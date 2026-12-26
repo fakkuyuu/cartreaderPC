@@ -319,7 +319,7 @@ byte readNibble(byte data, byte number) {
 //*****************************************
 static void showSizeP21_SMS() __attribute__((noinline));
 static void showSizeP21_SMS() {
-  printKibibytes(cartSize);
+  printKibibytes(READ_STATE32(cartSize));
   println_Msg(FS(SharedFlashText::unitKB));
 }
 
@@ -339,7 +339,7 @@ void getCartInfo_SMS() {
   // Header size in 8 KiB units; zero denotes an unsupported code.
   static const uint8_t romSizeUnits[] PROGMEM = { 32, 64, 64, 16, 0, 0, 0, 0, 0, 0, 1, 2, 4, 6, 8, 16 };
   const byte units = cartNib < sizeof(romSizeUnits) ? pgm_read_byte(&romSizeUnits[cartNib]) : 0;
-  cartSize = (uint32_t)(units ? units : 6) * 8192UL;
+  WRITE_STATE32(cartSize, (uint32_t)(units ? units : 6) * 8192UL);
   if (!units) rgbLed(blue_color);
 
   // Get rom name (expecting "TMR SEGA" string)
@@ -369,7 +369,7 @@ void getCartInfo_SMS() {
       }
     }
     if (bank > 2) { // 32 KiB is the smallest SMS/GG ROM size
-      cartSize = (bank - 1) * 16384UL;
+      WRITE_STATE32(cartSize, (bank - 1) * 16384UL);
     }
 
     // Debug info:
@@ -394,7 +394,7 @@ void getCartInfo_SMS() {
 
       if (strcmp_P(headerFZ, PSTR("COPYRIGHT SEGAPRG. BY T.ASAI")) == 0) {
         strcpy_P(romName, segaSignature);
-        cartSize = 131072; // 128 KiB
+        WRITE_STATE32(cartSize, 131072); // 128 KiB
       }
     }
 
@@ -427,7 +427,7 @@ void manual_selectRomSize() {
                                            sg ? SG1RomSizeMenu : SMSRomSizeMenu, count);
   if (choice < count) {
     const byte units8K = sg ? choice + 1 : byte(4U << choice);
-    cartSize = uint32_t(units8K) << 13;
+    WRITE_STATE32(cartSize, uint32_t(units8K) << 13);
   }
 
   setUnknownPrefixR49(romName);
@@ -482,20 +482,20 @@ void readROM_SMS() {
   word bankSize = 16384;
 
   // For carts not using mappers (SG1000 or SMS/GG 32 KiB)
-  if ((system_sg1000) || (cartSize == 32768)) {
-    bankSize = cartSize;
+  if ((system_sg1000) || (READ_STATE32(cartSize) == 32768)) {
+    bankSize = READ_STATE32(cartSize);
   }
 
   // Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(cartSize);
+  uint32_t totalProgressBar = (uint32_t)(READ_STATE32(cartSize));
 #if OPTION_SD_OTHER_FASTCRC
   SdRomFastStream stream;
 #endif
 #if OPTION_SD_ROM_WRITE_FAST || OPTION_SD_OTHER_FASTCRC
   SdRomWriteScope scope;
-  if (bankSize && !(bankSize & 511U) && !(cartSize % bankSize) &&
-      cartSize / bankSize <= 255) {
+  if (bankSize && !(bankSize & 511U) && !(READ_STATE32(cartSize) % bankSize) &&
+      READ_STATE32(cartSize) / bankSize <= 255) {
 #if OPTION_SD_OTHER_FASTCRC
     beginSdFastStream(stream, totalProgressBar);
 #endif
@@ -510,7 +510,7 @@ void readROM_SMS() {
 #endif
   startProgressBar(totalProgressBar);
 
-  for (byte currBank = 0x0; currBank < (cartSize / bankSize); currBank++) {
+  for (byte currBank = 0x0; currBank < (READ_STATE32(cartSize) / bankSize); currBank++) {
     // Write current 16KB bank to slot 2 register 0xFFFF
     if (!system_sg1000) {
       writeByte_SMS(0xFFFF, currBank);
@@ -526,7 +526,7 @@ void readROM_SMS() {
     for (word currBuffer = 0; currBuffer < bankSize; currBuffer += 512) {
 #if SD_OTHER_PREFETCH_ENABLED
       if (pipeline.extra) {
-        const uint16_t address = ((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000U) + currBuffer;
+        const uint16_t address = ((system_sg1000) || (READ_STATE32(cartSize) == 32768) ? 0 : 0x8000U) + currBuffer;
         if (!pipeline.ready) readBlock_SMS(address, pipeline.data);
         writeSdOtherPrefetch(pipeline, stream, scope, uint32_t(address) + 512UL,
             uint32_t(currBuffer) + 1024UL <= bankSize &&
@@ -535,11 +535,11 @@ void readROM_SMS() {
 #endif
 #if OPTION_SD_OTHER_FASTCRC
       {
-        readBlock_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer, sdBuffer);
+        readBlock_SMS(((system_sg1000) || (READ_STATE32(cartSize) == 32768) ? 0 : 0x8000) + currBuffer, sdBuffer);
         writeSdFastStream(stream, scope, sdBuffer, 512, false);
       }
 #else
-      readSaveBlockR38_SMS(((system_sg1000) || (cartSize == 32768) ? 0 : 0x8000) + currBuffer);
+      readSaveBlockR38_SMS(((system_sg1000) || (READ_STATE32(cartSize) == 32768) ? 0 : 0x8000) + currBuffer);
 #endif
     }
 

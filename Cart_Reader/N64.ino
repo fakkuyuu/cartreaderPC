@@ -85,7 +85,7 @@ static const uint8_t n64ManualSizes[] PROGMEM = { 4, 8, 12, 16, 32, 64, 128 };
 static void setManualSize_N64(uint8_t choice) __attribute__((noinline));
 static void setManualSize_N64(uint8_t choice) {
   if (choice < sizeof(n64ManualSizes)) {
-    cartSize = pgm_read_byte(n64ManualSizes + choice);
+    WRITE_STATE32(cartSize, pgm_read_byte(n64ManualSizes + choice));
   }
 }
 
@@ -319,10 +319,10 @@ void n64CartMenu() {
         const unsigned long size = largeSram ? 98304UL : 32768UL;
         writeSram(size);
         writeErrors = verifySram(size, 1);
-        if (writeErrors == 0) {
+        if (READ_STATE32(writeErrors) == 0) {
           showSaveReadP27_N64(largeSram ? FS(SharedFlashText::textSramVerifiedOK) : FS(SharedFlashText::textSRAMVerifiedOK));
         } else {
-          showVerificationErrorCount(writeErrors);
+          showVerificationErrorCount(READ_STATE32(writeErrors));
         }
       } else if (saveType == 4) {
         // Launch file browser
@@ -332,11 +332,11 @@ void n64CartMenu() {
         writeFram(flashramType);
         showVerifyingAndUpdate();
         writeErrors = verifyFram(flashramType);
-        if (writeErrors == 0) {
+        if (READ_STATE32(writeErrors) == 0) {
           showOkAndUpdate();
         } else {
           printEmptyRamLine();
-          showVerificationErrorCount(writeErrors);
+          showVerificationErrorCount(READ_STATE32(writeErrors));
         }
       } else if ((saveType == 5) || (saveType == 6)) {
         // Launch file browser
@@ -347,10 +347,10 @@ void n64CartMenu() {
         resetEeprom_N64();
         writeErrors = verifyEeprom_N64();
 
-        if (writeErrors == 0) {
+        if (READ_STATE32(writeErrors) == 0) {
           showSaveReadP27_N64(F("EEPROM verified OK"));
         } else {
-          showVerificationErrorCount(writeErrors);
+          showVerificationErrorCount(READ_STATE32(writeErrors));
         }
       } else {
         display_Clear();
@@ -573,7 +573,7 @@ static void readN64RetryWord(uint8_t* output) {
 }
 
 static void n64RetryProgress(uint32_t completedBytes) {
-  const uint32_t totalBytes = (uint32_t)cartSize * 1024UL * 1024UL;
+  const uint32_t totalBytes = (uint32_t)READ_STATE32(cartSize) * 1024UL * 1024UL;
   // Keep this callback local-only. PcConsole sends CRPC notifications on
   // UART0, which is carrying raw GB2M frames and the final N64D/N64A handoff.
   draw_progressbar(completedBytes, totalBytes, false);
@@ -1678,13 +1678,13 @@ void verifyCRC() {
   closeCurrentFile();
   crcFile.close();
 
-  if (writeErrors == 0) {
+  if (READ_STATE32(writeErrors) == 0) {
     println_Msg(UI_TEXT("Saved successfully"));
     sd.remove(filePath);
     display_Update();
   } else {
     print_STR(error_STR, 0);
-    print_Msg(writeErrors);
+    print_Msg(READ_STATE32(writeErrors));
     println_Msg(UI_TEXT(" blocks "));
     reportVerificationError();
   }
@@ -1863,10 +1863,10 @@ void verifyMPK() {
 
   // Close the file:
   closeCurrentFile();
-  if (writeErrors == 0) {
+  if (READ_STATE32(writeErrors) == 0) {
     printLineAndRefresh(UI_TEXT("Written successfully"));
   } else {
-    showVerificationErrorCount(writeErrors);
+    showVerificationErrorCount(READ_STATE32(writeErrors));
   }
 }
 
@@ -1878,7 +1878,7 @@ void printCartInfo_N64() {
   getCartInfo_N64();
 
   // Print start page
-  if (cartSize != 0) {
+  if (READ_STATE32(cartSize) != 0) {
     showCartIdentityAndSizeLabel();
     showReproCartSizeMb();
     print_Msg(UI_SHARED(textSaveType));
@@ -1912,7 +1912,7 @@ void printCartInfo_N64() {
     printEmptyRamLine();
     // Prints string out of the common strings array either with or without newline
     promptAndWaitForButton();
-    cartSize = 2;
+    WRITE_STATE32(cartSize, 2);
   }
 }
 
@@ -1982,7 +1982,7 @@ void getCartInfo_N64() {
   char tempStr[9];
 
   // cart not in list
-  cartSize = 0;
+  WRITE_STATE32(cartSize, 0);
   saveType = 0;
   n64PcRetryKnownCart = false;
 
@@ -2014,7 +2014,7 @@ void getCartInfo_N64() {
         skipDatabaseBytes(1);
 
         readTerminatedN64DbFieldP49(tempStr, 2);
-        cartSize = atoi(tempStr);
+        WRITE_STATE32(cartSize, atoi(tempStr));
 
         // Skip the , in the file
         skipDatabaseBytes(1);
@@ -2561,7 +2561,7 @@ unsigned long verifyFram(byte flashramType) {
   // FRAM_READ_MODE_CMD
   sendFramOp_N64(0xF0);
   writeErrors = verifySram(131072, flashramType);
-  return writeErrors;
+  return READ_STATE32(writeErrors);
 }
 
 // Blankcheck flashram
@@ -2572,7 +2572,7 @@ unsigned long blankcheck_N64(byte flashramType) {
   sendFramOp_N64(0xF0);
   compareSram_N64(131072, flashramType, true);
   // Return 0 if verified ok, or number of errors
-  return writeErrors;
+  return READ_STATE32(writeErrors);
 }
 
 // Wait until current operation is done
@@ -2673,7 +2673,7 @@ void readRom_N64() {
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(cartSize) * 1024 * 1024;
+  uint32_t totalProgressBar = (uint32_t)(READ_STATE32(cartSize)) * 1024 * 1024;
   startProgressBar(totalProgressBar);
 
   // PC-only N64 retry transport. SD/standalone dumps retain the old reader.
@@ -2693,7 +2693,7 @@ void readRom_N64() {
   if (totalBytes && romBase <= 0xffffffffUL - totalBytes)
     beginSdRomWrite(scope, totalBytes);
 #endif
-  for (unsigned long currByte = romBase; currByte < (romBase + (cartSize * 1024 * 1024)); currByte += 512) {
+  for (unsigned long currByte = romBase; currByte < (romBase + (READ_STATE32(cartSize) * 1024 * 1024)); currByte += 512) {
     // Blink led
     if ((uint16_t(currByte) & 0x3FFFu) == 0)
       blinkLED();
@@ -2798,7 +2798,7 @@ uint32_t readRom_N64() {
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(cartSize) * 1024 * 1024;
+  uint32_t totalProgressBar = (uint32_t)(READ_STATE32(cartSize)) * 1024 * 1024;
   startProgressBar(totalProgressBar);
 
   // prepare crc32
@@ -2873,7 +2873,7 @@ uint32_t readRom_N64() {
   if (calculateOnReader) sdHostCrcTable(ramTable != nullptr);
 
   // run combined dumper + crc32 routine for better performance
-  for (unsigned long currByte = romBase; currByte < (romBase + (cartSize * 1024 * 1024)); currByte += 1024) {
+  for (unsigned long currByte = romBase; currByte < (romBase + (READ_STATE32(cartSize) * 1024 * 1024)); currByte += 1024) {
     // Blink led
     if ((uint16_t(currByte) & 0x3FFFu) == 0)
       blinkLED();
@@ -2929,7 +2929,7 @@ void savesummary_N64(boolean checkfound, char crcStr[9], unsigned long timeElaps
   myFile.println(CRC2);
 
   myFile.print(F("Size\t: "));
-  myFile.print(cartSize);
+  myFile.print(READ_STATE32(cartSize));
 
   myFile.println(FS(SharedFlashText::unitMBWithSpace));
   myFile.print(F("Save\t: "));
@@ -2996,7 +2996,7 @@ void flashRepro_N64() {
   idFlashrom_N64();
 
   // If the ID is known continue
-  if (cartSize != 0) {
+  if (READ_STATE32(cartSize) != 0) {
     // Print the chip name; two types retain the separate dual-chip suffix.
     const __FlashStringHelper* name = nullptr;
     if (flashid == 0x227E) {
@@ -3028,7 +3028,7 @@ void flashRepro_N64() {
     print_Msg(UI_SHARED(textID));
     print_Msg(flashid_str);
     print_Msg(UI_SHARED(textSize));
-    print_Msg(cartSize);
+    print_Msg(READ_STATE32(cartSize));
     println_Msg(FS(SharedFlashText::unitMB));
     printEmptyRamLine();
     showEraseReproWarning();
@@ -3144,11 +3144,11 @@ void flashRepro_N64() {
     // Get rom size from file
     storeCurrentFileSize();
     print_Msg(UI_SHARED(textFileSize));
-    printMebibytes(fileSize);
+    printMebibytes(READ_STATE32(fileSize));
     printLineAndRefresh(FS(SharedFlashText::unitMB));
 
     // Compare file size to flashrom size
-    if ((fileSize / 1048576) > cartSize) {
+    if ((READ_STATE32(fileSize) / 1048576) > READ_STATE32(cartSize)) {
       print_FatalError(file_too_big_STR);
     }
 
@@ -3212,9 +3212,9 @@ void flashRepro_N64() {
       // Verify
       showVerifyingLineAndUpdate();
       writeErrors = verifyFlashrom_N64();
-      if (writeErrors != 0) {
+      if (READ_STATE32(writeErrors) != 0) {
         display_Clear();
-        print_Msg(writeErrors);
+        print_Msg(READ_STATE32(writeErrors));
         showVerificationBytesTail();
       }
     } else {
@@ -3233,7 +3233,7 @@ void flashRepro_N64() {
 
 // Reset to read mode
 void resetIntel4400_N64() {
-  for (unsigned long currPartition = 0; currPartition < (cartSize * 0x100000); currPartition += 0x20000) {
+  for (unsigned long currPartition = 0; currPartition < (READ_STATE32(cartSize) * 0x100000); currPartition += 0x20000) {
     setAddress_N64(romBase + currPartition);
     writeWord_N64(0xFF);
   }
@@ -3426,8 +3426,8 @@ void eraseIntel4400_N64() {
 
   // If the game is smaller than 32Mbit only erase the needed blocks
   unsigned long lastBlock = 0x1FFFFFF;
-  if (fileSize < 0x1FFFFFF)
-    lastBlock = fileSize;
+  if (READ_STATE32(fileSize) < 0x1FFFFFF)
+    lastBlock = READ_STATE32(fileSize);
 
   // Erase 4 blocks with 16kwords each
   for (unsigned long currBlock = 0x0; currBlock < 0x1FFFF; currBlock += 0x8000) {
@@ -3469,7 +3469,7 @@ void eraseMSP55LV100_N64() {
 
   showEraseLabelAndUpdate();
 
-  for (unsigned long currSector = 0; currSector < fileSize; currSector += sectorSize) {
+  for (unsigned long currSector = 0; currSector < READ_STATE32(fileSize); currSector += sectorSize) {
     // Blink led
     blinkLED();
 
@@ -3526,7 +3526,7 @@ void eraseSector_N64(unsigned long sectorSize) {
 
   printAndRefresh(UI_TEXT("Sector erase..."));
 
-  for (unsigned long currSector = 0; currSector < fileSize; currSector += sectorSize) {
+  for (unsigned long currSector = 0; currSector < READ_STATE32(fileSize); currSector += sectorSize) {
     // Blink led
     blinkLED();
 
@@ -3556,7 +3556,7 @@ void eraseSector_N64(unsigned long sectorSize) {
 }
 
 boolean blankcheckFlashrom_N64() {
-  for (unsigned long currByte = romBase; currByte < romBase + fileSize; currByte += 512) {
+  for (unsigned long currByte = romBase; currByte < romBase + READ_STATE32(fileSize); currByte += 512) {
     // Blink led
     if (currByte % 131072 == 0)
       blinkLED();
@@ -3675,10 +3675,10 @@ unsigned long verifyFlashrom_N64() {
 
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)(fileSize);
+    uint32_t totalProgressBar = (uint32_t)(READ_STATE32(fileSize));
     startProgressBar(totalProgressBar);
 
-    for (unsigned long currSector = 0; currSector < fileSize; currSector += 131072) {
+    for (unsigned long currSector = 0; currSector < READ_STATE32(fileSize); currSector += 131072) {
       // Blink led
       blinkLED();
       for (unsigned long currSdBuffer = 0; currSdBuffer < 131072; currSdBuffer += 512) {
@@ -3693,11 +3693,11 @@ unsigned long verifyFlashrom_N64() {
           if (readWord_N64() != currWord) {
             countVerifyMismatch(writeErrors);
             // Abord if too many errors
-            if (writeErrors > 20) {
+            if (READ_STATE32(writeErrors) > 20) {
               print_Msg(UI_TEXT("More than "));
               // Close the file:
               closeCurrentFile();
-              return writeErrors;
+              return READ_STATE32(writeErrors);
             }
           }
         }
@@ -3707,7 +3707,7 @@ unsigned long verifyFlashrom_N64() {
     }
     // Close the file:
     closeCurrentFile();
-    return writeErrors;
+    return READ_STATE32(writeErrors);
   } else {
     showOpenFileErrorAndUpdate();
     return 9999;
@@ -3731,7 +3731,7 @@ static void readAndShowFlashFileSize_N64() __attribute__((noinline));
 static void readAndShowFlashFileSize_N64() {
   storeCurrentFileSize();
   clearAndPrintFlash(FS(SharedFlashText::textFileSize));
-  printKibibytes(fileSize);
+  printKibibytes(READ_STATE32(fileSize));
   printLineAndRefresh(FS(SharedFlashText::unitKBWithSpace));
 }
 
@@ -3747,7 +3747,7 @@ static void showAccessoryFlashVerify_N64() {
   } else {
     clearAndUpdateDisplay();
     println_Msg(UI_SHARED(textVerificationFailed));
-    println_Msg(writeErrors);
+    println_Msg(READ_STATE32(writeErrors));
     showVerificationBytesTail();
   }
 }
@@ -3794,12 +3794,12 @@ void flashGameshark_N64() {
       readAndShowFlashFileSize_N64();
 
       // Compare file size to flashrom size for 1 Mbit eeproms
-      if (fileSize > 262144 && (flashid == 0x0808 || flashid == 0x3535 || flashid == 0x0707)) {
+      if (READ_STATE32(fileSize) > 262144 && (flashid == 0x0808 || flashid == 0x3535 || flashid == 0x0707)) {
         print_FatalError(file_too_big_STR);
       }
 
       // Compare file size to flashrom size for 1 Mbit eeproms
-      if (fileSize > 1048576 && flashid == 0x0404) {
+      if (READ_STATE32(fileSize) > 1048576 && flashid == 0x0404) {
         print_FatalError(file_too_big_STR);
       }
 
@@ -3973,10 +3973,10 @@ void writeGameshark_N64() {
     // Each 29LE010 has 1024 pages, each 128 bytes in size
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)(fileSize);
+    uint32_t totalProgressBar = (uint32_t)(READ_STATE32(fileSize));
     startProgressBar(totalProgressBar);
     myFile.seek(0);
-    for (unsigned long currPage = 0; currPage < fileSize / 2; currPage += 128) {
+    for (unsigned long currPage = 0; currPage < READ_STATE32(fileSize) / 2; currPage += 128) {
       // Fill SD buffer with twice the amount since we flash 2 chips
       readIntoSdBuffer(256);
 
@@ -4002,10 +4002,10 @@ void writeGameshark_N64() {
     // Write Gameshark with 2x SST 28LF040
     //Initialize progress bar
     uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)(fileSize);
+    uint32_t totalProgressBar = (uint32_t)(READ_STATE32(fileSize));
     startProgressBar(totalProgressBar);
     myFile.seek(0);
-    for (unsigned long currSector = 0; currSector < fileSize; currSector += 16384) {
+    for (unsigned long currSector = 0; currSector < READ_STATE32(fileSize); currSector += 16384) {
       for (unsigned long currSdBuffer = 0; currSdBuffer < 16384; currSdBuffer += 256) {
         // Fill SD buffer
         readIntoSdBuffer(256);
@@ -4058,7 +4058,7 @@ static void verifyAccessoryRange_N64(unsigned long start, unsigned long totalPro
 }
 
 unsigned long verifyGameshark_N64() {
-  uint32_t totalProgressBar = (uint32_t)(fileSize);
+  uint32_t totalProgressBar = (uint32_t)(READ_STATE32(fileSize));
   printBlankLine();
   startProgressBar(totalProgressBar);
   // Open file on sd card
@@ -4068,7 +4068,7 @@ unsigned long verifyGameshark_N64() {
     verifyAccessoryRange_N64(romBase + 0xEC00000, totalProgressBar);
     // Close the file:
     closeCurrentFile();
-    return writeErrors;
+    return READ_STATE32(writeErrors);
   } else {
     showOpenFileErrorAndUpdate();
     return 9999;
@@ -4106,7 +4106,7 @@ void flashXplorer_N64() {
       readAndShowFlashFileSize_N64();
 
       // Compare file size to flashrom size
-      if (fileSize > 262144) {
+      if (READ_STATE32(fileSize) > 262144) {
         print_FatalError(file_too_big_STR);
       }
 
@@ -4254,9 +4254,9 @@ void writeXplorer_N64() {
   // Each 29LE010 has 1024 pages, each 128 bytes in size
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(fileSize);
+  uint32_t totalProgressBar = (uint32_t)(READ_STATE32(fileSize));
   startProgressBar(totalProgressBar);
-  for (unsigned long currPage = 0; currPage < fileSize / 2; currPage += 128) {
+  for (unsigned long currPage = 0; currPage < READ_STATE32(fileSize) / 2; currPage += 128) {
 
     // Fill SD buffer with data in the order it will be expected by the CPLD
     for (unsigned long i = 0; i < 256; i += 2) {
@@ -4298,7 +4298,7 @@ unsigned long verifyXplorer_N64() {
     verifyAccessoryRange_N64(romBase + 0x400000, totalProgressBar);
     // Close the file:
     closeCurrentFile();
-    return writeErrors;
+    return READ_STATE32(writeErrors);
   } else {
     showOpenFileErrorAndUpdate();
     return 9999;

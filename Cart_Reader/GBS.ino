@@ -456,11 +456,11 @@ void gbSmartWriteFlash() {
   display_Update();
 
   writeErrors = gbSmartVerifyFlash();
-  if (writeErrors == 0) {
+  if (READ_STATE32(writeErrors) == 0) {
     showOkAndUpdate();
   } else {
     print_STR(error_STR, 0);
-    print_Msg(writeErrors);
+    print_Msg(READ_STATE32(writeErrors));
     printBytesLine();
     print_FatalError(did_not_verify_STR);
   }

@@ -438,7 +438,7 @@ void snesMenu() {
     case 1:
     case 2:
     case 3:
-      if (sramSize > 0) {
+      if (READ_STATE32(sramSize) > 0) {
         display_Clear();
         if (mainMenu == 3) {
           println_Msg(UI_TEXT("Warning:"));
@@ -531,7 +531,7 @@ void confMenuManual() {
       const byte index = subMenu - 1;
       romType = pgm_read_byte(&mappingTypes[index]);
       numBanks = pgm_read_byte(&bankCounts[index]);
-      sramSize = subMenu == 2 ? 64 : 256;
+      WRITE_STATE32(sramSize, subMenu == 2 ? 64 : 256);
       strcpy_P(romName, mappingNames[index]);
       break;
     }
@@ -965,7 +965,7 @@ void getCartInfo_SNES() {
   //println_Msg(romChips);
 
   print_Msg(UI_SHARED(textSaveSize));
-  print_Msg(sramSize >> 3);
+  print_Msg(READ_STATE32(sramSize) >> 3);
   println_Msg(FS(SharedFlashText::unitKBWithSpace));
 
   showChecksumP17_SNES();
@@ -1269,7 +1269,7 @@ boolean checkcart_SNES() {
 
   // Calculate sramSize
   // Fail states usually have sramSizeExp at 255 (no cart inserted, SA-1 failure, etc)
-  sramSize = sramSizeExp == 255 ? 0 : headerSramSize(sramSizeExp);
+  WRITE_STATE32(sramSize, sramSizeExp == 255 ? 0 : headerSramSize(sramSizeExp));
 
   // Check Cart Country
   //int cartCountry = snesHeader[0xFFD9 - headerStart];
@@ -2012,7 +2012,7 @@ static void visitSramMapping_SNES(void (*visit)(byte, long, long, byte), byte va
 static void visitSramMapping_SNES(void (*visit)(byte, long, long, byte), byte value, bool writing) {
   if (romType == LO) {
     // Sram size
-    long lastByte = (long(sramSize) * 128);
+    long lastByte = (long(READ_STATE32(sramSize)) * 128);
     if ((romChips == 19) || (romChips == 20) || (romChips == 21) || (romChips == 26)) {  // SuperFX
       visitSramBanks_SNES(0x70, 0x0000, 0x10000L, lastByte, visit, value);
     } else visitSramBanks_SNES(0x70, 0x0000, 0x8000L, lastByte, visit, value);
@@ -2020,13 +2020,13 @@ static void visitSramMapping_SNES(void (*visit)(byte, long, long, byte), byte va
     // Configure SPC7110 SRAM Register.
     if (writing) writeBank_SNES(0, 0x4830, 0x80);
     else setSpc7110SramAccess_SNES(0x80);
-    long lastByte = (long(sramSize) * 128) + 0x6000;
+    long lastByte = (long(READ_STATE32(sramSize)) * 128) + 0x6000;
     visit(0x30, 0x6000, lastByte, value);
     setSpc7110SramAccess_SNES(0);
   } else if (romType == HI || romType == EX || (romType == SA && !writing)) {
     // All three mappings require CS(PH3) high.
     PORTH |= (1 << 3);
-    long lastByte = (long(sramSize) * 128);
+    long lastByte = (long(READ_STATE32(sramSize)) * 128);
     if (romType == SA)
       visitSramBanks_SNES(0x40, 0, 0x10000L, lastByte, visit, value);
     else
@@ -2043,7 +2043,7 @@ static void enableSa1BlockZeroP16_SNES() {
 
 static void writeSa1SramBlocks_SNES(bool fromFile, byte value) {
   // SRAM size is in Kbits; the 0x2000-byte block count is size/64.
-  const byte lastBlock = byte(sramSize >> 6);
+  const byte lastBlock = byte(READ_STATE32(sramSize) >> 6);
   if (i2c_found) {
     // Enable CPU Clock
     clockgen.output_enable(SI5351_CLK1, 1);
@@ -2185,10 +2185,10 @@ unsigned long verifySRAM() {
       dataIn();
       // Close the file:
       closeCurrentFile();
-      if (writeErrors == 0) {
+      if (READ_STATE32(writeErrors) == 0) {
         println_Msg(UI_SHARED(textVerifiedOK));
       } else {
-        showVerificationErrorCount(writeErrors);
+        showVerificationErrorCount(READ_STATE32(writeErrors));
       }
       updateDisplayAndWait();
 
@@ -2200,7 +2200,7 @@ unsigned long verifySRAM() {
     }
     // Close the file:
     closeCurrentFile();
-    return writeErrors;
+    return READ_STATE32(writeErrors);
   } else {
     print_Error(open_file_STR);
     return 1;
@@ -2242,7 +2242,7 @@ boolean eraseSRAM(byte b) {
   controlIn_SNES();
 
   visitSramMapping_SNES(verifySramFillRange_SNES, b, false);
-  if (writeErrors == 0) {
+  if (READ_STATE32(writeErrors) == 0) {
     printOkLine();
     return 1;
   } else {

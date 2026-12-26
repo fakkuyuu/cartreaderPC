@@ -697,7 +697,7 @@ void showCartInfo_GB() {
     //println_Msg(romBanks);
 
     print_Msg(UI_SHARED(textSaveSize));
-    if (sramSize == 0) {
+    if (READ_STATE32(sramSize) == 0) {
       if (romType == 6) {
         print_Msg(UI_TEXT("512 Byte"));
       } else if (romType == 0x22) {
@@ -708,15 +708,15 @@ void showCartInfo_GB() {
       } else {
         print_Msg(UI_SHARED(textNone));
       }
-    } else if (sramSize == 3 && romType == 0x20) {
+    } else if (READ_STATE32(sramSize) == 3 && romType == 0x20) {
       print_Msg(UI_TEXT("1.03 MB"));
     } else {
       static const char* const sizes[] PROGMEM = {
         SharedFlashText::text32KB + 1, SharedFlashText::text128KB + 2,
         SharedFlashText::text32KB, SharedFlashText::text128KB, SharedFlashText::text64KB
       };
-      if (sramSize >= 1 && sramSize <= sizeof(sizes) / sizeof(sizes[0]))
-        print_Msg(FS((const char*)pgm_read_ptr(&sizes[sramSize - 1])));
+      if (READ_STATE32(sramSize) >= 1 && READ_STATE32(sramSize) <= sizeof(sizes) / sizeof(sizes[0]))
+        print_Msg(FS((const char*)pgm_read_ptr(&sizes[READ_STATE32(sramSize) - 1])));
       else
         print_Msg(UI_SHARED(textNone));
     }
@@ -995,7 +995,7 @@ void getCartInfo_GB() {
 
   romType = sdBuffer[0x147];
   romSize = sdBuffer[0x148];
-  sramSize = sdBuffer[0x149];
+  WRITE_STATE32(sramSize, sdBuffer[0x149]);
 
   // Get Checksum as string
   eepbit[6] = sdBuffer[0x14E];
@@ -1016,16 +1016,16 @@ void getCartInfo_GB() {
 
   // SRAM size
   static const uint8_t bankCounts[] PROGMEM = { 1, 4, 16, 8 };
-  if (sramSize >= 2 && sramSize <= 5)
-    sramBanks = pgm_read_byte(&bankCounts[sramSize - 2]);
+  if (READ_STATE32(sramSize) >= 2 && READ_STATE32(sramSize) <= 5)
+    sramBanks = pgm_read_byte(&bankCounts[READ_STATE32(sramSize) - 2]);
 
   // Last byte of SRAM
   if (romType == 6) {
     lastByte = 0xA1FF;
   }
-  if (sramSize == 1) {
+  if (READ_STATE32(sramSize) == 1) {
     lastByte = 0xA7FF;
-  } else if (sramSize > 1) {
+  } else if (READ_STATE32(sramSize) > 1) {
     lastByte = 0xBFFF;
   }
 
@@ -1555,7 +1555,7 @@ unsigned long verifySRAM_GB() {
     }
     // Close the file:
     closeCurrentFile();
-    return writeErrors;
+    return READ_STATE32(writeErrors);
   } else {
     fatalOpenFileError();
     return 1;
@@ -2222,7 +2222,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
     // Close the file:
     closeCurrentFile();
 
-    if (writeErrors == 0) {
+    if (READ_STATE32(writeErrors) == 0) {
       showOkAndUpdate();
     } else {
       showFatalWriteVerification();
@@ -2446,10 +2446,10 @@ bool writeCFI_GB() {
     // Close the file:
     closeCurrentFile();
 
-    if (writeErrors == 0) {
+    if (READ_STATE32(writeErrors) == 0) {
       showOkAndUpdate();
     } else {
-      showVerificationErrorCount(writeErrors);
+      showVerificationErrorCount(READ_STATE32(writeErrors));
     }
   } else {
     showOpenFileErrorAndUpdate();

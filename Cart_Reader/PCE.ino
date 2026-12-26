@@ -841,7 +841,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
   if (openSelectedOrReportMissing()) {
 
     storeCurrentFileSize();
-    if (fileSize != 2 * 1024UL) {
+    if (READ_STATE32(fileSize) != 2 * 1024UL) {
       printLineAndRefresh(UI_TEXT("File must be 2KB"));
       closeCurrentFile();
       wait();
@@ -1149,12 +1149,12 @@ void flash_PCE() {
     print_STR(flashing_file_STR, true);
     display_Update();
     uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)fileSize;
+    uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
     startProgressBar(totalProgressBar);
 
     flash_mode_PCE();
     const size_t BUFSIZE = 512;
-    for (unsigned long currAddr = 0; currAddr < fileSize; currAddr += BUFSIZE) {
+    for (unsigned long currAddr = 0; currAddr < READ_STATE32(fileSize); currAddr += BUFSIZE) {
       readIntoSdBuffer(BUFSIZE);
 
       if ((uint16_t(currAddr) & 0x0FFFu) == 0) {

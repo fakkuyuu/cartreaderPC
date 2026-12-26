@@ -1904,7 +1904,17 @@ HybridFsFile& HybridFsFile::operator=(HybridFsFile&& other) {
   else local.move(&other.local);
   return *this;
 }
-bool HybridFsFile::open(const char* path,uint8_t flags) {
+// R30/R32. Restrict the SD and browser options to the measured AVR build.
+#if defined(__AVR_ATmega2560__) && defined(__GNUC__) && !defined(__clang__) && \
+    __GNUC__ == 15 && __GNUC_MINOR__ == 2 && !defined(PC136_DISABLE_AUTO_OPTIMIZE) && \
+    (defined(HW3) || defined(HW5)) && defined(PC_MENU) && defined(PC_DUAL_STORAGE) && \
+    defined(SPI_DRIVER_SELECT) && SPI_DRIVER_SELECT == 3
+#define PC136_SD_OPT(option) __attribute__((optimize(option)))
+#else
+#define PC136_SD_OPT(option)
+#endif
+
+bool PC136_SD_OPT("no-tree-fre") HybridFsFile::open(const char* path,uint8_t flags) {
   close();
   // A connected PC always handles root database reads, independently of
   // whether ROM output is directed to PC or physical SD.
@@ -2020,16 +2030,6 @@ void HybridFsFile::rewind() { if(pc) remote.rewind(); else local.rewind(); }
 int HybridFsFile::fgets(char* dst,int n,const char* delimiters) { return pc ? remote.fgets(dst,n,delimiters) : local.fgets(dst,n,delimiters); }
 size_t HybridFsFile::getName(char* dst,size_t n) { return pc ? remote.getName(dst,n) : local.getName(dst,n); }
 bool HybridFsFile::rename(const char* name) { return pc ? remote.rename(name) : local.rename(name); }
-
-// R30. Restrict the SD setup and browser options to the measured AVR build.
-#if defined(__AVR_ATmega2560__) && defined(__GNUC__) && !defined(__clang__) && \
-    __GNUC__ == 15 && __GNUC_MINOR__ == 2 && !defined(PC136_DISABLE_AUTO_OPTIMIZE) && \
-    (defined(HW3) || defined(HW5)) && defined(PC_MENU) && defined(PC_DUAL_STORAGE) && \
-    defined(SPI_DRIVER_SELECT) && SPI_DRIVER_SELECT == 3
-#define PC136_SD_OPT(option) __attribute__((optimize(option)))
-#else
-#define PC136_SD_OPT(option)
-#endif
 
 bool PC136_SD_OPT("no-gcse") HybridSdFs::beginPhysical(uint8_t chipSelect) {
   if(physicalReady) {
@@ -2245,7 +2245,7 @@ static void printBrowserCopyStatus(const __FlashStringHelper* status) {
   pcMenuRamLine(browserToken);
 }
 
-bool __attribute__((noinline,noclone)) PC136_SD_OPT("no-split-wide-types") HybridSdFs::browserRequest(uint8_t chipSelect) {
+bool __attribute__((noinline,noclone)) PC136_SD_OPT("no-split-wide-types,no-tree-dominator-opts") HybridSdFs::browserRequest(uint8_t chipSelect) {
   static const char browserOpenFailed[] PROGMEM = "directory open failed";
   static const char invalidBrowserComponent[] PROGMEM = "invalid component";
   struct Restore {

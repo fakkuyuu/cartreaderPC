@@ -95,7 +95,7 @@ bool getCartInfo_NGP() {
 
   // enter autoselect mode
   enterAutoselect_NGP();
-  cartSize = 0;
+  WRITE_STATE32(cartSize, 0);
 
   // get chip manufacturer and device IDs
   manufacturerID = readByte_NGP(0);
@@ -107,12 +107,12 @@ bool getCartInfo_NGP() {
 
   if (romSize == 0xFFFF) return false;
   if (romSize == 0x98AB || romSize == 0x204C) {
-    cartSize = 524288;
+    WRITE_STATE32(cartSize, 524288);
   } else if (romSize == 0x04C7) {  // Fujitsu FlashMasta
-    cartSize = 2097152;
+    WRITE_STATE32(cartSize, 2097152);
   } else if (manufacturerID == 0x98 || manufacturerID == 0xEC) {
-    if (deviceID == 0x2C) cartSize = 1048576;
-    if (deviceID == 0x2F) cartSize = 2097152;
+    if (deviceID == 0x2C) WRITE_STATE32(cartSize, 1048576);
+    if (deviceID == 0x2F) WRITE_STATE32(cartSize, 2097152);
   }
 
   // reset to read mode
@@ -134,7 +134,7 @@ bool getCartInfo_NGP() {
   formatWordHex(cartID, appId);
 
   if (appId == 0x0060 || appId == 0x0061 || appId == 0x0069)
-    cartSize = 4194304;
+    WRITE_STATE32(cartSize, 4194304);
 
   // get app version
   formatByteHex(ngpRomVersion, readByte_NGP(0x22));
@@ -174,10 +174,10 @@ void printCartInfo_NGP() {
     println_Msg(FS(SharedFlashText::textUnknown));
 
   printRomSizeLabel();
-  if (cartSize == 0) {
+  if (READ_STATE32(cartSize) == 0) {
     println_Msg(FS(SharedFlashText::textUnknown));
   } else {
-    print_Msg((cartSize >> 17));
+    print_Msg((READ_STATE32(cartSize) >> 17));
     println_Msg(UI_TEXT(" Mbits"));
   }
 
@@ -187,7 +187,7 @@ void printCartInfo_NGP() {
 
 void readROM_NGP(char* outPathBuf, size_t bufferSize) {
   // Set rom size manually if chip ID is unknown
-  if (cartSize == 0)
+  if (READ_STATE32(cartSize) == 0)
     changeSize_NGP();
 
   // generate fullname of rom file
@@ -210,8 +210,8 @@ void readROM_NGP(char* outPathBuf, size_t bufferSize) {
   // read rom
   dataIn();
   uint32_t progress = 0;
-  startProgressBar(cartSize);
-  for (uint32_t addr = 0; addr < cartSize; addr += 512) {
+  startProgressBar(READ_STATE32(cartSize));
+  for (uint32_t addr = 0; addr < READ_STATE32(cartSize); addr += 512) {
     // blink LED
     if ((addr & ((1 << 14) - 1)) == 0)
       blinkLED();
@@ -222,7 +222,7 @@ void readROM_NGP(char* outPathBuf, size_t bufferSize) {
 
     writeSdBufferBlock();
     progress += 512;
-    drawSdRomProgress(progress, cartSize);
+    drawSdRomProgress(progress, READ_STATE32(cartSize));
   }
 
   closeCurrentFile();
@@ -258,7 +258,7 @@ void scanChip_NGP() {
   writeDumpField(F("Chip device ID : 0x"), utoa(deviceID, hexId, 16));
   myFile.println();
 
-  if (cartSize == 0)
+  if (READ_STATE32(cartSize) == 0)
     writeReportLine(F("Cart size unknown"));
   else {
     // enter autoselect mode
@@ -267,12 +267,12 @@ void scanChip_NGP() {
     uint8_t sectorID = 0;
 
     // For 32Mbits carts, skip the 2nd 16Mbits chip
-    if (cartSize == 4194304) {
+    if (READ_STATE32(cartSize) == 4194304) {
       writeReportLine(F("Warning: this cart is 32Mbits. Only the first 16Mbits chip will be scanned."));
       myFile.println();
       addrMax = 2097152;
     } else
-      addrMax = cartSize;
+      addrMax = READ_STATE32(cartSize);
 
     writeReportLine(F("Sector | Start address | Status"));
 
@@ -306,7 +306,7 @@ void changeSize_NGP() {
   const byte choice = chooseFlashMenuOption(FS(SharedFlashText::textSelectRomSizeShort), ngpRomOptions, 4);
   if (choice < 4) {
     const byte units64K = byte(8U << choice);
-    cartSize = uint32_t(units64K) << 16;
+    WRITE_STATE32(cartSize, uint32_t(units64K) << 16);
   }
 }
 
