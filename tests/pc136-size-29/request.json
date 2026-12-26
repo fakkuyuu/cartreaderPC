@@ -1,0 +1,23 @@
+{
+  "id": "pc136-size-29",
+  "base": "67b8cce1dc7e53b3881619c8b7b15515ffada1a2",
+  "candidates": [
+    {
+      "id": "pc136-r29-mismatch-sd-console-space-v1",
+      "head": "c0104f70cf085a55dff03fe1a15d6e7f44f160ac",
+      "target": "PC136 mismatch increments and cold console, SD and display output",
+      "functions": [
+        "countVerifyMismatch", "processSramBlock_GB", "verifyFlashRange_GB", "verifySRAM_GBA",
+        "verifyFRAM_GBA", "verifyFlashrom_GBA", "verifySram_MD", "verifyCRC", "verifyMPK",
+        "compareSram_N64", "verifyFlashrom_N64", "verifyAccessoryRange_N64",
+        "verifySramRange_SNES", "readOrVerifySram_SV", "verifySRAM_VB",
+        "reportControlMode", "rgbLed", "pcPrintSdValue", "pcPrintSdValueLine",
+        "pcPrintSdMetric", "pcPrintSdMetricLine", "copyOnePhysicalFile", "HybridSdFs::browserRequest",
+        "sdHostFileClosed", "sdHostFinish", "printSpaceLine", "writeCFI_Flash",
+        "getCartInfo_MD", "printCartInfo_N64", "flashRepro_N64", "getCartInfo_SFM",
+        "getCartInfo_SMS", "getCartInfo_SNES", "getCartInfo_VB"
+      ],
+      "description": "Share only discarded-result unsigned mismatch increments, leaving local counters and comparison branches intact. Use Flash-string output for control and LED reports, decimal uint32_t SD fields and single-space display lines. Preserve the PC byte overload and compare the four edits separately and together."
+    }
+  ]
+}
