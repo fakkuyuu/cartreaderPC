@@ -364,7 +364,7 @@ void getCartInfo_VB() {
   }
 
   clearAndPrintFlashLine(FS(SharedFlashText::textCartInfo));
-  println_Msg(FS(FSTRING_SPACE));
+  printSpaceLine();
   showRomNameLine();
 
   print_Msg(FS(FSTRING_SIZE));
@@ -385,7 +385,7 @@ void getCartInfo_VB() {
     println_Msg(FS(SharedFlashText::textKBit));
   } else
     println_Msg(FS(SharedFlashText::textNone));
-  println_Msg(FS(FSTRING_SPACE));
+  printSpaceLine();
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
   // Wait for user input
@@ -505,7 +505,7 @@ unsigned long verifySRAM_VB() {
       }
       for (int i = 0; i < 512; i++) {
         if (readCurrentFileByte() != sdBuffer[i]) {
-          writeErrors++;
+          countVerifyMismatch(writeErrors);
         }
       }
     }

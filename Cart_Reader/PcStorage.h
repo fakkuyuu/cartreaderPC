@@ -268,6 +268,8 @@ extern const char offName[] PROGMEM;
   (reinterpret_cast<const __FlashStringHelper*>(SdSharedFlashText::name))
 
 // Preserve exact decimal field output; never use these in the transfer kernels.
+void pcPrintSdValue(uint32_t value) __attribute__((noinline, noclone));
+void pcPrintSdValueLine(uint32_t value) __attribute__((noinline, noclone));
 void pcPrintSdMetric(const __FlashStringHelper* label, uint32_t value) __attribute__((noinline, noclone));
 void pcPrintSdMetricLine(const __FlashStringHelper* label, uint32_t value) __attribute__((noinline, noclone));
 

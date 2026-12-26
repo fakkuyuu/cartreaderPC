@@ -65,9 +65,9 @@ void sdHostFileClosed(uint32_t started, uint32_t size, bool ok) {
       (sdHost.kind == 2 && sdHost.written != size)) sdHost.failed = true;
   pcPrintFlash(F("\n[SD transfer]\t"));
   pcPrintFlash(sdHostKind());
-  pcMenuChar('\t'); PcConsole.print(sdHost.size);
-  pcMenuChar('\t'); PcConsole.print(sdHost.elapsed);
-  pcMenuChar('\t'); PcConsole.println(sdHost.writeUs);
+  pcMenuChar('\t'); pcPrintSdValue(sdHost.size);
+  pcMenuChar('\t'); pcPrintSdValue(sdHost.elapsed);
+  pcMenuChar('\t'); pcPrintSdValueLine(sdHost.writeUs);
 }
 uint32_t sdHostPhaseStart() {
   return sdHost.kind == 1 ? micros() : 0;
@@ -84,7 +84,7 @@ void sdHostFinish() {
   pcPrintFlash(F("\n[SD result] "));
   pcPrintFlash(sdHostKind());
   pcPrintFlash(ok ? F(" OK bytes=") : F(" FAIL bytes="));
-  PcConsole.println(sdHost.size);
+  pcPrintSdValueLine(sdHost.size);
   if (sdHost.kind == 1) {
     pcPrintSdMetric(F("[SD verify us] crc_post="), sdHost.crcUs);
     pcPrintSdMetricLine(F(" db_lookup="), sdHost.dbUs);

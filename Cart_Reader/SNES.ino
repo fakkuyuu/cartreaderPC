@@ -976,7 +976,7 @@ void getCartInfo_SNES() {
   promptAndWaitForButton();
 #endif
 #ifdef ENABLE_SERIAL
-  println_Msg(FS(FSTRING_SPACE));
+  printSpaceLine();
 #endif
 
   // Start manual config
@@ -2153,7 +2153,7 @@ static void verifySramRange_SNES(byte bank, long start, long end, bool fromFile,
     if (fromFile) readSdBufferBlock();
     for (int c = 0; c < 512; ++c) {
       byte expected = fromFile ? sdBuffer[c] : value;
-      if (readBank_SNES(bank, address + c) != expected) ++writeErrors;
+      if (readBank_SNES(bank, address + c) != expected) countVerifyMismatch(writeErrors);
     }
   }
 }

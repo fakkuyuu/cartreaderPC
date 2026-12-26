@@ -3122,7 +3122,7 @@ void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {
           break;
 
         default:
-          println_Msg(FS(FSTRING_SPACE));
+          printSpaceLine();
           break;
       }
     } else

@@ -1955,7 +1955,7 @@ unsigned long verifySRAM_GBA(unsigned long sramSize, uint32_t pos) {
       for (int c = 0; c < 512; c++) {
         // Read byte
         if (readByte_GBA(currAddress + c) != sdBuffer[c]) {
-          writeErrors++;
+          countVerifyMismatch(writeErrors);
         }
       }
     }
@@ -2136,7 +2136,7 @@ unsigned long verifyFRAM_GBA(unsigned long framSize) {
 
         // Read byte
         if (PINC != sdBuffer[c]) {
-          writeErrors++;
+          countVerifyMismatch(writeErrors);
         }
       }
     }
@@ -3142,7 +3142,7 @@ boolean verifyFlashrom_GBA() {
 
           // Compare both
           if (readWord_GBA(currSector + currSdBuffer + currByte) != currWord) {
-            writeErrors++;
+            countVerifyMismatch(writeErrors);
             closeCurrentFile();
             return 0;
           }

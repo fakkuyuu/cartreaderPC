@@ -1458,7 +1458,7 @@ static void processSramBlock_GB(word sramAddress, bool verifying) {
   for (byte i = 0; i < 64; i++) {
     byte value = readByteSRAM_GB(sramAddress + i);
     if (verifying) {
-      if (value != sdBuffer[i]) ++writeErrors;
+      if (value != sdBuffer[i]) countVerifyMismatch(writeErrors);
     } else {
       sdBuffer[i] = value;
     }
@@ -1921,7 +1921,7 @@ static void verifyFlashRange_GB(word& romAddress, word end) {
     readSdBufferBlock();
     for (int i = 0; i < 512; i++) {
       if (readByte_GB(romAddress + i) != sdBuffer[i]) {
-        writeErrors++;
+        countVerifyMismatch(writeErrors);
       }
     }
     romAddress += 512;

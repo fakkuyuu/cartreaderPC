@@ -211,7 +211,7 @@ static void __attribute__((noinline)) readOrVerifySram_SV(bool verify) {
       for (unsigned long c = 0; c < 512; ++c) {
         const byte value = readBank_SV(bank, address + c);
         if (verify) {
-          if (value != sdBuffer[c]) ++writeErrors;
+          if (value != sdBuffer[c]) countVerifyMismatch(writeErrors);
         } else {
           sdBuffer[c] = value;
         }

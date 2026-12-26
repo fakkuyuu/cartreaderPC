@@ -1665,7 +1665,7 @@ void verifyCRC() {
     for (word currBlock = 0; currBlock < 512; currBlock += 32) {
       // Calculate CRC of block and compare against crc file
       if (dataCRC(&sdBuffer[currBlock]) != crcFile.read())
-        writeErrors++;
+        countVerifyMismatch(writeErrors);
     }
 
     // Blink led
@@ -1846,7 +1846,7 @@ void verifyMPK() {
       // Check against file on SD card
       for (byte currByte = 0; currByte < 32; currByte++) {
         if (sdBuffer[currBlock + currByte] != block[currByte]) {
-          writeErrors++;
+          countVerifyMismatch(writeErrors);
         }
       }
       // Real N64 has about 627us pause between banks, add a bit extra delay
@@ -1896,7 +1896,7 @@ void printCartInfo_N64() {
     println_Msg(checksumStr);
 
     // Wait for user input
-    println_Msg(FS(FSTRING_SPACE));
+    printSpaceLine();
     // Prints string out of the common strings array either with or without newline
     promptAndWaitForButton();
   } else {
@@ -2386,13 +2386,13 @@ static void compareSram_N64(unsigned long sramSize, byte flashramType, bool blan
     if (blank) {
       for (int i = 0; i < bufferSize; i++) {
         if (0xFF != sdBuffer[i]) {
-          writeErrors++;
+          countVerifyMismatch(writeErrors);
         }
       }
     } else {
       for (int i = 0; i < bufferSize; i++) {
         if (readCurrentFileByte() != sdBuffer[i]) {
-          writeErrors++;
+          countVerifyMismatch(writeErrors);
         }
       }
     }
@@ -3047,7 +3047,7 @@ void flashRepro_N64() {
     print_Msg(flashid_str);
     print_Msg(FS(FSTRING_SPACE));
     println_Msg(cartID);
-    println_Msg(FS(FSTRING_SPACE));
+    printSpaceLine();
     println_Msg(FS(SharedFlashText::textPressButtonFor));
     println_Msg(F("manual config"));
     showEraseReproWarning();
@@ -3689,7 +3689,7 @@ unsigned long verifyFlashrom_N64() {
           setAddress_N64(romBase + currSector + currSdBuffer + currByte);
           // Compare both
           if (readWord_N64() != currWord) {
-            writeErrors++;
+            countVerifyMismatch(writeErrors);
             // Abord if too many errors
             if (writeErrors > 20) {
               print_Msg(F("More than "));
@@ -4046,7 +4046,7 @@ static void verifyAccessoryRange_N64(unsigned long start, unsigned long totalPro
         setAddress_N64(start + currSector + currSdBuffer + currByte);
         // Compare both
         if (readWord_N64() != currWord) {
-          writeErrors++;
+          countVerifyMismatch(writeErrors);
         }
       }
       processedProgressBar += 512;

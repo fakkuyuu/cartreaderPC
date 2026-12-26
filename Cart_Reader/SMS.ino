@@ -404,10 +404,10 @@ void getCartInfo_SMS() {
     clearAndPrintFlashLine(F("SMS/GG header not found"));
   }
 
-  println_Msg(FS(FSTRING_SPACE));
+  printSpaceLine();
   showRomNameLine();
   showSizeP21_SMS();
-  println_Msg(FS(FSTRING_SPACE));
+  printSpaceLine();
 
   // Wait for user input
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))

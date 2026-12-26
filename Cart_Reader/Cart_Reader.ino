@@ -555,6 +555,16 @@ char folder[38];
 // Array that holds the data
 byte sdBuffer[512];
 
+// Only a mismatch calls this path. Keep the full unsigned counter and
+// leave the local MPK header and EEPROM counters in their own routines.
+#if defined(ENABLE_GBX) || defined(ENABLE_N64) || (defined(ENABLE_MD) && defined(ENABLE_SNES))
+static void __attribute__((noinline,noclone)) countVerifyMismatch(unsigned long& count) {
+#else
+static inline __attribute__((always_inline)) void countVerifyMismatch(unsigned long& count) {
+#endif
+  ++count;
+}
+
 // Reset the caller's entire 32-bit counter, including its high bytes.
 #if defined(ENABLE_GBX) || defined(ENABLE_N64) || (defined(ENABLE_MD) && defined(ENABLE_SNES))
 static void __attribute__((noinline,noclone)) resetVerifyCount(unsigned long& count) {
@@ -1363,7 +1373,7 @@ void setDbSaveTitle(const char* input) {
 #ifdef PC_MENU
 static void reportControlMode(const __FlashStringHelper* mode) {
   pcPrintFlash(F("[Control] "));
-  PcConsole.println(mode);
+  pcPrintlnFlash(mode);
 }
 #endif
 
@@ -1968,7 +1978,7 @@ void pcAlphabetReady(byte index, const char* databaseName) {
     reportControlMode(F("nes-reset-supported"));
 #endif  // ENABLE_NES
   pcPrintFlash(F("[Control] alphabet\t"));
-  PcConsole.print(index);
+  pcMenuNumber(index);
   pcMenuChar('\t');
   pcMenuRamLine(databaseName);
   PcLink::menuReady();
@@ -4050,6 +4060,16 @@ bool openNamedOutputFile() {
   return myFile.open(fileName, O_RDWR | O_CREAT);
 }
 
+// This line has a single space, unlike printBlankLine(). Preserve the
+// display and log handling of the original Flash-string overload.
+#if (defined(ENABLE_MD) + defined(ENABLE_SMS) + defined(ENABLE_N64) + defined(ENABLE_SNES) + defined(ENABLE_VBOY)) >= 2
+static void __attribute__((noinline,noclone)) printSpaceLine() {
+#else
+static inline __attribute__((always_inline)) void printSpaceLine() {
+#endif
+  println_Msg(FS(FSTRING_SPACE));
+}
+
 void printBlankLine() {
   println_Msg(FS(FSTRING_EMPTY));
 }
@@ -4492,13 +4512,13 @@ void rgbLed(byte Color) {
   static byte lastReportedColor = 255;
   if (PcLink::connected() && lastReportedColor != Color) {
     lastReportedColor = Color;
-    PcConsole.print(F("[LED]\t"));
+    pcPrintFlash(F("[LED]\t"));
     static const char ledLabels[] PROGMEM = "blue\0red\0purple\0green\0turquoise\0yellow\0white\0off";
     static const byte ledOffsets[] PROGMEM = { 0, 5, 9, 16, 22, 32, 39, 45 };
     if (Color < sizeof(ledOffsets))
-      PcConsole.println((const __FlashStringHelper*)(ledLabels + pgm_read_byte(&ledOffsets[Color])));
+      pcPrintlnFlash((const __FlashStringHelper*)(ledLabels + pgm_read_byte(&ledOffsets[Color])));
     else
-      PcConsole.println(F("unknown"));
+      pcPrintlnFlash(F("unknown"));
   }
 #endif
 }
@@ -4564,7 +4584,7 @@ static void __attribute__((noinline,noclone)) printPcMenuOptions(
     const __FlashStringHelper* question, char answers[7][20], uint8_t num_answers) {
   pcPrintlnFlash(question);
   for (byte i = 0; i < num_answers; i++) {
-    PcConsole.print(i);
+    pcMenuNumber(i);
     pcPrintFlash(F(")"));
     pcMenuRamLine(answers[i]);
   }

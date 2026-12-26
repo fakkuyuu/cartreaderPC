@@ -1557,13 +1557,20 @@ void pcPrintlnFlash(const __FlashStringHelper* text) {
   PcConsole.println(text);
 }
 
+void pcPrintSdValue(uint32_t value) {
+  PcConsole.print(value);
+}
+void pcPrintSdValueLine(uint32_t value) {
+  PcConsole.println(value);
+}
+
 void pcPrintSdMetric(const __FlashStringHelper* label, uint32_t value) {
   pcPrintFlash(label);
-  PcConsole.print(value);
+  pcPrintSdValue(value);
 }
 void pcPrintSdMetricLine(const __FlashStringHelper* label, uint32_t value) {
   pcPrintFlash(label);
-  PcConsole.println(value);
+  pcPrintSdValueLine(value);
 }
 
 void pcMenuChar(char value) {
@@ -2214,7 +2221,7 @@ static bool copyOnePhysicalFile(const char* name) {
     PcLink::sampleRam(PcLink::RAM_PC_WRITE);
     if(sdCopyProgressDue(done,total)) {
       pcPrintSdMetric(F("[SD Progress]\t"), done);
-      pcMenuChar('\t'); PcConsole.println(total);
+      pcMenuChar('\t'); pcPrintSdValueLine(total);
     }
   }
   destination.close(); source.close(); return true;
@@ -2309,7 +2316,7 @@ bool __attribute__((noinline,noclone)) HybridSdFs::browserRequest(uint8_t chipSe
       }
       pcPrintFlash(F("[SD Entry]\t")); pcMenuChar(entry.isDir()?'D':'F');
       pcMenuChar('\t'); PcConsole.print((char*)sdBuffer); pcMenuChar('\t');
-      PcConsole.println(entry.isDir()?0UL:(unsigned long)entry.fileSize());
+      pcPrintSdValueLine(entry.isDir()?0UL:(unsigned long)entry.fileSize());
     }
     entry.close();
   }

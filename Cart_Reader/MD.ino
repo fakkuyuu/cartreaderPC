@@ -1203,7 +1203,7 @@ void getCartInfo_MD() {
   }
 
   clearAndPrintFlashLine(FS(SharedFlashText::textCartInfo));
-  println_Msg(FS(FSTRING_SPACE));
+  printSpaceLine();
   showRomNameLine();
   if (bramCheck != 0x00FF) {
     print_Msg(F("bramCheck: "));
@@ -1249,7 +1249,7 @@ void getCartInfo_MD() {
     } else
       println_Msg(FS(SharedFlashText::textNone));
   }
-  println_Msg(FS(FSTRING_SPACE));
+  printSpaceLine();
 
   // Wait for user input
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
@@ -1901,7 +1901,7 @@ unsigned long verifySram_MD() {
           readCurrentFileByte();
         }
         if (b != sdBuffer[i]) {
-          writeErrors++;
+          countVerifyMismatch(writeErrors);
         }
       }
     }
