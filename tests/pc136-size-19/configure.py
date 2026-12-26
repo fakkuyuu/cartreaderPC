@@ -8,7 +8,9 @@ name, file = sys.argv[1:]
 out=Path(file)
 assert out.resolve()!=Path('Cart_Reader/Config.h').resolve()
 profiles={r['key']:r for r in plan()}
-if name=='custom13':
+if name in ('customFlash3','customFlash5'):
+    spec=dict(systems=sorted(USUAL | {'FLASH8','FLASH16'}),board='HW'+name[-1],flash=True)
+elif name=='custom13':
     spec=dict(systems=sorted(USUAL-{'WS'}),board='HW3',flash=True)
 elif name=='custom7':
     spec=dict(systems=sorted(set(profiles['basic-HW5-0']['systems'])|{'WS'}),board='HW5',flash=False)
