@@ -168,11 +168,15 @@ for i, row in batch:
     result["both"] = after
     if detail:
         result["guard"] = linked(row, after)
+        if i >= 101:
+            verify = runpy.run_path(str(HERE / "offline/verify.py"))
+            result["sdBuffer"] = verify["programmer_guard"](output / key, result["guard"])
+            print("R34_BUFFER", key, result["sdBuffer"], flush=True)
     result["pass"] = (
         after["flash"] < before["flash"]
         and after["ram"] <= before["ram"]
         and (after["flash"] + 255) // 256 * 256 <= (245760 if row["board"] == "HW3" else 253952)
-        and (not detail or result["guard"]["status"] == "ok")
+        and (not detail or ("sdBuffer" in result if i >= 101 else result["guard"]["status"] == "ok"))
     )
     print(
         "R34_RESULT",

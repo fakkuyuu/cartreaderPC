@@ -108,6 +108,47 @@ def check_calls(folder):
     return dict(state_accessors=len(found), packed_calls=len(calls))
 
 
+def programmer_guard(folder, guard):
+    """R34 moves sdBuffer back six bytes on each board. Only its low byte changes."""
+    assert guard["status"] == "review_required"
+    assert guard["baseline_build_valid"] and guard["head_build_valid"]
+    assert not guard["pc_changes"] and not guard["kernel_changes"]
+    assert guard["compared_pc_function_count"] >= 24 and guard["compared_support_function_count"] == 11
+    assert guard["compared_kernel_count"] == (18 if "HW3" in folder.name else 0)
+    prg = "dumpPRG(unsigned int, unsigned int)"
+    chr_bank = "dumpBankCHR(unsigned int, unsigned int)"
+    assert sorted(guard["support_changes"]) == [chr_bank, prg]
+    avr = runpy.run_path(str(HERE.parent / "pc136-size-27/offline/verify.py"))["avr"]
+    addresses = []
+    expected = {"usual-HW3-programmer-1": [0x12fe, 0x12f8], "usual-HW5-programmer-1": [0x1478, 0x1472]}
+    instructions = []
+    for mode in ("before", "both"):
+        path = folder / mode
+        ((addr, size),) = [(a, n) for a, n, k in avr["elf_sram_objects"](path / "firmware.elf")
+                           if k == "sdBuffer"]
+        assert size == 512
+        addresses.append(addr)
+        report = json.loads((path / "protected.json").read_text())
+        assert report["status"] == "ok"
+        code = report["functions"]
+        p, c = code[prg], code[chr_bank]
+        assert (len(p), len(c)) == (25, 48)
+        # The linked checker validates the disassembly against the ELF.
+        # Verify both bytes of each address before comparing the remaining instructions.
+        assert p[7:10] == [f"ldi r16, 0x{addr & 255:02X}", f"ldi r17, 0x{addr >> 8:02X}", "movw r24, r28"]
+        assert p[11:18] == [
+            "movw r30, r16", "st Z+, r24", "movw r16, r30", "adiw r28, 0x01",
+            f"ldi r31, 0x{(addr + size) >> 8:02X}", f"cpi r16, 0x{(addr + size) & 255:02X}", "cpc r17, r31",
+        ]
+        assert c[19:23] == [
+            f"ldi r18, 0x{addr & 255:02X}", f"ldi r19, 0x{addr >> 8:02X}", "std Y+1, r18", "std Y+2, r19",
+        ]
+        instructions.append((p[:7] + p[8:16] + p[17:], c[:19] + c[20:]))
+    assert addresses == expected[folder.name]
+    assert instructions[0] == instructions[1]
+    return addresses
+
+
 def main(root):
     rows = []
     for name, count in [("measurements.json", 101), ("programmers.json", 2)]:
@@ -135,10 +176,14 @@ def main(root):
         assert guard == row["guard"]
         assert guard["head"] == request["candidates"][0]["head"] and guard["baseline"] == request["base"]
         addr = image(folder, "both", row["both"])
-        assert guard["status"] == "ok"
-        assert not any(guard[k] for k in ("support_changes", "kernel_changes", "pc_changes"))
-        assert guard["compared_pc_function_count"] >= 24 and guard["compared_support_function_count"] == 11
-        assert image(folder, "before", row["before"]) == addr
+        previous = image(folder, "before", row["before"])
+        if i >= 101:
+            assert programmer_guard(folder, guard) == row["sdBuffer"] == [previous, addr]
+        else:
+            assert guard["status"] == "ok"
+            assert not any(guard[k] for k in ("support_changes", "kernel_changes", "pc_changes"))
+            assert guard["compared_pc_function_count"] >= 24 and guard["compared_support_function_count"] == 11
+            assert previous == addr
         print(row["key"], hex(addr), check_calls(folder))
 
 
