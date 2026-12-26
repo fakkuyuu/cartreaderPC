@@ -1,0 +1,102 @@
+[
+  {
+    "key": "usual-HW3-programmer-1",
+    "before": {
+      "flash": 245134,
+      "ram": 4874,
+      "sha256": "c9057d56d703f210ca8568c61078cff6dc4908ffbba4a9322fac6b12e3ab4284"
+    },
+    "common": {
+      "flash": 245072,
+      "ram": 4874,
+      "sha256": "63777cac867d899d9e188bca6ba65eb4167d8eb7f97d2e6f41ac1a219553ed0d"
+    },
+    "menus": {
+      "flash": 244596,
+      "ram": 4874,
+      "sha256": "6f24412eb936131c888f604c515392f1ce7c69e9c0a7892adcaf17e19b0f20ba"
+    },
+    "blocks": {
+      "flash": 244542,
+      "ram": 4874,
+      "sha256": "fd9071ff21fb6f2a6e5fe252f755f8bc4023f7f5cd6fe22ff88f08050debe729"
+    },
+    "both": {
+      "flash": 243934,
+      "ram": 4874,
+      "sha256": "3fcd4309936b081472d48d1ad10ba8e7a5fbf1a37c310985c4a9954dea2eafdf"
+    },
+    "guard": {
+      "status": "review_required",
+      "baseline": "71e077de919ffecc4eba2860a99cc059b5c5815b",
+      "head": "45a417848f98265ae228915b1590800c42ac1b45",
+      "kernel_changes": [],
+      "pc_changes": [],
+      "baseline_build_valid": true,
+      "head_build_valid": true,
+      "support_changes": [
+        "dumpBankCHR(unsigned int, unsigned int)",
+        "dumpPRG(unsigned int, unsigned int)"
+      ],
+      "compared_kernel_count": 18,
+      "compared_pc_function_count": 24,
+      "compared_support_function_count": 11,
+      "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+    },
+    "sdBuffer": [
+      4862,
+      4856
+    ],
+    "pass": true
+  },
+  {
+    "key": "usual-HW5-programmer-1",
+    "before": {
+      "flash": 242344,
+      "ram": 5252,
+      "sha256": "b66f628ad6a641933f5f782d2917e7c38012c0513409380402e6b20601c2aaa8"
+    },
+    "common": {
+      "flash": 242282,
+      "ram": 5252,
+      "sha256": "6b6b29541b14b3b71dfc73df84788dbbf84156509f3783aea0a093c13c85b013"
+    },
+    "menus": {
+      "flash": 241780,
+      "ram": 5252,
+      "sha256": "80bcf6d70b929052349868b54d85c8462b1a3e2c6e05a7153775119144203b0d"
+    },
+    "blocks": {
+      "flash": 241748,
+      "ram": 5252,
+      "sha256": "33b43fc878940188670ccd5b16e92f3fb8677ea9893abb66ee53f89419c020cf"
+    },
+    "both": {
+      "flash": 241116,
+      "ram": 5252,
+      "sha256": "b42db4d04f37520b18967c1d67d5c3b1d11e22ec6b74adcfd0dee5163a3226ae"
+    },
+    "guard": {
+      "status": "review_required",
+      "baseline": "71e077de919ffecc4eba2860a99cc059b5c5815b",
+      "head": "45a417848f98265ae228915b1590800c42ac1b45",
+      "kernel_changes": [],
+      "pc_changes": [],
+      "baseline_build_valid": true,
+      "head_build_valid": true,
+      "support_changes": [
+        "dumpBankCHR(unsigned int, unsigned int)",
+        "dumpPRG(unsigned int, unsigned int)"
+      ],
+      "compared_kernel_count": 0,
+      "compared_pc_function_count": 24,
+      "compared_support_function_count": 11,
+      "note": "Resolved branches, LTO clone numbering, ELF-proven prologue returns, reviewed code pointers in gbaRetryTransfer and romRetry2M, and explicit SRAM object references are normalized. SRAM LDI is limited to Serial/PcConsole this pointers immediately consumed by reviewed calls. Direct/trampoline kind, symbol identity/size/offset, other operands and all opcodes remain visible."
+    },
+    "sdBuffer": [
+      5240,
+      5234
+    ],
+    "pass": true
+  }
+]
