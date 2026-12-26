@@ -21,7 +21,7 @@ for tab in TABS:
     edited, n = re.subn(r'WRITE_STATE32\((cartSize|sramSize), ([^;]+)\);', r'\1 = \2;', edited)
     stores += n
     assert original == edited, name
-assert (loads, stores) == (287, 44)
+assert (loads, stores) == (285, 44)
 
 with tempfile.TemporaryDirectory() as d:
     exe = Path(d)/'access'

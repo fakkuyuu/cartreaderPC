@@ -16,7 +16,8 @@ FIELDS = ('cartSize', 'sramSize', 'writeErrors', 'fileSize')
 SHADOW = {'GBA': [(1881,1976)], 'N64': [(1707,1769),(2269,2417)],
           'SMS': [(629,660)], 'MD': [(2840,3010)]}
 # Leave direct access in sensitive loops, repro paths and surrounding setup.
-DIRECT = {'MD': {1194,1198,1802,1958}, 'VBOY': {466}, 'GBA': {752,2902,2905,3074},
+# Direct comparisons immediately after storeCurrentFileSize let LTO omit fileSize.
+DIRECT = {'PCE': {844}, 'SV': {373}, 'MD': {1194,1198,1802,1958}, 'VBOY': {466}, 'GBA': {752,2902,2905,3074},
           'N64': {3331,3347,3387,3446,3592,3594}}
 SKIP = re.compile(r'^\s*[/#*]|"|(?:int|long|uint32_t|byte|uint16_t) (?:cartSize|sramSize|writeErrors|fileSize)\b'
                   r'|resetVerifyCount|countVerifyMismatch|storeCurrentFileSize|>>=|<<='
@@ -63,7 +64,10 @@ def options(s):
 
 // R32. File selection and selected console routines.
 void wait() __attribute__((optimize("no-reorder-blocks")));
+// Moving loop invariants saves Flash on these four database readers.
+#if !defined(ENABLE_JAGUAR) && !defined(ENABLE_TI99) && !defined(ENABLE_VIC20) && !defined(ENABLE_WSV)
 void seek_first_letter_in_database(FsFile&,byte) __attribute__((optimize("no-move-loop-invariants")));
+#endif
 #ifdef ENABLE_PCE
 void read_rom_PCE(void) __attribute__((optimize("no-tree-loop-optimize")));
 #endif

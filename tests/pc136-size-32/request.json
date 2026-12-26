@@ -3,8 +3,8 @@
   "base": "d9335d0398875e8af1f8b9a1ad159cff3dc77e4a",
   "candidates": [
     {
-      "id": "pc136-r32-shared-state-avr-v1",
-      "head": "e05524f2617a7a084895b87f23ca80d4afd0fa37",
+      "id": "pc136-r32-shared-state-avr-v2",
+      "head": "dd1249366d56dbfe056763771950e03fb39019b1",
       "target": "PC136 AVR cartridge size, file length and verification state and per-function AVR code generation",
       "functions": [
         "loadState32",
@@ -84,7 +84,6 @@
         "readROM_NGP",
         "scanChip_NGP",
         "changeSize_NGP",
-        "write_tennokoe_bank_PCE",
         "flash_PCE",
         "getCartInfo_SFM",
         "checkcart_SFM",
@@ -102,7 +101,6 @@
         "fillSramRange_SNES",
         "eraseSRAM",
         "writeSRAM_SV",
-        "writeROM_SV",
         "setup_VBOY",
         "vboyMenu",
         "getCartInfo_VB",
@@ -133,7 +131,7 @@
         "adjustFileSizeOffset",
         "writeCFI_Flash"
       ],
-      "description": "Share AVR 32-bit reads of cartSize, sramSize, writeErrors and fileSize, and assignments of cartridge and save sizes via fixed-address template specializations. Measure reads, writes and 12 local compiler choices separately against R31 and together. Keep local variables, direct verify increments and timing-sensitive loops unchanged."
+      "description": "Share AVR 32-bit reads of cartSize, sramSize, writeErrors and fileSize, and assignments of cartridge and save sizes via fixed-address template specializations. Measure reads, writes and 12 local compiler choices separately against R31 and together. Leave immediate PCE and SV file size checks direct for LTO and retain default database loop motion for Jaguar, TI99, VIC20 and WSV. Keep local variables, direct verify increments and timing-sensitive loops unchanged."
     }
   ]
 }
