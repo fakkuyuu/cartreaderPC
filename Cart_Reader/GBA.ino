@@ -1364,9 +1364,7 @@ static void __attribute__((noinline)) createRomFile_GBA() {
     return;
   }
 #endif
-  if (!openNamedOutputFile()) {
-    fatalSdError();
-  }
+  requireOutputOrSdError();
 }
 
 static void showRomPadding_GBA(byte value) __attribute__((noinline));
@@ -1888,9 +1886,7 @@ void readSRAM_GBA(boolean browseFile, uint32_t sramSize, uint32_t pos) {
   }
 
   //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalSdError();
-  }
+  requireOutputOrSdError();
 
   // Seek to a new position in the file
   if (pos != 0)
@@ -1915,7 +1911,7 @@ void writeSRAM_GBA(boolean browseFile, uint32_t sramSize, uint32_t pos) {
   }
 
   //open file on sd card
-  if (openSelectedFileForRead()) {
+  if (openSelectedOrReportMissing()) {
 
     // Seek to a new position in the file
     if (pos != 0)
@@ -1933,8 +1929,6 @@ void writeSRAM_GBA(boolean browseFile, uint32_t sramSize, uint32_t pos) {
     // Close the file:
     closeAndShowSramWritten();
 
-  } else {
-    reportMissingFile();
   }
 }
 
@@ -2002,8 +1996,7 @@ void readFRAM_GBA(unsigned long framSize) {
   createDbSaveFolder("GBA", "srm");
   display_Clear();
   showDbSaveFolder(FS(SharedFlashText::textSavingTo));
-  if (!openNamedOutputFile())
-    fatalSdError();
+  requireOutputOrSdError();
 
   for (unsigned long currAddress = 0; currAddress < framSize; currAddress += 512) {
     for (int c = 0; c < 512; c++) {
@@ -2058,7 +2051,7 @@ void writeFRAM_GBA(boolean browseFile, unsigned long framSize) {
     strcpy(filePath, fileName);
 
   //open file on sd card
-  if (openSelectedFileForRead()) {
+  if (openSelectedOrReportMissing()) {
     for (unsigned long currAddress = 0; currAddress < framSize; currAddress += 512) {
       //fill sdBuffer
       readSdBufferBlock();
@@ -2094,8 +2087,6 @@ void writeFRAM_GBA(boolean browseFile, unsigned long framSize) {
     // Close the file:
     closeAndShowSramWritten();
 
-  } else {
-    reportMissingFile();
   }
 }
 
@@ -2565,9 +2556,7 @@ void readEeprom_GBA(word eepSize) {
   showDbSaveFolder(FS(SharedFlashText::textSavingTo));
 
   //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalSdError();
-  }
+  requireOutputOrSdError();
 
   // Each block contains 8 Bytes, so for a 8KB eeprom 1024 blocks need to be read
   for (word currAddress = 0; currAddress < eepSize * 16; currAddress += 64) {

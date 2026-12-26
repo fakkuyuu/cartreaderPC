@@ -2168,7 +2168,8 @@ void writeEeprom_N64() {
     appendPathAndShowWritingProgress();
 
     // Open file on sd card
-    if (openSelectedFileForRead()) {
+    {
+      requireSelectedFileForRead();
       // 2 command bytes and 8 data bytes
       byte command[2 + 8];
       command[0] = 0x05;
@@ -2195,8 +2196,6 @@ void writeEeprom_N64() {
       // Close the file:
       closeAndShowDone();
       delay(600);
-    } else {
-      fatalSdError();
     }
   } else {
     fatalSaveTypeN64();
@@ -2312,7 +2311,8 @@ void writeSram(unsigned long sramSize) {
     appendPathAndShowWritingProgress();
 
     // Open file on sd card
-    if (openSelectedFileForRead()) {
+    {
+      requireSelectedFileForRead();
       for (unsigned long currByte = sramBase; currByte < (sramBase + sramSize); currByte += 512) {
 
         // Read save from SD into buffer
@@ -2331,8 +2331,6 @@ void writeSram(unsigned long sramSize) {
       }
       // Close the file:
       closeAndShowDone();
-    } else {
-      fatalSdError();
     }
 
   } else {
@@ -2403,12 +2401,11 @@ unsigned long verifySram(unsigned long sramSize, byte flashramType) {
   resetVerifyCount(writeErrors);
 
   // Open file on sd card
-  if (openSelectedFileForRead()) {
+  {
+    requireSelectedFileForRead();
     compareSram_N64(sramSize, flashramType, false);
     // Close the file:
     closeCurrentFile();
-  } else {
-    fatalSdError();
   }
   // Return 0 if verified ok, or number of errors
   return writeErrors;
@@ -3284,7 +3281,9 @@ static bool __attribute__((noinline,noclone)) matchesReproId_N64(const char* id)
 
 void idFlashrom_N64() {
   // Set size to 0 if no ID is found
-  cartSize = 0;
+  // Probe results are 0..64 MiB. The Intel reset walks cartSize in
+  // 128 KiB partitions, so publish the current size before both resets.
+  byte sizeMiB = 0;
 
   // Send flashrom ID command
   sendFlashromCommand_N64(romBase, 0x90);
@@ -3301,26 +3300,26 @@ void idFlashrom_N64() {
 
   // Spansion S29GL256N(32MB/64MB) with either one or two flashrom chips
   if ((matchesReproId_N64("2201")) && (flashid == 0x227E)) {
-    cartSize = 32;
+    sizeMiB = 32;
 
     // Reset flashrom
     resetFlashrom_N64(romBase);
 
     if (probeReproIdR5_N64(romBase + 0x2000000) == 0x227E) {
-      cartSize = 64;
+      sizeMiB = 64;
     }
     resetFlashrom_N64(romBase + 0x2000000);
   }
 
   // Macronix MX29LV640(8MB/16MB) with either one or two flashrom chips
   else if ((flashid == 0x22C9) || (flashid == 0x22CB)) {
-    cartSize = 8;
+    sizeMiB = 8;
 
     resetFlashrom_N64(romBase + 0x800000);
 
     word secondId = probeReproIdR5_N64(romBase + 0x800000);
     if (secondId == 0x22C9 || secondId == 0x22CB) {
-      cartSize = 16;
+      sizeMiB = 16;
     }
     resetFlashrom_N64(romBase + 0x800000);
   }
@@ -3328,7 +3327,8 @@ void idFlashrom_N64() {
   // Intel 4400L0ZDQ0 (64MB)
   else if (flashid == 0x8816) {
     // Found first flashrom chip, set to 32MB
-    cartSize = 32;
+    sizeMiB = 32;
+    cartSize = sizeMiB;
     resetIntel4400_N64();
 
     // Test if second half of the flashrom might be hidden
@@ -3340,10 +3340,11 @@ void idFlashrom_N64() {
     // Read flashrom ID
     formatFixedHex(cartID, readWord_N64(), 4);
     if (matchesReproId_N64("8813")) {
-      cartSize = 64;
+      sizeMiB = 64;
       flashid = 0x8813;
       strncpy(flashid_str, cartID, 5);
     }
+    cartSize = sizeMiB;
     resetIntel4400_N64();
     // Empty cartID string
     cartID[0] = '\0';
@@ -3352,11 +3353,11 @@ void idFlashrom_N64() {
   // Remaining 0x227E devices have the same reset sequence.
   else if (flashid == 0x227E) {
     if (matchesReproId_N64("2301") || matchesReproId_N64("3901"))
-      cartSize = 64;
+      sizeMiB = 64;
     else if (matchesReproId_N64("2101") || matchesReproId_N64("2100"))
-      cartSize = 16;
+      sizeMiB = 16;
     else
-      cartSize = 0;
+      sizeMiB = 0;
     resetFlashrom_N64(romBase);
   }
 
@@ -3378,11 +3379,12 @@ void idFlashrom_N64() {
 
     if (matchesReproId_N64("7E7E")) {
       resetMSP55LV100_N64(romBase);
-      cartSize = 64;
+      sizeMiB = 64;
       flashid = 0x7E7E;
       strncpy(flashid_str, cartID, 5);
     }
   }
+  cartSize = sizeMiB;
   if ((flashid == 0x1240) && (matchesReproId_N64("1240"))) {
     print_FatalError(F("Please reseat cartridge"));
   }

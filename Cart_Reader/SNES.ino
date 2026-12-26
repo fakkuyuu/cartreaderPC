@@ -2086,7 +2086,7 @@ void writeSRAM(boolean browseFile) {
     strcpy(filePath, fileName);
 
   //open file on sd card
-  if (openSelectedFileForRead()) {
+  if (openSelectedOrReportMissing()) {
 
     // Set pins to output
     dataOut();
@@ -2118,8 +2118,6 @@ void writeSRAM(boolean browseFile) {
     // Close the file:
     closeAndShowSramWritten();
 
-  } else {
-    reportMissingFile();
   }
 }
 

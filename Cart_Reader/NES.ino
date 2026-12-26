@@ -4552,7 +4552,8 @@ void writeRAM() {
     showSelectedWriteFile();
 
     //open file on sd card
-    if (openSelectedFileForRead()) {
+    {
+      requireSelectedFileForRead();
       switch (mapper) {
         case 0:                                        // 2K/4K
           writeBankPRG(0x0, (0x800 * ramsize), base);  // 2K/4K
@@ -4658,8 +4659,6 @@ void writeRAM() {
       printBlankLine();
       printLineAndRefresh(FS(SharedFlashText::textRAMFILEWRITTEN));
 
-    } else {
-      fatalSdError();
     }
   }
 

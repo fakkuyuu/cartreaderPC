@@ -232,9 +232,7 @@ void readSRAM_SV() {
   advanceDumpFolderNumber();
 
   //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalSdError();
-  }
+  requireOutputOrSdError();
 
   readBank_SV(0x10, 0);  // Preconfigure to fix corrupt 1st byte
 
@@ -259,7 +257,7 @@ void writeSRAM_SV() {
   display_Clear();
 
   //open file on sd card
-  if (openSelectedFileForRead()) {
+  if (openSelectedOrReportMissing()) {
     // Set pins to output
     dataOut();
 
@@ -290,8 +288,6 @@ void writeSRAM_SV() {
     closeCurrentFile();
     printEmptyRamLine();
     printLineAndRefresh(FS(SharedFlashText::textSRAMWritingFinished));
-  } else {
-    reportMissingFile();
   }
 }
 
@@ -371,7 +367,7 @@ void writeROM_SV(void) {
   display_Clear();
 
   //open file on sd card
-  if (openSelectedFileForRead()) {
+  if (openSelectedOrReportMissing()) {
 
     storeCurrentFileSize();
     if (fileSize != 0x100000) {
@@ -456,8 +452,6 @@ void writeROM_SV(void) {
     println_Msg(F("Finished successfully"));
     updateDisplayAndWait();
 
-  } else {
-    reportMissingFile();
   }
 }
 

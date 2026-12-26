@@ -3460,7 +3460,7 @@ void setup() {
       myLog.rename(folder);
       myLog.close();
 #if OPTION_SD_LOG_BULK && OPTION_SD_LOG_INCREMENTAL
-      sdLogScanCache = SdLogLastHeader();
+      sdLogScanCache.reset();
 #endif
       if (!myLog.open("OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {
         fatalSdError();
@@ -3658,7 +3658,7 @@ void save_log() {
   const uint32_t scanStarted = profileLog ? micros() : 0;
   if (!myLog.sync()) {
 #if OPTION_SD_LOG_INCREMENTAL
-    sdLogScanCache = SdLogLastHeader();
+    sdLogScanCache.reset();
 #endif
     print_Error(F("SD log sync failed"));
     return;
@@ -4056,8 +4056,29 @@ bool openSelectedFileForRead() {
   return myFile.open(filePath, O_READ);
 }
 
+// Share only matching failure paths. A fatal SD error resets the reader,
+// whereas a missing save returns to the original caller after the message.
+static void __attribute__((noinline,noclone)) requireSelectedFileForRead() {
+  if (!openSelectedFileForRead()) fatalSdError();
+}
+
+static bool __attribute__((noinline,noclone)) openSelectedOrReportMissing() {
+  if (openSelectedFileForRead()) return true;
+  reportMissingFile();
+  return false;
+}
+
 bool openNamedOutputFile() {
   return myFile.open(fileName, O_RDWR | O_CREAT);
+}
+
+// Keep the original error message for each kind of output file.
+static void __attribute__((noinline,noclone)) requireOutputOrSdError() {
+  if (!openNamedOutputFile()) fatalSdError();
+}
+
+static void __attribute__((noinline,noclone)) requireOutputOrCreateError() {
+  if (!openNamedOutputFile()) fatalCreateFileError();
 }
 
 // This line has a single space, unlike printBlankLine(). Preserve the
@@ -4681,7 +4702,7 @@ static uint8_t handlePcMenuInputR82(char incomingByte, uint8_t num_answers,
 #ifdef ENABLE_GLOBAL_LOG
 #if OPTION_SD_LOG_BULK && OPTION_SD_LOG_INCREMENTAL
           // Storage selection may change the physical file identity.
-          sdLogScanCache = SdLogLastHeader();
+          sdLogScanCache.reset();
 #endif
           if (loggingEnabled && !myLog) {
             if (myLog.open("/OSCR_LOG.txt", O_RDWR | O_CREAT | O_APPEND)) {

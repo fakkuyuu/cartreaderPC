@@ -767,9 +767,7 @@ void readROM_SFM() {
   advanceDumpFolderNumber();
 
   //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalCreateFileError();
-  }
+  requireOutputOrCreateError();
 
   // Check if LoROM or HiROM...
   if (romType == 0) {
@@ -1059,9 +1057,7 @@ void readFlash_SFM() {
   printLineAndRefresh(FS(SharedFlashText::ellipsis));
 
   // Open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalCreateFileError();
-  }
+  requireOutputOrCreateError();
   if (romType) {
     for (word currBank = 0xC0; currBank < 0xC0 + numBanks; currBank++) {
       for (unsigned long currByte = 0; currByte < 0x10000; currByte += 512) {
@@ -1182,9 +1178,7 @@ void readMapping() {
   advanceDumpFolderNumber();
 
   //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalSdError();
-  }
+  requireOutputOrSdError();
 
   // Read the mapping info out of the 1st chip
   for (unsigned long currByte = 0xFF00; currByte <= 0xFFFF; currByte++) {

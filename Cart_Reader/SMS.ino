@@ -623,7 +623,8 @@ void writeSRAM_SMS() {
     clearAndPrintFlashLine(F("Restoring from "));
     showFilePathAndUpdate();
 
-    if (openSelectedFileForRead()) {
+    {
+      requireSelectedFileForRead();
       // Get SRAM size from file, with a maximum of 32KB
       uint32_t sramSize = currentFileLength();
       if (sramSize > ((uint32_t)32 * (uint32_t)1024)) {
@@ -648,8 +649,6 @@ void writeSRAM_SMS() {
       // Close file
       closeCurrentFile();
       showPressButtonAndUpdate();
-    } else {
-      fatalSdError();
     }
   }
   resetStorageDirectory();          // root

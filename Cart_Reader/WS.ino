@@ -622,8 +622,7 @@ static uint16_t readROM_WS(char *outPathBuf, size_t bufferSize, uint32_t& rawCrc
 #endif
 #else
   printAndIncrementFolder(true);
-  if (!openNamedOutputFile())
-    fatalCreateFileError();
+  requireOutputOrCreateError();
 #endif
 
   // get correct starting rom bank
@@ -796,7 +795,7 @@ static void showVerifyStartP17_WS() {
 static void verifySRAM_WS() {
   showVerifyStartP17_WS();
 
-  if (openSelectedFileForRead()) {
+  if (openSelectedOrReportMissing()) {
     uint16_t end_bank;
     uint32_t bank_size = sramBankGeometry_WS(end_bank);
     uint16_t bank = 0;
@@ -823,8 +822,6 @@ static void verifySRAM_WS() {
       println_Msg(FS(SharedFlashText::textFailed));
       showVerificationErrorCount(write_errors);
     }
-  } else {
-    reportMissingFile();
   }
 }
 
@@ -853,7 +850,7 @@ static void selectSaveForWrite_WS(const __FlashStringHelper* caption) {
 static void writeSRAM_WS() {
   selectSaveForWrite_WS(FS(SharedFlashText::textSelectSavFile));
 
-  if (openSelectedFileForRead()) {
+  if (openSelectedOrReportMissing()) {
     uint16_t end_bank;
     uint32_t bank_size = sramBankGeometry_WS(end_bank);
 
@@ -878,8 +875,6 @@ static void writeSRAM_WS() {
     closeCurrentFile();
 
     printLineAndRefresh(F("Writing finished"));
-  } else {
-    reportMissingFile();
   }
 }
 
@@ -938,7 +933,7 @@ static void readEEPROM_WS() {
 static void verifyEEPROM_WS() {
   showVerifyStartP17_WS();
 
-  if (openSelectedFileForRead()) {
+  if (openSelectedOrReportMissing()) {
     uint32_t write_errors = 0;
     uint32_t eepromSize;
     uint16_t bufSize = eepromGeometry_WS(eepromSize);
@@ -968,15 +963,13 @@ static void verifyEEPROM_WS() {
       println_Msg(FS(SharedFlashText::textFailed));
       showVerificationErrorCount(write_errors);
     }
-  } else {
-    reportMissingFile();
   }
 }
 
 static void writeEEPROM_WS() {
   selectSaveForWrite_WS(FS(SharedFlashText::textSelectEepFile));
 
-  if (openSelectedFileForRead()) {
+  if (openSelectedOrReportMissing()) {
     uint32_t eepromSize;
     uint16_t bufSize = eepromGeometry_WS(eepromSize);
 
@@ -1008,8 +1001,6 @@ static void writeEEPROM_WS() {
     closeCurrentFile();
 
     printDoneLine();
-  } else {
-    reportMissingFile();
   }
 }
 
@@ -1027,7 +1018,7 @@ static void writeWitchOS_WS() {
 
     display_Clear();
 
-    if (openSelectedFileForRead()) {
+    if (openSelectedOrReportMissing()) {
       printLineAndRefresh(F("Erasing OS..."));
       eraseWitchFlashSector_WS(0xe0000);
       eraseWitchFlashSector_WS(0xe4000);
@@ -1087,8 +1078,6 @@ static void writeWitchOS_WS() {
       closeCurrentFile();
 
       printDoneLine();
-    } else {
-      reportMissingFile();
     }
   }
 

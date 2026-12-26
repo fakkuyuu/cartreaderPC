@@ -11,6 +11,12 @@ class SdLogLastHeader {
   uint8_t state = 0; // 0..3 prefix, 4 body, 5 skip after CR
   bool match = true;
  public:
+  // All invalidation paths must also discard any partial prefix or CR.
+#if defined(__AVR_ATmega2560__) && defined(__GNUC__) && !defined(__clang__)
+  __attribute__((noinline,noclone))
+#endif
+  void reset() { *this = SdLogLastHeader(); }
+
   void feed(uint8_t value) {
     ++position;
     if (state == 5) {
@@ -69,19 +75,19 @@ static bool sdLogFindStart(File& file, uint8_t* buffer, uint32_t length, uint32_
 template<class File>
 static bool sdLogFindStartCached(File& file, uint8_t* buffer, uint32_t length,
     uint32_t& start, SdLogLastHeader& cache, uint32_t& scanned) {
-  if (length < cache.scannedBytes()) cache = SdLogLastHeader();
+  if (length < cache.scannedBytes()) cache.reset();
   SdLogLastHeader scan = cache;
   const uint32_t offset = scan.scannedBytes();
   scanned = length - offset;
   if (!file.seekSet(offset)) {
-    cache = SdLogLastHeader();
+    cache.reset();
     return false;
   }
   uint32_t remaining = scanned;
   while (remaining) {
     const size_t count = remaining < 512 ? size_t(remaining) : 512;
     if (file.read(buffer, count) != int(count)) {
-      cache = SdLogLastHeader();
+      cache.reset();
       return false;
     }
     scan.feedBlock(buffer, count);

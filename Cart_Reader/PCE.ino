@@ -784,9 +784,7 @@ void read_tennokoe_bank_PCE(int bank_index) {
   advanceDumpFolderNumber();
 
   //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalCreateFileError();
-  }
+  requireOutputOrCreateError();
 
   pin_read_write_PCE();
 
@@ -840,7 +838,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
   display_Clear();
 
   //open file on sd card
-  if (openSelectedFileForRead()) {
+  if (openSelectedOrReportMissing()) {
 
     storeCurrentFileSize();
     if (fileSize != 2 * 1024UL) {
@@ -903,8 +901,6 @@ void write_tennokoe_bank_PCE(int bank_index) {
     closeCurrentFile();
     println_Msg(F("Finished"));
 
-  } else {
-    reportMissingFile();
   }
 
   finishRamMenuP30_PCE();

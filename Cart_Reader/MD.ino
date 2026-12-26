@@ -1796,7 +1796,8 @@ void writeSram_MD() {
   appendPathAndShowWritingProgress();
 
   // Open file on sd card
-  if (openSelectedFileForRead()) {
+  {
+    requireSelectedFileForRead();
     if (saveType == 1 || saveType == 2 || saveType == 3) {
       for (unsigned long currByte = sramBase; currByte < sramBase + sramSize; currByte++) {
         word data = 0;
@@ -1817,8 +1818,6 @@ void writeSram_MD() {
 
     // Close the file:
     closeAndShowDone();
-  } else {
-    fatalSdError();
   }
   dataIn_MD();
 }
@@ -1885,7 +1884,8 @@ unsigned long verifySram_MD() {
   resetVerifyCount(writeErrors);
 
   // Open file on sd card
-  if (openSelectedFileForRead()) {
+  {
+    requireSelectedFileForRead();
     for (unsigned long currBuffer = sramBase; currBuffer < sramBase + sramSize; currBuffer += 256) {
       readSramBuffer_MD(currBuffer, true);
       int step = saveType == 3 ? 1 : 2;
@@ -1908,8 +1908,6 @@ unsigned long verifySram_MD() {
 
     // Close the file:
     closeCurrentFile();
-  } else {
-    fatalSdError();
   }
   // Return 0 if verified ok, or number of errors
   return writeErrors;
@@ -2605,7 +2603,8 @@ void writeEEP_MD() {
   appendPathAndShowWritingProgress();
 
   // Open file on sd card
-  if (openSelectedFileForRead()) {
+  {
+    requireSelectedFileForRead();
     if (eepSize > 0x100) {  // 24C04+
       for (word currByte = 0; currByte < eepSize; currByte += 256) {
         readIntoSdBuffer(256);
@@ -2628,8 +2627,6 @@ void writeEEP_MD() {
     // Close the file:
     closeBlankAndClear();
     showDoneAndUpdate();
-  } else {
-    fatalSdError();
   }
   dataIn_MD();
 }
@@ -2666,7 +2663,8 @@ void writeBram_MD() {
   appendPathAndShowWritingProgress();
 
   // Open file on sd card
-  if (openSelectedFileForRead()) {
+  {
+    requireSelectedFileForRead();
 
     // 0x700000-0x7FFFFF: Writes by /LWR latch D0; 1=RAM write enabled, 0=disabled
     writeWord_MD(0x380000, 1);  // Enable BRAM Writes
@@ -2681,8 +2679,6 @@ void writeBram_MD() {
     // Close the file:
     closeBlankAndClear();
     showDoneAndUpdate();
-  } else {
-    fatalSdError();
   }
   dataIn_MD();
 }

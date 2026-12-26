@@ -393,8 +393,7 @@ void gbSmartReadFlash() {
   print_Msg(fileName);
   printLineAndRefresh(FS(SharedFlashText::ellipsis));
 
-  if (!openNamedOutputFile())
-    fatalCreateFileError();
+  requireOutputOrCreateError();
 
   // reset flash to read array state
   for (uint16_t i = 0x00; i < gbSmartBanks; i += gbSmartBanksPerFlashChip)

@@ -43,4 +43,64 @@ void visitSramBanks_SNES(byte,long,long,long,void (*)(byte,long,long,byte),byte)
 static void readMappedBanksR89_MSX(uint16_t,uint8_t,uint8_t,uint16_t) __attribute__((optimize("no-move-loop-invariants")));
 #endif
 
+// R30. Local choices measured with the R22 toolchain guard above.
+void draw_progressbar(uint32_t,uint32_t,bool,bool) __attribute__((optimize("no-tree-dominator-opts")));
+
+#ifdef ENABLE_GBX
+void gbxMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-scev-cprop")));
+#if defined(HW3) && !defined(ENABLE_FLASH)
+void gbMenu() __attribute__((optimize("no-gcse")));
+#else
+void gbMenu() __attribute__((optimize("no-tree-scev-cprop")));
+#endif
+void gbmMenu() __attribute__((optimize("no-tree-loop-optimize")));
+void getCartInfo_GB() __attribute__((optimize("no-tree-dominator-opts")));
+#if defined(HW5) && !defined(ENABLE_FLASH)
+void gbaMenu() __attribute__((optimize("no-tree-loop-optimize")));
+#else
+void gbaMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-dominator-opts")));
+#endif
+static void findGbaSaveInfoR83_GBA(char*,char*) __attribute__((optimize("no-move-loop-invariants,no-split-wide-types")));
+#ifdef ENABLE_FLASH
+void gbSmartGameMenu() __attribute__((optimize("no-tree-loop-optimize")));
+void gbSmartFlashMenu() __attribute__((optimize("no-move-loop-invariants,no-gcse")));
+void flashRepro_GBA(boolean) __attribute__((optimize("no-move-loop-invariants,no-reorder-blocks")));
+#endif
+#endif
+
+#ifdef ENABLE_N64
+void n64CartMenu() __attribute__((optimize("no-tree-loop-optimize")));
+#endif
+
+#ifdef ENABLE_MD
+void getCartInfo_MD() __attribute__((optimize("no-reorder-blocks")));
+#endif
+
+#ifdef ENABLE_SMS
+void smsMenu() __attribute__((optimize("no-split-wide-types")));
+#endif
+
+#ifdef ENABLE_NGP
+void ngpMenu() __attribute__((optimize("no-split-wide-types")));
+static void enterNgpSystemMenuR51() __attribute__((optimize("no-tree-loop-optimize")));
+#endif
+
+#ifdef ENABLE_PCE
+void pceMenu() __attribute__((optimize("no-gcse")));
+#endif
+
+#ifdef ENABLE_WS
+static void enterWsSystemMenuR51() __attribute__((optimize("no-reorder-blocks")));
+void wsMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-loop-optimize")));
+#endif
+
+#ifdef ENABLE_SNES
+void setup_Snes() __attribute__((optimize("no-split-wide-types-early")));
+static void enterSnesSystemMenuR51() __attribute__((optimize("no-move-loop-invariants,no-gcse")));
+void snesMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-dominator-opts")));
+#ifdef ENABLE_SFM
+void sfmGameMenu() __attribute__((optimize("no-split-wide-types")));
+#endif
+#endif
+
 #endif

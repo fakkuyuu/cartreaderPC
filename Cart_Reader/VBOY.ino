@@ -461,14 +461,13 @@ void writeSRAM_VB() {
 
   appendPathAndShowWritingProgress();
 
-  if (openSelectedFileForRead()) {
+  {
+    requireSelectedFileForRead();
     for (unsigned long currByte = 0; currByte < sramSize; currByte++) {
       //        writeWord_VB(currByte, ((myFile.read() << 8 ) & 0xFF));
       writeByte_VB(currByte, (readCurrentFileByte()));
     }
     closeAndShowDone();
-  } else {
-    fatalSdError();
   }
   dataIn_VB();
 }
@@ -480,9 +479,7 @@ void readSRAM_VB() {
 
   advanceDumpFolderNumber();
 
-  if (!openNamedOutputFile()) {
-    fatalSdError();
-  }
+  requireOutputOrSdError();
   for (unsigned long currBuffer = 0; currBuffer < sramSize; currBuffer += 512) {
     for (int currByte = 0; currByte < 512; currByte++) {
       byte myByte = readByte_VB(currBuffer + currByte);
@@ -497,7 +494,8 @@ unsigned long verifySRAM_VB() {
   dataIn_VB();
   resetVerifyCount(writeErrors);
 
-  if (openSelectedFileForRead()) {
+  {
+    requireSelectedFileForRead();
     for (unsigned long currBuffer = 0; currBuffer < sramSize; currBuffer += 512) {
       for (int currByte = 0; currByte < 512; currByte++) {
         byte myByte = readByte_VB(currBuffer + currByte);
@@ -510,8 +508,6 @@ unsigned long verifySRAM_VB() {
       }
     }
     closeCurrentFile();
-  } else {
-    fatalSdError();
   }
 
   return writeErrors;

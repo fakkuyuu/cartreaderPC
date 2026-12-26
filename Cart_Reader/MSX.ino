@@ -672,8 +672,7 @@ void readRAM_MSX() {
     display_Update();
 
     // open file on sdcard
-    if (!openNamedOutputFile())
-      fatalSdError();
+    requireOutputOrSdError();
 
     if (msxsize == 0) {
       // write new folder number back to EEPROM
@@ -766,7 +765,8 @@ void writeRAM_MSX() {
     showSelectedWriteFile();
 
     //open file on sd card
-    if (openSelectedFileForRead()) {
+    {
+      requireSelectedFileForRead();
 
       switch (msxmapper) {
         case 1:  // ASCII8 (2K/8K)
@@ -829,8 +829,6 @@ void writeRAM_MSX() {
       printBlankLine();
       printLineAndRefresh(FS(SharedFlashText::textRAMFILEWRITTEN));
 
-    } else {
-      fatalSdError();
     }
   }
   resetStorageDirectory();          // root

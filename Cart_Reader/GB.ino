@@ -1447,9 +1447,7 @@ static void openGbSaveOutput() {
   advanceDumpFolderNumber();
 
   //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalSdError();
-  }
+  requireOutputOrSdError();
 }
 
 static void processSramBlock_GB(word sramAddress, bool verifying) __attribute__((noinline));
@@ -1523,7 +1521,7 @@ void writeSRAM_GB() {
     appendSelectedFilePath();
 
     //open file on sd card
-    if (openSelectedFileForRead()) {
+    if (openSelectedOrReportMissing()) {
       // MBC2 Fix
       readByte_GB(0x0134);
 
@@ -1533,8 +1531,6 @@ void writeSRAM_GB() {
       closeAndClearDisplay();
       printLineAndRefresh(FS(SharedFlashText::textSRAMWritingFinished));
 
-    } else {
-      reportMissingFile();
     }
   } else {
     print_Error(FS(SharedFlashText::textCartHasNoSRAM));
@@ -1651,7 +1647,7 @@ void writeSRAMFLASH_MBC6_GB() {
   appendSelectedFilePath();
 
   //open file on sd card
-  if (openSelectedFileForRead()) {
+  if (openSelectedOrReportMissing()) {
     clearAndRefreshFlashLine(F("Writing MBC6 save..."));
 
     //Initialize progress bar
@@ -1737,8 +1733,6 @@ void writeSRAMFLASH_MBC6_GB() {
     // Close the file:
     closeCurrentFile();
     printLineAndRefresh(F("Save writing finished"));
-  } else {
-    reportMissingFile();
   }
 }
 
@@ -2839,9 +2833,7 @@ void readMegaMem_GB() {
   printLineAndRefresh(F("Rom.GB"));
 
   //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalCreateFileError();
-  }
+  requireOutputOrCreateError();
 
   word finalAddress = 0x3FFF;
   word startAddress = 0x0;
@@ -2867,9 +2859,7 @@ void readMegaMem_GB() {
   advanceDumpFolderNumber();
 
   //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalCreateFileError();
-  }
+  requireOutputOrCreateError();
 
   finalAddress = 0x7FFF;
   startAddress = 0x4000;
@@ -3094,9 +3084,7 @@ void readGameshark_GB() {
   printAndIncrementFolder();
 
   //open file on sd card
-  if (!openNamedOutputFile()) {
-    fatalCreateFileError();
-  }
+  requireOutputOrCreateError();
 
   // Initialize progress bar
   uint32_t processedProgressBar = 0;
