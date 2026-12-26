@@ -462,8 +462,56 @@ def serve(port, sessions, seed, keys, log, stop, cancel_event=None,
                 log("\n[Disconnected.]\n")
 
 
+class TransferLog:
+    """Filter display and OSCR_LOGPC.txt only. Auto still sees the original data."""
+
+    # The transport label can differ from the cartridge (PCE uses GBA, WS uses MD).
+    # Match known diagnostic formats, never a whole console or all 2M messages.
+    _detail = re.compile(
+        r"\[[\w/+.-]+ 2M(?:"
+        r" (?:host profile|RX profile|host interval|common fast|fast handoff|"
+        r"CRC32 inline|CRC32 repair|repair host|profile|AVR word|fast|RAM CRC)\]"
+        r"| native (?:RX|double)\] active=(?:1\b|0\s*$)"
+        r"| RX trace\] (?:initial_missing=|Saved )"
+        r"| repair capture\] (?:retries=|Saved )"
+        r"|\] (?:Starting CRC16 transfer|Frame size |Frame overhead |COM port set to |"
+        r"Reader confirmed at |Reader handoff marker received|request baud=|active=1 baud=))"
+    )
+    _partial = re.compile(r"\[[\w/+.-]*(?: 2?| 2M.*)?")
+
+    def __init__(self):
+        self.pending = ""
+
+    def present(self, text, detailed):
+        text = self.pending + text
+        self.pending = ""
+        if detailed:
+            return text
+        shown = []
+        for line in text.splitlines(keepends=True):
+            # PcSerial flushes at 64 bytes, even in the middle of a metric.
+            # Only wait for a potential diagnostic, never a prompt or progress stars.
+            bar = re.match(r"^\[\**(?=\[)", line)
+            body = line[bar.end():] if bar else line
+            if (not line.endswith("\n") and len(line) < 4096 and
+                    (self._partial.fullmatch(body) or "[N64 close] ".startswith(body)
+                     or body.startswith("[N64 close] "))):
+                self.pending = line
+                continue
+            if self._detail.match(body):
+                if bar:
+                    shown.append(bar.group())
+                continue
+            if body.startswith("[N64 close] ") and body.rstrip().endswith("finalize=True"):
+                continue
+            shown.append(line)
+        return "".join(shown)
+
+
 def terminal(args):
     keys, stop = queue.Queue(), threading.Event()
+    transfer_log = TransferLog()
+    detailed = load_ui_settings().get("detailed_log") is True
     def keyboard():
         for line in sys.stdin:
             for b in line.encode("ascii", errors="replace"):
@@ -472,6 +520,9 @@ def terminal(args):
     log_error_reported = False
     def console_log(message):
         nonlocal log_error_reported
+        message = transfer_log.present(message, detailed)
+        if not message:
+            return
         print(message, end="", flush=True)
         try:
             append_oscr_log(args.output, message)
@@ -1849,6 +1900,7 @@ def gui(args):
     set_connection_state(connection_state.get())
     ttk.Button(row, text="切断", command=disconnect).pack(side="left")
     diagnostic_log = tk.BooleanVar(value=ui_settings.get("detailed_log") is True)
+    transfer_log = TransferLog()
 
     def save_preferences():
         ui_settings["auto_connect"] = auto_connect.get()
@@ -2353,12 +2405,13 @@ def gui(args):
                         text.see("end")
                     continue
                 chunk = item
-                shown = chunk
+                detailed = diagnostic_log.get()
+                shown = transfer_log.present(chunk, detailed)
                 if sd_browser["cancelled"]:
                     shown = shown.replace("[SD Browser] copy failed\t", "[SD Browser] copy cancelled\t")
                     shown = shown.replace("[SD Browser] request failed\n", "")
                     shown = shown.replace("[SD Browser] request failed", "")
-                if not diagnostic_log.get():
+                if not detailed:
                     shown = shown.replace(
                         "[Disconnected. Check .pc-manifest.json; open files remain incomplete.]",
                         "[Connection] 転送が中断され、未完了のファイルがあります。.pc-manifest.jsonを確認してください。")
@@ -2371,10 +2424,12 @@ def gui(args):
                 shown = "".join(
                     translator.translate(line) if line.startswith(("[自動吸出し] ", "[Connection] ", "[Auto start] "))
                     else line for line in shown.splitlines(keepends=True))
-                text.insert("end", shown)
-                displayed_chunks.append(shown)
+                if shown:
+                    text.insert("end", shown)
+                    displayed_chunks.append(shown)
                 parse_console(chunk)
-                text.see("end")
+                if shown:
+                    text.see("end")
             except queue.Empty:
                 break
         if displayed_chunks:
@@ -2451,6 +2506,10 @@ def main():
                 load_solver()
                 assert ctypes.CDLL(str(Path(sys._MEIPASS) / "gba_native_rx.dll")).gba_rx_abi() == 3
             assert receive(io.BytesIO(encode(1, 7))) == (1, 7, b"")
+            transfer_log = TransferLog()
+            profile = "[SNES 2M RX profile] header_reject=4\n"
+            assert transfer_log.present(profile, False) == ""
+            assert transfer_log.present(profile, True) == profile
             with tempfile.TemporaryDirectory() as path:
                 hello = Storage(path, lambda s: None, preferred_baud=NORMAL_BAUD,
                                 dump_baud=DUMP_BAUD, transfer_block=BLOCK_BYTES,
