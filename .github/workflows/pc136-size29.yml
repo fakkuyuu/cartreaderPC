@@ -5,6 +5,8 @@ on:
     paths:
       - 'Cart_Reader/**'
       - '!Cart_Reader/data/**'
+      - 'tests/pc136-size-16/check.py'
+      - 'tests/pc136-size-29/offline/verify.py'
       - 'tests/pc136-size-29/request.json'
       - 'tests/pc136-size-29/*.py'
       - 'tests/pc136-size-29/offline/check.py'
@@ -107,7 +109,7 @@ jobs:
           retention-days: 7
   summary:
     needs: measure
-    if: always() && !cancelled()
+    if: always() && !cancelled() && needs.measure.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
