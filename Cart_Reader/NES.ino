@@ -601,7 +601,7 @@ void nesFlashMenu() {
       } else {
         display_Clear();
         println_Msg(FS(string_error5));
-        println_Msg(FS(SharedFlashText::textCanTWriteToThisCartridge));
+        println_Msg(UI_SHARED(textCanTWriteToThisCartridge));
         if (answer == 0) {
           printBlankLine();
           showPressButtonAndUpdate();
@@ -854,17 +854,17 @@ void getMapping() {
 
   // Filter out all 0xFF checksums at 0x8000 and 0xE000
   if (oldcrc32 == 0xBD7BC39F && oldcrc32MMC3 == 0xBD7BC39F) {
-    println_Msg(F("No data found."));
+    println_Msg(UI_TEXT("No data found."));
     manualFallback = true;
   } else {
     char crcStrAlt[9];
     const bool differentCrc = oldcrc32 != oldcrc32MMC3;
-    println_Msg(F("Searching database"));
-    print_Msg(F("for "));
+    println_Msg(UI_TEXT("Searching database"));
+    print_Msg(UI_TEXT("for "));
     formatFixedHex(crcStr, oldcrc32, 8);
     print_Msg(crcStr);
     if (differentCrc) {
-      print_Msg(F(" or "));
+      print_Msg(UI_TEXT(" or "));
       formatFixedHex(crcStrAlt, oldcrc32MMC3, 8);
       print_Msg(crcStrAlt);
     }
@@ -893,12 +893,12 @@ void getMapping() {
     } else {
       // File searched until end but nothing found
       printBlankLine();
-      println_Msg(F("CRC not found in database"));
+      println_Msg(UI_TEXT("CRC not found in database"));
       manualFallback = true;
     }
   }
   if (manualFallback) {
-    printLineAndRefresh(FS(SharedFlashText::textUsingManualSelection));
+    printLineAndRefresh(UI_SHARED(textUsingManualSelection));
     fixedDelayMs<500>();
     setDefaultRomName();
     standaloneError();
@@ -1354,7 +1354,7 @@ static void __attribute__((noinline)) createChipFile_NES(const char* prefix) {
   rgbLed(red_color);
   display_Clear();
   print_Msg(prefix);
-  println_Msg(F(".bin: no available name"));
+  println_Msg(UI_TEXT(".bin: no available name"));
   display_Update();
   fatalSdError();
   rgbLed(black_color);
@@ -1395,7 +1395,7 @@ void CreateRAMFileInSD() {
       if (!sd.exists(fileName) && openNamedOutputFile()) {
         print_STR(saving_to_STR, 0);
         print_Msg(filePath);
-        println_Msg(FS(SharedFlashText::pathEllipsis));
+        println_Msg(UI_SHARED(pathEllipsis));
         display_Update();
         nextSaveFolderNumber(foldern);
         storeDumpFolderNumber(foldern);
@@ -1407,7 +1407,7 @@ void CreateRAMFileInSD() {
   }
 
   rgbLed(red_color);
-  println_Msg(F("RAM FILE FAILED!"));
+  println_Msg(UI_TEXT("RAM FILE FAILED!"));
   display_Update();
   rgbLed(black_color);
 }
@@ -1469,7 +1469,7 @@ chooseMapper:
   // Cycle through all 3 digits
   uint8_t digit = 0;
   while (digit < 3) {
-    clearAndPrintFlashLine(F("Select Mapper:"));
+    clearAndPrintFlashLine(UI_TEXT("Select Mapper:"));
     for (byte i = 0; i < 3; ++i) {
       display.setCursor(23 + i * 20, 20);
       println_Msg(digits[i]);
@@ -1478,7 +1478,7 @@ chooseMapper:
     printEmptyRamLine();
     printEmptyRamLine();
     print_STR(press_to_change_STR, 1);
-    println_Msg(F("Press right to select"));
+    println_Msg(UI_TEXT("Press right to select"));
 
     if (digit <= 2 && digit >= 0) {
       for (byte i = 0; i < 3; ++i) {
@@ -1552,9 +1552,9 @@ chooseMapper:
   newmapper = mapselect;
 
   display.setCursor(0, 56 + 8);
-  print_Msg(FS(SharedFlashText::textMAPPER));
+  print_Msg(UI_SHARED(textMAPPER));
   printSmallNumber(newmapper);
-  printLineAndRefresh(FS(SharedFlashText::textSELECTED));
+  printLineAndRefresh(UI_SHARED(textSELECTED));
   fixedDelayMs<500>();
 
   // PcConsole Monitor
@@ -1562,7 +1562,7 @@ chooseMapper:
 setmapper:
   String newmap;
   bool mapfound = false;
-  pcPrintlnFlash(FS(SharedFlashText::textSUPPORTEDMAPPERS));
+  pcPrintlnFlash(UI_SHARED(textSUPPORTEDMAPPERS));
   for (int i = 0; i < mapcount; i++) {
     mapselect = (pgm_read_word(mapsize + i) & 0x03FFu);
     PcConsole.print("[");
@@ -1576,7 +1576,7 @@ setmapper:
     } else
       pcPrintlnFlash(FS(FSTRING_EMPTY));
   }
-  pcPrintFlash(F("Enter Mapper: "));
+  pcPrintFlash(UI_TEXT("Enter Mapper: "));
   while (PcConsole.available() == 0) {}
   newmap = PcConsole.readStringUntil('\n');
   PcConsole.println(newmap);
@@ -1587,7 +1587,7 @@ setmapper:
       mapfound = true;
   }
   if (mapfound == false) {
-    pcPrintlnFlash(FS(SharedFlashText::textMAPPERNOTSUPPORTED));
+    pcPrintlnFlash(UI_SHARED(textMAPPERNOTSUPPORTED));
     pcPrintlnFlash(FS(FSTRING_EMPTY));
     newmapper = 0;
     goto setmapper;
@@ -1711,7 +1711,7 @@ selectSize:
     PcConsole.println(sizeInput);
     selected = sizeInput.toInt() + lo;
     if (selected > hi) {
-      pcPrintlnFlash(FS(SharedFlashText::textSIZENOTSUPPORTED));
+      pcPrintlnFlash(UI_SHARED(textSIZENOTSUPPORTED));
       pcPrintlnFlash(FS(FSTRING_EMPTY));
       goto selectSize;
     }
@@ -1786,7 +1786,7 @@ void setRAMSize() {
   const bool eeprom = mapper == 16 || mapper == 159;
   print_Msg(eeprom ? F("EEPROM SIZE ") : FS(SharedFlashText::textRAMSIZE));
   if (mapper == 19 && newramsize == 2) {
-    println_Msg(FS(SharedFlashText::text128B));
+    println_Msg(UI_SHARED(text128B));
   } else {
     printSmallNumber(ramDisplaySizeR70_NES(newramsize));
     println_Msg((eeprom || mapper == 80) ? FS(SharedFlashText::unitB) : FS(SharedFlashText::unitK));
@@ -1801,7 +1801,7 @@ void setRAMSize() {
 setram:
     String sizeRAM;
     for (int i = 0; i < (ramhi - ramlo + 1); i++) {
-      pcPrintFlash(FS(SharedFlashText::textSelectRAMSize));
+      pcPrintFlash(UI_SHARED(textSelectRAMSize));
       PcConsole.print(i);
       pcPrintFlash(FS(SharedFlashText::equalsWithSpaces));
       if (mapper == 0) {
@@ -1815,7 +1815,7 @@ setram:
         pcPrintlnFlash(FS(SharedFlashText::unitB));
       } else if (mapper == 19) {
         if (i == 2)
-          pcPrintlnFlash(FS(SharedFlashText::text128B));
+          pcPrintlnFlash(UI_SHARED(text128B));
         else {
           PcConsole.print(pgm_read_byte(&(RAM[i + ramlo])));
           pcPrintlnFlash(FS(SharedFlashText::unitK));
@@ -1825,40 +1825,40 @@ setram:
         pcPrintlnFlash(FS(SharedFlashText::unitK));
       }
     }
-    pcPrintFlash(FS(SharedFlashText::textEnterRAMSize));
+    pcPrintFlash(UI_SHARED(textEnterRAMSize));
     while (PcConsole.available() == 0) {}
     sizeRAM = PcConsole.readStringUntil('\n');
     PcConsole.println(sizeRAM);
     newramsize = sizeRAM.toInt() + ramlo;
     if (newramsize > ramhi) {
-      pcPrintlnFlash(FS(SharedFlashText::textSIZENOTSUPPORTED));
+      pcPrintlnFlash(UI_SHARED(textSIZENOTSUPPORTED));
       pcPrintlnFlash(FS(FSTRING_EMPTY));
       goto setram;
     }
   }
   if ((mapper == 16) || (mapper == 159)) {
     int sizeEEP = 0;
-    pcPrintFlash(F("EEPROM Size = "));
+    pcPrintFlash(UI_TEXT("EEPROM Size = "));
     sizeEEP = pgm_read_byte(&(RAM[newramsize])) * (mapper == 16 ? 32 : 16);
     PcConsole.print(sizeEEP);
     pcPrintlnFlash(FS(SharedFlashText::unitB));
     pcPrintlnFlash(FS(FSTRING_EMPTY));
   } else if (mapper == 19) {
-    pcPrintFlash(F("RAM Size =  "));
+    pcPrintFlash(UI_TEXT("RAM Size =  "));
     if (newramsize == 2)
-      pcPrintlnFlash(FS(SharedFlashText::text128B));
+      pcPrintlnFlash(UI_SHARED(text128B));
     else {
       PcConsole.print(pgm_read_byte(&(RAM[newramsize])));
       pcPrintlnFlash(FS(SharedFlashText::unitK));
     }
     pcPrintlnFlash(FS(FSTRING_EMPTY));
   } else if (mapper == 80) {
-    pcPrintFlash(FS(SharedFlashText::textRAMSize));
+    pcPrintFlash(UI_SHARED(textRAMSize));
     PcConsole.print(pgm_read_byte(&(RAM[newramsize])) * 16);
     pcPrintlnFlash(FS(SharedFlashText::unitB));
     pcPrintlnFlash(FS(FSTRING_EMPTY));
   } else {
-    pcPrintFlash(FS(SharedFlashText::textRAMSize));
+    pcPrintFlash(UI_SHARED(textRAMSize));
     if (mapper == 0)
       PcConsole.print(newramsize * 2);
     else if (mapper == 82)
@@ -1908,7 +1908,7 @@ void checkStatus_NES() {
 #endif
   }
 
-  clearAndPrintFlashLine(FS(SharedFlashText::textNESCARTREADER));
+  clearAndPrintFlashLine(UI_SHARED(textNESCARTREADER));
   printBlankLine();
   printCurrentSettingsLine();
   printBlankLine();
@@ -1917,17 +1917,17 @@ void checkStatus_NES() {
 }
 
 static void printNESSettings(void) {
-  print_Msg(FS(SharedFlashText::textMapperLabel));
+  print_Msg(UI_SHARED(textMapperLabel));
   printSmallNumberLine(mapper);
-  print_Msg(F("PRG SIZE: "));
+  print_Msg(UI_TEXT("PRG SIZE: "));
   print_Msg(prg);
   println_Msg(FS(SharedFlashText::unitK));
-  print_Msg(F("CHR SIZE: "));
+  print_Msg(UI_TEXT("CHR SIZE: "));
   print_Msg(chr);
   println_Msg(FS(SharedFlashText::unitK));
-  print_Msg(FS(SharedFlashText::textRamSizeCapsLabel));
+  print_Msg(UI_SHARED(textRamSizeCapsLabel));
   if (mapper == 19 && ramsize == 2) {
-    println_Msg(FS(SharedFlashText::text128B));
+    println_Msg(UI_SHARED(text128B));
   } else if (mapper == 16 || mapper == 80 || mapper == 159) {
     if (mapper == 16)
       print_Msg(ram * 32);
@@ -2196,7 +2196,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
       case nesCase(184):  // 32K
       case nesCase(185):  // 16K/32K
         if (matchesNesHeaderCrc(nesSmallPrgCrcs, sizeof(nesSmallPrgCrcs) / sizeof(uint32_t))) {
-          println_Msg(F("DUMPING 8KiB PRG"));
+          println_Msg(UI_TEXT("DUMPING 8KiB PRG"));
           display_Update();
           dumpPRG8KiB(base);
         } else {
@@ -3148,7 +3148,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 
       case nesCase(232):
         if (matchesNesHeaderCrc(nesQuattroCrcs, sizeof(nesQuattroCrcs) / sizeof(uint32_t))) {
-          println_Msg(F("DUMPING QUATTRO CART"));
+          println_Msg(UI_TEXT("DUMPING QUATTRO CART"));
           display_Update();
           for (size_t i = 0; i < 16; i++) {
             writeNESRegister8000(((i & 0x04) << 2) | (i & 0x08));
@@ -3179,17 +3179,17 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         writeNESRegister8000(0);
         eeptemp = read_prg_byte(0x8001);  // Use eeptemp to hold byte
         if (eeptemp == 0x00) {            // PRG CHIP 1
-          println_Msg(F("READING LOWER CHIP"));
+          println_Msg(UI_TEXT("READING LOWER CHIP"));
           display_Update();
         } else {  // PRG CHIP 2 - Should be 0xEF
-          println_Msg(F("READING UPPER CHIP"));
+          println_Msg(UI_TEXT("READING UPPER CHIP"));
           display_Update();
         }
         for (size_t i = 0; i < banks; i += 2) {
           writeNESRegister8000(i & 0x1F);
           dumpPRG32KiB(base);
         }
-        println_Msg(F("POWER CYCLE TO SWITCH"));
+        println_Msg(UI_TEXT("POWER CYCLE TO SWITCH"));
         display_Update();
         break;
 
@@ -3417,7 +3417,7 @@ void readPRG(bool readrom) {
       myFile.flush();
       closeCurrentFile();
 
-      println_Msg(F("PRG FILE DUMPED!"));
+      println_Msg(UI_TEXT("PRG FILE DUMPED!"));
       blankLineAndUpdate();
     }
   }
@@ -3505,7 +3505,7 @@ void readCHR(bool readrom) {
   set_address(0);
   _delay_us(1);
   if (chrsize == 0) {
-    println_Msg(F("CHR SIZE 0K"));
+    println_Msg(UI_TEXT("CHR SIZE 0K"));
     display_Update();
   } else {
     if (!readrom) {
@@ -3745,7 +3745,7 @@ void readCHR(bool readrom) {
             writeNESRegister8000(15);  // Load last bank
             uint16_t m23reg = 0xB001;
             if ((read_prg_byte(0x9FF6) == 0x30) && !(mapper == 272)) {
-              println_Msg(F("VRC4e detected!"));
+              println_Msg(UI_TEXT("VRC4e detected!"));
               display_Update();
               m23reg = 0xB004;
             }
@@ -4288,7 +4288,7 @@ void readCHR(bool readrom) {
         myFile.flush();
         closeCurrentFile();
 
-        println_Msg(F("CHR FILE DUMPED!"));
+        println_Msg(UI_TEXT("CHR FILE DUMPED!"));
         blankLineAndUpdate();
       }
     }
@@ -4327,7 +4327,7 @@ static void writeNesSaveLog(uint32_t saveSize, uint32_t saveCrc) {
       printNesSaveCrcR73_NES(crcText, oldcrc32MMC3, F("ROM identification CRC32 ($E000): "));
     closeCurrentFile();
   } else {
-    println_Msg(F("Could not write save TXT"));
+    println_Msg(UI_TEXT("Could not write save TXT"));
   }
   memcpy(fileName + extension, ".sav", 5);
 }
@@ -4426,7 +4426,7 @@ void readRAM() {
   _delay_us(1);
   if (ramsize == 0) {
 
-    printLineAndRefresh(FS(SharedFlashText::textRAMSIZE0K));
+    printLineAndRefresh(UI_SHARED(textRAMSIZE0K));
   } else {
     CreateRAMFileInSD();
     word base = 0x6000;
@@ -4510,7 +4510,7 @@ void readRAM() {
       uint32_t saveSize = currentFileLength();
       closeCurrentFile();
 
-      println_Msg(F("RAM FILE DUMPED!"));
+      println_Msg(UI_TEXT("RAM FILE DUMPED!"));
       blankLineAndUpdate();
 
       uint32_t saveCrc;
@@ -4542,7 +4542,7 @@ void writeRAM() {
   display_Clear();
 
   if (ramsize == 0) {
-    print_Error(FS(SharedFlashText::textRAMSIZE0K));
+    print_Error(UI_SHARED(textRAMSIZE0K));
   } else {
     fileBrowser(FS(SharedFlashText::textSelectRAMFile));
     word base = 0x6000;
@@ -4657,7 +4657,7 @@ void writeRAM() {
       closeAndGreenLed();
 
       printBlankLine();
-      printLineAndRefresh(FS(SharedFlashText::textRAMFILEWRITTEN));
+      printLineAndRefresh(UI_SHARED(textRAMFILEWRITTEN));
 
     }
   }
@@ -4912,10 +4912,10 @@ void writeFLASH() {
   display_Clear();
   if (!flashfound) {
     rgbLed(red_color);
-    printLineAndRefresh(F("FLASH NOT DETECTED"));
+    printLineAndRefresh(UI_TEXT("FLASH NOT DETECTED"));
   } else {
     showFlashIdAndBlank();
-    println_Msg(F("NESmaker Flash Found"));
+    println_Msg(UI_TEXT("NESmaker Flash Found"));
     blankLineAndUpdate();
     fixedDelayMs<100>();
 
@@ -4973,10 +4973,10 @@ void writeFLASH() {
       closeAndGreenLed();
 
       printBlankLine();
-      printLineAndRefresh(FS(SharedFlashText::textFLASHFILEWRITTEN));
+      printLineAndRefresh(UI_SHARED(textFLASHFILEWRITTEN));
     } else {
       rgbLed(red_color);
-      printLineAndRefresh(FS(SharedFlashText::textSDERROR));
+      printLineAndRefresh(UI_SHARED(textSDERROR));
     }
   }
   display_Clear();
@@ -5058,7 +5058,7 @@ static void A29040B_Erase(void (*writeByte)(unsigned int, uint8_t),
     writeByte(targetAddress, eraseCommand);
     delay(waitMs);
   } else {
-    println_Msg(FS(SharedFlashText::textFLASHNOTDETECTEDORSECTORPROTECTED));
+    println_Msg(UI_SHARED(textFLASHNOTDETECTEDORSECTORPROTECTED));
   }
 }
 
@@ -5130,12 +5130,12 @@ void A29040B_writeFLASH() {
     rgbLed(red_color);
     showA29040Title_NES();
     showFlashIdAndBlank();
-    println_Msg(F("FLASH NOT FOUND"));
+    println_Msg(UI_TEXT("FLASH NOT FOUND"));
     updateDisplayAndWait();
   } else {
     showA29040Title_NES();
     showFlashIdAndBlank();
-    println_Msg(F("Flash Found"));
+    println_Msg(UI_TEXT("Flash Found"));
     blankLineAndUpdate();
     fixedDelayMs<3000>();
     fileBrowser(FS(SharedFlashText::textSelectFLASHFile));
@@ -5153,11 +5153,11 @@ void A29040B_writeFLASH() {
       // Output the sizes for verification
       display_Clear();
       showA29040Title_NES();
-      println_Msg(F("PRG Size:"));
+      println_Msg(UI_TEXT("PRG Size:"));
       ultoa(prgSize, data_str, 10);
       println_Msg(data_str);
 
-      println_Msg(F("CHR Size:"));
+      println_Msg(UI_TEXT("CHR Size:"));
       ultoa(chrSize, data_str, 10);
       println_Msg(data_str);
       display_Update();
@@ -5168,15 +5168,15 @@ void A29040B_writeFLASH() {
       display_Clear();
       showA29040Title_NES();
       A29040B_PRG_ResetFlash();
-      printLineAndRefresh(F("ERASING PRG..."));
+      printLineAndRefresh(UI_TEXT("ERASING PRG..."));
       A29040B_PRG_ChipErase();
 
 
       uint8_t readByte = read_prg_byte(prgAddress);
       if (readByte != 0xFF) {
-        println_Msg(FS(SharedFlashText::textEraseError));
+        println_Msg(UI_SHARED(textEraseError));
       } else {
-        println_Msg(FS(SharedFlashText::textEraseOK));
+        println_Msg(UI_SHARED(textEraseOK));
       }
 
       display_Update();
@@ -5184,7 +5184,7 @@ void A29040B_writeFLASH() {
       // Verify that the first byte has been erased
       uint8_t erase_check = read_prg_byte(0x8000);
       if (erase_check != 0xFF) {
-        println_Msg(F("SECTOR NOT ERASED"));
+        println_Msg(UI_TEXT("SECTOR NOT ERASED"));
         formatFixedHex(data_str, erase_check, 2);
         println_Msg(data_str);
         return;
@@ -5194,7 +5194,7 @@ void A29040B_writeFLASH() {
 
       rgbLed(red_color);
       printBlankLine();
-      printLineAndRefresh(F("Writing PRG Data..."));
+      printLineAndRefresh(UI_TEXT("Writing PRG Data..."));
 
       A29040B_PRG_ResetFlash();
 
@@ -5207,7 +5207,7 @@ void A29040B_writeFLASH() {
       A29040B_CHR_ResetFlash();
       display_Clear();
       showA29040Title_NES();
-      printLineAndRefresh(F("ERASING CHR..."));
+      printLineAndRefresh(UI_TEXT("ERASING CHR..."));
       A29040B_CHR_ChipErase();
       fixedDelayMs<20>();
       display_Clear();
@@ -5217,13 +5217,13 @@ void A29040B_writeFLASH() {
 
       readByte = read_chr_byte(chrAddress);
       if (readByte != 0xFF) {
-        println_Msg(FS(SharedFlashText::textEraseError));
+        println_Msg(UI_SHARED(textEraseError));
       } else {
-        println_Msg(FS(SharedFlashText::textEraseOK));
+        println_Msg(UI_SHARED(textEraseOK));
       }
       display_Update();
 
-      printLineAndRefresh(F("Writing CHR Data..."));
+      printLineAndRefresh(UI_TEXT("Writing CHR Data..."));
 
 
       programA29040DataR3_NES(chrSize, chrAddress, A29040B_CHR_Write, readA29040ChrR3_NES, data_str);
@@ -5231,10 +5231,10 @@ void A29040B_writeFLASH() {
       closeAndGreenLed();
       display_Clear();
       showA29040Title_NES();
-      printLineAndRefresh(FS(SharedFlashText::textFLASHFILEWRITTEN));
+      printLineAndRefresh(UI_SHARED(textFLASHFILEWRITTEN));
     } else {
       rgbLed(red_color);
-      printLineAndRefresh(FS(SharedFlashText::textSDERROR));
+      printLineAndRefresh(UI_SHARED(textSDERROR));
     }
 
     display_Update();

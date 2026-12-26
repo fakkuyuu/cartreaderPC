@@ -646,7 +646,7 @@ void checkRAM() {
       srambit7 = testRAM(0x80, 0xF0);
       if (!srambit7) {
         display_Clear();
-        print_Error(F("SRAM FAILED - CHECK BATTERY"));
+        print_Error(UI_TEXT("SRAM FAILED - CHECK BATTERY"));
       }
     }
   }
@@ -758,7 +758,7 @@ void writeRAM_MSX() {
   display_Clear();
 
   if (msxramsize == 0) {
-    print_Error(FS(SharedFlashText::textRAMSIZE0K));
+    print_Error(UI_SHARED(textRAMSIZE0K));
   } else {
     fileBrowser(FS(SharedFlashText::textSelectRAMFile));
     resetStorageAndAppendPath();
@@ -827,7 +827,7 @@ void writeRAM_MSX() {
       closeCurrentFile();
 
       printBlankLine();
-      printLineAndRefresh(FS(SharedFlashText::textRAMFILEWRITTEN));
+      printLineAndRefresh(UI_SHARED(textRAMFILEWRITTEN));
 
     }
   }
@@ -864,16 +864,16 @@ void setMapper_MSX() {
 #endif
 
   display.setCursor(0, 56);
-  print_Msg(FS(SharedFlashText::textMAPPER));
+  print_Msg(UI_SHARED(textMAPPER));
   printSmallNumber(newmsxmapper);
-  printLineAndRefresh(FS(SharedFlashText::textSELECTED));
+  printLineAndRefresh(UI_SHARED(textSELECTED));
   fixedDelayMs<1000>();
 #else
 setmapper:
   String newmap;
   msxmapfound = false;
   printMapper(0);
-  pcPrintFlash(F("Enter Mapper [0-14]: "));
+  pcPrintFlash(UI_TEXT("Enter Mapper [0-14]: "));
   while (PcConsole.available() == 0) {}
   newmap = PcConsole.readStringUntil('\n');
   PcConsole.println(newmap);
@@ -884,7 +884,7 @@ setmapper:
       msxmapfound = true;
   }
   if (msxmapfound == false) {
-    pcPrintlnFlash(FS(SharedFlashText::textMAPPERNOTSUPPORTED));
+    pcPrintlnFlash(UI_SHARED(textMAPPERNOTSUPPORTED));
     pcPrintlnFlash(FS(FSTRING_EMPTY));
     newmsxmapper = 0;
     goto setmapper;
@@ -994,31 +994,31 @@ void setROMSize_MSX() {
 setrom:
     String sizeROM;
     for (int i = 0; i < (msxhi - msxlo + 1); i++) {
-      pcPrintFlash(FS(SharedFlashText::textSelectROMSize));
+      pcPrintFlash(UI_SHARED(textSelectROMSize));
       PcConsole.print(i);
       pcPrintFlash(FS(SharedFlashText::equalsWithSpaces));
       PcConsole.print(displayRomCapacityKiB_MSX(i + msxlo));
       pcPrintlnFlash(FS(SharedFlashText::unitK));
     }
-    pcPrintFlash(FS(SharedFlashText::textEnterROMSize));
+    pcPrintFlash(UI_SHARED(textEnterROMSize));
     while (PcConsole.available() == 0) {}
     sizeROM = PcConsole.readStringUntil('\n');
     PcConsole.println(sizeROM);
     newmsxsize = sizeROM.toInt() + msxlo;
     if (msxmapper == 11) {  // PAC/FM-PAC 0K/64K
       if ((newmsxsize > 0) && (newmsxsize < 4)) {
-        pcPrintlnFlash(FS(SharedFlashText::textSIZENOTSUPPORTED));
+        pcPrintlnFlash(UI_SHARED(textSIZENOTSUPPORTED));
         pcPrintlnFlash(FS(FSTRING_EMPTY));
         goto setrom;
       }
     }
     if (newmsxsize > msxhi) {
-      pcPrintlnFlash(FS(SharedFlashText::textSIZENOTSUPPORTED));
+      pcPrintlnFlash(UI_SHARED(textSIZENOTSUPPORTED));
       pcPrintlnFlash(FS(FSTRING_EMPTY));
       goto setrom;
     }
   }
-  pcPrintFlash(FS(SharedFlashText::textROMSize));
+  pcPrintFlash(UI_SHARED(textROMSize));
   PcConsole.print(displayRomCapacityKiB_MSX(newmsxsize));
   pcPrintlnFlash(FS(SharedFlashText::unitK));
 #endif
@@ -1047,7 +1047,7 @@ void setRAMSize_MSX() {
     newmsxramsize = selectDisplaySizeR85_MSX(true);
     display.setCursor(0, 56);  // Display selection at bottom
   }
-  print_Msg(FS(SharedFlashText::textRAMSIZE));
+  print_Msg(UI_SHARED(textRAMSIZE));
   printSmallNumber(ramCapacityKiB_MSX(newmsxramsize));
   finishSizeDisplayP19_MSX();
 #else
@@ -1057,31 +1057,31 @@ void setRAMSize_MSX() {
 setram:
     String sizeRAM;
     for (int i = 0; i < (msxramhi - msxramlo + 1); i++) {
-      pcPrintFlash(FS(SharedFlashText::textSelectRAMSize));
+      pcPrintFlash(UI_SHARED(textSelectRAMSize));
       PcConsole.print(i);
       pcPrintFlash(FS(SharedFlashText::equalsWithSpaces));
       PcConsole.print(ramCapacityKiB_MSX(i + msxramlo));
       pcPrintlnFlash(FS(SharedFlashText::unitK));
     }
-    pcPrintFlash(FS(SharedFlashText::textEnterRAMSize));
+    pcPrintFlash(UI_SHARED(textEnterRAMSize));
     while (PcConsole.available() == 0) {}
     sizeRAM = PcConsole.readStringUntil('\n');
     PcConsole.println(sizeRAM);
     newmsxramsize = sizeRAM.toInt() + msxramlo;
     if (msxmapper == 7) {        // Koei 8K/32K
       if (newmsxramsize == 3) {  // 16K
-        pcPrintlnFlash(FS(SharedFlashText::textSIZENOTSUPPORTED));
+        pcPrintlnFlash(UI_SHARED(textSIZENOTSUPPORTED));
         pcPrintlnFlash(FS(FSTRING_EMPTY));
         goto setram;
       }
     }
     if (newmsxramsize > msxramhi) {
-      pcPrintlnFlash(FS(SharedFlashText::textSIZENOTSUPPORTED));
+      pcPrintlnFlash(UI_SHARED(textSIZENOTSUPPORTED));
       pcPrintlnFlash(FS(FSTRING_EMPTY));
       goto setram;
     }
   }
-  pcPrintFlash(FS(SharedFlashText::textRAMSize));
+  pcPrintFlash(UI_SHARED(textRAMSize));
   PcConsole.print(ramCapacityKiB_MSX(newmsxramsize));
   pcPrintlnFlash(FS(SharedFlashText::unitK));
 #endif
@@ -1108,26 +1108,26 @@ void checkStatus_MSX() {
   validateMsxSettingP49(10, msxramsize, 4);
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
-  clearAndPrintFlashLine(F("MSX READER"));
+  clearAndPrintFlashLine(UI_TEXT("MSX READER"));
   printCurrentSettingsLine();
   printBlankLine();
-  print_Msg(FS(SharedFlashText::textMapperLabel));
+  print_Msg(UI_SHARED(textMapperLabel));
   printSmallNumberLine(msxmapper);
   printMapper(msxmapper);
   printRomSizeLabel();
   print_Msg(displayRomCapacityKiB_MSX(msxsize));
   println_Msg(FS(SharedFlashText::unitK));
-  print_Msg(FS(SharedFlashText::textRamSizeCapsLabel));
+  print_Msg(UI_SHARED(textRamSizeCapsLabel));
   printSmallNumber(ramCapacityKiB_MSX(msxramsize));
   println_Msg(FS(SharedFlashText::unitK));
   updateDisplayAndWait();
 #else
-  pcPrintFlash(FS(SharedFlashText::textCURRENTMAPPER));
+  pcPrintFlash(UI_SHARED(textCURRENTMAPPER));
   PcConsole.println(msxmapper);
-  pcPrintFlash(FS(SharedFlashText::textCURRENTROMSIZE));
+  pcPrintFlash(UI_SHARED(textCURRENTROMSIZE));
   PcConsole.print(displayRomCapacityKiB_MSX(msxsize));
   pcPrintlnFlash(FS(SharedFlashText::unitK));
-  pcPrintFlash(F("CURRENT RAM SIZE: "));
+  pcPrintFlash(UI_TEXT("CURRENT RAM SIZE: "));
   PcConsole.print(ramCapacityKiB_MSX(msxramsize));
   pcPrintlnFlash(FS(SharedFlashText::unitK));
   pcPrintlnFlash(FS(FSTRING_EMPTY));
@@ -1140,21 +1140,21 @@ void printMapper(byte msxmaplabel) {
   if (msxmaplabel < sizeof(msxMapperLabels) / sizeof(msxMapperLabels[0]))
     println_Msg(FS((const char*)pgm_read_ptr(&msxMapperLabels[msxmaplabel])));
 #else
-  pcPrintlnFlash(F("0 = NONE"));
-  pcPrintlnFlash(F("1 = ASCII8"));
-  pcPrintlnFlash(F("2 = ASCII16"));
-  pcPrintlnFlash(F("3 = CROSS BLAIM"));
-  pcPrintlnFlash(F("4 = GAME MASTER 2"));
-  pcPrintlnFlash(F("5 = HAL NOTE"));
-  pcPrintlnFlash(F("6 = HARRY FOX YUKI"));
-  pcPrintlnFlash(F("7 = KOEI"));
-  pcPrintlnFlash(F("8 = KONAMI"));
-  pcPrintlnFlash(F("9 = KONAMI SCC"));
-  pcPrintlnFlash(F("10 = MSX-DOS2"));
-  pcPrintlnFlash(F("11 = PAC/FM-PAC"));
-  pcPrintlnFlash(F("12 = R-TYPE"));
-  pcPrintlnFlash(F("13 = SUPER LODE RUNNER"));
-  pcPrintlnFlash(F("14 = HUDSON SOFT BEE PACK"));
+  pcPrintlnFlash(UI_TEXT("0 = NONE"));
+  pcPrintlnFlash(UI_TEXT("1 = ASCII8"));
+  pcPrintlnFlash(UI_TEXT("2 = ASCII16"));
+  pcPrintlnFlash(UI_TEXT("3 = CROSS BLAIM"));
+  pcPrintlnFlash(UI_TEXT("4 = GAME MASTER 2"));
+  pcPrintlnFlash(UI_TEXT("5 = HAL NOTE"));
+  pcPrintlnFlash(UI_TEXT("6 = HARRY FOX YUKI"));
+  pcPrintlnFlash(UI_TEXT("7 = KOEI"));
+  pcPrintlnFlash(UI_TEXT("8 = KONAMI"));
+  pcPrintlnFlash(UI_TEXT("9 = KONAMI SCC"));
+  pcPrintlnFlash(UI_TEXT("10 = MSX-DOS2"));
+  pcPrintlnFlash(UI_TEXT("11 = PAC/FM-PAC"));
+  pcPrintlnFlash(UI_TEXT("12 = R-TYPE"));
+  pcPrintlnFlash(UI_TEXT("13 = SUPER LODE RUNNER"));
+  pcPrintlnFlash(UI_TEXT("14 = HUDSON SOFT BEE PACK"));
 #endif
 }
 

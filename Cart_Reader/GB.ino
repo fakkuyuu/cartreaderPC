@@ -92,7 +92,7 @@ bool gbxFlashCFI() {
   display_Clear();
   identifyCFI_GB();
   if (!writeCFI_GB()) {
-    clearAndPrintFlashLine(F("Flashing failed, time out!"));
+    clearAndPrintFlashLine(UI_TEXT("Flashing failed, time out!"));
     // Prints string out of the common strings array either with or without newline
     showPressButtonAndUpdate();
     return false;
@@ -308,11 +308,11 @@ void gbxMenu() {
               // Prints string out of the common strings array either with or without newline
               promptAndWaitForButton();
 
-              clearAndPrintFlashLine(F("Please change the"));
-              println_Msg(F("switch on the cart"));
-              println_Msg(F("to B2 (Bank 2)"));
-              println_Msg(F("if you want to flash"));
-              println_Msg(F("a second game"));
+              clearAndPrintFlashLine(UI_TEXT("Please change the"));
+              println_Msg(UI_TEXT("switch on the cart"));
+              println_Msg(UI_TEXT("to B2 (Bank 2)"));
+              println_Msg(UI_TEXT("if you want to flash"));
+              println_Msg(UI_TEXT("a second game"));
               blankLineAndWaitForButton();
 
               // Flash second bank without erase
@@ -382,9 +382,9 @@ void gbxMenu() {
                 if (formatText_P(filePath, sizeof(filePath), PSTR("/GB/SAVE/%s/%d/%s.SAV"),
                                  fileName, i, fileName) >= (int)sizeof(filePath)) continue;
                 if (sd.exists(filePath)) {
-                  print_Msg(F("Save number "));
+                  print_Msg(UI_TEXT("Save number "));
                   print_Msg(i);
-                  println_Msg(F(" found."));
+                  println_Msg(UI_TEXT(" found."));
                   saveFound = true;
                   formatText_P(filePath, sizeof(filePath), PSTR("/GB/SAVE/%s/%d"), fileName, i);
                   formatText_P(fileName, sizeof(fileName), PSTR("%s.SAV"), fileName);
@@ -397,10 +397,10 @@ void gbxMenu() {
               }
             }
             if (!saveFound) {
-              println_Msg(F("Error: No save found."));
+              println_Msg(UI_TEXT("Error: No save found."));
             }
           } else {
-            print_Error(F("Cart has no Sram"));
+            print_Error(UI_TEXT("Cart has no Sram"));
           }
           // Reset
           wait();
@@ -548,7 +548,7 @@ void gbMenu() {
           }
         }
       } else {
-        print_Error(FS(SharedFlashText::textNoSaveOrUnsupportedType));
+        print_Error(UI_SHARED(textNoSaveOrUnsupportedType));
       }
       printBlankLine();
       break;
@@ -696,20 +696,20 @@ void showCartInfo_GB() {
     //print_Msg(FS(SharedFlashText::textBanks));
     //println_Msg(romBanks);
 
-    print_Msg(FS(SharedFlashText::textSaveSize));
+    print_Msg(UI_SHARED(textSaveSize));
     if (sramSize == 0) {
       if (romType == 6) {
-        print_Msg(F("512 Byte"));
+        print_Msg(UI_TEXT("512 Byte"));
       } else if (romType == 0x22) {
         print_Msg(lastByte);
-        print_Msg(F(" Byte"));
+        print_Msg(UI_TEXT(" Byte"));
       } else if (romType == 0xFD) {
-        print_Msg(F("32 Byte"));
+        print_Msg(UI_TEXT("32 Byte"));
       } else {
-        print_Msg(FS(SharedFlashText::textNone));
+        print_Msg(UI_SHARED(textNone));
       }
     } else if (sramSize == 3 && romType == 0x20) {
-      print_Msg(F("1.03 MB"));
+      print_Msg(UI_TEXT("1.03 MB"));
     } else {
       static const char* const sizes[] PROGMEM = {
         SharedFlashText::text32KB + 1, SharedFlashText::text128KB + 2,
@@ -718,7 +718,7 @@ void showCartInfo_GB() {
       if (sramSize >= 1 && sramSize <= sizeof(sizes) / sizeof(sizes[0]))
         print_Msg(FS((const char*)pgm_read_ptr(&sizes[sramSize - 1])));
       else
-        print_Msg(FS(SharedFlashText::textNone));
+        print_Msg(UI_SHARED(textNone));
     }
     printBlankLine();
     //print_Msg(F("Checksum: "));
@@ -728,7 +728,7 @@ void showCartInfo_GB() {
     // Wait for user input
     blankLineAndWaitForButton();
   } else {
-    print_FatalError(FS(SharedFlashText::textGAMEPAKERROR));
+    print_FatalError(UI_SHARED(textGAMEPAKERROR));
   }
 }
 
@@ -986,10 +986,10 @@ void getCartInfo_GB() {
   }
 
   if (headerChecksum != sdBuffer[0x14D]) {
-    print_Error(F("HEADER CHECKSUM ERROR"));
+    print_Error(UI_TEXT("HEADER CHECKSUM ERROR"));
     showHeaderRetryPrompt();
-    println_Msg(F("ignore or clean"));
-    println_Msg(F("cart and try again"));
+    println_Msg(UI_TEXT("ignore or clean"));
+    println_Msg(UI_TEXT("cart and try again"));
     updateDisplayAndWait();
   }
 
@@ -1382,7 +1382,7 @@ unsigned int calc_checksum_GB(char* fileName) {
   }
   // Else show error
   else {
-    print_Error(FS(SharedFlashText::textDUMPROM1ST));
+    print_Error(UI_SHARED(textDUMPROM1ST));
     return 0;
   }
 }
@@ -1414,7 +1414,7 @@ void compare_checksums_GB() {
   print_Msg(FS(FSTRING_CHECKSUM));
   print_Msg(calcsumStr);
   if (strcmp(calcsumStr, checksumStr) == 0) {
-    println_Msg(FS(SharedFlashText::textOK));
+    println_Msg(UI_SHARED(textOK));
   } else {
     showInvalidChecksumTail();
   }
@@ -1510,7 +1510,7 @@ void readSRAM_GB() {
     // Close the file:
     closeAndShowSaveFolder();
   } else {
-    print_Error(FS(SharedFlashText::textCartHasNoSRAM));
+    print_Error(UI_SHARED(textCartHasNoSRAM));
   }
 }
 
@@ -1529,11 +1529,11 @@ void writeSRAM_GB() {
 
       // Close the file:
       closeAndClearDisplay();
-      printLineAndRefresh(FS(SharedFlashText::textSRAMWritingFinished));
+      printLineAndRefresh(UI_SHARED(textSRAMWritingFinished));
 
     }
   } else {
-    print_Error(FS(SharedFlashText::textCartHasNoSRAM));
+    print_Error(UI_SHARED(textCartHasNoSRAM));
   }
 }
 
@@ -1695,7 +1695,7 @@ void writeSRAMFLASH_MBC6_GB() {
           if (lives-- <= 0) {
             disableFlashSaveMemory();
             closeAndClearDisplay();
-            print_FatalError(F("Error erasing FLASH sector."));
+            print_FatalError(UI_TEXT("Error erasing FLASH sector."));
           }
         }
       } else {
@@ -1719,7 +1719,7 @@ void writeSRAMFLASH_MBC6_GB() {
           if (lives-- <= 0) {
             disableFlashSaveMemory();
             closeAndClearDisplay();
-            print_FatalError(F("Error writing to FLASH."));
+            print_FatalError(UI_TEXT("Error writing to FLASH."));
           }
         }
         writeByte_GB(romAddress - 1, 0xF0);
@@ -1732,7 +1732,7 @@ void writeSRAMFLASH_MBC6_GB() {
 
     // Close the file:
     closeCurrentFile();
-    printLineAndRefresh(F("Save writing finished"));
+    printLineAndRefresh(UI_TEXT("Save writing finished"));
   }
 }
 
@@ -1810,21 +1810,21 @@ void writeEEPROM_MBC7_GB() {
 
   enableMbc7Eeprom_GB();
 
-  printLineAndRefresh(F("Unlocking EEPROM..."));
+  printLineAndRefresh(UI_TEXT("Unlocking EEPROM..."));
 
   // unlock EEPROM by sending EWEN instruction
   sendMBC7EEPROM_Inst_GB(0, 0xc0, 0);
   // set CS low
   writeGBRegisterA080(0x00);
 
-  printLineAndRefresh(F("Erasing EEPROM..."));
+  printLineAndRefresh(UI_TEXT("Erasing EEPROM..."));
 
   // erase entire EEPROM by sending ERAL instruction
   sendMBC7EEPROM_Inst_GB(0, 0x80, 0);
 
   waitMbc7EepromReady_GB();
 
-  printLineAndRefresh(FS(SharedFlashText::textWritingEEPROM));
+  printLineAndRefresh(UI_SHARED(textWritingEEPROM));
 
   // write data to EEPROM by sending WRITE instruction word by word
   for (uint16_t i = 0; i < lastByte; i += 2, data++) {
@@ -1833,7 +1833,7 @@ void writeEEPROM_MBC7_GB() {
     waitMbc7EepromReady_GB();
   }
 
-  printLineAndRefresh(F("Locking EEPROM..."));
+  printLineAndRefresh(UI_TEXT("Locking EEPROM..."));
 
   // re-lock EEPROM
   sendMBC7EEPROM_Inst_GB(0, 0, 0);
@@ -1951,9 +1951,9 @@ void busyCheck_GB(unsigned long address, byte data) {
       count++;
       if (count > 250) {
       printEmptyRamLine();
-      print_Msg(FS(SharedFlashText::textBank));
+      print_Msg(UI_SHARED(textBank));
       print_Msg(currBank);
-      print_Msg(F(" Addr: "));
+      print_Msg(UI_TEXT(" Addr: "));
       println_Msg(currAddr + currByte);
       updateDisplayAndWait();
       }
@@ -1966,7 +1966,7 @@ void busyCheck_GB(unsigned long address, byte data) {
 // A14-A21 connected to MBC5
 static void showFlashBankCount_GB(const __FlashStringHelper* suffix) __attribute__((noinline));
 static void showFlashBankCount_GB(const __FlashStringHelper* suffix) {
-  print_Msg(FS(SharedFlashText::textBanks));
+  print_Msg(UI_SHARED(textBanks));
   printSmallNumber(romBanks);
   println_Msg(suffix);
   display_Update();
@@ -2010,24 +2010,24 @@ static void programReproBanksR7_GB(byte MBC, byte commandSet) __attribute__((noi
 static void programReproBanksR7_GB(byte MBC, byte commandSet) {
   if (MBC == 1) {
     if (audioWE)
-      println_Msg(F("Writing flash MBC1 (Audio)"));
+      println_Msg(UI_TEXT("Writing flash MBC1 (Audio)"));
     else
-      println_Msg(F("Writing flash MBC1 (WR)"));
+      println_Msg(UI_TEXT("Writing flash MBC1 (WR)"));
   } else if (MBC == 3) {
     if (audioWE)
-      println_Msg(F("Writing flash MBC3 (Audio)"));
+      println_Msg(UI_TEXT("Writing flash MBC3 (Audio)"));
     else
-      println_Msg(F("Writing flash MBC3 (WR)"));
+      println_Msg(UI_TEXT("Writing flash MBC3 (WR)"));
   } else if (MBC == 5) {
     if (audioWE)
-      println_Msg(F("Writing flash MBC5 (Audio)"));
+      println_Msg(UI_TEXT("Writing flash MBC5 (Audio)"));
     else
-      println_Msg(F("Writing flash MBC5 (WR)"));
+      println_Msg(UI_TEXT("Writing flash MBC5 (WR)"));
   } else if (MBC == 0) {
     if (audioWE)
-      println_Msg(F("Writing flash (Audio)"));
+      println_Msg(UI_TEXT("Writing flash (Audio)"));
     else
-      println_Msg(F("Writing flash (WR)"));
+      println_Msg(UI_TEXT("Writing flash (WR)"));
   } else {
     return;
   }
@@ -2062,7 +2062,7 @@ static void programReproBanksR7_GB(byte MBC, byte commandSet) {
 // Shared only by the ENABLE_FLASH repro and CFI workflows.
 static void blankReproBanksR8_GB(bool switched) __attribute__((noinline,noclone));
 static void blankReproBanksR8_GB(bool switched) {
-  println_Msg(FS(SharedFlashText::textBlankcheck));
+  println_Msg(UI_SHARED(textBlankcheck));
   display_Update();
   for (word currBank = 0; currBank < romBanks; currBank++) {
     blinkLED();
@@ -2167,11 +2167,11 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
       println_Msg(chipName);
       showFlashBankCount_GB(banks);
     } else {
-      print_Msg(FS(SharedFlashText::textFlashID));
+      print_Msg(UI_SHARED(textFlashID));
       formatFlashId();
       println_Msg(flashid_str);
       display_Update();
-      print_FatalError(FS(SharedFlashText::textUnknownFlashrom));
+      print_FatalError(UI_SHARED(textUnknownFlashrom));
     }
 
     // Reset flash
@@ -2180,7 +2180,7 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
     fixedDelayMs<100>();
 
     if (flashErase) {
-      printLineAndRefresh(FS(SharedFlashText::textErasingFlash));
+      printLineAndRefresh(UI_SHARED(textErasingFlash));
 
       // Erase flash
       sendFlashCommand_GB(0x80, commandSet);
@@ -2302,7 +2302,7 @@ void identifyCFI_GB() {
     startCFIMode(true);
     cfiX16 = reproCfiKindR10(readByte_GB(0x10), readByte_GB(0x11), readByte_GB(0x12));
     if (!applyReproCfiModeR10(0, cfiX16)) {
-      println_Msg(FS(SharedFlashText::textCFIQueryFailed));
+      println_Msg(UI_SHARED(textCFIQueryFailed));
       updateDisplayAndWait();
       return;
     }
@@ -2327,17 +2327,17 @@ bool writeCFI_GB() {
     readReproRomBanks_GB();
 
     if (romBanks <= flashBanks) {
-      print_Msg(F("Using "));
+      print_Msg(UI_TEXT("Using "));
       printSmallNumber(romBanks);
       print_Msg(FS(SharedFlashText::pathSeparator));
       print_Msg(flashBanks);
-      printLineAndRefresh(F(" Banks"));
+      printLineAndRefresh(UI_TEXT(" Banks"));
     } else {
-      println_Msg(F("Error: Flash has too few banks!"));
-      print_Msg(F("Has "));
+      println_Msg(UI_TEXT("Error: Flash has too few banks!"));
+      print_Msg(UI_TEXT("Has "));
       print_Msg(flashBanks);
-      println_Msg(F(" banks,"));
-      print_Msg(F("but needs "));
+      println_Msg(UI_TEXT(" banks,"));
+      print_Msg(UI_TEXT("but needs "));
       printSmallNumber(romBanks);
       println_Msg(F("."));
       feedbackPressAndReset();
@@ -2357,7 +2357,7 @@ bool writeCFI_GB() {
     writeByte_GB(0x555, 0xf0);
 
     fixedDelayMs<100>();
-    printLineAndRefresh(FS(SharedFlashText::textErasingFlash));
+    printLineAndRefresh(UI_SHARED(textErasingFlash));
 
     // Erase flash
     sendCFICommand_GB(0x80);
@@ -2377,7 +2377,7 @@ bool writeCFI_GB() {
 
     blankReproBanksR8_GB(true);
 
-    printLineAndRefresh(F("Writing flash MBC3/5"));
+    printLineAndRefresh(UI_TEXT("Writing flash MBC3/5"));
 
     // Write flash
     word currAddr = 0;
@@ -2554,10 +2554,10 @@ void readPelican_GB() {
   identifyPelicanW29C020_GB();
 
   if (flashid == 0xDA45 || flashid == 0xBF10) {
-    println_Msg(FS(SharedFlashText::text29EE020W29C020));
-    println_Msg(FS(SharedFlashText::textBanksUsed3264));
+    println_Msg(UI_SHARED(text29EE020W29C020));
+    println_Msg(UI_SHARED(textBanksUsed3264));
     printRomSizeLabel();
-    println_Msg(FS(SharedFlashText::text256KB));
+    println_Msg(UI_SHARED(text256KB));
     romBanks = 32;
     display_Update();
   } else {
@@ -2565,10 +2565,10 @@ void readPelican_GB() {
   }
 
   if (flashid == 0xBF04) {
-    println_Msg(FS(SharedFlashText::textSST28LF040));
-    println_Msg(FS(SharedFlashText::textBanksUsed6464));
+    println_Msg(UI_SHARED(textSST28LF040));
+    println_Msg(UI_SHARED(textBanksUsed6464));
     printRomSizeLabel();
-    println_Msg(FS(SharedFlashText::text512KB));
+    println_Msg(UI_SHARED(text512KB));
     romBanks = 64;
     display_Update();
   }
@@ -2665,8 +2665,8 @@ void writePelican_GB() {
     identifyPelicanW29C020_GB();
 
     if (flashid == 0xDA45 || flashid == 0xBF10) {
-      println_Msg(FS(SharedFlashText::text29EE020W29C020));
-      println_Msg(FS(SharedFlashText::textBanksUsed3264));
+      println_Msg(UI_SHARED(text29EE020W29C020));
+      println_Msg(UI_SHARED(textBanksUsed3264));
       romBanks = 32;
       showFlashErasing();
 
@@ -2688,8 +2688,8 @@ void writePelican_GB() {
     }
 
     if (flashid == 0xBF04) {
-      println_Msg(FS(SharedFlashText::textSST28LF040));
-      println_Msg(FS(SharedFlashText::textBanksUsed6464));
+      println_Msg(UI_SHARED(textSST28LF040));
+      println_Msg(UI_SHARED(textBanksUsed6464));
       romBanks = 64;
       showFlashErasing();
 
@@ -2830,7 +2830,7 @@ void readMegaMem_GB() {
   createFolder("GB", "ROM", "MegaMem", "GB");
 
   clearAndShowSavingFolder();
-  printLineAndRefresh(F("Rom.GB"));
+  printLineAndRefresh(UI_TEXT("Rom.GB"));
 
   //open file on sd card
   requireOutputOrCreateError();
@@ -2950,7 +2950,7 @@ void writeMegaMem_GB() {
   }
 
   if (flashid == 0xBF04) {
-    println_Msg(FS(SharedFlashText::textSST28LF040));
+    println_Msg(UI_SHARED(textSST28LF040));
     romBanks = 32;
     showFlashErasing();
 
@@ -3051,8 +3051,8 @@ static void identifyGamesharkFlash_GB() {
 
 static void showUnknownFlashP17_GB() __attribute__((noinline));
 static void showUnknownFlashP17_GB() {
-  clearAndPrintFlashLine(FS(SharedFlashText::textUnknownFlashID));
-  println_Msg(FS(SharedFlashText::textCheckCartridgeConnection));
+  clearAndPrintFlashLine(UI_SHARED(textUnknownFlashID));
+  println_Msg(UI_SHARED(textCheckCartridgeConnection));
   promptAndWaitForButton();
 }
 
@@ -3070,9 +3070,9 @@ void readGameshark_GB() {
   fixedDelayMs<100>();
 
   if (flashid == 0xBFB5) {
-    clearAndPrintFlashLine(FS(SharedFlashText::textSST39SF010));
+    clearAndPrintFlashLine(UI_SHARED(textSST39SF010));
     printRomSizeLabel();
-    printLineAndRefresh(FS(SharedFlashText::text128KB));
+    printLineAndRefresh(UI_SHARED(text128KB));
   } else {
     showUnknownFlashP17_GB();
     mainMenu();
@@ -3136,7 +3136,7 @@ void writeGameshark_GB() {
   openSelectedFileForRead();
 
   if (flashid == 0xBFB5) {
-    println_Msg(FS(SharedFlashText::textSST39SF010));
+    println_Msg(UI_SHARED(textSST39SF010));
     romBanks = 16;
     showFlashErasing();
 

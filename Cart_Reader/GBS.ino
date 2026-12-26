@@ -47,7 +47,7 @@ uint16_t gameMenuStartBank;
 
 // Compare checksum
 boolean compare_checksum_GBS() {
-  printLineAndRefresh(F("Calculating Checksum"));
+  printLineAndRefresh(UI_TEXT("Calculating Checksum"));
 
   strcpy(fileName, romName);
   strcat(fileName, ".GB");
@@ -60,14 +60,14 @@ boolean compare_checksum_GBS() {
   formatWordHex(calcsumStr, calc_checksum_GB(fileName));
 
   if (strcmp(calcsumStr, checksumStr) == 0) {
-    print_Msg(FS(SharedFlashText::textResult));
+    print_Msg(UI_SHARED(textResult));
     println_Msg(calcsumStr);
-    printLineAndRefresh(FS(SharedFlashText::textChecksumMatches));
+    printLineAndRefresh(UI_SHARED(textChecksumMatches));
     return 1;
   } else {
-    print_Msg(FS(SharedFlashText::textResult));
+    print_Msg(UI_SHARED(textResult));
     println_Msg(calcsumStr);
-    print_Error(FS(SharedFlashText::textChecksumError));
+    print_Error(UI_SHARED(textChecksumError));
     return 0;
   }
 }
@@ -201,7 +201,7 @@ void gbSmartGameOptions() {
         writeSRAM_GB();
         uint32_t wrErrors = verifySRAM_GB();
         if (wrErrors == 0) {
-          printLineAndRefresh(FS(SharedFlashText::textVerifiedOK));
+          printLineAndRefresh(UI_SHARED(textVerifiedOK));
         } else {
           print_STR(error_STR, 0);
           print_Msg(wrErrors);
@@ -294,9 +294,9 @@ void gbSmartFlashMenu() {
         // write flash
         display_Clear();
 
-        println_Msg(FS(SharedFlashText::textAttention));
-        println_Msg(FS(SharedFlashText::textThisWillEraseYour));
-        println_Msg(F("GB Smart Cartridge."));
+        println_Msg(UI_SHARED(textAttention));
+        println_Msg(UI_SHARED(textThisWillEraseYour));
+        println_Msg(UI_TEXT("GB Smart Cartridge."));
         printBlankLine();
         // Prints string out of the common strings array either with or without newline
         printPressButtonPrompt();
@@ -389,7 +389,7 @@ void gbSmartGetGames(struct GBSmartGameInfo *gbSmartGames, boolean *hasMenu, byt
 }
 
 void gbSmartReadFlash() {
-  print_Msg(F("Saving as GB/GBS/"));
+  print_Msg(UI_TEXT("Saving as GB/GBS/"));
   print_Msg(fileName);
   printLineAndRefresh(FS(SharedFlashText::ellipsis));
 
@@ -425,25 +425,25 @@ void gbSmartReadFlash() {
 
   closeCurrentFile();
   printEmptyRamLine();
-  printLineAndRefresh(FS(SharedFlashText::textFinishedReading));
+  printLineAndRefresh(UI_SHARED(textFinishedReading));
 }
 
 void gbSmartWriteFlash() {
   for (uint16_t bank = 0x00; bank < gbSmartBanks; bank += gbSmartBanksPerFlashChip) {
     display_Clear();
 
-    printAndRefresh(FS(SharedFlashText::textErasing));
+    printAndRefresh(UI_SHARED(textErasing));
 
     gbSmartEraseFlash(bank);
     gbSmartResetFlash(bank);
 
     printDoneLine();
-    printAndRefresh(FS(SharedFlashText::blankCheckProgress));
+    printAndRefresh(UI_SHARED(blankCheckProgress));
 
     if (!gbSmartBlankCheckingFlash(bank))
-      print_FatalError(FS(SharedFlashText::textCouldNotEraseFlash));
+      print_FatalError(UI_SHARED(textCouldNotEraseFlash));
 
-    printLineAndRefresh(F("Passed"));
+    printLineAndRefresh(UI_TEXT("Passed"));
 
     // write full chip
     gbSmartWriteFlash(bank);
@@ -475,7 +475,7 @@ void gbSmartWriteFlash(uint32_t start_bank) {
 
   myFile.seekCur((start_bank << 14));
 
-  print_Msg(FS(SharedFlashText::textWritingBank0x));
+  print_Msg(UI_SHARED(textWritingBank0x));
   print_Msg(start_bank, HEX);
   printAndRefresh(FS(SharedFlashText::ellipsis));
 
@@ -541,7 +541,7 @@ uint32_t gbSmartVerifyFlash() {
 
   if (!openSelectedFileForRead()) {
     verified = 0xffffffff;
-    print_Error(FS(SharedFlashText::textCanTOpenFileOnSD));
+    print_Error(UI_SHARED(textCanTOpenFileOnSD));
   } else {
     // remaps mmc to full access
     gbSmartRemapStartBank(0x00, gbSmartRomSizeGB, gbSmartSramSizeGB);

@@ -108,7 +108,7 @@ void vboyMenu() {
         readSRAM_VB();
         changeToStorageRoot();
       } else {
-        print_Error(FS(SharedFlashText::textCartHasNoSRAM));
+        print_Error(UI_SHARED(textCartHasNoSRAM));
       }
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
       // Wait for user input
@@ -127,12 +127,12 @@ void vboyMenu() {
         writeSRAM_VB();
         writeErrors = verifySRAM_VB();
         if (writeErrors == 0) {
-          printLineAndRefresh(FS(SharedFlashText::textSRAMVerifiedOK));
+          printLineAndRefresh(UI_SHARED(textSRAMVerifiedOK));
         } else {
           showVerificationErrorCount(writeErrors);
         }
       } else {
-        print_Error(FS(SharedFlashText::textCartHasNoSRAM));
+        print_Error(UI_SHARED(textCartHasNoSRAM));
       }
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))
       // Wait for user input
@@ -363,28 +363,28 @@ void getCartInfo_VB() {
     }
   }
 
-  clearAndPrintFlashLine(FS(SharedFlashText::textCartInfo));
+  clearAndPrintFlashLine(UI_SHARED(textCartInfo));
   printSpaceLine();
   showRomNameLine();
 
   print_Msg(FS(FSTRING_SIZE));
   if (cartSize == 0) {
-    println_Msg(F("Unknown (set manually)"));
+    println_Msg(UI_TEXT("Unknown (set manually)"));
   }
   else if (cartSize < 0x100000) {
     printKibibytes(cartSize);
-    println_Msg(FS(SharedFlashText::textKBit));
+    println_Msg(UI_SHARED(textKBit));
   } else {
     printRomMegabits(cartSize);
-    println_Msg(FS(SharedFlashText::textMBit));
+    println_Msg(UI_SHARED(textMBit));
   }
 
-  print_Msg(FS(SharedFlashText::textSram));
+  print_Msg(UI_SHARED(textSram));
   if (sramSize > 0) {
     print_Msg(sramSize * 8 / 1024);
-    println_Msg(FS(SharedFlashText::textKBit));
+    println_Msg(UI_SHARED(textKBit));
   } else
-    println_Msg(FS(SharedFlashText::textNone));
+    println_Msg(UI_SHARED(textNone));
   printSpaceLine();
 
 #if (defined(ENABLE_OLED) || defined(ENABLE_LCD))

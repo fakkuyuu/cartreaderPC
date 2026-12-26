@@ -430,7 +430,7 @@ void snesMenu() {
           sdHostFinish();
           display_Update();
         } else {
-          print_Error(F("Does not have ROM"));
+          print_Error(UI_TEXT("Does not have ROM"));
         }
       }
       break;
@@ -441,13 +441,13 @@ void snesMenu() {
       if (sramSize > 0) {
         display_Clear();
         if (mainMenu == 3) {
-          println_Msg(F("Warning:"));
-          println_Msg(F("This can erase"));
-          println_Msg(F("your save games"));
+          println_Msg(UI_TEXT("Warning:"));
+          println_Msg(UI_TEXT("This can erase"));
+          println_Msg(UI_TEXT("your save games"));
           printBlankLine();
           printBlankLine();
-          println_Msg(F("Press any button to"));
-          println_Msg(F("start sram testing"));
+          println_Msg(UI_TEXT("Press any button to"));
+          println_Msg(UI_TEXT("start sram testing"));
           updateDisplayAndWait();
           display_Clear();
         }
@@ -469,7 +469,7 @@ void snesMenu() {
           if (wrErrors != 0) {
             showVerificationErrorCount(wrErrors);
           } else if (mainMenu == 3) {
-            printLineAndRefresh(F("Restored OK"));
+            printLineAndRefresh(UI_TEXT("Restored OK"));
           } else {
             showVerifiedAndUpdate();
           }
@@ -811,8 +811,8 @@ static void showChecksumP17_SNES() {
 static void showCorruptSnesHeader() __attribute__((noinline));
 static void showCorruptSnesHeader() {
   clearAndPrintFlashLine(FS(SharedFlashText::textERROR));
-  println_Msg(FS(SharedFlashText::textRomHeaderCorrupt));
-  println_Msg(FS(SharedFlashText::textOrMissing));
+  println_Msg(UI_SHARED(textRomHeaderCorrupt));
+  println_Msg(UI_SHARED(textOrMissing));
 }
 
 void getCartInfo_SNES() {
@@ -846,9 +846,9 @@ void getCartInfo_SNES() {
     showCorruptSnesHeader();
     printBlankLine();
     printBlankLine();
-    println_Msg(FS(SharedFlashText::textPressButtonFor));
-    println_Msg(F("manual configuration"));
-    println_Msg(F("or powercycle if SA1"));
+    println_Msg(UI_SHARED(textPressButtonFor));
+    println_Msg(UI_TEXT("manual configuration"));
+    println_Msg(UI_TEXT("or powercycle if SA1"));
     updateDisplayAndWait();
     // Wait() clears errors but in this case we still have an error
     errorLvl = 1;
@@ -859,26 +859,26 @@ void getCartInfo_SNES() {
 
   showRomRevision();
 
-  print_Msg(FS(SharedFlashText::textType));
+  print_Msg(UI_SHARED(textType));
   if (romType == HI)
-    print_Msg(FS(SharedFlashText::textHiROM));
+    print_Msg(UI_SHARED(textHiROM));
   else if (romType == LO)
-    print_Msg(FS(SharedFlashText::textLoROM));
+    print_Msg(UI_SHARED(textLoROM));
   else if (romType == EX)
-    print_Msg(F("ExHiRom"));
+    print_Msg(UI_TEXT("ExHiRom"));
   else
     print_Msg(romType);
   print_Msg(FS(FSTRING_SPACE));
   if (romSpeed == 0)
-    println_Msg(FS(SharedFlashText::textSlowROM));
+    println_Msg(UI_SHARED(textSlowROM));
   else if (romSpeed == 2)
-    println_Msg(FS(SharedFlashText::textSlowROM));
+    println_Msg(UI_SHARED(textSlowROM));
   else if (romSpeed == 3)
-    println_Msg(F("FastROM"));
+    println_Msg(UI_TEXT("FastROM"));
   else
     printSmallNumberLine(romSpeed);
 
-  print_Msg(F("ICs: ROM "));
+  print_Msg(UI_TEXT("ICs: ROM "));
   struct SnesChipText {
     char s0[sizeof("ONLY")];
     char s3[sizeof("DSP1")];
@@ -959,12 +959,12 @@ void getCartInfo_SNES() {
   }
   print_Msg(F(" ("));
   printSmallNumber(numBanks);
-  println_Msg(F(" banks)"));
+  println_Msg(UI_TEXT(" banks)"));
 
   //print_Msg(F("Chips: "));
   //println_Msg(romChips);
 
-  print_Msg(FS(SharedFlashText::textSaveSize));
+  print_Msg(UI_SHARED(textSaveSize));
   print_Msg(sramSize >> 3);
   println_Msg(FS(SharedFlashText::unitKBWithSpace));
 
@@ -1069,7 +1069,7 @@ void checkAltConf(char crcStr[9]) {
         // Read the CRC32 of the SNES header out of database
         readSnesDbField(tempStr3, 8);
 
-        print_Msg(F("Header CRC32: "));
+        print_Msg(UI_TEXT("Header CRC32: "));
         println_Msg(tempStr3);
         display_Update();
 
@@ -1096,17 +1096,17 @@ void checkAltConf(char crcStr[9]) {
             readCurrentDbLine(fileName, FILENAME_LENGTH);
             setDbSaveTitle(fileName);
           }
-          printLineAndRefresh(F("Found"));
+          printLineAndRefresh(UI_TEXT("Found"));
           // Game found, check if ROM sizes differ but only change ROM size if non- standard size found in database, else trust the header to be right and the database to be wrong
           if (((romSize != romSize2) || (numBanks != numBanks2)) && (romSize2 && strchr_P(PSTR("\x0a\x0c\x14\x18\x28\x30"), romSize2))) {
             // Correct size
-            println_Msg(F("Correcting size"));
+            println_Msg(UI_TEXT("Correcting size"));
             print_Msg(FS(FSTRING_SIZE));
             printSmallNumber(romSize);
             print_Msg(FS(correctionArrow));
             printSmallNumber(romSize2);
             println_Msg(FS(SharedFlashText::textMbit + 1));
-            print_Msg(FS(SharedFlashText::textBanks));
+            print_Msg(UI_SHARED(textBanks));
             printSmallNumber(numBanks);
             print_Msg(FS(correctionArrow));
             printSmallNumberLine(numBanks2);
@@ -1363,7 +1363,7 @@ unsigned int calc_checksum(char* fileName, char* folder) {
     return (calcChecksum);
   } else {
     // Else show error
-    print_Error(FS(SharedFlashText::textDUMPROM1ST));
+    print_Error(UI_SHARED(textDUMPROM1ST));
     return 0;
   }
 }
@@ -1373,7 +1373,7 @@ static boolean compareChecksumValue_SNES(uint16_t value, bool supplied) {
 #else
 boolean compare_checksum() {
 #endif
-  printAndRefresh(F("Checksum... "));
+  printAndRefresh(UI_TEXT("Checksum... "));
 
   char calcsumStr[5];
 #if OPTION_SNES_SD_FASTCRC
@@ -1384,7 +1384,7 @@ boolean compare_checksum() {
   print_Msg(calcsumStr);
 
   if (strcmp(calcsumStr, checksumStr) == 0) {
-    printLineAndRefresh(FS(SharedFlashText::textOK));
+    printLineAndRefresh(UI_SHARED(textOK));
     return 1;
   } else {
     showInvalidChecksumTail();
@@ -1680,7 +1680,7 @@ static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
   showRomOutputFolder(true);
   if (!openNamedRomOutputFile() || myFile.isPc() ||
       currentFilePosition() != 0 || currentFileLength() != 0)
-    print_FatalError(F("SNES FASTCRC invalid output"));
+    print_FatalError(UI_TEXT("SNES FASTCRC invalid output"));
 
 #if OPTION_SD_ROM_WRITE_FAST
   SdRomWriteScope scope;
@@ -1689,7 +1689,7 @@ static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
   state.begin(plan.size);
   sdHostCrcTable(false);
   if (romType == HI || romType == SA) {
-    printLineAndRefresh(FS(SharedFlashText::textDumpingHiRom));
+    printLineAndRefresh(UI_SHARED(textDumpingHiRom));
   }
   // The fused callback retains the same bank/address order and uses
   // CRC work for the six-NOP minimum settling interval.
@@ -1706,7 +1706,7 @@ static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
   const bool closed = state.closeComplete(myFile, plan.size);
 #endif
   if (!wrote || !complete || !closed)
-    print_FatalError(F("SNES FASTCRC incomplete/close failed"));
+    print_FatalError(UI_TEXT("SNES FASTCRC incomplete/close failed"));
   pcPrintSdMetricLine(F("[SNES SD FASTCRC] mode=FAST readback=0 bytes="), state.bytes);
   return true;
 }
@@ -1836,7 +1836,7 @@ void readROM_SNES() {
 
   // Dump SDD1 High-type ROM
   else if ((romType == HI) && (romChips == 69 || romChips == 67)) {
-    printLineAndRefresh(F("Dumping SDD1 HiRom"));
+    printLineAndRefresh(UI_TEXT("Dumping SDD1 HiRom"));
     controlIn_SNES();
     byte initialSOMap = readBank_SNES(0, 18439);
 
@@ -1882,7 +1882,7 @@ void readROM_SNES() {
 
   // Dump SPC7110 High-type ROM
   else if ((romType == HI) && ((romChips == 245) || (romChips == 249))) {
-    printLineAndRefresh(F("Dumping SPC7110 HiRom"));
+    printLineAndRefresh(UI_TEXT("Dumping SPC7110 HiRom"));
 
     // 0xC00000-0xDFFFFF
     //print_Msg(F("Part 1"));
@@ -1945,7 +1945,7 @@ void readROM_SNES() {
 
   // Dump standard High-type ROM
   else if ((romType == HI) || (romType == SA) || (romType == EX)) {
-    printLineAndRefresh(FS(SharedFlashText::textDumpingHiRom));
+    printLineAndRefresh(UI_SHARED(textDumpingHiRom));
 
     if (romChips == 85) {
       // Daikaijuu Monogatari 2, keeps out S-RTC register area
@@ -2186,7 +2186,7 @@ unsigned long verifySRAM() {
       // Close the file:
       closeCurrentFile();
       if (writeErrors == 0) {
-        println_Msg(FS(SharedFlashText::textVerifiedOK));
+        println_Msg(UI_SHARED(textVerifiedOK));
       } else {
         showVerificationErrorCount(writeErrors);
       }

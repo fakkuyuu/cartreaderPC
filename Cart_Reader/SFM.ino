@@ -73,7 +73,7 @@ void sfmMenu() {
 static void reportPowercycleP22_SFM() __attribute__((noinline));
 static void reportPowercycleP22_SFM() {
   printBlankLine();
-  print_FatalError(FS(SharedFlashText::textPowercycleSFMCart));
+  print_FatalError(UI_SHARED(textPowercycleSFMCart));
 }
 
 static void selectSfmGameAndWait(byte command) __attribute__((noinline,noclone));
@@ -113,7 +113,7 @@ void sfmGameMenu() {
         if (timeout == 5) {
           clearAndPrintFlash(F("Game "));
           print_Msg(gameSubMenu + 0x80, HEX);
-          println_Msg(F(" Timeout"));
+          println_Msg(UI_TEXT(" Timeout"));
           println_Msg(readBank_SFM(0, 0x2400), HEX);
           reportPowercycleP22_SFM();
         }
@@ -129,7 +129,7 @@ void sfmGameMenu() {
     getCartInfo_SFM();
     mode = CORE_SFM_GAME;
   } else {
-    print_Error(FS(SharedFlashText::textSwitchToHiRomFailed));
+    print_Error(UI_SHARED(textSwitchToHiRomFailed));
   }
 }
 
@@ -181,7 +181,7 @@ void sfmGameOptions() {
 static bool switchSfmHiromP51() __attribute__((noinline));
 static bool switchSfmHiromP51() {
   romType = 1;
-  printAndRefresh(FS(SharedFlashText::textSwitchToHiRom));
+  printAndRefresh(UI_SHARED(textSwitchToHiRom));
   if (send_SFM(0x04) != 0x2A) return false;
   showOkAndUpdate();
   return true;
@@ -216,7 +216,7 @@ void sfmFlashMenu() {
         // Read flash
         readFlash_SFM();
       } else {
-        print_Error(FS(SharedFlashText::textSwitchToHiRomFailed));
+        print_Error(UI_SHARED(textSwitchToHiRomFailed));
       }
       break;
 
@@ -240,7 +240,7 @@ void sfmFlashMenu() {
       appendSelectedFilePath();
       flashSize = 2097152;
       numBanks = 32;
-      printLineAndRefresh(F("Writing 1st rom"));
+      printLineAndRefresh(UI_TEXT("Writing 1st rom"));
       // Program 1st flashrom
       write_SFM(0xC0, 0);
       clearAndRefreshFlashLine(F("Writing 2nd rom"));
@@ -273,10 +273,10 @@ void sfmFlashMenu() {
             resetFlash_SFM(0xC0);
             resetFlash_SFM(0xE0);
           } else {
-            print_FatalError(FS(SharedFlashText::textErrorWrongFlashID));
+            print_FatalError(UI_SHARED(textErrorWrongFlashID));
           }
         } else {
-          print_FatalError(FS(SharedFlashText::textErrorWrongFlashID));
+          print_FatalError(UI_SHARED(textErrorWrongFlashID));
         }
       } else {
         print_Error(FS(SharedFlashText::textFailed));
@@ -299,11 +299,11 @@ void sfmFlashMenu() {
       // Erase mapping
       eraseMapping(0xD0);
       eraseMapping(0xE0);
-      printAndRefresh(FS(SharedFlashText::blankCheckProgress));
+      printAndRefresh(UI_SHARED(blankCheckProgress));
       if (blankcheckMapping_SFM()) {
         showOkAndUpdate();
       } else {
-        println_Msg(FS(SharedFlashText::textNope));
+        println_Msg(UI_SHARED(textNope));
         break;
       }
 
@@ -501,7 +501,7 @@ void setup_SFM() {
     timeout++;
     // Abort, something is wrong
     if (timeout == 5) {
-      println_Msg(F("Hirom All Timeout"));
+      println_Msg(UI_TEXT("Hirom All Timeout"));
       printBlankLine();
       reportPowercycleP22_SFM();
     }
@@ -616,7 +616,7 @@ void getCartInfo_SFM() {
   showRomNameLine();
   printSpaceLine();
 
-  print_Msg(FS(SharedFlashText::textVersion1));
+  print_Msg(UI_SHARED(textVersion1));
   printSmallNumberLine(romVersion);
 
   print_Msg(FS(FSTRING_CHECKSUM));
@@ -624,22 +624,22 @@ void getCartInfo_SFM() {
 
   print_Msg(FS(FSTRING_SIZE));
   printSmallNumber(romSize);
-  println_Msg(F("Mbit "));
+  println_Msg(UI_TEXT("Mbit "));
 
-  print_Msg(FS(SharedFlashText::textType));
+  print_Msg(UI_SHARED(textType));
   if (romType == 1)
-    println_Msg(FS(SharedFlashText::textHiROM));
+    println_Msg(UI_SHARED(textHiROM));
   else if (romType == 0)
-    println_Msg(FS(SharedFlashText::textLoROM));
+    println_Msg(UI_SHARED(textLoROM));
   else
     println_Msg(romType);
 
-  print_Msg(FS(SharedFlashText::textBanks));
+  print_Msg(UI_SHARED(textBanks));
   printSmallNumberLine(numBanks);
 
-  print_Msg(FS(SharedFlashText::textSram));
+  print_Msg(UI_SHARED(textSram));
   print_Msg(sramSize);
-  println_Msg(F("Kbit"));
+  println_Msg(UI_TEXT("Kbit"));
   // Prints string out of the common strings array either with or without newline
   printPressButtonPrompt();
   display_Update();
@@ -771,20 +771,20 @@ void readROM_SFM() {
 
   // Check if LoROM or HiROM...
   if (romType == 0) {
-    printLineAndRefresh(F("Dumping LoRom..."));
+    printLineAndRefresh(UI_TEXT("Dumping LoRom..."));
     // Read up to 96 banks starting at bank 0×00.
     readRomBanksR89_SFM(0, numBanks, 32768L);
   }
   // Dump High-type ROM
   else {
-    printLineAndRefresh(FS(SharedFlashText::textDumpingHiRom));
+    printLineAndRefresh(UI_SHARED(textDumpingHiRom));
     readRomBanksR89_SFM(192, numBanks, 0L);
   }
   // Close the file:
   closeCurrentFile();
 
   // Signal end of process
-  print_Msg(F("Saved as "));
+  print_Msg(UI_TEXT("Saved as "));
   println_Msg(fileName);
 }
 
@@ -1039,7 +1039,7 @@ unsigned long verifyFlash_SFM(int startBank, uint32_t pos) {
   } else {
     // SD Error
     verified = 999999;
-    print_Error(FS(SharedFlashText::textCanTOpenFileOnSD));
+    print_Error(UI_SHARED(textCanTOpenFileOnSD));
   }
   // Return 0 if verified ok, or number of errors
   return verified;
@@ -1052,7 +1052,7 @@ void readFlash_SFM() {
   // Set control pins to input
   controlIn_SFM();
 
-  print_Msg(F("Saving as NP/"));
+  print_Msg(UI_TEXT("Saving as NP/"));
   print_Msg(fileName);
   printLineAndRefresh(FS(SharedFlashText::ellipsis));
 
@@ -1080,7 +1080,7 @@ void readFlash_SFM() {
   // Close the file:
   closeCurrentFile();
   printEmptyRamLine();
-  printLineAndRefresh(FS(SharedFlashText::textFinishedReading));
+  printLineAndRefresh(UI_SHARED(textFinishedReading));
 }
 
 // Display protected sectors/banks as 0xc2 and unprotected as 0x00
@@ -1100,9 +1100,9 @@ void readSectorProtection_SFM(byte startBank) {
   dataIn();
   display_Clear();
   for (int i = 0; i <= 0x1F; i++) {
-    print_Msg(F("Sector: 0x"));
+    print_Msg(UI_TEXT("Sector: 0x"));
     print_Msg(startBank + i, HEX);
-    print_Msg(F(" Sector Protect: 0x"));
+    print_Msg(UI_TEXT(" Sector Protect: 0x"));
     println_Msg(readBank_SFM(startBank + i, 0x04), HEX);
   }
   display_Update();
@@ -1198,7 +1198,7 @@ void readMapping() {
   resetMappingPair_SFM();
 
   // Signal end of process
-  print_Msg(FS(SharedFlashText::textSavedToNP));
+  print_Msg(UI_SHARED(textSavedToNP));
   showFileNameAndUpdate();
 }
 
@@ -1229,10 +1229,10 @@ void eraseMapping(byte startBank) {
       dataIn();
       controlIn_SFM();
     } else {
-      print_FatalError(FS(SharedFlashText::textErrorWrongFlashID));
+      print_FatalError(UI_SHARED(textErrorWrongFlashID));
     }
   } else {
-    print_FatalError(FS(SharedFlashText::textUnlockFailed));
+    print_FatalError(UI_SHARED(textUnlockFailed));
   }
 }
 
@@ -1302,17 +1302,17 @@ void writeMapping_SFM(byte startBank, uint32_t pos) {
         closeCurrentFile();
         printEmptyRamLine();
       } else {
-        print_Error(FS(SharedFlashText::textCanTOpenFileOnSD));
+        print_Error(UI_SHARED(textCanTOpenFileOnSD));
       }
 
       // Switch to read
       dataIn();
       controlIn_SFM();
     } else {
-      print_FatalError(FS(SharedFlashText::textErrorWrongFlashID));
+      print_FatalError(UI_SHARED(textErrorWrongFlashID));
     }
   } else {
-    print_FatalError(FS(SharedFlashText::textUnlockFailed));
+    print_FatalError(UI_SHARED(textUnlockFailed));
   }
 }
 
@@ -1322,11 +1322,11 @@ void writeMapping_SFM(byte startBank, uint32_t pos) {
 // Switch to HiRom All and unlock Write Protection
 boolean unlockHirom() {
   romType = 1;
-  printAndRefresh(FS(SharedFlashText::textSwitchToHiRom));
+  printAndRefresh(UI_SHARED(textSwitchToHiRom));
   if (send_SFM(0x04) == 0x2A) {
     showOkAndUpdate();
     // Unlock Write Protection
-    printAndRefresh(F("Enable Write..."));
+    printAndRefresh(UI_TEXT("Enable Write..."));
     send_SFM(0x02);
     if (readBank_SFM(0, 0x2401) == 0x4) {
       showOkAndUpdate();
@@ -1388,27 +1388,27 @@ void write_SFM(int startBank, uint32_t pos) {
     // Get ID
     idFlash_SFM(startBank);
     if (flashid == 0xc2f3) {
-      print_Msg(FS(SharedFlashText::textFlashID));
+      print_Msg(UI_SHARED(textFlashID));
       println_Msg(flashid_str);
       display_Update();
       resetFlash_SFM(startBank);
       fixedDelayMs<1000>();
       // Erase flash
-      printAndRefresh(FS(SharedFlashText::blankCheckProgress));
+      printAndRefresh(UI_SHARED(blankCheckProgress));
       if (blankcheck_SFM(startBank)) {
         showOkAndUpdate();
       } else {
-        println_Msg(FS(SharedFlashText::textNope));
+        println_Msg(UI_SHARED(textNope));
         display_Clear();
-        printAndRefresh(FS(SharedFlashText::textErasing));
+        printAndRefresh(UI_SHARED(textErasing));
         eraseFlash_SFM(startBank);
         resetFlash_SFM(startBank);
         printDoneLine();
-        printAndRefresh(FS(SharedFlashText::blankCheckProgress));
+        printAndRefresh(UI_SHARED(blankCheckProgress));
         if (blankcheck_SFM(startBank)) {
           showOkAndUpdate();
         } else {
-          print_FatalError(FS(SharedFlashText::textCouldNotEraseFlash));
+          print_FatalError(UI_SHARED(textCouldNotEraseFlash));
         }
       }
       // Write flash
@@ -1430,10 +1430,10 @@ void write_SFM(int startBank, uint32_t pos) {
         print_FatalError(did_not_verify_STR);
       }
     } else {
-      print_FatalError(FS(SharedFlashText::textErrorWrongFlashID));
+      print_FatalError(UI_SHARED(textErrorWrongFlashID));
     }
   } else {
-    print_FatalError(FS(SharedFlashText::textUnlockFailed));
+    print_FatalError(UI_SHARED(textUnlockFailed));
   }
 }
 

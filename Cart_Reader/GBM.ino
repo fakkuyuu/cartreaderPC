@@ -38,10 +38,10 @@ void gbmMenu() {
       // Clear screen
       display_Clear();
       // Print warning
-      println_Msg(FS(SharedFlashText::textAttention));
-      println_Msg(F("Always power cycle"));
-      println_Msg(F("cartreader directly"));
-      println_Msg(F("before reading"));
+      println_Msg(UI_SHARED(textAttention));
+      println_Msg(UI_TEXT("Always power cycle"));
+      println_Msg(UI_TEXT("cartreader directly"));
+      println_Msg(UI_TEXT("before reading"));
       printEmptyRamLine();
       // Prints string out of the common strings array either with or without newline
       promptAndWaitForButton();
@@ -114,10 +114,10 @@ void gbmMenu() {
       display_Clear();
 
       // Print warning
-      println_Msg(FS(SharedFlashText::textAttention));
-      println_Msg(FS(SharedFlashText::textThisWillEraseYour));
-      println_Msg(F("NP Cartridge's"));
-      println_Msg(F("mapping data"));
+      println_Msg(UI_SHARED(textAttention));
+      println_Msg(UI_SHARED(textThisWillEraseYour));
+      println_Msg(UI_TEXT("NP Cartridge's"));
+      println_Msg(UI_TEXT("mapping data"));
       printEmptyRamLine();
       // Prints string out of the common strings array either with or without newline
       promptAndWaitForButton();
@@ -145,7 +145,7 @@ void gbmMenu() {
       if (blankcheckMapping_GBM()) {
         showOkAndUpdate();
       } else {
-        print_Error(F("Erasing failed"));
+        print_Error(UI_TEXT("Erasing failed"));
         break;
       }
 
@@ -219,8 +219,8 @@ void setup_GBM() {
             "nop\n\t");
     timeout++;
     if (timeout > 10) {
-      println_Msg(F("Error: Time Out"));
-      print_FatalError(F("Please power cycle"));
+      println_Msg(UI_TEXT("Error: Time Out"));
+      print_FatalError(UI_TEXT("Please power cycle"));
     }
   }
 }
@@ -307,7 +307,7 @@ void printSdBuffer(word startByte, word numBytes) {
 }
 
 void readROM_GBM(word numBanks) {
-  printLineAndRefresh(F("Reading Rom..."));
+  printLineAndRefresh(UI_TEXT("Reading Rom..."));
 
   // Get name, add extension and convert to char array for sd lib
   prepareNpDump(PSTR("GBM%d"), ".bin");
@@ -340,7 +340,7 @@ void readROM_GBM(word numBanks) {
     closeCurrentFile();
 
     // Signal end of process
-    print_Msg(FS(SharedFlashText::textSavedToNP));
+    print_Msg(UI_SHARED(textSavedToNP));
     showFileNameAndUpdate();
   }
 }
@@ -415,7 +415,7 @@ void send_GBM(byte myCommand) {
       break;
 
     default:
-      print_FatalError(FS(SharedFlashText::textUnknownCommand));
+      print_FatalError(UI_SHARED(textUnknownCommand));
       break;
   }
 }
@@ -436,7 +436,7 @@ void send_GBM(byte myCommand, word myAddress, byte myData) {
       break;
 
     default:
-      print_FatalError(FS(SharedFlashText::textUnknownCommand));
+      print_FatalError(UI_SHARED(textUnknownCommand));
       break;
   }
 }
@@ -482,14 +482,14 @@ boolean readFlashID_GBM() {
   flashid = readByte_GBM(0) << 8;
   flashid |= readByte_GBM(1);
   formatFlashId();
-  print_Msg(FS(SharedFlashText::textFlashID));
+  print_Msg(UI_SHARED(textFlashID));
   println_Msg(flashid_str);
   if (flashid == 0xC289) {
     display_Update();
     resetFlash_GBM();
     return 1;
   } else {
-    print_FatalError(FS(SharedFlashText::textUnknownFlashID));
+    print_FatalError(UI_SHARED(textUnknownFlashID));
     resetFlash_GBM();
     return 0;
   }
@@ -519,7 +519,7 @@ static void eraseGbmCommandR5(byte command1, byte command2) {
 
 static void eraseGbmR11(byte command1, byte command2) __attribute__((noinline,noclone));
 static void eraseGbmR11(byte command1, byte command2) {
-  println_Msg(FS(SharedFlashText::textErasing));
+  println_Msg(UI_SHARED(textErasing));
   display_Update();
   prepareGbmEraseP51();
   eraseGbmCommandR5(command1, command2);
@@ -531,7 +531,7 @@ void eraseFlash_GBM() {
 }
 
 boolean blankcheckFlash_GBM() {
-  printAndRefresh(FS(SharedFlashText::blankCheckProgress));
+  printAndRefresh(UI_SHARED(blankCheckProgress));
 
   //enable access to ports 0120h (F2)
   send_GBM(0x09);
@@ -617,16 +617,16 @@ static void programGbmPageR9(word address, byte bank, bool mapping) {
 
 static void writeGbmR9(bool mapping) __attribute__((noinline,noclone));
 static void writeGbmR9(bool mapping) {
-  print_Msg(FS(SharedFlashText::writingProgress));
+  print_Msg(UI_SHARED(writingProgress));
   display_Update();
   if (openSelectedFileForRead()) {
     if (mapping) {
       if (myFile.fileSize() > 0x80)
-        print_FatalError(FS(SharedFlashText::textFileIsTooBig));
+        print_FatalError(UI_SHARED(textFileIsTooBig));
     } else {
       fileSize = myFile.fileSize();
       if ((fileSize / 0x4000) > 64)
-        print_FatalError(FS(SharedFlashText::textFileIsTooBig));
+        print_FatalError(UI_SHARED(textFileIsTooBig));
     }
     prepareGbmWriteR5();
     unlockGbmDirectWriteP51(mapping ? 0xE0 : 0x40);
@@ -677,7 +677,7 @@ void readMapping_GBM() {
   enterGbmHiddenMappingP51();
 
   // Read mapping
-  printLineAndRefresh(F("Reading Mapping..."));
+  printLineAndRefresh(UI_TEXT("Reading Mapping..."));
 
   // Get name, add extension and convert to char array for sd lib
   prepareNpDump(PSTR("GBM%d"), ".map");
@@ -698,7 +698,7 @@ void readMapping_GBM() {
     printSdBuffer(0, 20);
     printSdBuffer(102, 20);
     printEmptyRamLine();
-    print_Msg(FS(SharedFlashText::textSavedToNP));
+    print_Msg(UI_SHARED(textSavedToNP));
     showFileNameAndUpdate();
   }
 
@@ -711,7 +711,7 @@ void eraseMapping_GBM() {
 }
 
 boolean blankcheckMapping_GBM() {
-  printAndRefresh(FS(SharedFlashText::blankCheckProgress));
+  printAndRefresh(UI_SHARED(blankCheckProgress));
 
   // Enable ports 0x0120
   send_GBM(0x09);

@@ -1,16 +1,16 @@
 #pragma once
-// Local GCC choices measured in tests/pc136-size-22. Keep other toolchains on their defaults.
+// Local GCC choices measured in PC136 rounds 22, 30 and 31. Keep other toolchains on their defaults.
 #if defined(__AVR_ATmega2560__) && defined(__GNUC__) && !defined(__clang__) && \
     __GNUC__ == 15 && __GNUC_MINOR__ == 2 && !defined(PC136_DISABLE_AUTO_OPTIMIZE) && \
     (defined(HW3) || defined(HW5)) && defined(PC_MENU) && defined(PC_DUAL_STORAGE) && \
     defined(SPI_DRIVER_SELECT) && SPI_DRIVER_SELECT == 3
 
-unsigned char questionBox_Display(const __FlashStringHelper*,char [7][20],uint8_t,uint8_t) __attribute__((optimize("no-split-wide-types")));
-void fileBrowser(const __FlashStringHelper*) __attribute__((optimize("no-split-wide-types")));
-uint32_t calculateCRC(char*,char*,unsigned long) __attribute__((optimize("no-split-wide-types")));
+unsigned char questionBox_Display(const __FlashStringHelper*,char [7][20],uint8_t,uint8_t) __attribute__((optimize("no-split-wide-types,no-move-loop-invariants")));
+void fileBrowser(const __FlashStringHelper*) __attribute__((optimize("no-split-wide-types,no-gcse")));
+uint32_t calculateCRC(char*,char*,unsigned long) __attribute__((optimize("no-split-wide-types,no-tree-dominator-opts")));
 
 #if defined(ENABLE_N64)
-void n64ControllerMenu() __attribute__((optimize("no-split-wide-types")));
+void n64ControllerMenu() __attribute__((optimize("no-split-wide-types,no-gcse")));
 #endif
 
 #if defined(ENABLE_N64) && defined(ENABLE_FLASH)
@@ -19,7 +19,7 @@ static void writeReproWordsR6_N64(unsigned long,byte,byte) __attribute__((optimi
 
 #if defined(ENABLE_GBX) && defined(ENABLE_FLASH)
 static void writeReproBufferR8_GBA(unsigned long,byte,bool) __attribute__((optimize("no-ivopts")));
-void read369in1(byte,byte) __attribute__((optimize("no-split-wide-types")));
+void read369in1(byte,byte) __attribute__((optimize("no-split-wide-types,no-ivopts")));
 #endif
 
 #if defined(ENABLE_MD) && defined(ENABLE_FLASH)
@@ -40,21 +40,22 @@ void visitSramBanks_SNES(byte,long,long,long,void (*)(byte,long,long,byte),byte)
 #endif
 
 #if defined(ENABLE_MSX)
+void readROM_MSX() __attribute__((optimize("no-split-wide-types")));
 static void readMappedBanksR89_MSX(uint16_t,uint8_t,uint8_t,uint16_t) __attribute__((optimize("no-move-loop-invariants")));
 #endif
 
 // R30. Local choices measured with the R22 toolchain guard above.
-void draw_progressbar(uint32_t,uint32_t,bool,bool) __attribute__((optimize("no-tree-dominator-opts")));
+void draw_progressbar(uint32_t,uint32_t,bool,bool) __attribute__((optimize("no-tree-dominator-opts,no-reorder-blocks")));
 
 #ifdef ENABLE_GBX
-void gbxMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-scev-cprop")));
+void gbxMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-scev-cprop,no-gcse")));
 #if defined(HW3) && !defined(ENABLE_FLASH)
 void gbMenu() __attribute__((optimize("no-gcse")));
 #else
 void gbMenu() __attribute__((optimize("no-tree-scev-cprop")));
 #endif
 void gbmMenu() __attribute__((optimize("no-tree-loop-optimize")));
-void getCartInfo_GB() __attribute__((optimize("no-tree-dominator-opts")));
+void getCartInfo_GB() __attribute__((optimize("no-tree-dominator-opts,no-reorder-blocks")));
 #if defined(HW5) && !defined(ENABLE_FLASH)
 void gbaMenu() __attribute__((optimize("no-tree-loop-optimize")));
 #else
@@ -62,9 +63,10 @@ void gbaMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-dominato
 #endif
 static void findGbaSaveInfoR83_GBA(char*,char*) __attribute__((optimize("no-move-loop-invariants,no-split-wide-types")));
 #ifdef ENABLE_FLASH
+bool gbxFlashCFI() __attribute__((optimize("no-tree-ter")));
 void gbSmartGameMenu() __attribute__((optimize("no-tree-loop-optimize")));
 void gbSmartFlashMenu() __attribute__((optimize("no-move-loop-invariants,no-gcse")));
-void flashRepro_GBA(boolean) __attribute__((optimize("no-move-loop-invariants,no-reorder-blocks")));
+void flashRepro_GBA(boolean) __attribute__((optimize("no-move-loop-invariants,no-reorder-blocks,no-split-wide-types")));
 #endif
 #endif
 
@@ -77,7 +79,7 @@ void getCartInfo_MD() __attribute__((optimize("no-reorder-blocks")));
 #endif
 
 #ifdef ENABLE_SMS
-void smsMenu() __attribute__((optimize("no-split-wide-types")));
+void smsMenu() __attribute__((optimize("no-split-wide-types,no-gcse")));
 #endif
 
 #ifdef ENABLE_NGP
@@ -90,12 +92,13 @@ void pceMenu() __attribute__((optimize("no-gcse")));
 #endif
 
 #ifdef ENABLE_WS
-static void enterWsSystemMenuR51() __attribute__((optimize("no-reorder-blocks")));
-void wsMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-loop-optimize")));
+static void enterWsSystemMenuR51() __attribute__((optimize("no-reorder-blocks,no-tree-loop-optimize")));
+void wsMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-loop-optimize,no-gcse")));
 #endif
 
 #ifdef ENABLE_SNES
-void setup_Snes() __attribute__((optimize("no-split-wide-types-early")));
+void readROM_SNES() __attribute__((optimize("no-tree-dominator-opts")));
+void setup_Snes() __attribute__((optimize("no-split-wide-types-early,no-tree-dominator-opts")));
 static void enterSnesSystemMenuR51() __attribute__((optimize("no-move-loop-invariants,no-gcse")));
 void snesMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-dominator-opts")));
 #ifdef ENABLE_SFM

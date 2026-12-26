@@ -44,13 +44,13 @@ void setup_NGP() {
 
   PORTH |= ((1 << 0) | (1 << 3) | (1 << 4) | (1 << 5) | (1 << 6));
 
-  println_Msg(FS(SharedFlashText::textInitializing));
+  println_Msg(UI_SHARED(textInitializing));
   display_Update();
 
   if (getCartInfo_NGP())
     printCartInfo_NGP();
   else
-    print_FatalError(F("Cartridge read error"));
+    print_FatalError(UI_TEXT("Cartridge read error"));
 }
 
 void ngpMenu() {
@@ -155,7 +155,7 @@ bool getCartInfo_NGP() {
 void printCartInfo_NGP() {
   display_Clear();
 
-  println_Msg(F("NGP Cart Info"));
+  println_Msg(UI_TEXT("NGP Cart Info"));
 
   showRomNameLine();
 
@@ -165,11 +165,11 @@ void printCartInfo_NGP() {
   print_Msg(FS(ngpAppVersionLabel));
   println_Msg(ngpRomVersion);
 
-  print_Msg(F("System: "));
+  print_Msg(UI_TEXT("System: "));
   if (ngpSystemType == 0x0)
-    println_Msg(F("NGPMonochrome"));
+    println_Msg(UI_TEXT("NGPMonochrome"));
   else if (ngpSystemType == 0x10)
-    println_Msg(F("NGPColor"));
+    println_Msg(UI_TEXT("NGPColor"));
   else
     println_Msg(FS(SharedFlashText::textUnknown));
 
@@ -178,7 +178,7 @@ void printCartInfo_NGP() {
     println_Msg(FS(SharedFlashText::textUnknown));
   } else {
     print_Msg((cartSize >> 17));
-    println_Msg(F(" Mbits"));
+    println_Msg(UI_TEXT(" Mbits"));
   }
 
   // Prints string out of the common strings array either with or without newline
@@ -234,9 +234,9 @@ void scanChip_NGP() {
   // generate name of report file
   createFolder("NGP", "ROM", romName, "txt");
 
-  print_Msg(F("Saving chip report to "));
+  print_Msg(UI_TEXT("Saving chip report to "));
   print_Msg(folder);
-  println_Msg(FS(SharedFlashText::pathEllipsis));
+  println_Msg(UI_SHARED(pathEllipsis));
   display_Update();
 
   // open file on sdcard

@@ -336,11 +336,11 @@ void GBAReproMenu() {
 void repro369in1Menu() {
   setup_GBA_Repro();
 
-  println_Msg(F("WARNING!!!"));
+  println_Msg(UI_TEXT("WARNING!!!"));
   printBlankLine();
-  println_Msg(F("This will overwrite SRAM"));
+  println_Msg(UI_TEXT("This will overwrite SRAM"));
   printBlankLine();
-  println_Msg(F("(Ignore if no battery)"));
+  println_Msg(UI_TEXT("(Ignore if no battery)"));
   blankLineAndWaitForButton();
 
   // create menu with title and 5 options to choose from
@@ -396,7 +396,7 @@ void setup_GBA() {
   else {
     showReproCartSizeMb();
   }
-  print_Msg(FS(SharedFlashText::textSaveType));
+  print_Msg(UI_SHARED(textSaveType));
   static const char save256KSram[] PROGMEM = "256K SRAM";
   static const char* const saveLabels[] PROGMEM = {
     SharedFlashText::textNoneUnknown, SharedFlashText::text4KEEPROM,
@@ -404,7 +404,7 @@ void setup_GBA() {
   };
   if (saveType < sizeof(saveLabels) / sizeof(saveLabels[0]))
     println_Msg(FS((const char*)pgm_read_ptr(&saveLabels[saveType])));
-  print_Msg(F("Header Checksum: "));
+  print_Msg(UI_TEXT("Header Checksum: "));
   println_Msg(checksumStr);
 
   // Wait for user input
@@ -439,10 +439,10 @@ static byte getSaveType() {
 }
 
 static void printFlashTypeAndWait(const __FlashStringHelper* caption) {
-  print_Msg(F("FLASH ID: "));
+  print_Msg(UI_TEXT("FLASH ID: "));
   println_Msg(flashid_str);
   printBlankLine();
-  println_Msg(F("FLASH Type: "));
+  println_Msg(UI_TEXT("FLASH Type: "));
   println_Msg(caption);
   blankLineAndWaitForButton();
   clearAndUpdateDisplay();
@@ -766,7 +766,7 @@ if (myFile.open("gba.txt", O_READ)) {
         println_Msg(tempStr);
         printRomSizeLabel();
         showReproCartSizeMb();
-        print_Msg(F("Save Lib: "));
+        print_Msg(UI_TEXT("Save Lib: "));
         println_Msg(saveTypeStr);
 
         printInstructions();
@@ -822,7 +822,7 @@ if (myFile.open("gba.txt", O_READ)) {
   dont_log = false;
 #endif
 } else {
-  print_FatalError(F("GBA.txt missing"));
+  print_FatalError(UI_TEXT("GBA.txt missing"));
 }
 
 
@@ -848,11 +848,11 @@ void getCartInfo_GBA() {
 
   if (logoChecksum != 0x4B1B) {
     display_Clear();
-    print_Error(F("CARTRIDGE ERROR"));
+    print_Error(UI_TEXT("CARTRIDGE ERROR"));
     strcpy(romName, "ERROR");
     showHeaderRetryPrompt();
-    println_Msg(FS(SharedFlashText::textIgnoreOrPowercycle));
-    println_Msg(FS(SharedFlashText::textToTryAgain));
+    println_Msg(UI_SHARED(textIgnoreOrPowercycle));
+    println_Msg(UI_SHARED(textToTryAgain));
     updateDisplayAndWait();
   } else {
 
@@ -892,7 +892,7 @@ void getCartInfo_GBA() {
       // Turn into string
       formatByteHex(calcChecksumStr, calcChecksum);
       println_Msg(calcChecksumStr);
-      print_Error(FS(SharedFlashText::textChecksumError));
+      print_Error(UI_SHARED(textChecksumError));
       blankLineAndWaitForButton();
     }
 
@@ -1305,7 +1305,7 @@ static void __attribute__((noinline)) createRomFile_GBA() {
   // The fixed directory components stay in flash, not AVR SRAM.
   const int pathLength = formatRomFolder(gbaRomFolderFormat, foldern);
   if (pathLength < 0 || pathLength >= (int)sizeof(folder)) {
-    print_FatalError(F("GBA ROM path too long"));
+    print_FatalError(UI_TEXT("GBA ROM path too long"));
   }
 #ifdef ENABLE_GLOBAL_LOG
   logRomDumpStart();
@@ -1326,11 +1326,11 @@ static void __attribute__((noinline)) createRomFile_GBA() {
 #endif
   if (status != SD_DUMP_DIR_OK) {
     if (status == SD_DUMP_DIR_RESTORE_FAILED)
-      print_FatalError(F("GBA SD setup SPI restore failed"));
+      print_FatalError(UI_TEXT("GBA SD setup SPI restore failed"));
     else if (status == SD_DUMP_DIR_MKDIR_FAILED)
-      print_FatalError(F("GBA ROM mkdir failed"));
+      print_FatalError(UI_TEXT("GBA ROM mkdir failed"));
     else
-      print_FatalError(F("GBA ROM chdir failed"));
+      print_FatalError(UI_TEXT("GBA ROM chdir failed"));
     return;
   }
 #if OPTION_VERBOSE_PROFILE && OPTION_GBA_SD_SETUP_DETAIL_PROFILE
@@ -1420,7 +1420,7 @@ void readROM_GBA() {
 #if OPTION_GBA_SD_CRC_MODE == 1
   const bool fastEnabled = !myFile.isPc() && !PcLink::usingPcStorage();
   if (fastEnabled && (!cartSize || (cartSize & 511UL)))
-    print_FatalError(F("GBA FASTCRC unsupported size"));
+    print_FatalError(UI_TEXT("GBA FASTCRC unsupported size"));
 #else
   const bool fastEnabled = gbaFastCrcSelected && !myFile.isPc() &&
       !PcLink::usingPcStorage() && cartSize && !(cartSize & 511UL);
@@ -1477,7 +1477,7 @@ void readROM_GBA() {
     preallocStatus = myFile.preallocatePhysicalRom(cartSize);
     if (OPTION_VERBOSE_PROFILE) preallocUs = micros() - started;
     if (preallocStatus == GBA_SD_PREALLOC_FAILED)
-      print_FatalError(F("GBA SD preallocate failed; disable option"));
+      print_FatalError(UI_TEXT("GBA SD preallocate failed; disable option"));
   }
   const bool preallocated = preallocStatus == GBA_SD_PREALLOC_READY;
 #endif
@@ -1544,7 +1544,7 @@ void readROM_GBA() {
         seqData = sdBuffer;
         pcPrintSdMetricLine(F("[GBA SD seq] mismatch_address="), myAddress);
         if (!myFile.seek(0)) {
-          print_FatalError(F("GBA SD sequential rewind failed"));
+          print_FatalError(UI_TEXT("GBA SD sequential rewind failed"));
         }
         myAddress = 0;
 #if OPTION_GBA_SD_CRC_MODE != 0
@@ -1573,7 +1573,7 @@ void readROM_GBA() {
 #endif
     bool fastFused = false;
     if (fastEnabled && !fastCrc.prepare(fastData, myAddress, cartSize, needsPadding))
-      print_FatalError(F("GBA FASTCRC block order"));
+      print_FatalError(UI_TEXT("GBA FASTCRC block order"));
 #endif
 
     // Write to SD
@@ -1605,7 +1605,7 @@ void readROM_GBA() {
       sdPrefetched = sd.finishPhysicalWritePrefetch(written);
       if (written != 512) {
         PcLink::releaseSdFastPrefetch(extra);
-        print_FatalError(F("GBA SD prefetch write failed"));
+        print_FatalError(UI_TEXT("GBA SD prefetch write failed"));
       }
 #if OPTION_GBA_SD_CRC_MODE == 1
       fastFused = more && sdPrefetched;
@@ -1626,13 +1626,13 @@ void readROM_GBA() {
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
     if (preallocated) {
       if (writeFromSdBuffer(512) != 512)
-        print_FatalError(F("GBA SD preallocated write failed"));
+        print_FatalError(UI_TEXT("GBA SD preallocated write failed"));
     } else
 #endif
 #if OPTION_GBA_SD_CRC_MODE != 0
     if (fastEnabled) {
       if (writeFromSdBuffer(512) != 512)
-        print_FatalError(F("GBA FASTCRC write failed"));
+        print_FatalError(UI_TEXT("GBA FASTCRC write failed"));
     } else
 #endif
     writeSdBufferBlock();
@@ -1674,7 +1674,7 @@ void readROM_GBA() {
 
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
   if (preallocated && (currentFilePosition() != cartSize || currentFileLength() != cartSize))
-    print_FatalError(F("GBA SD preallocated length mismatch"));
+    print_FatalError(UI_TEXT("GBA SD preallocated length mismatch"));
 #endif
 
   // Fix unmapped ROM area of cartridges with 32 MB ROM + EEPROM save type
@@ -1688,7 +1688,7 @@ void readROM_GBA() {
 #if defined(HW3) && !defined(ENABLE_LCD) && SPI_DRIVER_SELECT == 3 && OPTION_GBA_SD_SEQ_READ && OPTION_GBA_SD_PREALLOCATE
     if (preallocated) {
       if (!myFile.seek(0x1FFFEFF) || readIntoSdBuffer(1) != 1)
-        print_FatalError(F("GBA SD padding read failed"));
+        print_FatalError(UI_TEXT("GBA SD padding read failed"));
     } else {
 #endif
       myFile.seek(0x1FFFEFF);
@@ -1702,7 +1702,7 @@ void readROM_GBA() {
     if (preallocated) {
       if (writeFromSdBuffer(256) != 256 || currentFilePosition() != cartSize ||
           currentFileLength() != cartSize)
-        print_FatalError(F("GBA SD padding write failed"));
+        print_FatalError(UI_TEXT("GBA SD padding write failed"));
     } else
 #endif
       writeFromSdBuffer(256);
@@ -1720,7 +1720,7 @@ void readROM_GBA() {
   if (restoreSharedSpi) {
     if (!sd.setPhysicalDedicatedSpi(false)) {
       // Do not silently continue with an unknown bus state or approve a dump.
-      print_FatalError(F("GBA SD SPI restore failed"));
+      print_FatalError(UI_TEXT("GBA SD SPI restore failed"));
 #if OPTION_GBA_SD_CRC_MODE != 0
       return false;
 #else
@@ -1823,7 +1823,7 @@ boolean compare_checksum_GBA() {
 #else
   if (!sd.chdir(folder) && strict) {
 #endif
-    print_Error(F("GBA FASTCRC header directory"));
+    print_Error(UI_TEXT("GBA FASTCRC header directory"));
     return 0;
   }
 #endif
@@ -1838,7 +1838,7 @@ boolean compare_checksum_GBA() {
       // FAST requires a complete header read from the saved file.
       if (readIntoSdBuffer(512) != 512) {
         closeCurrentFile();
-        print_Error(F("GBA FASTCRC header read failed"));
+        print_Error(UI_TEXT("GBA FASTCRC header read failed"));
         return 0;
       }
 #endif
@@ -1859,7 +1859,7 @@ boolean compare_checksum_GBA() {
     print_Msg(calcChecksumStr);
 
     if (strcmp(calcChecksumStr, checksumStr) == 0) {
-      println_Msg(FS(SharedFlashText::textOK));
+      println_Msg(UI_SHARED(textOK));
       updateSdVerifyDisplay();
       return 1;
     } else {
@@ -1869,7 +1869,7 @@ boolean compare_checksum_GBA() {
   }
   // Else show error
   else {
-    print_Error(F("Failed to open rom"));
+    print_Error(UI_TEXT("Failed to open rom"));
     return 0;
   }
 }
@@ -2315,7 +2315,7 @@ boolean blankcheckFLASH_GBA(uint32_t flashSize) {
     // Check buffer
     for (uint32_t currByte = 0; currByte < 512 && (currByte + currAddress) < flashSize; currByte++) {
       if (sdBuffer[currByte] != 0xFF) {
-        print_Error(FS(SharedFlashText::textEraseFailed));
+        print_Error(UI_SHARED(textEraseFailed));
         blank = 0;
         break;
       }
@@ -2423,7 +2423,7 @@ void writeFLASH_GBA(boolean browseFile, uint32_t flashSize, uint32_t pos, boolea
     browseRootFileWithPathAndClear(FS(SharedFlashText::textSelectFlaFile));
   }
 
-  printAndRefresh(FS(SharedFlashText::textWritingFlash));
+  printAndRefresh(UI_SHARED(textWritingFlash));
 
   //open file on sd card
   if (openSelectedFileForRead()) {
@@ -2479,7 +2479,7 @@ unsigned long verifyFLASH_GBA(uint32_t flashSize, uint32_t pos) {
   setupSaveReadR42_GBA();
 
   // Signal beginning of process
-  printAndRefresh(F("Verify..."));
+  printAndRefresh(UI_TEXT("Verify..."));
 
   unsigned long wrError = 0;
 
@@ -2511,7 +2511,7 @@ unsigned long verifyFLASH_GBA(uint32_t flashSize, uint32_t pos) {
     printOkLine();
   } else {
     print_Msg(wrError);
-    print_Error(F(" Errors"));
+    print_Error(UI_TEXT(" Errors"));
   }
 
   return wrError;
@@ -2525,7 +2525,7 @@ void writeEeprom_GBA(word eepSize) {
   // Launch Filebrowser
   browseRootFileWithPathAndClear(FS(SharedFlashText::textSelectEepFile));
 
-  printAndRefresh(FS(SharedFlashText::textWritingEEPROM));
+  printAndRefresh(UI_SHARED(textWritingEEPROM));
 
   //open file on sd card
   if (openSelectedFileForRead()) {
@@ -2837,9 +2837,9 @@ static void showUnknownFlashVoltage_GBA() __attribute__((noinline, noreturn));
 static void showUnknownFlashVoltage_GBA() {
   println_Msg(FS(SharedFlashText::textError));
   printBlankLine();
-  println_Msg(FS(SharedFlashText::textUnknownFlash));
+  println_Msg(UI_SHARED(textUnknownFlash));
   showFlashIdAndBlank();
-  print_FatalError(FS(SharedFlashText::textCheckVoltage));
+  print_FatalError(UI_SHARED(textCheckVoltage));
 }
 
 void idFlashrom_GBA() {
@@ -3195,10 +3195,10 @@ byte selectBlockNumber(boolean option) {
   display.setCursor(0, 56);  // Display selection at bottom
 #endif
   if (option) {
-    print_Msg(FS(SharedFlashText::textBlockNumber));
+    print_Msg(UI_SHARED(textBlockNumber));
     println_Msg(blockNumber);
   } else {
-    print_Msg(FS(SharedFlashText::textFilesize));
+    print_Msg(UI_SHARED(textFilesize));
     print_Msg(blockNumber);
     println_Msg(FS(SharedFlashText::unitMB));
   }
@@ -3316,39 +3316,39 @@ void flashRepro_GBA(boolean option) {
 
   if ((flashid == 0x8802) || (flashid == 0x8816) || (flashid == 0x227E) || (flashid == 0x8812)) {
     byte blockNum = 0;
-    print_Msg(FS(SharedFlashText::textID));
+    print_Msg(UI_SHARED(textID));
     print_Msg(flashid_str);
-    print_Msg(FS(SharedFlashText::textSize));
+    print_Msg(UI_SHARED(textSize));
     printMebibytes(cartSize);
     println_Msg(FS(SharedFlashText::unitMB));
     // MX29GL128E or MSP55LV128(N)
     if (flashid == 0x227E) {
       // MX is 0xC2 and MSP55LV128 is 0x4 and MSP55LV128N 0x1
       if (romType == 0xC2) {
-        println_Msg(F("Macronix MX29GL128E"));
+        println_Msg(UI_TEXT("Macronix MX29GL128E"));
       } else if ((romType == 0x1) || (romType == 0x4)) {
-        println_Msg(F("Fujitsu MSP55LV128N"));
+        println_Msg(UI_TEXT("Fujitsu MSP55LV128N"));
       } else if ((romType == 0x89)) {
-        println_Msg(F("Intel PC28F256M29"));
+        println_Msg(UI_TEXT("Intel PC28F256M29"));
       } else if ((romType == 0x20)) {
-        println_Msg(F("ST M29W128GH"));
+        println_Msg(UI_TEXT("ST M29W128GH"));
       } else {
-        print_Msg(F("romType: 0x"));
+        print_Msg(UI_TEXT("romType: 0x"));
         println_Msg(romType, HEX);
-        print_FatalError(F("Unknown manufacturer"));
+        print_FatalError(UI_TEXT("Unknown manufacturer"));
       }
     }
     // Intel 4000L0YBQ0
     else if (flashid == 0x8802) {
-      println_Msg(F("Intel 4000L0YBQ0"));
+      println_Msg(UI_TEXT("Intel 4000L0YBQ0"));
     }
     // Intel 4400L0ZDQ0
     else if (flashid == 0x8816) {
-      println_Msg(FS(SharedFlashText::textIntel4400L0ZDQ0));
+      println_Msg(UI_SHARED(textIntel4400L0ZDQ0));
     }
     // F0088H0
     else if (flashid == 0x8812) {
-      println_Msg(F("F0088H0"));
+      println_Msg(UI_TEXT("F0088H0"));
     }
     printEmptyRamLine();
     showEraseReproWarning();
@@ -3369,7 +3369,7 @@ void flashRepro_GBA(boolean option) {
     if (openSelectedFileForRead()) {
       // Get rom size from file
       storeCurrentFileSize();
-      print_Msg(FS(SharedFlashText::textFileSize));
+      print_Msg(UI_SHARED(textFileSize));
       printMebibytes(fileSize);
       printLineAndRefresh(FS(SharedFlashText::unitMB));
 

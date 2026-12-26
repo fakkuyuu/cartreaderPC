@@ -23,14 +23,14 @@ bool openFileOnSD() {
       display_Clear();
       println_Msg(filePath);
       printBlankLine();
-      print_Msg(F("File:"));
+      print_Msg(UI_TEXT("File:"));
       print_Msg(FS(FSTRING_SPACE));
       print_Msg(FS(FSTRING_SPACE));
       print_Msg(FS(FSTRING_SPACE));
       print_Msg(FS(FSTRING_SPACE));
       print_Msg(fileSize);
       printBytesLine();
-      print_Msg(F("Flash:"));
+      print_Msg(UI_TEXT("Flash:"));
       print_Msg(FS(FSTRING_SPACE));
       print_Msg(flashSize);
       printBytesLine();
@@ -57,19 +57,19 @@ bool openFlashFile() {
 static bool applyCFIQueryMode(const char* cfiQRYx8, const char* cfiQRYx16) __attribute__((noinline));
 static bool applyCFIQueryMode(const char* cfiQRYx8, const char* cfiQRYx16) {
   if (strcmp(cfiQRYx8, "515259") == 0) {
-    println_Msg(FS(SharedFlashText::textNormalCFIX8Mode));
+    println_Msg(UI_SHARED(textNormalCFIX8Mode));
     flashX16Mode = false;
     flashSwitchLastBits = false;
   } else if (strcmp(cfiQRYx8, "52515A") == 0) {
-    println_Msg(FS(SharedFlashText::textSwitchedCFIX8Mode));
+    println_Msg(UI_SHARED(textSwitchedCFIX8Mode));
     flashX16Mode = false;
     flashSwitchLastBits = true;
   } else if (strcmp(cfiQRYx16, "515259") == 0) {
-    println_Msg(FS(SharedFlashText::textNormalCFIX16Mode));
+    println_Msg(UI_SHARED(textNormalCFIX16Mode));
     flashX16Mode = true;
     flashSwitchLastBits = false;
   } else if (strcmp(cfiQRYx16, "52515A") == 0) {
-    println_Msg(FS(SharedFlashText::textSwitchedCFIX16Mode));
+    println_Msg(UI_SHARED(textSwitchedCFIX16Mode));
     flashX16Mode = true;
     flashSwitchLastBits = true;
   } else {
@@ -90,19 +90,19 @@ static byte reproCfiKindR10(word q, word r, word y) {
 static bool applyReproCfiModeR10(byte x8, byte x16) __attribute__((noinline,noclone));
 static bool applyReproCfiModeR10(byte x8, byte x16) {
   if (x8 == 1) {
-    println_Msg(FS(SharedFlashText::textNormalCFIX8Mode));
+    println_Msg(UI_SHARED(textNormalCFIX8Mode));
     flashX16Mode = false;
     flashSwitchLastBits = false;
   } else if (x8 == 2) {
-    println_Msg(FS(SharedFlashText::textSwitchedCFIX8Mode));
+    println_Msg(UI_SHARED(textSwitchedCFIX8Mode));
     flashX16Mode = false;
     flashSwitchLastBits = true;
   } else if (x16 == 1) {
-    println_Msg(FS(SharedFlashText::textNormalCFIX16Mode));
+    println_Msg(UI_SHARED(textNormalCFIX16Mode));
     flashX16Mode = true;
     flashSwitchLastBits = false;
   } else if (x16 == 2) {
-    println_Msg(FS(SharedFlashText::textSwitchedCFIX16Mode));
+    println_Msg(UI_SHARED(textSwitchedCFIX16Mode));
     flashX16Mode = true;
     flashSwitchLastBits = true;
   } else {
@@ -287,7 +287,7 @@ void readOnlyMode() {
   display_Clear();
   printBlankLine();
   printBlankLine();
-  println_Msg(F("Read-only Mode!"));
+  println_Msg(UI_TEXT("Read-only Mode!"));
   printBlankLine();
   blankLineAndUpdate();
 }
@@ -309,12 +309,12 @@ void flashromMenu8() {
 
     case 1:
       if (flashromType != 0) {
-        clearAndPrintFlashLine(FS(SharedFlashText::textWarningThisWillErase));
-        println_Msg(F("your flashrom/repro"));
+        clearAndPrintFlashLine(UI_SHARED(textWarningThisWillErase));
+        println_Msg(UI_TEXT("your flashrom/repro"));
         promptAndWaitForButton();
         rgbLed(black_color);
         printBlankLine();
-        printLineAndRefresh(FS(SharedFlashText::textPleaseWait));
+        printLineAndRefresh(UI_SHARED(textPleaseWait));
         time = millis();
 
         switch (flashromType) {
@@ -323,7 +323,7 @@ void flashromMenu8() {
           case 3: eraseFlash28FXXX(); break;
         }
 
-        printLineAndRefresh(F("Flashrom erased"));
+        printLineAndRefresh(UI_TEXT("Flashrom erased"));
         resetFlash8();
       } else {
         readOnlyMode();
@@ -383,7 +383,7 @@ void flashromMenu8() {
       time = 0;
       display_Clear();
       resetFlash8();
-      println_Msg(FS(SharedFlashText::textIDFlashrom));
+      println_Msg(UI_SHARED(textIDFlashrom));
       switch (flashromType) {
         case 0: break;
         case 1: idFlash29F032(); break;
@@ -411,7 +411,7 @@ void flashromMenu8() {
       break;
   }
   if (time != 0) {
-    print_Msg(FS(SharedFlashText::textOperationTook));
+    print_Msg(UI_SHARED(textOperationTook));
     print_Msg((millis() - time) / 1000, DEC);
     printLineAndRefresh(F("s"));
   }
@@ -441,7 +441,7 @@ void flashromMenu16() {
       time = millis();
       resetFlash16();
       eraseFlash16();
-      printLineAndRefresh(F("Flashrom erased."));
+      printLineAndRefresh(UI_TEXT("Flashrom erased."));
       break;
 
     case 2:
@@ -472,7 +472,7 @@ void flashromMenu16() {
 
     case 4:
       time = 0;
-      clearAndPrintFlashLine(FS(SharedFlashText::textIDFlashrom));
+      clearAndPrintFlashLine(UI_SHARED(textIDFlashrom));
       idFlash16();
       printBlankLine();
       printFlash16(40);
@@ -495,7 +495,7 @@ void flashromMenu16() {
       break;
   }
   if (time != 0) {
-    print_Msg(F("Operation took: "));
+    print_Msg(UI_TEXT("Operation took: "));
     print_Msg((millis() - time) / 1000, DEC);
     printLineAndRefresh(F("s"));
   }
@@ -556,7 +556,7 @@ void epromMenu() {
       break;
   }
   if (time != 0) {
-    print_Msg(F("Operation took: "));
+    print_Msg(UI_TEXT("Operation took: "));
     print_Msg((millis() - time) / 1000, DEC);
     printLineAndRefresh(F("s"));
   }
@@ -600,10 +600,10 @@ byte selectFlashtype(boolean option) {
   display.setCursor(0, 56);  // Display selection at bottom
 #endif
   if (option) {
-    print_Msg(F("Flash Type: "));
+    print_Msg(UI_TEXT("Flash Type: "));
     println_Msg(selectionByte);
   } else {
-    print_Msg(F("Flash Size: "));
+    print_Msg(UI_TEXT("Flash Size: "));
     print_Msg(selectionByte);
     println_Msg(FS(SharedFlashText::unitMB));
   }
@@ -619,121 +619,121 @@ void id_Flash8() {
   // Print start screen
 idtheflash:
   clearAndUpdateDisplay();
-  println_Msg(FS(SharedFlashText::textFlashromWriter8bit));
+  println_Msg(UI_SHARED(textFlashromWriter8bit));
   printEmptyRamLine();
   printEmptyRamLine();
-  print_Msg(FS(SharedFlashText::textFlashID));
+  print_Msg(UI_SHARED(textFlashID));
   println_Msg(flashid_str);
 
   if (flashid == 0xC2F1) {
-    println_Msg(FS(SharedFlashText::textMX29F1610Detected));
+    println_Msg(UI_SHARED(textMX29F1610Detected));
     flashSize = 2097152;
     flashromType = 2;
   } else if (flashid == 0xC2F3) {
-    println_Msg(FS(SharedFlashText::textMX29F1601Detected));
+    println_Msg(UI_SHARED(textMX29F1601Detected));
     flashSize = 2097152;
     flashromType = 2;
   } else if (flashid == 0xC2F9) {
-    println_Msg(FS(SharedFlashText::textMX29L3211Detected));
+    println_Msg(UI_SHARED(textMX29L3211Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 4194304;
     flashromType = 2;
   } else if ((flashid == 0xC2C4) || (flashid == 0xC249)) {
-    println_Msg(FS(SharedFlashText::textMX29LV160Detected));
+    println_Msg(UI_SHARED(textMX29LV160Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 2097152;
     flashromType = 2;
   } else if ((flashid == 0xC2A7) || (flashid == 0xC2A8)) {
-    println_Msg(FS(SharedFlashText::textMX29LV320Detected));
+    println_Msg(UI_SHARED(textMX29LV320Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 4194304;
     flashromType = 2;
   } else if ((flashid == 0xC2C9) || (flashid == 0xC2CB)) {
-    println_Msg(FS(SharedFlashText::textMX29LV640Detected));
+    println_Msg(UI_SHARED(textMX29LV640Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 8388608;
     flashromType = 2;
   } else if ((flashid == 0x0149) || (flashid == 0x01C4)) {
-    println_Msg(FS(SharedFlashText::textAM29LV160Detected));
+    println_Msg(UI_SHARED(textAM29LV160Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 2097152;
     flashromType = 2;
   } else if ((flashid == 0x01F9) || (flashid == 0x01F6)) {
-    println_Msg(FS(SharedFlashText::textAM29LV320Detected));
+    println_Msg(UI_SHARED(textAM29LV320Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 4194304;
     flashromType = 2;
   } else if (flashid == 0x01D7) {
-    println_Msg(FS(SharedFlashText::textAM29LV640Detected));
+    println_Msg(UI_SHARED(textAM29LV640Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 8388608;
     flashromType = 2;
   } else if (flashid == 0x0141) {
-    println_Msg(F("AM29F032B detected"));
+    println_Msg(UI_TEXT("AM29F032B detected"));
     flashSize = 4194304;
     flashromType = 1;
   } else if (flashid == 0x01AD) {
-    println_Msg(F("AM29F016B detected"));
+    println_Msg(UI_TEXT("AM29F016B detected"));
     flashSize = 2097152;
     flashromType = 1;
   } else if (flashid == 0x20AD) {
-    println_Msg(F("AM29F016D detected"));
+    println_Msg(UI_TEXT("AM29F016D detected"));
     flashSize = 2097152;
     flashromType = 1;
   } else if (flashid == 0x04AD) {
-    println_Msg(F("MBM29F016A detected"));
+    println_Msg(UI_TEXT("MBM29F016A detected"));
     flashSize = 2097152;
     flashromType = 1;
   } else if (flashid == 0x04D4) {
-    println_Msg(F("MBM29F033C detected"));
+    println_Msg(UI_TEXT("MBM29F033C detected"));
     flashSize = 4194304;
     flashromType = 1;
   } else if (flashid == 0x04D5) {
-    println_Msg(F("MBM29F080C detected"));
+    println_Msg(UI_TEXT("MBM29F080C detected"));
     flashSize = 1048576;
     flashromType = 1;
   } else if (flashid == 0x0458) {
-    println_Msg(F("MBM29F800BA detected"));
+    println_Msg(UI_TEXT("MBM29F800BA detected"));
     flashSize = 1048576;
     flashromType = 2;
   } else if (flashid == 0x01AB) {
-    println_Msg(F("AM29F400AB detected"));
+    println_Msg(UI_TEXT("AM29F400AB detected"));
     flashSize = 131072 * 4;
     flashromType = 2;
   } else if (flashid == 0x0423) {
-    println_Msg(F("MBM29F400TC detected"));
+    println_Msg(UI_TEXT("MBM29F400TC detected"));
     flashSize = 131072 * 4;
     flashromType = 2;
   } else if (flashid == 0x0422) {
-    println_Msg(F("MBM29F400BC detected"));
+    println_Msg(UI_TEXT("MBM29F400BC detected"));
     flashSize = 131072 * 4;
     flashromType = 2;
   } else if (flashid == 0x0158) {
-    println_Msg(F("AM29F800BB detected"));
+    println_Msg(UI_TEXT("AM29F800BB detected"));
     flashSize = 1048576;
     flashromType = 2;
   } else if (flashid == 0x01A3) {
-    println_Msg(F("AM29LV033C detected"));
+    println_Msg(UI_TEXT("AM29LV033C detected"));
     flashSize = 131072 * 32;
     flashromType = 1;
   } else if (flashid == 0x017E) {
     // S29GL032M
     if (readByte_Flash(28) == 0x1A) {
-      println_Msg(F("S29GL032M detected"));
+      println_Msg(UI_TEXT("S29GL032M detected"));
       flashSize = 4194304;
       sectorSize = 65536;
       bufferSize = 32;
     }
     // S29GL064M
     else if (readByte_Flash(28) == 0x10) {
-      println_Msg(F("S29GL064M detected"));
+      println_Msg(UI_TEXT("S29GL064M detected"));
       flashSize = 8388608;
       sectorSize = 65536;
       bufferSize = 32;
     }
     // Unknown S29GL type
     else {
-      println_Msg(F("Unknown S29GL Type"));
+      println_Msg(UI_TEXT("Unknown S29GL Type"));
       flashSize = 8388608;
       sectorSize = 65536;
       bufferSize = 32;
@@ -742,15 +742,15 @@ idtheflash:
     flashromType = 2;
   } else if (flashid == 0xB088) {
     // LH28F016SUT
-    println_Msg(F("LH28F016SUT detected"));
-    println_Msg(F("ATTENTION 3/5 setting"));
+    println_Msg(UI_TEXT("LH28F016SUT detected"));
+    println_Msg(UI_TEXT("ATTENTION 3/5 setting"));
     flashSize = 2097152;
     sectorSize = 65536;
     bufferSize = 256;
     flashromType = 3;
   } else if ((flashid == 0x8916) || (flashid == 0x8917) || (flashid == 0x8918)) {
     // E28FXXXJ3A
-    print_Msg(F("E28F"));
+    print_Msg(UI_TEXT("E28F"));
     switch (flashid & 0x00f0) {
       case 0x60:
         flashSize = 131072 * 32;
@@ -765,20 +765,20 @@ idtheflash:
         print_Msg(F("128"));
         break;
     }
-    println_Msg(F("J3A detected"));
+    println_Msg(UI_TEXT("J3A detected"));
     sectorSize = 131072;
     bufferSize = 32;
     flashromType = 3;
   } else if (flashid == 0xBFB7) {
-    println_Msg(F("39F040 detected"));
+    println_Msg(UI_TEXT("39F040 detected"));
     flashSize = 524288;
     flashromType = 1;
   } else if (flashid == 0xBFB6) {
-    println_Msg(F("39F020 detected"));
+    println_Msg(UI_TEXT("39F020 detected"));
     flashSize = 262144;
     flashromType = 1;
   } else if (flashid == 0xBFB5) {
-    println_Msg(F("39F010 detected"));
+    println_Msg(UI_TEXT("39F010 detected"));
     flashSize = 131072;
     flashromType = 1;
   } else if (secondID == 1) {
@@ -801,14 +801,14 @@ idtheflash:
     goto idtheflash;
   } else {
     // ID not found
-    clearAndPrintFlashLine(FS(SharedFlashText::textFlashromWriter8bit));
+    clearAndPrintFlashLine(UI_SHARED(textFlashromWriter8bit));
     printEmptyRamLine();
-    print_Msg(FS(SharedFlashText::textIDType1));
+    print_Msg(UI_SHARED(textIDType1));
     println_Msg(vendorID);
-    print_Msg(FS(SharedFlashText::textIDType2));
+    print_Msg(UI_SHARED(textIDType2));
     println_Msg(flashid_str);
     printEmptyRamLine();
-    println_Msg(FS(SharedFlashText::textUNKNOWNFLASHROM));
+    println_Msg(UI_SHARED(textUNKNOWNFLASHROM));
     printEmptyRamLine();
     // Prints string out of the common strings array either with or without newline
     print_Error(press_button_STR);
@@ -821,7 +821,7 @@ idtheflash:
     sprintf(flashid_str, "%04X", 0);
 
     // print first 40 bytes of flash
-    clearAndPrintFlashLine(FS(SharedFlashText::textFirst40Bytes));
+    clearAndPrintFlashLine(UI_SHARED(textFirst40Bytes));
     printBlankLine();
     printFlash(40);
     resetFlash8();
@@ -840,61 +840,61 @@ void id_Flash16() {
   resetFlash16();
 
   clearAndUpdateDisplay();
-  println_Msg(F("Flashrom Writer 16bit"));
+  println_Msg(UI_TEXT("Flashrom Writer 16bit"));
   printEmptyRamLine();
-  print_Msg(FS(SharedFlashText::textFlashID));
+  print_Msg(UI_SHARED(textFlashID));
   println_Msg(flashid_str);
   if (flashid == 0xC2F1) {
-    println_Msg(FS(SharedFlashText::textMX29F1610Detected));
+    println_Msg(UI_SHARED(textMX29F1610Detected));
     printEmptyRamLine();
     flashSize = 2097152;
     flashromType = 2;
   } else if (flashid == 0xC2F3) {
-    println_Msg(FS(SharedFlashText::textMX29F1601Detected));
+    println_Msg(UI_SHARED(textMX29F1601Detected));
     flashSize = 2097152;
     flashromType = 2;
   } else if (flashid == 0xC2F9) {
-    println_Msg(FS(SharedFlashText::textMX29L3211Detected));
+    println_Msg(UI_SHARED(textMX29L3211Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 4194304;
     flashromType = 2;
   } else if ((flashid == 0xC2C4) || (flashid == 0xC249)) {
-    println_Msg(FS(SharedFlashText::textMX29LV160Detected));
+    println_Msg(UI_SHARED(textMX29LV160Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 2097152;
     flashromType = 2;
   } else if ((flashid == 0xC2A7) || (flashid == 0xC2A8)) {
-    println_Msg(FS(SharedFlashText::textMX29LV320Detected));
+    println_Msg(UI_SHARED(textMX29LV320Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 4194304;
     flashromType = 2;
   } else if ((flashid == 0xC2C9) || (flashid == 0xC2CB)) {
-    println_Msg(FS(SharedFlashText::textMX29LV640Detected));
+    println_Msg(UI_SHARED(textMX29LV640Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 8388608;
     flashromType = 2;
   } else if ((flashid == 0x0149) || (flashid == 0x01C4)) {
-    println_Msg(FS(SharedFlashText::textAM29LV160Detected));
+    println_Msg(UI_SHARED(textAM29LV160Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 2097152;
     flashromType = 2;
   } else if ((flashid == 0x01F9) || (flashid == 0x01F6)) {
-    println_Msg(FS(SharedFlashText::textAM29LV320Detected));
+    println_Msg(UI_SHARED(textAM29LV320Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 4194304;
     flashromType = 2;
   } else if (flashid == 0x01D7) {
-    println_Msg(FS(SharedFlashText::textAM29LV640Detected));
+    println_Msg(UI_SHARED(textAM29LV640Detected));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 8388608;
     flashromType = 2;
   } else if (flashid == 0xC2FC) {
-    println_Msg(F("MX26L6420 detected"));
+    println_Msg(UI_TEXT("MX26L6420 detected"));
     println_Msg(FS(ATTENTION_3_3V));
     flashSize = 8388608;
     flashromType = 2;
   } else {
-    print_FatalError(FS(SharedFlashText::textUnknownFlashrom));
+    print_FatalError(UI_SHARED(textUnknownFlashrom));
     printEmptyRamLine();
   }
   printEmptyRamLine();
@@ -1669,7 +1669,7 @@ void writeFlash29F032() {
       }
       interrupts();
       if (blockfailcnt > 0) {
-        print_Msg(F("Failures at "));
+        print_Msg(UI_TEXT("Failures at "));
         print_Msg(currByte);
         print_Msg(F(": "));
         print_Msg(blockfailcnt);
@@ -2227,10 +2227,10 @@ void blankcheck_Flash() {
       blinkLED();
   }
   if (blank) {
-    printLineAndRefresh(F("Flashrom is empty"));
+    printLineAndRefresh(UI_TEXT("Flashrom is empty"));
   } else {
     printBlankLine();
-    print_Error(FS(SharedFlashText::textErrorNotBlank));
+    print_Error(UI_SHARED(textErrorNotBlank));
   }
 }
 
@@ -2275,7 +2275,7 @@ void verifyFlash(byte currChip, byte totalChips, boolean reversed) {
         blinkLED();
     }
     if (blank == 0) {
-      printLineAndRefresh(FS(SharedFlashText::textFlashromVerifiedOK));
+      printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
     } else {
       print_STR(error_STR, 0);
       print_Msg(blank);
@@ -2313,7 +2313,7 @@ void readFlash() {
 
   // Close the file:
   closeCurrentFile();
-  printLineAndRefresh(FS(SharedFlashText::textFinishedReading));
+  printLineAndRefresh(UI_SHARED(textFinishedReading));
 }
 
 void printFlash(int numBytes) {
@@ -2456,7 +2456,7 @@ void eraseFlash16() {
 
 static void blankcheckWordP52(bool eprom) {
 
-  printLineAndRefresh(FS(SharedFlashText::textPleaseWait));
+  printLineAndRefresh(UI_SHARED(textPleaseWait));
 
   blank = 1;
   if (eprom) {
@@ -2475,9 +2475,9 @@ static void blankcheckWordP52(bool eprom) {
     }
   }
   if (blank) {
-    printLineAndRefresh(FS(SharedFlashText::textFlashromIsEmpty));
+    printLineAndRefresh(UI_SHARED(textFlashromIsEmpty));
   } else {
-    print_Error(FS(SharedFlashText::textErrorNotBlank));
+    print_Error(UI_SHARED(textErrorNotBlank));
   }
 }
 
@@ -2503,11 +2503,11 @@ void verifyFlash16() {
       d = 0;
     }
     if (blank == 0) {
-      printLineAndRefresh(FS(SharedFlashText::textFlashromVerifiedOK));
+      printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
     } else {
-      println_Msg(FS(SharedFlashText::textVerificationERROR));
+      println_Msg(UI_SHARED(textVerificationERROR));
       print_Msg(blank);
-      print_Error(F("B did not verify."));
+      print_Error(UI_TEXT("B did not verify."));
       display_Update();
     }
     // Close the file:
@@ -2538,7 +2538,7 @@ void readFlash16() {
 
   // Close the file:
   closeCurrentFile();
-  printLineAndRefresh(F("Finished reading."));
+  printLineAndRefresh(UI_TEXT("Finished reading."));
 }
 
 void printFlash16(int numBytes) {
@@ -2776,7 +2776,7 @@ void read_Eprom() {
 
   // Close the file:
   closeCurrentFile();
-  printLineAndRefresh(F("Finished reading."));
+  printLineAndRefresh(UI_TEXT("Finished reading."));
 }
 
 void write_Eprom() {
@@ -2808,13 +2808,13 @@ void write_Eprom() {
           checkWord = writeWord_Eprom(currWord + c, myWord);
           // Check for fail
           if (n == 25) {
-            print_Msg(F("Program Error 0x"));
+            print_Msg(UI_TEXT("Program Error 0x"));
             println_Msg(currWord + c, HEX);
             print_Msg(F("0x"));
             print_Msg(readWord_Eprom(currWord + c), HEX);
-            print_Msg(F(" != 0x"));
+            print_Msg(UI_TEXT(" != 0x"));
             println_Msg(myWord, HEX);
-            print_FatalError(F("Press button to reset"));
+            print_FatalError(UI_TEXT("Press button to reset"));
           }
           n++;
         } while (checkWord != myWord);
@@ -2844,11 +2844,11 @@ void verify_Eprom() {
       d = 0;
     }
     if (blank == 0) {
-      printLineAndRefresh(F("Eprom verified OK"));
+      printLineAndRefresh(UI_TEXT("Eprom verified OK"));
     } else {
-      println_Msg(FS(SharedFlashText::textVerificationERROR));
+      println_Msg(UI_SHARED(textVerificationERROR));
       print_Msg(blank);
-      print_Error(F(" words did not verify."));
+      print_Error(UI_TEXT(" words did not verify."));
       display_Update();
     }
     // Close the file:
@@ -2946,7 +2946,7 @@ void identifyCFI_Flash() {
     startCFIMode_Flash(true);
     sprintf(cfiQRYx16, "%02X%02X%02X", readByte_Flash(0x10), readByte_Flash(0x11), readByte_Flash(0x12));
     if (!applyCFIQueryMode("", cfiQRYx16)) {
-      println_Msg(FS(SharedFlashText::textCFIQueryFailed));
+      println_Msg(UI_SHARED(textCFIQueryFailed));
       print_STR(press_button_STR, 0);
       updateDisplayAndWait();
       resetArduino();
@@ -3062,7 +3062,7 @@ void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {
     if ((flashSize == 8388608) && (fileSize < 6291456) && reversed) {
       printBlankLine();
       print_STR(error_STR, 0);
-      print_FatalError(F("ROM file not ExROM"));
+      print_FatalError(UI_TEXT("ROM file not ExROM"));
     }
     display_Update();
 
@@ -3078,7 +3078,7 @@ void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {
     dataIn8();
 
     fixedDelayMs<100>();
-    printLineAndRefresh(FS(SharedFlashText::textErasing));
+    printLineAndRefresh(UI_SHARED(textErasing));
 
     // Erase flash
     dataOut();
@@ -3091,7 +3091,7 @@ void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {
     // Adjust filesize to fit flashchip
     adjustFileSizeOffset(currChip, totalChips, reversed);
 
-    print_Msg(F("Writing flash"));
+    print_Msg(UI_TEXT("Writing flash"));
 
     // File offset indicator for SNES repros with multiple chips
     if ((totalChips > 1) || reversed) {
@@ -3106,19 +3106,19 @@ void writeCFI_Flash(byte currChip, byte totalChips, boolean reversed) {
 
       switch (myFile.curPosition() / 1024 / 1024UL) {
         case 0:
-          println_Msg(F("[A]BCD"));
+          println_Msg(UI_TEXT("[A]BCD"));
           break;
 
         case 2:
-          println_Msg(F("A[B]CD"));
+          println_Msg(UI_TEXT("A[B]CD"));
           break;
 
         case 4:
-          println_Msg(F("AB[C]D"));
+          println_Msg(UI_TEXT("AB[C]D"));
           break;
 
         case 6:
-          println_Msg(F("ABC[D]"));
+          println_Msg(UI_TEXT("ABC[D]"));
           break;
 
         default:

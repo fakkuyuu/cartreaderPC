@@ -207,7 +207,7 @@ void mdLoadConf() {
           if (segaSram16bit != 0 && segaSram16bit != 1 && segaSram16bit != 2) {
             segaSram16bit = DEFAULT_VALUE_SAVE_TYPE;
           }
-          print_Msg(F("segaSram16bit: "));
+          print_Msg(UI_TEXT("segaSram16bit: "));
           println_Msg(segaSram16bit);
         }
       }
@@ -273,15 +273,15 @@ void mdMenu() {
         idFlash_MD();
         resetFlash_MD();
         if (flashid == 0xC2F1) {
-          println_Msg(FS(SharedFlashText::textMX29F1610Detected));
+          println_Msg(UI_SHARED(textMX29F1610Detected));
           flashSize = 2097152;
         } else if (flashid == 0x017E) {
-          println_Msg(F("S29GL064N detected"));
+          println_Msg(UI_TEXT("S29GL064N detected"));
           flashSize = 4194304;
         } else {
-          print_Msg(FS(SharedFlashText::textFlashID));
+          print_Msg(UI_SHARED(textFlashID));
           println_Msg(flashid_str);
-          print_FatalError(F("Error: Unknown flashrom"));
+          print_FatalError(UI_TEXT("Error: Unknown flashrom"));
         }
         println_Msg("Erasing...");
         display_Update();
@@ -307,7 +307,7 @@ void mdMenu() {
         resetFlashCFI_MD();
         delay(1000);
         display_Clear();
-        println_Msg(FS(SharedFlashText::textVerifying));
+        println_Msg(UI_SHARED(textVerifying));
         verifyFlashCFI_MD();
       }
       PORTH |= (1 << 3);
@@ -361,7 +361,7 @@ void mdCartMenu() {
             compareCRC("md.txt", 0, 1, 0);
         }
       } else {
-        print_Error(F("Cart has no ROM"));
+        print_Error(UI_TEXT("Cart has no ROM"));
       }
 #ifdef ENABLE_GLOBAL_LOG
       save_log();
@@ -375,7 +375,7 @@ void mdCartMenu() {
       if ((saveType == 1) || (saveType == 2) || (saveType == 3)) {
         changeToStorageRoot();
         if (mainMenu == 1) {
-          printLineAndRefresh(F("Reading Sram..."));
+          printLineAndRefresh(UI_TEXT("Reading Sram..."));
           enableSram_MD(1);
           readSram_MD();
           enableSram_MD(0);
@@ -387,7 +387,7 @@ void mdCartMenu() {
           writeErrors = verifySram_MD();
           enableSram_MD(0);
           if (writeErrors == 0) {
-            printLineAndRefresh(FS(SharedFlashText::textSramVerifiedOK));
+            printLineAndRefresh(UI_SHARED(textSramVerifiedOK));
           } else {
             showVerificationErrorCount(writeErrors);
           }
@@ -401,7 +401,7 @@ void mdCartMenu() {
           writeEEP_MD();
         }
       } else {
-        print_Error(FS(SharedFlashText::textCartHasNoSave));
+        print_Error(UI_SHARED(textCartHasNoSave));
       }
       if (mainMenu == 1) sdHostFinish();
       break;
@@ -451,7 +451,7 @@ void segaCDMenu() {
           writeBram_MD();
         }
       } else {
-        print_Error(FS(SharedFlashText::textNotCDBackupRAMCart));
+        print_Error(UI_SHARED(textNotCDBackupRAMCart));
       }
       break;
 
@@ -927,16 +927,16 @@ void applyMdIdFixes(const char* id) {
 
 static void showUnknownSramBase_MD(word sramType) __attribute__((noinline, noreturn));
 static void showUnknownSramBase_MD(word sramType) {
-  print_Msg(F("sramType: "));
+  print_Msg(UI_TEXT("sramType: "));
   print_Msg_PaddedHex16(sramType);
   printBlankLine();
-  print_Msg(F("sramBase: "));
+  print_Msg(UI_TEXT("sramBase: "));
   print_Msg_PaddedHex32(sramBase);
   printBlankLine();
-  print_Msg(F("sramEnd: "));
+  print_Msg(UI_TEXT("sramEnd: "));
   print_Msg_PaddedHex32(sramEnd);
   printBlankLine();
-  print_FatalError(FS(SharedFlashText::textUnknownSramBase));
+  print_FatalError(UI_SHARED(textUnknownSramBase));
 }
 
 // Read adjacent big-endian cartridge header words into a byte buffer.
@@ -1202,16 +1202,16 @@ void getCartInfo_MD() {
     cartSize = cartSize * 2;
   }
 
-  clearAndPrintFlashLine(FS(SharedFlashText::textCartInfo));
+  clearAndPrintFlashLine(UI_SHARED(textCartInfo));
   printSpaceLine();
   showRomNameLine();
   if (bramCheck != 0x00FF) {
-    print_Msg(F("bramCheck: "));
+    print_Msg(UI_TEXT("bramCheck: "));
     print_Msg_PaddedHex16(bramCheck);
     printBlankLine();
   }
   if (bramSize > 0) {
-    print_Msg(F("bramSize(KB): "));
+    print_Msg(UI_TEXT("bramSize(KB): "));
     println_Msg(bramSize >> 10);
   }
   print_Msg(FS(FSTRING_SIZE));
@@ -1225,8 +1225,8 @@ void getCartInfo_MD() {
       printRomMegabits(cartSizeSonic2);
     }
   }
-  println_Msg(FS(SharedFlashText::textMBit));
-  print_Msg(F("ChkS: "));
+  println_Msg(UI_SHARED(textMBit));
+  print_Msg(UI_TEXT("ChkS: "));
   print_Msg_PaddedHex16(chksum);
   if (SnKmode >= 2 && SnKmode <= 5) {
     print_Msg(FS(plus));
@@ -1238,16 +1238,16 @@ void getCartInfo_MD() {
   }
   printBlankLine();
   if (saveType == 4) {
-    print_Msg(F("PcConsole EEPROM: "));
+    print_Msg(UI_TEXT("PcConsole EEPROM: "));
     print_Msg(eepSize * 8 / 1024);
-    println_Msg(FS(SharedFlashText::textKBit));
+    println_Msg(UI_SHARED(textKBit));
   } else {
-    print_Msg(FS(SharedFlashText::textSram));
+    print_Msg(UI_SHARED(textSram));
     if (sramSize > 0) {
       print_Msg(sramSize * 8 / 1024);
-      println_Msg(FS(SharedFlashText::textKBit));
+      println_Msg(UI_SHARED(textKBit));
     } else
-      println_Msg(FS(SharedFlashText::textNone));
+      println_Msg(UI_SHARED(textNone));
   }
   printSpaceLine();
 
@@ -1636,7 +1636,7 @@ void readROM_MD() {
     // If allocation fails, retain the original 512-byte writes using sdBuffer.
     byte* mdBatchBuffer = (byte*)malloc(1024);
     if (!mdBatchBuffer) {
-      println_Msg(F("[MD SD] 1 KiB batch buffer allocation failed; using 512-byte writes"));
+      println_Msg(UI_TEXT("[MD SD] 1 KiB batch buffer allocation failed; using 512-byte writes"));
     }
 
     for (unsigned long currBuffer = 0; currBuffer < cartSize / 2; currBuffer += 512) {
@@ -1744,16 +1744,16 @@ void readROM_MD() {
   }
 
   // Calculate internal checksum
-  printAndRefresh(F("Internal checksum..."));
+  printAndRefresh(UI_TEXT("Internal checksum..."));
   reportMdChecksum(chksum, calcCKS, true);
 
   // More checksums
   if (SnKmode >= 2) {
-    print_Msg(F("Lock-on checksum..."));
+    print_Msg(UI_TEXT("Lock-on checksum..."));
     reportMdChecksum(chksumLockon, calcCKSLockon, false);
   }
   if (SnKmode == 3) {
-    print_Msg(F("Adittional checksum..."));
+    print_Msg(UI_TEXT("Adittional checksum..."));
     reportMdChecksum(chksumSonic2, calcCKSSonic2, false);
   }
 }
@@ -1813,7 +1813,7 @@ void writeSram_MD() {
         writeWord_MD(currByte, data);
       }
     } else {
-      print_Error(FS(SharedFlashText::textUnknownSaveType));
+      print_Error(UI_SHARED(textUnknownSaveType));
     }
 
     // Close the file:
@@ -2065,7 +2065,7 @@ void blankcheck_MD() {
     }
   }
   if (!blank) {
-    print_Error(FS(SharedFlashText::textErrorNotBlank));
+    print_Error(UI_SHARED(textErrorNotBlank));
   }
 }
 
@@ -2097,7 +2097,7 @@ void verifyFlash_MD() {
     blank = 0;
     verifyFlashWordsR3_MD(fileSize, 0, true);
     if (blank == 0) {
-      printLineAndRefresh(FS(SharedFlashText::textFlashromVerifiedOK));
+      printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
     } else {
       showVerificationErrorCount(blank);
     }
@@ -2557,7 +2557,7 @@ static void openMdBackupOutput() {
   // write new folder number back to eeprom
   advanceDumpFolderNumber();
 
-  printLineAndRefresh(FS(SharedFlashText::textReading));
+  printLineAndRefresh(UI_SHARED(textReading));
 
   // Open file on sd card
   if (!openNamedOutputFile()) {
@@ -2742,7 +2742,7 @@ void printRomSize_MD(int index) {
   display_Clear();
   printRomSizeLabel();
   print_Msg(pgm_read_byte(&(MDSize[index])));
-  println_Msg(FS(SharedFlashText::textMbit));
+  println_Msg(UI_SHARED(textMbit));
 #ifdef ENABLE_GLOBAL_LOG
   dont_log = false;
 #endif
@@ -2757,7 +2757,7 @@ void force_cartSize_MD() {
 #endif
   printRomSizeLabel();
   print_Msg(selectedMbit);
-  printLineAndRefresh(FS(SharedFlashText::textMbit));
+  printLineAndRefresh(UI_SHARED(textMbit));
   fixedDelayMs<1000>();
 }
 
@@ -2765,7 +2765,7 @@ void force_cartSize_MD() {
 #ifdef ENABLE_FLASH
 void eraseFlashCFI_MD() {
   for (byte currChip = 0; currChip < totalChipsCFI; currChip++) {
-    print_Msg(F("Erasing Chip"));
+    print_Msg(UI_TEXT("Erasing Chip"));
     printSmallNumber(currChip);
     println_Msg("...");
     display_Update();
@@ -2842,7 +2842,7 @@ void writeCFIChip_MD(byte currChip, unsigned long toFlash, unsigned long fileSiz
   print_STR(flashing_file_STR, 0);
   print_Msg(filePath);
   println_Msg(FS(SharedFlashText::ellipsis));
-  print_Msg(F("Writing"));
+  print_Msg(UI_TEXT("Writing"));
   if (currChip == 0 && toFlash == fileSize)  {
     println_Msg("...");
   } else {
@@ -2888,7 +2888,7 @@ void verifyFlashCFI_MD() {
 }
 
 void verifyFlashCFIChip_MD(byte currChip, unsigned long toVerify) {
-  print_Msg(F("Verifying Chip"));
+  print_Msg(UI_TEXT("Verifying Chip"));
   printSmallNumber(currChip);
   printLineAndRefresh(FS(SharedFlashText::ellipsis));
 
@@ -2897,7 +2897,7 @@ void verifyFlashCFIChip_MD(byte currChip, unsigned long toVerify) {
   verifyFlashWordsR3_MD(toVerify, currChip, false);
 
   if (blank == 0) {
-    printLineAndRefresh(FS(SharedFlashText::textFlashromVerifiedOK));
+    printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
   } else {
     showVerificationErrorCount(blank);
   }
@@ -2910,7 +2910,7 @@ void identifyFlashCFI_MD() {
   if (identifyFlashCFIChip_MD(0) || identifyCFI_29F800_MD(0)) {
     totalFlashSizeCFI += flashSizeCFI[0];
   } else {
-    println_Msg(FS(SharedFlashText::textCFIQueryFailed));
+    println_Msg(UI_SHARED(textCFIQueryFailed));
     resetFlashCFIChip_MD(0);
     print_STR(press_button_STR, 0);
     updateDisplayAndWait();
@@ -2924,7 +2924,7 @@ void identifyFlashCFI_MD() {
   }
 
   if (identifySramCFI_MD(1)) {
-    printLineAndRefresh(F("Chip1 SRAM"));
+    printLineAndRefresh(UI_TEXT("Chip1 SRAM"));
     return;
   }
 
@@ -2981,12 +2981,12 @@ bool identifyFlashCFIChip_MD(byte currChip) {
 
   totalChipsCFI++;
   flashSizeCFI[currChip] = size;
-  print_Msg(FS(SharedFlashText::textChip));
+  print_Msg(UI_SHARED(textChip));
   print_Msg(currChip);
-  print_Msg(F(" CFI "));
+  print_Msg(UI_TEXT(" CFI "));
   print_Msg(size >> 17);
-  println_Msg(F("MBit x16"));
-  print_Msg(F("SN: "));
+  println_Msg(UI_TEXT("MBit x16"));
+  print_Msg(UI_TEXT("SN: "));
   println_Msg(cfiID);
   display_Update();
 
@@ -3008,9 +3008,9 @@ bool identifyCFI_29F800_MD(byte currChip) {
   if (deviceId == 0x2258) {
     totalChipsCFI++;
     flashSizeCFI[currChip] = 1048576;
-    print_Msg(FS(SharedFlashText::textChip));
+    print_Msg(UI_SHARED(textChip));
     printSmallNumber(currChip);
-    printLineAndRefresh(F(" 8MBit 29F800"));
+    printLineAndRefresh(UI_TEXT(" 8MBit 29F800"));
     return true;
   }
   return false;

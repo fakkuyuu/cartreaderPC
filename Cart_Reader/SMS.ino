@@ -382,9 +382,9 @@ void getCartInfo_SMS() {
     // Display header info
     display_Clear();
     if (system_sms) {
-      println_Msg(F("SMS Header:"));
+      println_Msg(UI_TEXT("SMS Header:"));
     } else {
-      println_Msg(F("GG Header:"));
+      println_Msg(UI_TEXT("GG Header:"));
     }
   } else { // romName != "TMR SEGA"
     // Fix for "Fantasy Zone (J) (V1.0)" that has not the normal header, but "COPYRIGHT SEGAPRG. BY T.ASAI".
@@ -401,7 +401,7 @@ void getCartInfo_SMS() {
     manual_selectRomSize();
 
     // Display cart info
-    clearAndPrintFlashLine(F("SMS/GG header not found"));
+    clearAndPrintFlashLine(UI_TEXT("SMS/GG header not found"));
   }
 
   printSpaceLine();
@@ -614,13 +614,13 @@ void readSRAM_SMS() {
 //**********************************************
 void writeSRAM_SMS() {
   if (false) {
-    print_Error(F("DISABLED"));
+    print_Error(UI_TEXT("DISABLED"));
   } else {
     fileBrowser(FS(FSTRING_SELECT_FILE));
 
     resetStorageAndAppendPath();
 
-    clearAndPrintFlashLine(F("Restoring from "));
+    clearAndPrintFlashLine(UI_TEXT("Restoring from "));
     showFilePathAndUpdate();
 
     {
@@ -630,7 +630,7 @@ void writeSRAM_SMS() {
       if (sramSize > ((uint32_t)32 * (uint32_t)1024)) {
         sramSize = (uint32_t)32 * (uint32_t)1024;
       }
-      print_Msg(F("sramSize: "));
+      print_Msg(UI_TEXT("sramSize: "));
       print_Msg(sramSize);
       printBlankLine();
       word bankSize = 16384;

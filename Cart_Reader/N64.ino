@@ -247,7 +247,7 @@ static void showSaveReadP27_N64(const __FlashStringHelper* label) {
 }
 
 static void __attribute__((noinline)) fatalSaveTypeN64() {
-  print_FatalError(FS(SharedFlashText::textSavetypeError));
+  print_FatalError(UI_SHARED(textSavetypeError));
 }
 
 static void updateEepromPages_N64() __attribute__((noinline));
@@ -304,7 +304,7 @@ void n64CartMenu() {
         resetEeprom_N64();
         readEeprom_N64();
       } else {
-        print_Error(FS(SharedFlashText::textSavetypeError));
+        print_Error(UI_SHARED(textSavetypeError));
       }
       sdHostFinish();
       blankLineAndWaitForButton();
@@ -354,7 +354,7 @@ void n64CartMenu() {
         }
       } else {
         display_Clear();
-        print_Error(F("Save Type Error"));
+        print_Error(UI_TEXT("Save Type Error"));
       }
       // Prints string out of the common strings array either with or without newline
       promptAndWaitForButton();
@@ -1512,7 +1512,7 @@ void checkController() {
 
   // Check if line is HIGH
   if (!N64_QUERY)
-    print_FatalError(F("Data line LOW"));
+    print_FatalError(UI_TEXT("Data line LOW"));
 
   // don't want interrupts getting in the way
   noInterrupts();
@@ -1522,17 +1522,17 @@ void checkController() {
   interrupts();
 
   if (response[0] != 0x05)
-    print_FatalError(F("Controller not found"));
+    print_FatalError(UI_TEXT("Controller not found"));
   if (response[2] != 0x01)
-    print_FatalError(F("Controller Pak not found"));
+    print_FatalError(UI_TEXT("Controller Pak not found"));
 }
 
 // read 32bytes from controller pak and calculate CRC
 static void showPakDumpFailureP16_N64() __attribute__((noinline));
 static void showPakDumpFailureP16_N64() {
   closeCurrentFile();
-  println_Msg(FS(SharedFlashText::textControllerPakWas));
-  println_Msg(FS(SharedFlashText::textNotDumpedDueToA));
+  println_Msg(UI_SHARED(textControllerPakWas));
+  println_Msg(UI_SHARED(textNotDumpedDueToA));
 }
 
 byte readBlock(byte* output, word myAddress) {
@@ -1553,7 +1553,7 @@ byte readBlock(byte* output, word myAddress) {
 
   if (error) {
     showPakDumpFailureP16_N64();
-    print_FatalError(F("read timeout"));
+    print_FatalError(UI_TEXT("read timeout"));
   }
 
   // Compare with computed CRC
@@ -1561,7 +1561,7 @@ byte readBlock(byte* output, word myAddress) {
     display_Clear();
     // Close the file:
     showPakDumpFailureP16_N64();
-    print_FatalError(F("protocol CRC error"));
+    print_FatalError(UI_TEXT("protocol CRC error"));
   }
 
   return response_crc;
@@ -1595,7 +1595,7 @@ void readMPK() {
     fatalOpenFileError();
   }
 
-  print_Msg(F("Saving N64/MPK/"));
+  print_Msg(UI_TEXT("Saving N64/MPK/"));
   showFileNameAndUpdate();
 
   // Dummy write because first write to file takes 1 second and messes up timing
@@ -1679,13 +1679,13 @@ void verifyCRC() {
   crcFile.close();
 
   if (writeErrors == 0) {
-    println_Msg(F("Saved successfully"));
+    println_Msg(UI_TEXT("Saved successfully"));
     sd.remove(filePath);
     display_Update();
   } else {
     print_STR(error_STR, 0);
     print_Msg(writeErrors);
-    println_Msg(F(" blocks "));
+    println_Msg(UI_TEXT(" blocks "));
     reportVerificationError();
   }
 }
@@ -1726,9 +1726,9 @@ void validateMPK() {
   if (writeErrors)
     failed = true;
 
-  print_Msg(F("HDR: "));
+  print_Msg(UI_TEXT("HDR: "));
   print_Msg(4 - writeErrors);
-  printAndRefresh(F("/4 - "));
+  printAndRefresh(UI_TEXT("/4 - "));
 
   // Check both TOC copies
   writeErrors = 0;
@@ -1749,17 +1749,17 @@ void validateMPK() {
   }
   if (writeErrors)
     failed = true;
-  print_Msg(F("ToC: "));
+  print_Msg(UI_TEXT("ToC: "));
   print_Msg(2 - writeErrors);
   println_Msg(F("/2"));
 
-  print_Msg(F("Consistency check "));
+  print_Msg(UI_TEXT("Consistency check "));
   if (failed) {
     errorLvl = 1;
     print_Msg(FS(SharedFlashText::textFailed));
   } else {
     errorLvl = 0;
-    print_Msg(FS(SharedFlashText::textPassed));
+    print_Msg(UI_SHARED(textPassed));
   }
   display_Update();
 
@@ -1774,7 +1774,7 @@ void writeMPK() {
 
   // Create filepath
   appendSelectedFilePath();
-  print_Msg(FS(SharedFlashText::textWriting));
+  print_Msg(UI_SHARED(textWriting));
   showPathEllipsisAndUpdate();
 
   // Open file on sd card
@@ -1864,7 +1864,7 @@ void verifyMPK() {
   // Close the file:
   closeCurrentFile();
   if (writeErrors == 0) {
-    printLineAndRefresh(F("Written successfully"));
+    printLineAndRefresh(UI_TEXT("Written successfully"));
   } else {
     showVerificationErrorCount(writeErrors);
   }
@@ -1881,7 +1881,7 @@ void printCartInfo_N64() {
   if (cartSize != 0) {
     showCartIdentityAndSizeLabel();
     showReproCartSizeMb();
-    print_Msg(FS(SharedFlashText::textSaveType));
+    print_Msg(UI_SHARED(textSaveType));
     static const char sram768Label[] PROGMEM = "SRAM 768";
     static const char* const saveLabels[] PROGMEM = {
       SharedFlashText::textNoneUnknown, SharedFlashText::textSRAM, sram768Label,
@@ -1892,7 +1892,7 @@ void printCartInfo_N64() {
     println_Msg(FS((const char*)pgm_read_ptr(&saveLabels[labelIndex])));
     updateEepromPages_N64();
 
-    print_Msg(FS(SharedFlashText::textCRC1));
+    print_Msg(UI_SHARED(textCRC1));
     println_Msg(checksumStr);
 
     // Wait for user input
@@ -1901,14 +1901,14 @@ void printCartInfo_N64() {
     promptAndWaitForButton();
   } else {
     // Display error
-    clearAndPrintFlashLine(FS(SharedFlashText::textGAMEPAKERROR));
+    clearAndPrintFlashLine(UI_SHARED(textGAMEPAKERROR));
     printEmptyRamLine();
     showRomNameAndSerial();
-    print_Msg(FS(SharedFlashText::textCRC1));
+    print_Msg(UI_SHARED(textCRC1));
     showChecksumAndUpdate();
 
     strcpy(romName, "GPERROR");
-    print_Error(F("Cartridge unknown"));
+    print_Error(UI_TEXT("Cartridge unknown"));
     printEmptyRamLine();
     // Prints string out of the common strings array either with or without newline
     promptAndWaitForButton();
@@ -1968,7 +1968,7 @@ void printCartInfo_N64() {
     return result;
   }
   else {
-    print_FatalError(FS(SharedFlashText::textN64TxtMissing));
+    print_FatalError(UI_SHARED(textN64TxtMissing));
   }
   }*/
 
@@ -2037,17 +2037,17 @@ void getCartInfo_N64() {
     // Close the file:
     closeCurrentFile();
   } else {
-    print_FatalError(FS(SharedFlashText::textN64TxtMissing));
+    print_FatalError(UI_SHARED(textN64TxtMissing));
   }
 }
 
 static void showSlotChoiceR86_N64(int index) __attribute__((noinline));
 static void showSlotChoiceR86_N64(int index) {
-  print_Msg(FS(SharedFlashText::textSlotNumber));
+  print_Msg(UI_SHARED(textSlotNumber));
   if (index == 0)
-    println_Msg(FS(SharedFlashText::textMenu));
+    println_Msg(UI_SHARED(textMenu));
   else if (index == 21)
-    println_Msg(FS(SharedFlashText::text2ndHalf));
+    println_Msg(UI_SHARED(text2ndHalf));
   else
     println_Msg(index);
 }
@@ -2251,7 +2251,7 @@ void readEeprom_N64() {
       if (readEepromPageList(sdBuffer, i, sizeof(sdBuffer) / 8) == 0) {
         printBlankLine();
         print_STR(error_STR, 0);
-        println_Msg(F("no data received"));
+        println_Msg(UI_TEXT("no data received"));
         printBlankLine();
         break;
       }
@@ -2458,7 +2458,7 @@ void writeFram(byte flashramType) {
     if (blankcheck_N64(flashramType) == 0) {
       showOkAndUpdate();
     } else {
-      printLineAndRefresh(F("FAIL"));
+      printLineAndRefresh(UI_TEXT("FAIL"));
     }
 
     // Create filepath
@@ -2471,7 +2471,7 @@ void writeFram(byte flashramType) {
       initFram();
 
       // Write all 8 fram banks
-      print_Msg(F("Bank "));
+      print_Msg(UI_TEXT("Bank "));
       for (byte bank = 0; bank < 8; bank++) {
         print_Msg(bank);
         printAndRefresh(FS(FSTRING_SPACE));
@@ -2617,26 +2617,26 @@ void getFramType() {
   //MX29L1100
   if (sdBuffer[7] == 0x1e) {
     flashramType = 2;
-    printLineAndRefresh(F("Type: MX29L1100"));
+    printLineAndRefresh(UI_TEXT("Type: MX29L1100"));
   }
   //MX29L1101
   else if (sdBuffer[7] == 0x1d) {
     flashramType = 1;
     MN63F81MPN = false;
-    printLineAndRefresh(F("Type: MX29L1101"));
+    printLineAndRefresh(UI_TEXT("Type: MX29L1101"));
   }
   //MN63F81MPN
   else if (sdBuffer[7] == 0xf1) {
     flashramType = 1;
     MN63F81MPN = true;
-    printLineAndRefresh(F("Type: MN63F81MPN"));
+    printLineAndRefresh(UI_TEXT("Type: MN63F81MPN"));
   }
   // 29L1100KC-15B0 compat MX29L1101
   else if ((sdBuffer[7] == 0x8e) || (sdBuffer[7] == 0x84)) {
     flashramType = 1;
     MN63F81MPN = false;
-    println_Msg(F("Type: 29L1100KC-15B0"));
-    printLineAndRefresh(F("(compat. MX29L1101)"));
+    println_Msg(UI_TEXT("Type: 29L1100KC-15B0"));
+    printLineAndRefresh(UI_TEXT("(compat. MX29L1101)"));
   }
   // Type unknown
   else {
@@ -2646,7 +2646,7 @@ void getFramType() {
         print_Msg(F(", "));
     }
     printBlankLine();
-    print_FatalError(F("Flashram unknown"));
+    print_FatalError(UI_TEXT("Flashram unknown"));
   }
   // Pull ale_H(PC1) high
   PORTC |= (1 << 1);
@@ -2858,7 +2858,7 @@ uint32_t readRom_N64() {
     const bool complete = stream.complete(totalBytes);
     const bool closed = scope.finish(myFile, sd);
     if (!complete || !closed)
-      print_FatalError(F("N64 SD FASTCRC incomplete/close failed"));
+      print_FatalError(UI_TEXT("N64 SD FASTCRC incomplete/close failed"));
     PcLink::profileEnd();
     return stream.raw;
   }
@@ -3001,20 +3001,20 @@ void flashRepro_N64() {
     const __FlashStringHelper* name = nullptr;
     if (flashid == 0x227E) {
       if (strcmp(cartID, "2201") == 0) {
-        print_Msg(F("Spansion S29GL256N"));
+        print_Msg(UI_TEXT("Spansion S29GL256N"));
         if (cartSize == 64) println_Msg(F(" x2"));
         else println_Msg("");
       } else if (strcmp(cartID, "2101") == 0) {
-        print_Msg(F("Spansion S29GL128N"));
+        print_Msg(UI_TEXT("Spansion S29GL128N"));
       } else if (strcmp(cartID, "2100") == 0) {
-        print_Msg(F("ST M29W128GL"));
+        print_Msg(UI_TEXT("ST M29W128GL"));
       } else if (strcmp(cartID, "2301") == 0) {
         name = F("Fujitsu MSP55LV512");
       } else if (strcmp(cartID, "3901") == 0) {
         name = F("Intel 512M29EW");
       }
     } else if (flashid == 0x22C9 || flashid == 0x22CB) {
-      print_Msg(F("Macronix MX29LV640"));
+      print_Msg(UI_TEXT("Macronix MX29LV640"));
       if (cartSize == 16) println_Msg(F(" x2"));
       else println_Msg("");
     } else if (flashid == 0x8816) {
@@ -3025,30 +3025,30 @@ void flashRepro_N64() {
     if (name) println_Msg(name);
 
     // Print info
-    print_Msg(FS(SharedFlashText::textID));
+    print_Msg(UI_SHARED(textID));
     print_Msg(flashid_str);
-    print_Msg(FS(SharedFlashText::textSize));
+    print_Msg(UI_SHARED(textSize));
     print_Msg(cartSize);
     println_Msg(FS(SharedFlashText::unitMB));
     printEmptyRamLine();
     showEraseReproWarning();
-    println_Msg(FS(SharedFlashText::textAttentionUse33V));
+    println_Msg(UI_SHARED(textAttentionUse33V));
     printEmptyRamLine();
     // Prints string out of the common strings array either with or without newline
     promptAndWaitForButton();
   } else {
-    println_Msg(FS(SharedFlashText::textUnknownFlashrom));
-    print_Msg(FS(SharedFlashText::textID));
+    println_Msg(UI_SHARED(textUnknownFlashrom));
+    print_Msg(UI_SHARED(textID));
     print_Msg(vendorID);
     print_Msg(FS(FSTRING_SPACE));
     print_Msg(flashid_str);
     print_Msg(FS(FSTRING_SPACE));
     println_Msg(cartID);
     printSpaceLine();
-    println_Msg(FS(SharedFlashText::textPressButtonFor));
-    println_Msg(F("manual config"));
+    println_Msg(UI_SHARED(textPressButtonFor));
+    println_Msg(UI_TEXT("manual config"));
     showEraseReproWarning();
-    println_Msg(FS(SharedFlashText::textAttentionUse33V));
+    println_Msg(UI_SHARED(textAttentionUse33V));
     updateDisplayAndWait();
 
     // clear IDs
@@ -3143,7 +3143,7 @@ void flashRepro_N64() {
     display_Clear();
     // Get rom size from file
     storeCurrentFileSize();
-    print_Msg(FS(SharedFlashText::textFileSize));
+    print_Msg(UI_SHARED(textFileSize));
     printMebibytes(fileSize);
     printLineAndRefresh(FS(SharedFlashText::unitMB));
 
@@ -3172,7 +3172,7 @@ void flashRepro_N64() {
       }
     }
     else {
-      printAndRefresh(FS(SharedFlashText::blankCheckProgress));
+      printAndRefresh(UI_SHARED(blankCheckProgress));
     }
 
     // Check if erase was successful
@@ -3203,7 +3203,7 @@ void flashRepro_N64() {
           writeFlashrom_N64(sectorSize);
         }
       } else {
-        print_FatalError(F("sectorSize not set"));
+        print_FatalError(UI_TEXT("sectorSize not set"));
       }
 
       // Close the file:
@@ -3386,7 +3386,7 @@ void idFlashrom_N64() {
   }
   cartSize = sizeMiB;
   if ((flashid == 0x1240) && (matchesReproId_N64("1240"))) {
-    print_FatalError(F("Please reseat cartridge"));
+    print_FatalError(UI_TEXT("Please reseat cartridge"));
   }
 }
 
@@ -3502,7 +3502,7 @@ void eraseMSP55LV100_N64() {
 
 // Common chip erase command
 void eraseFlashrom_N64() {
-  printAndRefresh(F("Chip erase..."));
+  printAndRefresh(UI_TEXT("Chip erase..."));
 
   // Send Erase Command
   sendFlashromCommand_N64(romBase, 0x80);
@@ -3524,7 +3524,7 @@ void eraseFlashrom_N64() {
 void eraseSector_N64(unsigned long sectorSize) {
   unsigned long flashBase = romBase;
 
-  printAndRefresh(F("Sector erase..."));
+  printAndRefresh(UI_TEXT("Sector erase..."));
 
   for (unsigned long currSector = 0; currSector < fileSize; currSector += sectorSize) {
     // Blink led
@@ -3694,7 +3694,7 @@ unsigned long verifyFlashrom_N64() {
             countVerifyMismatch(writeErrors);
             // Abord if too many errors
             if (writeErrors > 20) {
-              print_Msg(F("More than "));
+              print_Msg(UI_TEXT("More than "));
               // Close the file:
               closeCurrentFile();
               return writeErrors;
@@ -3739,14 +3739,14 @@ static void showAccessoryFlashVerify_N64() __attribute__((noinline));
 static void showAccessoryFlashVerify_N64() {
   if (accessoryWriteOkR48()) {
     clearAndUpdateDisplay();
-    println_Msg(FS(SharedFlashText::textVerfiedOK));
+    println_Msg(UI_SHARED(textVerfiedOK));
     printBlankLine();
-    printLineAndRefresh(FS(SharedFlashText::textTurnCartReaderOffNow));
+    printLineAndRefresh(UI_SHARED(textTurnCartReaderOffNow));
     while (1)
       ;
   } else {
     clearAndUpdateDisplay();
-    println_Msg(FS(SharedFlashText::textVerificationFailed));
+    println_Msg(UI_SHARED(textVerificationFailed));
     println_Msg(writeErrors);
     showVerificationBytesTail();
   }
@@ -3755,10 +3755,10 @@ static void showAccessoryFlashVerify_N64() {
 static void showAccessoryEraseWarningP18_N64(const __FlashStringHelper* label) __attribute__((noinline));
 static void showAccessoryEraseWarningP18_N64(const __FlashStringHelper* label) {
   printEmptyRamLine();
-  println_Msg(FS(SharedFlashText::textThisWillEraseYour));
+  println_Msg(UI_SHARED(textThisWillEraseYour));
   println_Msg(label);
-  println_Msg(FS(SharedFlashText::textAttentionUse33V));
-  println_Msg(FS(SharedFlashText::textPowerOFFIfUnsure));
+  println_Msg(UI_SHARED(textAttentionUse33V));
+  println_Msg(UI_SHARED(textPowerOFFIfUnsure));
   promptAndWaitForButton();
 }
 
@@ -3839,8 +3839,8 @@ void unlockGSAddressRanges() {
 //Test for SST 29LE010  or SST 28LF040 (0404) or AMTEL AT29LV010A (3535) or SST 29EE010 (0707)
 static void showUnknownFlashP17_N64() __attribute__((noinline));
 static void showUnknownFlashP17_N64() {
-  println_Msg(FS(SharedFlashText::textCheckCartConnection));
-  println_Msg(FS(SharedFlashText::textUnknownFlashID));
+  println_Msg(UI_SHARED(textCheckCartConnection));
+  println_Msg(UI_SHARED(textUnknownFlashID));
   formatFlashId();
   promptAndWaitForButton();
 }
@@ -4173,7 +4173,7 @@ void backupXplorer_N64() {
   backupAccessoryRange_N64(0x10400000, 0x10440000);
   // Close the file:
   closeCurrentFile();
-  println_Msg(F("Done."));
+  println_Msg(UI_TEXT("Done."));
 }
 
 unsigned long unscramble(unsigned long addr) {

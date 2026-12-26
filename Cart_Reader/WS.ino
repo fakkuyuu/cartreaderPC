@@ -87,7 +87,7 @@ bool setup_WS() {
   //  if (getCartInfo_WS() != 0xea)
   //    print_FatalError(F("Rom header read error"));
 
-  printLineAndRefresh(FS(SharedFlashText::textInitializing));
+  printLineAndRefresh(UI_SHARED(textInitializing));
 
   const bool bounded = standaloneCandidate(9) || PcLink::connected();
   const unsigned long started = millis();
@@ -96,7 +96,7 @@ bool setup_WS() {
     if (headerCheck())
       break;
     if (bounded && millis() - started >= 2000) {
-      print_Error(F("Cartridge Error: WS header unreadable"));
+      print_Error(UI_TEXT("Cartridge Error: WS header unreadable"));
       return false;
     }
   } while (true);
@@ -160,7 +160,7 @@ void wsMenu() {
       {
         const bool writing = mainMenu == 2;
         switch (saveType) {
-          case 0: println_Msg(FS(SharedFlashText::textNoSaveForThisGame)); break;
+          case 0: println_Msg(UI_SHARED(textNoSaveForThisGame)); break;
           case 1:
             if (writing) {
               writeSRAM_WS();
@@ -173,7 +173,7 @@ void wsMenu() {
               verifyEEPROM_WS();
             } else readEEPROM_WS();
             break;
-          default: println_Msg(FS(SharedFlashText::textUnknownSaveType)); break;
+          default: println_Msg(UI_SHARED(textUnknownSaveType)); break;
         }
         break;
       }
@@ -350,9 +350,9 @@ static uint8_t getCartInfo_WS() {
 static void showCartInfo_WS() {
   display_Clear();
 
-  println_Msg(FS(SharedFlashText::textCartInfo));
+  println_Msg(UI_SHARED(textCartInfo));
 
-  print_Msg(FS(SharedFlashText::textGame));
+  print_Msg(UI_SHARED(textGame));
   println_Msg(romName);
 
   printRomSizeLabel();
@@ -363,9 +363,9 @@ static void showCartInfo_WS() {
     println_Msg(F(" Mb"));
   }
 
-  print_Msg(F("Save: "));
+  print_Msg(UI_TEXT("Save: "));
   switch (saveType) {
-    case 0: println_Msg(FS(SharedFlashText::textNone)); break;
+    case 0: println_Msg(UI_SHARED(textNone)); break;
     case 1:
     case 2:
       print_Msg(saveType == 1 ? F("Sram ") : F("Eeprom "));
@@ -375,7 +375,7 @@ static void showCartInfo_WS() {
     default: println_Msg(sramSize, HEX); break;
   }
 
-  print_Msg(FS(SharedFlashText::textVersion1));
+  print_Msg(UI_SHARED(textVersion1));
   println_Msg(romVersion, HEX);
 
   print_Msg(FS(FSTRING_CHECKSUM));
@@ -789,7 +789,7 @@ static void readSRAM_WS() {
 
 static void showVerifyStartP17_WS() __attribute__((noinline));
 static void showVerifyStartP17_WS() {
-  printAndRefresh(F("Verifying... "));
+  printAndRefresh(UI_TEXT("Verifying... "));
 }
 
 static void verifySRAM_WS() {
@@ -817,7 +817,7 @@ static void verifySRAM_WS() {
     closeCurrentFile();
 
     if (write_errors == 0) {
-      println_Msg(FS(SharedFlashText::textPassed));
+      println_Msg(UI_SHARED(textPassed));
     } else {
       println_Msg(FS(SharedFlashText::textFailed));
       showVerificationErrorCount(write_errors);
@@ -874,7 +874,7 @@ static void writeSRAM_WS() {
 
     closeCurrentFile();
 
-    printLineAndRefresh(F("Writing finished"));
+    printLineAndRefresh(UI_TEXT("Writing finished"));
   }
 }
 
@@ -958,7 +958,7 @@ static void verifyEEPROM_WS() {
     closeCurrentFile();
 
     if (write_errors == 0) {
-      println_Msg(FS(SharedFlashText::textPassed));
+      println_Msg(UI_SHARED(textPassed));
     } else {
       println_Msg(FS(SharedFlashText::textFailed));
       showVerificationErrorCount(write_errors);
@@ -1012,20 +1012,20 @@ static void writeWitchOS_WS() {
   dataIn_WS();
   if (readWord_WS(0xe0004) || readWord_WS(0xe4004) || readWord_WS(0xec004) || readWord_WS(0xee004)) {
     display_Clear();
-    print_Error(F("OS sectors are protected!"));
+    print_Error(UI_TEXT("OS sectors are protected!"));
   } else {
     browseWriteFileP31_WS(F("Select fbin file"));
 
     display_Clear();
 
     if (openSelectedOrReportMissing()) {
-      printLineAndRefresh(F("Erasing OS..."));
+      printLineAndRefresh(UI_TEXT("Erasing OS..."));
       eraseWitchFlashSector_WS(0xe0000);
       eraseWitchFlashSector_WS(0xe4000);
       eraseWitchFlashSector_WS(0xec000);
       eraseWitchFlashSector_WS(0xee000);
 
-      print_Msg(F("Flashing OS "));
+      print_Msg(UI_TEXT("Flashing OS "));
       showFileProgressP18_WS();
 
       uint32_t fbin_length = currentFileLength();
@@ -1117,11 +1117,11 @@ static boolean compareChecksum_WS(uint16_t checksum, uint32_t rawCrc, bool suppl
   formatWordHex(result + 5, checksum);
   result[9] = ')';
   result[10] = '\0';
-  print_Msg(FS(SharedFlashText::textResult));
+  print_Msg(UI_SHARED(textResult));
   print_Msg(result);
 
   if (checksum == wsGameChecksum) {
-    println_Msg(F(" matches."));
+    println_Msg(UI_TEXT(" matches."));
 
     // Compare CRC32 to database and rename ROM if found
     // Arguments: database name, precalculated crc string or 0 to calculate, rename rom or not, starting offset
@@ -1137,7 +1137,7 @@ static boolean compareChecksum_WS(uint16_t checksum, uint32_t rawCrc, bool suppl
     return 1;
   } else {
     printBlankLine();
-    print_Error(FS(SharedFlashText::textChecksumError));
+    print_Error(UI_SHARED(textChecksumError));
     return 0;
   }
 }

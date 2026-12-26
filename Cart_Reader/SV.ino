@@ -244,7 +244,7 @@ void readSRAM_SV() {
   // Signal end of process
   display_Clear();
   showSavedToFolder();
-  println_Msg(FS(SharedFlashText::pathEllipsis));
+  println_Msg(UI_SHARED(pathEllipsis));
   updateDisplayAndWait();
 }
 
@@ -264,7 +264,7 @@ void writeSRAM_SV() {
     // Set RST RD WR to High and CS to Low
     controlOut_SNES();
 
-    printLineAndRefresh(F("Writing sram..."));
+    printLineAndRefresh(UI_TEXT("Writing sram..."));
 
     // Write to sram bank
     for (byte currBank = 0x10; currBank < 0x18; currBank++) {
@@ -287,7 +287,7 @@ void writeSRAM_SV() {
     // Close the file:
     closeCurrentFile();
     printEmptyRamLine();
-    printLineAndRefresh(FS(SharedFlashText::textSRAMWritingFinished));
+    printLineAndRefresh(UI_SHARED(textSRAMWritingFinished));
   }
 }
 
@@ -343,7 +343,7 @@ void readROM_SV() {
 
   // Close the file:
   closeCurrentFile();
-  println_Msg(F("Read pack completed"));
+  println_Msg(UI_TEXT("Read pack completed"));
   updateDisplayAndWait();
 }
 
@@ -356,7 +356,7 @@ void writeROM_SV(void) {
   //if CRC is not 8B86, BS-X cart is not inserted. Display error and reset
   if (strcmp_P(checksumStr, PSTR("8B86")) != 0) {
     display_Clear();
-    print_FatalError(F("Error: Must use BS-X cart"));
+    print_FatalError(UI_TEXT("Error: Must use BS-X cart"));
   }
 
   //Display file Browser and wait user to select a file. Size must be 1MB.
@@ -371,7 +371,7 @@ void writeROM_SV(void) {
 
     storeCurrentFileSize();
     if (fileSize != 0x100000) {
-      printLineAndRefresh(F("File must be 1MB"));
+      printLineAndRefresh(UI_TEXT("File must be 1MB"));
       closeCurrentFile();
       wait();
       return;
@@ -384,20 +384,20 @@ void writeROM_SV(void) {
     writeBank_SV(0x0E, 0x5000, 0x80);  //Commit register modification
 
     //Erase memory pack
-    printLineAndRefresh(F("Erasing pack..."));
+    printLineAndRefresh(UI_TEXT("Erasing pack..."));
     eraseAll_SV();
 
     //Blank check
     //Set pins to input
     dataIn();
     controlIn_SNES();
-    printLineAndRefresh(F("Blank check..."));
+    printLineAndRefresh(UI_TEXT("Blank check..."));
     for (int currBank = 0xC0; currBank < 0xD0; currBank++) {
       draw_progressbar(((currBank - 0xC0) * 0x10000), 0x100000);
       for (long currByte = 0; currByte < 65536; currByte++) {
         if (0xFF != readBank_SV(currBank, currByte)) {
           printBlankLine();
-          printLineAndRefresh(FS(SharedFlashText::textEraseFailed));
+          printLineAndRefresh(UI_SHARED(textEraseFailed));
           closeCurrentFile();
           wait();
           return;
@@ -409,7 +409,7 @@ void writeROM_SV(void) {
     //Write memory pack
     dataOut();
     controlOut_SNES();
-    printLineAndRefresh(F("Writing pack..."));
+    printLineAndRefresh(UI_TEXT("Writing pack..."));
     for (int currBank = 0xC0; currBank < 0xD0; currBank++) {
       draw_progressbar(((currBank - 0xC0) * 0x10000), 0x100000);
       for (long currByte = 0; currByte < 65536; currByte++) {
@@ -438,7 +438,7 @@ void writeROM_SV(void) {
       for (long currByte = 0; currByte < 65536; currByte++) {
         if (readCurrentFileByte() != readBank_SV(currBank, currByte)) {
           printBlankLine();
-          printLineAndRefresh(F("Verify failed"));
+          printLineAndRefresh(UI_TEXT("Verify failed"));
           closeCurrentFile();
           wait();
           return;
@@ -449,7 +449,7 @@ void writeROM_SV(void) {
     // Close the file:
     closeCurrentFile();
     finishPackProgressP53_SV();
-    println_Msg(F("Finished successfully"));
+    println_Msg(UI_TEXT("Finished successfully"));
     updateDisplayAndWait();
 
   }

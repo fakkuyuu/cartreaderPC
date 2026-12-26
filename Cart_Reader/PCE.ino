@@ -684,9 +684,9 @@ void crc_search(char *file_p, char *folder_p, uint32_t rom_size __attribute__((u
 
         //if checksum search successful, rename the file and end search
         if (strcmp(crc_search, crc_file) == 0) {
-          print_Msg(F("Chksum OK "));
+          print_Msg(UI_TEXT("Chksum OK "));
           println_Msg(crc_file);
-          print_Msg(FS(SharedFlashText::textSavedTo));
+          print_Msg(UI_SHARED(textSavedTo));
           print_Msg(folder_p);
           print_Msg(FS(SharedFlashText::pathSeparator));
           print_Msg(gamename);
@@ -700,14 +700,14 @@ void crc_search(char *file_p, char *folder_p, uint32_t rom_size __attribute__((u
   }
 
   if (flag == CHKSUM_SKIP) {
-    print_Msg(FS(SharedFlashText::textSavedTo));
+    print_Msg(UI_SHARED(textSavedTo));
     print_Msg(folder_p);
     print_Msg(FS(SharedFlashText::pathSeparator));
     print_Msg(file_p);
   } else if (flag == CHKSUM_ERROR) {
-    print_Msg(F("Chksum Error "));
+    print_Msg(UI_TEXT("Chksum Error "));
     println_Msg(crc_file);
-    print_Msg(FS(SharedFlashText::textSavedTo));
+    print_Msg(UI_SHARED(textSavedTo));
     print_Msg(folder_p);
     print_Msg(FS(SharedFlashText::pathSeparator));
     print_Msg(file_p);
@@ -764,7 +764,7 @@ void read_tennokoe_bank_PCE(int bank_index) {
   //clear the screen
   display_Clear();
 
-  println_Msg(F("RAM bank size: 2KB"));
+  println_Msg(UI_TEXT("RAM bank size: 2KB"));
 
   // Get name, add extension and convert to char array for sd lib
   formatNumberedName(PSTR("BANKRAM%d.sav"), bank_index + 1);
@@ -775,7 +775,7 @@ void read_tennokoe_bank_PCE(int bank_index) {
   formatText_P(folder, sizeof(folder), PSTR("PCE/RAM/%d"), foldern);
   enterDumpFolder();
 
-  print_Msg(F("Saving RAM to "));
+  print_Msg(UI_TEXT("Saving RAM to "));
   print_Msg(folder);
   print_Msg(FS(SharedFlashText::pathSeparator));
   showFileNameAndUpdate();
@@ -802,7 +802,7 @@ void read_tennokoe_bank_PCE(int bank_index) {
     // }
 
     if (block_index == 0) {
-      print_Msg(F("header: "));
+      print_Msg(UI_TEXT("header: "));
       for (int i = 0; i < 4; i++) {
         uint8_t b = sdBuffer[i];
         print_Msg_PaddedHexByte(b);
@@ -813,9 +813,9 @@ void read_tennokoe_bank_PCE(int bank_index) {
       if (sdBuffer[0] != 0x48 || sdBuffer[1] != 0x55) {
         sdBuffer[0] = 0x48;  // H
         sdBuffer[1] = 0x55;  // U
-        println_Msg(F("Corrected header"));
+        println_Msg(UI_TEXT("Corrected header"));
       } else {
-        println_Msg(F("Header is correct"));
+        println_Msg(UI_TEXT("Header is correct"));
       }
     }
     writeSdBufferBlock();
@@ -842,7 +842,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
 
     storeCurrentFileSize();
     if (fileSize != 2 * 1024UL) {
-      printLineAndRefresh(F("File must be 2KB"));
+      printLineAndRefresh(UI_TEXT("File must be 2KB"));
       closeCurrentFile();
       wait();
       return;
@@ -887,9 +887,9 @@ void write_tennokoe_bank_PCE(int bank_index) {
       }
     }
     if (diffcnt == 0) {
-      println_Msg(F("Verify OK..."));
+      println_Msg(UI_TEXT("Verify OK..."));
     } else {
-      println_Msg(F("Verify failed..."));
+      println_Msg(UI_TEXT("Verify failed..."));
       print_Msg(diffcnt);
       printBytesLine();
       reportVerificationError();
@@ -899,7 +899,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
 
     // Close the file:
     closeCurrentFile();
-    println_Msg(F("Finished"));
+    println_Msg(UI_TEXT("Finished"));
 
   }
 
@@ -919,9 +919,9 @@ void read_rom_PCE(void) {
   rom_size = detect_rom_size_PCE();
   if (pce_force_rom_size > 0) {
     rom_size = pce_force_rom_size;
-    print_Msg(F("Forced size: "));
+    print_Msg(UI_TEXT("Forced size: "));
   } else {
-    print_Msg(F("Detected size: "));
+    print_Msg(UI_TEXT("Detected size: "));
   }
   print_Msg(rom_size);
   println_Msg(FS(SharedFlashText::unitKB));
@@ -1077,7 +1077,7 @@ static void sendReproCommand_PCE(byte command) {
 }
 
 void flash_PCE() {
-  printLineAndRefresh(F("Detecting..."));
+  printLineAndRefresh(UI_TEXT("Detecting..."));
 
   // SOFTWARE ID PROGRAM
   flash_mode_PCE();
@@ -1119,7 +1119,7 @@ void flash_PCE() {
   }
 
   if (flashSize <= 0) {
-    print_Msg(F("UNKNOWN "));
+    print_Msg(UI_TEXT("UNKNOWN "));
     println_Msg(deviceId);
     updateDisplayAndWait();
     resetArduino();
@@ -1127,7 +1127,7 @@ void flash_PCE() {
   } else {
     print_Msg(FS(FSTRING_SIZE));
     print_Msg(flashSize / 131072UL);
-    println_Msg(F("Mbit"));
+    println_Msg(UI_TEXT("Mbit"));
     updateDisplayAndWait();
   }
 
@@ -1137,7 +1137,7 @@ void flash_PCE() {
 
   if (openFlashFile()) {
 
-    printLineAndRefresh(FS(SharedFlashText::textErasing));
+    printLineAndRefresh(UI_SHARED(textErasing));
 
     // CHIP ERASE PROGRAM
     flash_mode_PCE();
