@@ -1,4 +1,4 @@
-"""Use each R18 configuration with its remeasured R31 firmware image."""
+"""Use each R18 configuration with its remeasured R32 firmware image."""
 import csv
 import json
 from hashlib import sha256
@@ -29,8 +29,8 @@ def firmware():
 def manifest():
     rows = list(csv.DictReader((OLD/'decisions.csv').open()))
     specs = plan()
-    current = HERE.parent/'pc136-size-31'
-    history = [json.loads((HERE.parent/f'pc136-size-{i}/measurements.json').read_text()) for i in (20,21,22,23,24,25,26,27,28,29,30)]
+    current = HERE.parent/'pc136-size-32'
+    history = [json.loads((HERE.parent/f'pc136-size-{i}/measurements.json').read_text()) for i in (20,21,22,23,24,25,26,27,28,29,30,31)]
     images = json.loads((current/'measurements.json').read_text())
     request = json.loads((current/'request.json').read_text())
     assert len(rows)==len(specs)==len(images)==101 and all(len(batch)==101 for batch in history)
