@@ -100,7 +100,7 @@ with tempfile.TemporaryDirectory() as d:
         cpp=d/(label+'.cpp')
         exe=d/label
         cpp.write_text(code)
-        subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
+        subprocess.run(['g++','-include','Cart_Reader/CompactState.h','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
         results.append(subprocess.check_output([str(exe)],text=True,timeout=60))
     assert results[0]==results[1], 'Round 2 operation trace mismatch'
     print(f'PASS: {len(results[0].splitlines())} GB/SFM page and GBA/N64 erase trace comparisons.')

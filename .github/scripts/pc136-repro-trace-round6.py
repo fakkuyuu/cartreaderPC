@@ -104,7 +104,7 @@ with tempfile.TemporaryDirectory() as d:
             md=fn(m,'static void transferCfiFileR6_MD(bool writing) {')+'\n'+fn(m,'void writeCFI_MD() {')+'\n'+fn(m,'void verifyFlashCFI_MD() {')+'\n'
         cpp=d/(label+'.cpp');exe=d/label
         cpp.write_text(common+nc+md+main)
-        subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
+        subprocess.run(['g++','-include','Cart_Reader/CompactState.h','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
         out.append(subprocess.check_output([str(exe)],text=True,timeout=60).splitlines())
     a,b=out
     assert len(a)==len(b)==90,(len(a),len(b))

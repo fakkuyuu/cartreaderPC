@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as d:
         gba=span(a,'// Erase 369-in-1 repro\nvoid erase369in1(byte blockNumber) {' if label=='base' else '// Shared write/erase traversal.','//******************************************\n// Flash Repro function')
         cpp=d/(label+'.cpp');exe=d/label
         cpp.write_text(common+gb+gba+main)
-        subprocess.run(['g++','-include','Cart_Reader/PackedMessages.h','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
+        subprocess.run(['g++','-include','Cart_Reader/CompactState.h','-include','Cart_Reader/PackedMessages.h','-std=c++17','-O2','-Wall','-Wextra',str(cpp),'-o',str(exe)],check=True)
         results.append(subprocess.check_output([str(exe)],text=True,timeout=60).splitlines())
     x,y=results
     assert len(x)==len(y)==140,(len(x),len(y))

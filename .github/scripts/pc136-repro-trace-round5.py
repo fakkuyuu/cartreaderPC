@@ -103,7 +103,7 @@ with tempfile.TemporaryDirectory() as d:
             nc='#include <avr/pgmspace.h>\n#include "CompactText.h"\n'+nc
             libs=['-I.github/scripts/pc136-host',str(d/'CompactText.cpp')]
         cpp.write_text(common+gb+nc+main)
-        subprocess.run(['g++','-include','Cart_Reader/PackedMessages.h','-std=c++17','-O2','-Wall','-Wextra',*libs,str(cpp),'-o',str(exe)],check=True)
+        subprocess.run(['g++','-include','Cart_Reader/CompactState.h','-include','Cart_Reader/PackedMessages.h','-std=c++17','-O2','-Wall','-Wextra',*libs,str(cpp),'-o',str(exe)],check=True)
         results.append(subprocess.check_output([str(exe)],text=True,timeout=60).splitlines())
     a,b=results
     assert len(a)==len(b)==309, (len(a),len(b))
