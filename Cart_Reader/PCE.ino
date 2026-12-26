@@ -841,7 +841,7 @@ void write_tennokoe_bank_PCE(int bank_index) {
   if (openSelectedOrReportMissing()) {
 
     storeCurrentFileSize();
-    if (READ_STATE32(fileSize) != 2 * 1024UL) {
+    if (fileSize != 2 * 1024UL) {
       printLineAndRefresh(UI_TEXT("File must be 2KB"));
       closeCurrentFile();
       wait();

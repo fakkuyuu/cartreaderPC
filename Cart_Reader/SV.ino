@@ -370,7 +370,7 @@ void writeROM_SV(void) {
   if (openSelectedOrReportMissing()) {
 
     storeCurrentFileSize();
-    if (READ_STATE32(fileSize) != 0x100000) {
+    if (fileSize != 0x100000) {
       printLineAndRefresh(UI_TEXT("File must be 1MB"));
       closeCurrentFile();
       wait();

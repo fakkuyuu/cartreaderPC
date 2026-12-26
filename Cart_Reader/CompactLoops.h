@@ -112,7 +112,10 @@ void sfmGameMenu() __attribute__((optimize("no-split-wide-types")));
 
 // R32. File selection and selected console routines.
 void wait() __attribute__((optimize("no-reorder-blocks")));
+// Moving loop invariants saves Flash on these four database readers.
+#if !defined(ENABLE_JAGUAR) && !defined(ENABLE_TI99) && !defined(ENABLE_VIC20) && !defined(ENABLE_WSV)
 void seek_first_letter_in_database(FsFile&,byte) __attribute__((optimize("no-move-loop-invariants")));
+#endif
 #ifdef ENABLE_PCE
 void read_rom_PCE(void) __attribute__((optimize("no-tree-loop-optimize")));
 #endif
