@@ -11,7 +11,7 @@ from changes import BASE, HEAD, ROOT, source
 
 
 def body(text, name):
-    match = re.search(r"^(?:static )?(?:void|bool|word|unsigned long) " + name +
+    match = re.search(r"^(?:static )?(?:void|bool|word|byte|unsigned long) " + name +
                       r"\([^;{}\n]*\) \{.*?^\}", text, re.M | re.S)
     assert match, name
     return match[0] + "\n"
@@ -28,7 +28,6 @@ with tempfile.TemporaryDirectory() as tmp:
         code += body(s, "formatFlashLowerHex")
         code += "void println_Msg(const __FlashStringHelper*);\n"
         if mode == "after":
-            code += body(core, "hasLogPrefix")
             for name in ("usesLv640Writer startProgrammerTimer stopProgrammerTimer selectProgrammerFile "
                          "showProgrammerTime readProgrammerId updateFlashProgress readFlashBlock nextReproBlock "
                          "readProgrammerWord verifyProgrammerWords readProgrammerWords printProgrammerWords").split():
@@ -49,3 +48,21 @@ with tempfile.TemporaryDirectory() as tmp:
     sp.run(["g++", "-std=gnu++11", "-Wall", "-Werror", "-Os", "-I", d, "-I", ROOT / "Cart_Reader",
             HERE / "events.cpp", "-o", d / "test"], check=True)
     sp.run([d / "test"], check=True)
+
+
+    # Replay the complete R33 ID fixture against both current sources. The
+    # low and high byte macros are the same unsigned casts as on the Mega.
+    for mode, ref in [("before", BASE), ("after", HEAD)]:
+        s = source(ref, "FLASH.ino").decode().replace("\r\n", "\n")
+        names = ["reproCfiKindR10", "applyReproCfiModeR10", "formatFlashLowerHex"]
+        if mode == "after":
+            names += ["setChipSize128K", "readProgrammerWord", "printProgrammerWords"]
+        names += ["identifyCommonFlash", "id_Flash8", "id_Flash16", "identifyCFI_Flash",
+                  "adjustFileSizeOffset", "printFlash", "printFlash16", "print_Eprom"]
+        code = "void printFlash(int);\n#define lowByte(v) byte(v)\n"
+        (d / (mode + ".h")).write_text(code + "".join(body(s, name) for name in names))
+    (d / "hex.h").write_text(body(core.replace("__attribute__((noinline)) ", ""), "formatFixedHex"))
+    fixture = HERE.parents[1] / "pc136-size-33/offline/events.cpp"
+    sp.run(["g++", "-std=gnu++11", "-Wall", "-Werror", "-Os", "-I", d, "-I", ROOT / "Cart_Reader",
+            fixture, "-o", d / "ids"], check=True)
+    sp.run([d / "ids"], check=True)

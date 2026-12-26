@@ -7,7 +7,7 @@ import subprocess as sp
 ROOT = Path(__file__).resolve().parents[2]
 request = json.loads(Path(__file__).with_name("request.json").read_text())
 BASE, HEAD = request["base"], request["candidates"][0]["head"]
-FILES = ("CompactText.cpp", "Cart_Reader.ino", "FLASH.ino")
+FILES = ("CompactText.cpp", "FLASH.ino")
 GROUPS = ("common", "menus", "blocks")
 
 
@@ -22,10 +22,10 @@ def rewrite(name, old, mode):
         return old
     if name != "FLASH.ino":
         return new if mode in ("common", "both") else old
-    # One continuous range for the shared menu table, timing and dispatch.
+    # One continuous range for the shared menu table, timing, dispatch and chip detection.
     def parts(data):
         a = data.index(b"// General Flash menu items")
-        b = data.index(b"   Flash ID\r\n", a)
+        b = data.index(b"   Setup\r\n", a)
         return data[:a], data[a:b], data[b:]
 
     prefix, menus, blocks = parts(old)

@@ -110,6 +110,7 @@ def linked(row, after):
     guard = json.loads((dest / "both/protected-comparison.json").read_text())
     count = runpy.run_path(str(HERE.parent / "pc136-size-17/check-prg.py"))["count"]
     old, new = [count(dest / n) for n in ("before", "both")]
+    print("R34_PRG", row["key"], old["total"], new["total"], flush=True)
     assert all(new["total"][k] <= old["total"][k] for k in ("size", "ldd", "std"))
     assert guard["compared_pc_function_count"] >= 24 and guard["compared_support_function_count"] == 11
     if row["key"] == "usual-HW3-1":
@@ -154,11 +155,16 @@ for i, row in batch:
     detail = i < 8 or i >= 101
     if detail:
         assert compile_one(row, "before", True) == before, "R33 baseline mismatch"
-        # The historical eight profiles do not enable the programmer.
-        for mode in GROUPS:
-            if mode == "common" or i >= 101:
+        if i >= 101:
+            for mode in GROUPS:
                 result[mode] = compile_one(row, mode, False)
     after = compile_one(row, "both", detail)
+    # These boards exclude FLASH8 and FLASH16. Verify this in the exact
+    # staged Config.h so the combined image can serve as the common build.
+    if i < 8:
+        config = (src / "Config.h").read_text()
+        assert not re.search(r"^#define ENABLE_FLASH(?:8|16)\b", config, re.M)
+        result["common"] = after
     result["both"] = after
     if detail:
         result["guard"] = linked(row, after)

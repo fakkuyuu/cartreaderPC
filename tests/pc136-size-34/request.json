@@ -3,13 +3,15 @@
   "base": "71e077de919ffecc4eba2860a99cc059b5c5815b",
   "candidates": [
     {
-      "id": "pc136-r34-programmer-blocks-v1",
-      "head": "ade3b0f9531e18bcfdca53aa12e77c094a8af4eb",
+      "id": "pc136-r34-programmer-blocks-v2",
+      "head": "45a417848f98265ae228915b1590800c42ac1b45",
       "target": "PC136 FLASH8 and FLASH16 programmer menus, chip addressing and word transfers on 14-system boards",
       "functions": [
         "formatText_P",
-        "hasLogPrefix",
-        "println_Msg",
+        "setChipSize128K",
+        "identifyCommonFlash",
+        "id_Flash8",
+        "id_Flash16",
         "usesLv640Writer",
         "startProgrammerTimer",
         "stopProgrammerTimer",
@@ -42,7 +44,7 @@
         "print_Eprom",
         "writeCFI_Flash"
       ],
-      "description": "Share Flash programmer timing and writer selection, ID and block reads, ExROM wrap logic, and low-byte-first Flash16/EPROM operations. Check these independently of common numeric formatting and direct PROGMEM log filtering against the R33 reference."
+      "description": "Share Flash programmer timing and writer selection, ID and block reads, ExROM wrap logic, and low-byte-first Flash16/EPROM operations. Check these independently of numeric formatting. Pass auto-detected capacities in 128 KiB units and retain R33 log filtering. Compare against the R33 reference."
     }
   ]
 }
