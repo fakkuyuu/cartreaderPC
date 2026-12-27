@@ -62,6 +62,35 @@ def database_candidates(path, letter):
     return matches
 
 
+def expected_rom_crc(path, keys, title):
+    """Resolve a unique full CRC from this cart's initial identification.
+
+    NES/GBA allow scrolling past the first candidate. Require both the title
+    actually selected and its identification key. N64 and SNES do not print
+    a canonical title, so conflicting records must remain inconclusive.
+    """
+    kind = path.name.casefold()
+    selected = kind in ("nes.txt", "gba.txt")
+    if selected and not title:
+        return None
+    stream, _, _ = open_database_body(path)
+    expected = None
+    with stream as rows:
+        for name in rows:
+            data = rows.readline().rstrip(b"\r\n").split(b",")
+            rows.readline()
+            if len(data) < 2 or not re.fullmatch(rb"[0-9a-fA-F]{8}", data[0]):
+                continue
+            key = b",".join(data[1:3]) if kind == "snes.txt" else data[1]
+            if key not in keys or (selected and name.decode("utf-8", errors="replace").strip() != title):
+                continue
+            crc = data[0].decode("ascii").upper()
+            if expected is not None and expected != crc:
+                return None
+            expected = crc
+    return expected
+
+
 def lookup_rom_title(path, crc_text):
     """Match full CRC in the first metadata field of an indexed DB."""
     stream, _, indexed = open_database_body(path)
@@ -76,11 +105,14 @@ def lookup_rom_title(path, crc_text):
                 rows.readline()
                 if data.split(b",", 1)[0] == key:
                     return name.decode("utf-8", errors="replace").strip()
-        # Preserve the established legacy host verification semantics.
+        # On these DBs the second CRC (or ID) identifies the cart, not the
+        # entire ROM. Plain and indexed records must agree on the first field.
+        first_only = Path(path).name.casefold() in ("nes.txt", "n64.txt", "gba.txt", "snes.txt")
         previous = ""
         for row in rows:
             line = row.decode("utf-8", errors="replace").strip()
-            if crc_text in line.upper().split(","):
+            fields = line.upper().split(",")
+            if crc_text in (fields[:1] if first_only else fields):
                 return previous
             if line:
                 previous = line
