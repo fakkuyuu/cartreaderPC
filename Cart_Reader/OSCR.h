@@ -106,7 +106,7 @@ extern const char PROGMEM FSTRING_VERSION[];
 extern const char PROGMEM FSTRING_OK[];
 extern const char PROGMEM FSTRING_EMPTY[];
 extern const char PROGMEM FSTRING_SPACE[];
-extern const char PROGMEM FSTRING_RESET[];
+static constexpr char PROGMEM FSTRING_RESET[] = "Reset";
 extern const char PROGMEM FSTRING_CURRENT_SETTINGS[];
 
 // Messages
@@ -116,14 +116,14 @@ extern const char PROGMEM FSTRING_DATABASE_FILE_NOT_FOUND[];
 extern const char PROGMEM FSTRING_FILE_DOESNT_EXIST[];
 
 // Cart
-extern const char PROGMEM FSTRING_READ_ROM[];
-extern const char PROGMEM FSTRING_READ_SAVE[];
-extern const char PROGMEM FSTRING_WRITE_SAVE[];
-extern const char PROGMEM FSTRING_SELECT_CART[];
+static constexpr char PROGMEM FSTRING_READ_ROM[] = "Read ROM";
+static constexpr char PROGMEM FSTRING_READ_SAVE[] = "Read Save";
+static constexpr char PROGMEM FSTRING_WRITE_SAVE[] = "Write Save";
+static constexpr char PROGMEM FSTRING_SELECT_CART[] = "Select Cart";
 extern const char PROGMEM FSTRING_SELECT_CART_TYPE[];
 extern const char PROGMEM FSTRING_SELECT_FILE[];
-extern const char PROGMEM FSTRING_SET_SIZE[];
-extern const char PROGMEM FSTRING_REFRESH_CART[];
+static constexpr char PROGMEM FSTRING_SET_SIZE[] = "Set Size";
+static constexpr char PROGMEM FSTRING_REFRESH_CART[] = "Refresh Cart";
 extern const char PROGMEM FSTRING_MAPPER[];
 extern const char PROGMEM FSTRING_SIZE[];
 extern const char PROGMEM FSTRING_ROM_SIZE[];

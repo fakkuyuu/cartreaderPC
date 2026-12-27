@@ -34,47 +34,47 @@ byte cx4Map = 0;
   Menu
 *****************************************/
 // SNES/Nintendo Power SF Memory start menu
-static const char snsMenuItem2[] PROGMEM = "SF Memory Cassette";
-static const char snsMenuItem3[] PROGMEM = "Satellaview BS-X";
-static const char snsMenuItem5[] PROGMEM = "Game Processor RAM";
-static const char snsMenuItem6[] PROGMEM = "Flash repro";
+static constexpr char snsMenuItem2[] PROGMEM = "SF Memory Cassette";
+static constexpr char snsMenuItem3[] PROGMEM = "Satellaview BS-X";
+static constexpr char snsMenuItem5[] PROGMEM = "Game Processor RAM";
+static constexpr char snsMenuItem6[] PROGMEM = "Flash repro";
 #ifdef OPTION_CLOCKGEN_CALIBRATION
-static const char snsMenuItem7[] PROGMEM = "Calibrate Clock";
-static const char* const menuOptionsSNS[] PROGMEM = { SharedFlashText::textSnesCartridgeTitle, snsMenuItem2, snsMenuItem3, SharedFlashText::textSufamiTitle, snsMenuItem5, snsMenuItem6, snsMenuItem7 };
+static constexpr char snsMenuItem7[] PROGMEM = "Calibrate Clock";
+MENU_TABLE(menuOptionsSNS, SharedFlashText::textSnesCartridgeTitle, snsMenuItem2, snsMenuItem3, SharedFlashText::textSufamiTitle, snsMenuItem5, snsMenuItem6, snsMenuItem7);
 #else
-static const char* const menuOptionsSNS[] PROGMEM = { SharedFlashText::textSnesCartridgeTitle, snsMenuItem2, snsMenuItem3, SharedFlashText::textSufamiTitle, snsMenuItem5, snsMenuItem6, FSTRING_RESET };
+MENU_TABLE(menuOptionsSNS, SharedFlashText::textSnesCartridgeTitle, snsMenuItem2, snsMenuItem3, SharedFlashText::textSufamiTitle, snsMenuItem5, snsMenuItem6, FSTRING_RESET);
 #endif
 
 // SNES menu items
-static const char SnesMenuItem4[] PROGMEM = "Test SRAM";
-static const char SnesMenuItem6[] PROGMEM = "Force cart type";
-static const char* const menuOptionsSNES[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SnesMenuItem4, FSTRING_REFRESH_CART, SnesMenuItem6, FSTRING_RESET };
+static constexpr char SnesMenuItem4[] PROGMEM = "Test SRAM";
+static constexpr char SnesMenuItem6[] PROGMEM = "Force cart type";
+MENU_TABLE(menuOptionsSNES, FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SnesMenuItem4, FSTRING_REFRESH_CART, SnesMenuItem6, FSTRING_RESET);
 
 // Manual config menu items
-static const char confMenuItem1[] PROGMEM = "Use header info";
-static const char confMenuItem2[] PROGMEM = "4MB LoROM 256K SRAM";
-static const char confMenuItem3[] PROGMEM = "4MB HiROM 64K SRAM";
-static const char confMenuItem4[] PROGMEM = "6MB ExROM 256K SRAM";
-static const char* const menuOptionsConfManual[] PROGMEM = { confMenuItem1, confMenuItem2, confMenuItem3, confMenuItem4, FSTRING_RESET };
+static constexpr char confMenuItem1[] PROGMEM = "Use header info";
+static constexpr char confMenuItem2[] PROGMEM = "4MB LoROM 256K SRAM";
+static constexpr char confMenuItem3[] PROGMEM = "4MB HiROM 64K SRAM";
+static constexpr char confMenuItem4[] PROGMEM = "6MB ExROM 256K SRAM";
+MENU_TABLE(menuOptionsConfManual, confMenuItem1, confMenuItem2, confMenuItem3, confMenuItem4, FSTRING_RESET);
 
 #if (defined(ENABLE_FLASH) && defined(ENABLE_FLASH8))
 // Repro menu items
-static const char reproMenuItem1[] PROGMEM = "CFI LoROM";
-static const char reproMenuItem2[] PROGMEM = "CFI HiROM";
-static const char reproMenuItem3[] PROGMEM = "LoROM (P0)";
-static const char reproMenuItem4[] PROGMEM = "HiROM (P0)";
-static const char reproMenuItem5[] PROGMEM = "ExLoROM (P1)";
-static const char reproMenuItem6[] PROGMEM = "ExHiROM (P1)";
-static const char* const menuOptionsRepro[] PROGMEM = { reproMenuItem1, reproMenuItem2, reproMenuItem3, reproMenuItem4, reproMenuItem5, reproMenuItem6, FSTRING_RESET };
+static constexpr char reproMenuItem1[] PROGMEM = "CFI LoROM";
+static constexpr char reproMenuItem2[] PROGMEM = "CFI HiROM";
+static constexpr char reproMenuItem3[] PROGMEM = "LoROM (P0)";
+static constexpr char reproMenuItem4[] PROGMEM = "HiROM (P0)";
+static constexpr char reproMenuItem5[] PROGMEM = "ExLoROM (P1)";
+static constexpr char reproMenuItem6[] PROGMEM = "ExHiROM (P1)";
+MENU_TABLE(menuOptionsRepro, reproMenuItem1, reproMenuItem2, reproMenuItem3, reproMenuItem4, reproMenuItem5, reproMenuItem6, FSTRING_RESET);
 
 // CFI ROM config
-static const char reproCFIItem1[] PROGMEM = "1x 2MB";
-static const char reproCFIItem2[] PROGMEM = "2x 2MB";
-static const char reproCFIItem3[] PROGMEM = "1x 4MB";
-static const char reproCFIItem4[] PROGMEM = "2x 4MB";
-static const char reproCFIItem5[] PROGMEM = "4x 2MB";
-static const char reproCFIItem6[] PROGMEM = "1x 8MB";
-static const char* const menuOptionsReproCFI[] PROGMEM = { reproCFIItem1, reproCFIItem2, reproCFIItem3, reproCFIItem4, reproCFIItem5, reproCFIItem6, FSTRING_RESET };
+static constexpr char reproCFIItem1[] PROGMEM = "1x 2MB";
+static constexpr char reproCFIItem2[] PROGMEM = "2x 2MB";
+static constexpr char reproCFIItem3[] PROGMEM = "1x 4MB";
+static constexpr char reproCFIItem4[] PROGMEM = "2x 4MB";
+static constexpr char reproCFIItem5[] PROGMEM = "4x 2MB";
+static constexpr char reproCFIItem6[] PROGMEM = "1x 8MB";
+MENU_TABLE(menuOptionsReproCFI, reproCFIItem1, reproCFIItem2, reproCFIItem3, reproCFIItem4, reproCFIItem5, reproCFIItem6, FSTRING_RESET);
 
 /* ROM file order
   static const char reproEXItem1[] PROGMEM = "ExROM (CDAB)";

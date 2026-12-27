@@ -61,25 +61,25 @@ unsigned long flashSize;
   Menu
 *****************************************/
 // N64 start menu
-static const char n64MenuItem2[] PROGMEM = "Controller";
-static const char n64MenuItem4[] PROGMEM = "Flash Gameshark";
-static const char n64MenuItem5[] PROGMEM = "Flash Xplorer 64";
-static const char* const menuOptionsN64[] PROGMEM = { SharedFlashText::textGameCartridge, n64MenuItem2, SharedFlashText::textFlashRepro, n64MenuItem4, n64MenuItem5, FSTRING_RESET };
+static constexpr char n64MenuItem2[] PROGMEM = "Controller";
+static constexpr char n64MenuItem4[] PROGMEM = "Flash Gameshark";
+static constexpr char n64MenuItem5[] PROGMEM = "Flash Xplorer 64";
+MENU_TABLE(menuOptionsN64, SharedFlashText::textGameCartridge, n64MenuItem2, SharedFlashText::textFlashRepro, n64MenuItem4, n64MenuItem5, FSTRING_RESET);
 
 // N64 controller menu items
-static const char N64ContMenuItem1[] PROGMEM = "Test Controller";
-static const char N64ContMenuItem2[] PROGMEM = "Read ControllerPak";
-static const char N64ContMenuItem3[] PROGMEM = "Write ControllerPak";
-static const char* const menuOptionsN64Controller[] PROGMEM = { N64ContMenuItem1, N64ContMenuItem2, N64ContMenuItem3, FSTRING_RESET };
+static constexpr char N64ContMenuItem1[] PROGMEM = "Test Controller";
+static constexpr char N64ContMenuItem2[] PROGMEM = "Read ControllerPak";
+static constexpr char N64ContMenuItem3[] PROGMEM = "Write ControllerPak";
+MENU_TABLE(menuOptionsN64Controller, N64ContMenuItem1, N64ContMenuItem2, N64ContMenuItem3, FSTRING_RESET);
 
 // N64 cart menu items
-static const char* const menuOptionsN64Cart[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceSavetype, SharedFlashText::textForceRomSize, FSTRING_RESET };
+MENU_TABLE(menuOptionsN64Cart, FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceSavetype, SharedFlashText::textForceRomSize, FSTRING_RESET);
 
 // Rom menu
-static const char N64RomItem3[] PROGMEM = "12 MB";
-static const char N64RomItem6[] PROGMEM = "64 MB";
-static const char N64RomItem7[] PROGMEM = "128 MB";
-static const char* const romOptionsN64[] PROGMEM = { SharedFlashText::text4MB, SharedFlashText::text8MB, N64RomItem3, SharedFlashText::text16MB, SharedFlashText::text32MB, N64RomItem6, N64RomItem7 };
+static constexpr char N64RomItem3[] PROGMEM = "12 MB";
+static constexpr char N64RomItem6[] PROGMEM = "64 MB";
+static constexpr char N64RomItem7[] PROGMEM = "128 MB";
+MENU_TABLE(romOptionsN64, SharedFlashText::text4MB, SharedFlashText::text8MB, N64RomItem3, SharedFlashText::text16MB, SharedFlashText::text32MB, N64RomItem6, N64RomItem7);
 
 // Both ROM and repro flash menus use the same size choices in MiB.
 static const uint8_t n64ManualSizes[] PROGMEM = { 4, 8, 12, 16, 32, 64, 128 };
@@ -91,27 +91,27 @@ static void setManualSize_N64(uint8_t choice) {
 }
 
 // Save menu
-static const char* const saveOptionsN64[] PROGMEM = { SharedFlashText::textNone, SharedFlashText::text4KEEPROM, SharedFlashText::text16KEEPROM, SharedFlashText::textSRAM, SharedFlashText::textFLASH };
+MENU_TABLE(saveOptionsN64, SharedFlashText::textNone, SharedFlashText::text4KEEPROM, SharedFlashText::text16KEEPROM, SharedFlashText::textSRAM, SharedFlashText::textFLASH);
 
 #if defined(ENABLE_FLASH)
 // N64 erase selection items
-static const char N64FlashEraseItem1[] PROGMEM = "Yes";
-static const char N64FlashEraseItem2[] PROGMEM = "No";
-static const char* const menuOptionsN64FlashErase[] PROGMEM = { N64FlashEraseItem1, N64FlashEraseItem2 };
+static constexpr char N64FlashEraseItem1[] PROGMEM = "Yes";
+static constexpr char N64FlashEraseItem2[] PROGMEM = "No";
+MENU_TABLE(menuOptionsN64FlashErase, N64FlashEraseItem1, N64FlashEraseItem2);
 
 // Repro write buffer menu
-static const char N64BufferItem1[] PROGMEM = "No buffer";
-static const char N64BufferItem2[] PROGMEM = "32 Byte";
-static const char N64BufferItem3[] PROGMEM = "64 Byte";
-static const char N64BufferItem4[] PROGMEM = "128 Byte";
-static const char* const bufferOptionsN64[] PROGMEM = { N64BufferItem1, N64BufferItem2, N64BufferItem3, N64BufferItem4 };
+static constexpr char N64BufferItem1[] PROGMEM = "No buffer";
+static constexpr char N64BufferItem2[] PROGMEM = "32 Byte";
+static constexpr char N64BufferItem3[] PROGMEM = "64 Byte";
+static constexpr char N64BufferItem4[] PROGMEM = "128 Byte";
+MENU_TABLE(bufferOptionsN64, N64BufferItem1, N64BufferItem2, N64BufferItem3, N64BufferItem4);
 
 // Repro sector size menu
-static const char N64SectorItem1[] PROGMEM = "8 KB";
-static const char N64SectorItem2[] PROGMEM = "32 KB";
-static const char N64SectorItem3[] PROGMEM = "64 KB";
-static const char N64SectorItem4[] PROGMEM = "128 KB";
-static const char* const sectorOptionsN64[] PROGMEM = { N64SectorItem1, N64SectorItem2, N64SectorItem3, N64SectorItem4 };
+static constexpr char N64SectorItem1[] PROGMEM = "8 KB";
+static constexpr char N64SectorItem2[] PROGMEM = "32 KB";
+static constexpr char N64SectorItem3[] PROGMEM = "64 KB";
+static constexpr char N64SectorItem4[] PROGMEM = "128 KB";
+MENU_TABLE(sectorOptionsN64, N64SectorItem1, N64SectorItem2, N64SectorItem3, N64SectorItem4);
 #endif
 
 // N64 start menu

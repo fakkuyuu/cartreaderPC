@@ -7,27 +7,27 @@
 //   Menus
 //******************************************
 // Adapters menu
-static const char SMSAdapterItem1[] PROGMEM = "SMS/MarkIII raphnet";
-static const char SMSAdapterItem2[] PROGMEM = "SMS Retrode";
-static const char SMSAdapterItem3[] PROGMEM = "SMS Retron3in1";
-static const char SMSAdapterItem4[] PROGMEM = "GameGear Retrode";
-static const char SMSAdapterItem5[] PROGMEM = "GameGear Retron3in1";
-static const char SMSAdapterItem6[] PROGMEM = "SG-1000 raphnet";
-static const char* const SMSAdapterMenu[] PROGMEM = { SMSAdapterItem1, SMSAdapterItem2, SMSAdapterItem3, SMSAdapterItem4, SMSAdapterItem5, SMSAdapterItem6 };
+static constexpr char SMSAdapterItem1[] PROGMEM = "SMS/MarkIII raphnet";
+static constexpr char SMSAdapterItem2[] PROGMEM = "SMS Retrode";
+static constexpr char SMSAdapterItem3[] PROGMEM = "SMS Retron3in1";
+static constexpr char SMSAdapterItem4[] PROGMEM = "GameGear Retrode";
+static constexpr char SMSAdapterItem5[] PROGMEM = "GameGear Retron3in1";
+static constexpr char SMSAdapterItem6[] PROGMEM = "SG-1000 raphnet";
+MENU_TABLE(SMSAdapterMenu, SMSAdapterItem1, SMSAdapterItem2, SMSAdapterItem3, SMSAdapterItem4, SMSAdapterItem5, SMSAdapterItem6);
 
 // Operations menu
 
 // SG Operations menu
 
 // Rom sizes menu
-static const char SMSRomSizeItem1[] PROGMEM = "8 KB";
-static const char SMSRomSizeItem2[] PROGMEM = "16 KB";
-static const char SMSRomSizeItem3[] PROGMEM = "24 KB";
+static constexpr char SMSRomSizeItem1[] PROGMEM = "8 KB";
+static constexpr char SMSRomSizeItem2[] PROGMEM = "16 KB";
+static constexpr char SMSRomSizeItem3[] PROGMEM = "24 KB";
 static const char SMSRomSizeItem5[] PROGMEM = "40 KB";  //SG-1000 40k mapping not yet supported
 static const char SMSRomSizeItem6[] PROGMEM = "48 KB";  //SG-1000 48k mapping not yet supported
-static const char SMSRomSizeItem11[] PROGMEM = "1024 KB";
-static const char* const SG1RomSizeMenu[] PROGMEM = { SMSRomSizeItem1, SMSRomSizeItem2, SMSRomSizeItem3, SharedFlashText::text32KB };                                      // Rom sizes for SG-1000
-static const char* const SMSRomSizeMenu[] PROGMEM = { SharedFlashText::text32KB, SharedFlashText::text64KB, SharedFlashText::text128KB, SharedFlashText::text256KB, SharedFlashText::text512KB, SMSRomSizeItem11 };  // Rom sizes for SMS and GG
+static constexpr char SMSRomSizeItem11[] PROGMEM = "1024 KB";
+MENU_TABLE(SG1RomSizeMenu, SMSRomSizeItem1, SMSRomSizeItem2, SMSRomSizeItem3, SharedFlashText::text32KB);                                      // Rom sizes for SG-1000
+MENU_TABLE(SMSRomSizeMenu, SharedFlashText::text32KB, SharedFlashText::text64KB, SharedFlashText::text128KB, SharedFlashText::text256KB, SharedFlashText::text512KB, SMSRomSizeItem11);  // Rom sizes for SMS and GG
 
 // Init systems
 static bool system_sms = false;     // SMS or MarkIII

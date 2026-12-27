@@ -65,9 +65,9 @@ uint8_t tennokoe_bank_index = 0;
   Menu
 *****************************************/
 // PCE start menu
-static const char pceMenuItem3[] PROGMEM = "Turbochip";
-static const char pceMenuItem4[] PROGMEM = "Flash Repro HuCARD";
-static const char *const menuOptionspce[] PROGMEM = { SharedFlashText::textHuCardSwapped, SharedFlashText::textHuCardUnswapped, pceMenuItem3, pceMenuItem4, FSTRING_RESET };
+static constexpr char pceMenuItem3[] PROGMEM = "Turbochip";
+static constexpr char pceMenuItem4[] PROGMEM = "Flash Repro HuCARD";
+MENU_TABLE(menuOptionspce, SharedFlashText::textHuCardSwapped, SharedFlashText::textHuCardUnswapped, pceMenuItem3, pceMenuItem4, FSTRING_RESET);
 
 // PCE card menu items
 static const char menuOptionspceCart_1[] PROGMEM = "Read RAM Bank %d";
@@ -82,7 +82,7 @@ static const char menuOptionspceCart_5_fmt[] PROGMEM = "ROM size now %dK";
 #ifdef ENABLE_FLASH
 // Flash repro menu items
 // static const char menuOptionspceFlash1[] PROGMEM = "Program";
-static const char *const menuOptionspceFlash[] PROGMEM = { flashMenuItemWrite, FSTRING_RESET };
+MENU_TABLE(menuOptionspceFlash, flashMenuItemWrite, FSTRING_RESET);
 #endif
 
 // PCE start menu, first a device type is selected and set in pce_internal_mode

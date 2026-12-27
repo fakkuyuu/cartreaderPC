@@ -5,14 +5,14 @@
 
 static const char ngpAppIdLabel[] PROGMEM = "App ID: ";
 static const char ngpAppVersionLabel[] PROGMEM = "App version: ";
-static const char ngpMenuItem2[] PROGMEM = "Read chip info";
-static const char* const menuOptionsNGP[] PROGMEM = { FSTRING_READ_ROM, ngpMenuItem2, FSTRING_SET_SIZE, FSTRING_RESET };
+static constexpr char ngpMenuItem2[] PROGMEM = "Read chip info";
+MENU_TABLE(menuOptionsNGP, FSTRING_READ_ROM, ngpMenuItem2, FSTRING_SET_SIZE, FSTRING_RESET);
 
-static const char ngpRomItem1[] PROGMEM = "4 Mbits / 512 KB";
-static const char ngpRomItem2[] PROGMEM = "8 Mbits / 1 MB";
-static const char ngpRomItem3[] PROGMEM = "16 Mbits / 2 MB";
-static const char ngpRomItem4[] PROGMEM = "32 Mbits / 4 MB";
-static const char* const ngpRomOptions[] PROGMEM = { ngpRomItem1, ngpRomItem2, ngpRomItem3, ngpRomItem4 };
+static constexpr char ngpRomItem1[] PROGMEM = "4 Mbits / 512 KB";
+static constexpr char ngpRomItem2[] PROGMEM = "8 Mbits / 1 MB";
+static constexpr char ngpRomItem3[] PROGMEM = "16 Mbits / 2 MB";
+static constexpr char ngpRomItem4[] PROGMEM = "32 Mbits / 4 MB";
+MENU_TABLE(ngpRomOptions, ngpRomItem1, ngpRomItem2, ngpRomItem3, ngpRomItem4);
 
 char ngpRomVersion[3];
 uint8_t ngpSystemType;

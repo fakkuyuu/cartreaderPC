@@ -12,14 +12,14 @@ unsigned long flashSize;
 #else
 extern unsigned long flashSize;
 #endif
-static const char flashMenuItemWrite[] PROGMEM = "Write";
+static constexpr char flashMenuItemWrite[] PROGMEM = "Write";
 
 bool openFileOnSD() {
   // Open file on sd card
   if (openSelectedFileForRead()) {
     // Get rom size from file
     storeCurrentFileSize();
-    if (READ_STATE32(fileSize) > flashSize) {
+    if (READ_STATE32(fileSize) > READ_STATE32(flashSize)) {
       display_Clear();
       println_Msg(filePath);
       printBlankLine();
@@ -32,7 +32,7 @@ bool openFileOnSD() {
       printBytesLine();
       print_Msg(UI_TEXT("Flash:"));
       print_Msg(FS(FSTRING_SPACE));
-      print_Msg(flashSize);
+      print_Msg(READ_STATE32(flashSize));
       printBytesLine();
       print_FatalError(file_too_big_STR);
     }
@@ -105,14 +105,14 @@ boolean byteCtrl = 0;
    Menu
  *****************************************/
 // General Flash menu items
-static const char flashMenuItemBlankcheck[] PROGMEM = "Blankcheck";
-static const char flashMenuItemID[] PROGMEM = "ID";
-static const char flashMenuItemRead[] PROGMEM = "Read";
-static const char flashMenuItemErase[] PROGMEM = "Erase";
-static const char flashMenuItemPrint[] PROGMEM = "Print";
+static constexpr char flashMenuItemBlankcheck[] PROGMEM = "Blankcheck";
+static constexpr char flashMenuItemID[] PROGMEM = "ID";
+static constexpr char flashMenuItemRead[] PROGMEM = "Read";
+static constexpr char flashMenuItemErase[] PROGMEM = "Erase";
+static constexpr char flashMenuItemPrint[] PROGMEM = "Print";
 
 // 8- and 16-bit Flash menu items
-static const char* const menuOptionsFLASH8[] PROGMEM = { flashMenuItemBlankcheck, flashMenuItemErase, flashMenuItemRead, flashMenuItemWrite, flashMenuItemID, flashMenuItemPrint, FSTRING_RESET };
+MENU_TABLE(menuOptionsFLASH8, flashMenuItemBlankcheck, flashMenuItemErase, flashMenuItemRead, flashMenuItemWrite, flashMenuItemID, flashMenuItemPrint, FSTRING_RESET);
 
 #ifndef ENABLE_FLASH16
 // Flash mode menu
@@ -127,16 +127,16 @@ const char PROGMEM ATTENTION_3_3V[] = "ATTENTION 3.3V";
 
 #ifdef ENABLE_FLASH16
 // Flash start menu
-static const char flashMenuItem1[] PROGMEM = "CFI";
-static const char flashMenuItem2[] PROGMEM = "8bit Flash";
-static const char flashMenuItem3[] PROGMEM = "PLCC32 to SNES";
-static const char flashMenuItem4[] PROGMEM = "Eprom";
-static const char flashMenuItem5[] PROGMEM = "16bit Flash";
-static const char* const menuOptionsFlash[] PROGMEM = { flashMenuItem1, flashMenuItem2, flashMenuItem3, flashMenuItem4, flashMenuItem5, FSTRING_RESET };
+static constexpr char flashMenuItem1[] PROGMEM = "CFI";
+static constexpr char flashMenuItem2[] PROGMEM = "8bit Flash";
+static constexpr char flashMenuItem3[] PROGMEM = "PLCC32 to SNES";
+static constexpr char flashMenuItem4[] PROGMEM = "Eprom";
+static constexpr char flashMenuItem5[] PROGMEM = "16bit Flash";
+MENU_TABLE(menuOptionsFlash, flashMenuItem1, flashMenuItem2, flashMenuItem3, flashMenuItem4, flashMenuItem5, FSTRING_RESET);
 
 // Eprom menu items
-static const char epromMenuItem4[] PROGMEM = "Verify";
-static const char* const menuOptionsEprom[] PROGMEM = { flashMenuItemBlankcheck, flashMenuItemRead, flashMenuItemWrite, epromMenuItem4, flashMenuItemPrint, FSTRING_RESET };
+static constexpr char epromMenuItem4[] PROGMEM = "Verify";
+MENU_TABLE(menuOptionsEprom, flashMenuItemBlankcheck, flashMenuItemRead, flashMenuItemWrite, epromMenuItem4, flashMenuItemPrint, FSTRING_RESET);
 
 void flashMenu() {
   clearAndUpdateDisplay();
@@ -786,7 +786,7 @@ idtheflash:
     updateDisplayAndWait();
 
     // Select flashrom config manually
-    flashSize = selectFlashtype(0) * 1024UL * 1024UL;
+    WRITE_STATE32(flashSize, selectFlashtype(0) * 1024UL * 1024UL);
     flashromType = selectFlashtype(1);
     flashid = 0;
     formatWordHex(flashid_str, 0);
@@ -2140,7 +2140,7 @@ void blankcheck_Flash() {
   uint32_t totalProgressBar = READ_STATE32(flashSize);
   startProgressBar(totalProgressBar);
 
-  blank = 1;
+  beginBlankCheck();
   for (unsigned long currBuffer = 0; currBuffer < READ_STATE32(flashSize); currBuffer += 512) {
     readFlashBlock(currBuffer);
     // Check if all bytes are 0xFF
@@ -2148,14 +2148,14 @@ void blankcheck_Flash() {
       if (sdBuffer[currByte] != 0xFF) {
         currByte = 512;
         currBuffer = READ_STATE32(flashSize);
-        blank = 0;
+        clearFlashCount();
       }
     }
     // Update progress bar
     processedProgressBar += 512;
     updateFlashProgress(processedProgressBar, totalProgressBar, currBuffer);
   }
-  if (blank) {
+  if (READ_STATE32(blank)) {
     printLineAndRefresh(UI_TEXT("Flashrom is empty"));
   } else {
     printBlankLine();
@@ -2183,7 +2183,7 @@ void verifyFlash() {
 
 void verifyFlash(byte currChip, byte totalChips, boolean reversed) {
   if (openVerifyFlashFile()) {
-    blank = 0;
+    clearFlashCount();
 
     // Adjust filesize to fit flashchip
     adjustFileSizeOffset(currChip, totalChips, reversed);
@@ -2201,18 +2201,18 @@ void verifyFlash(byte currChip, byte totalChips, boolean reversed) {
       readSdBufferBlock();
       for (int c = 0; c < 512; c++) {
         if (readByte_Flash(currByte + c) != sdBuffer[c]) {
-          blank++;
+          countFlashMismatch();
         }
       }
       // Update progress bar
       processedProgressBar += 512;
       updateFlashProgress(processedProgressBar, totalProgressBar, currByte);
     }
-    if (blank == 0) {
+    if (READ_STATE32(blank) == 0) {
       printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
     } else {
       print_STR(error_STR, 0);
-      print_Msg(blank);
+      print_Msg(READ_STATE32(blank));
       printBytesLine();
       reportVerificationError();
     }
@@ -2397,14 +2397,14 @@ static word readProgrammerWord(bool eprom, unsigned long address) {
 
 static void blankcheckWordP52(bool eprom) {
   printLineAndRefresh(UI_SHARED(textPleaseWait));
-  blank = 1;
+  beginBlankCheck();
   for (unsigned long address = 0; address < READ_STATE32(flashSize) / 2; ++address) {
     if (readProgrammerWord(eprom, address) != 0xFFFF) {
-      blank = 0;
+      clearFlashCount();
       break;
     }
   }
-  if (blank) {
+  if (READ_STATE32(blank)) {
     printLineAndRefresh(UI_SHARED(textFlashromIsEmpty));
   } else {
     print_Error(UI_SHARED(textErrorNotBlank));
@@ -2417,24 +2417,24 @@ void blankcheck16() {
 
 static void verifyProgrammerWords(bool eprom) {
   if (!openVerifyFlashFile()) return;
-  blank = 0;
+  clearFlashCount();
   for (unsigned long base = 0; base < READ_STATE32(fileSize) / 2; base += 256) {
     readSdBufferBlock();
     const byte* src = sdBuffer;
     for (word c = 0; c < 256; ++c) {
       const word expected = src[0] | (word(src[1]) << 8);
-      if (readProgrammerWord(eprom, base + c) != expected) ++blank;
+      if (readProgrammerWord(eprom, base + c) != expected) countFlashMismatch();
       src += 2;
     }
   }
-  if (!blank) {
+  if (!READ_STATE32(blank)) {
     if (eprom)
       printLineAndRefresh(UI_TEXT("Eprom verified OK"));
     else
       printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
   } else {
     println_Msg(UI_SHARED(textVerificationERROR));
-    print_Msg(blank);
+    print_Msg(READ_STATE32(blank));
     if (eprom)
       print_Error(UI_TEXT(" words did not verify."));
     else

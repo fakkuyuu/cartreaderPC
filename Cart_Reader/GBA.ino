@@ -45,20 +45,20 @@ static const char* const menuOptionsGBA[] PROGMEM = {
 
 #if defined(ENABLE_FLASH)
 // 369-in-1 menu items
-static const char Menu369Item1[] PROGMEM = "Read 256MB";
-static const char Menu369Item2[] PROGMEM = "Write 256MB";
-static const char Menu369Item3[] PROGMEM = "Read Offset";
-static const char Menu369Item4[] PROGMEM = "Write Offset";
-static const char* const Options369GBA[] PROGMEM = { Menu369Item1, Menu369Item2, Menu369Item3, Menu369Item4, FSTRING_RESET };
+static constexpr char Menu369Item1[] PROGMEM = "Read 256MB";
+static constexpr char Menu369Item2[] PROGMEM = "Write 256MB";
+static constexpr char Menu369Item3[] PROGMEM = "Read Offset";
+static constexpr char Menu369Item4[] PROGMEM = "Write Offset";
+MENU_TABLE(Options369GBA, Menu369Item1, Menu369Item2, Menu369Item3, Menu369Item4, FSTRING_RESET);
 #endif
 
 // Rom menu
-static const char* const romOptionsGBA[] PROGMEM = { SharedFlashText::text1MB, SharedFlashText::text2MB, SharedFlashText::text4MB, SharedFlashText::text8MB, SharedFlashText::text16MB, SharedFlashText::text32MB };
+MENU_TABLE(romOptionsGBA, SharedFlashText::text1MB, SharedFlashText::text2MB, SharedFlashText::text4MB, SharedFlashText::text8MB, SharedFlashText::text16MB, SharedFlashText::text32MB);
 
 // Save menu
-static const char GBASaveItem3[] PROGMEM = "256K SRAM/FRAM";
-static const char GBASaveItem4[] PROGMEM = "512K SRAM/FRAM";
-static const char* const saveOptionsGBA[] PROGMEM = { SharedFlashText::text4KEEPROM, SharedFlashText::text64KEEPROM, GBASaveItem3, GBASaveItem4, SharedFlashText::text512KFLASH, SharedFlashText::text1MFLASH };
+static constexpr char GBASaveItem3[] PROGMEM = "256K SRAM/FRAM";
+static constexpr char GBASaveItem4[] PROGMEM = "512K SRAM/FRAM";
+MENU_TABLE(saveOptionsGBA, SharedFlashText::text4KEEPROM, SharedFlashText::text64KEEPROM, GBASaveItem3, GBASaveItem4, SharedFlashText::text512KFLASH, SharedFlashText::text1MFLASH);
 
 static uint32_t flashBankSizeP30_GBA(bool skip) __attribute__((noinline));
 static uint32_t flashBankSizeP30_GBA(bool skip) {

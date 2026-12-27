@@ -24,23 +24,23 @@ byte gameAddress[8];
   Menu
 *****************************************/
 // SFM menu items
-static const char sfmMenuItem1[] PROGMEM = "Game Menu";
-static const char sfmMenuItem2[] PROGMEM = "Flash Menu";
-static const char* const menuOptionsSFM[] PROGMEM = { sfmMenuItem1, sfmMenuItem2, FSTRING_RESET };
+static constexpr char sfmMenuItem1[] PROGMEM = "Game Menu";
+static constexpr char sfmMenuItem2[] PROGMEM = "Flash Menu";
+MENU_TABLE(menuOptionsSFM, sfmMenuItem1, sfmMenuItem2, FSTRING_RESET);
 
 // SFM flash menu items
-static const char sfmFlashMenuItem1[] PROGMEM = "Read Flash";
-static const char sfmFlashMenuItem2[] PROGMEM = "Write Flash";
-static const char sfmFlashMenuItem3[] PROGMEM = "Print Mapping";
-static const char sfmFlashMenuItem4[] PROGMEM = "Read Mapping";
-static const char sfmFlashMenuItem5[] PROGMEM = "Write Mapping";
-static const char sfmFlashMenuItem6[] PROGMEM = "Back";
-static const char* const menuOptionsSFMFlash[] PROGMEM = { sfmFlashMenuItem1, sfmFlashMenuItem2, sfmFlashMenuItem3, sfmFlashMenuItem4, sfmFlashMenuItem5, sfmFlashMenuItem6 };
+static constexpr char sfmFlashMenuItem1[] PROGMEM = "Read Flash";
+static constexpr char sfmFlashMenuItem2[] PROGMEM = "Write Flash";
+static constexpr char sfmFlashMenuItem3[] PROGMEM = "Print Mapping";
+static constexpr char sfmFlashMenuItem4[] PROGMEM = "Read Mapping";
+static constexpr char sfmFlashMenuItem5[] PROGMEM = "Write Mapping";
+static constexpr char sfmFlashMenuItem6[] PROGMEM = "Back";
+MENU_TABLE(menuOptionsSFMFlash, sfmFlashMenuItem1, sfmFlashMenuItem2, sfmFlashMenuItem3, sfmFlashMenuItem4, sfmFlashMenuItem5, sfmFlashMenuItem6);
 
 // SFM game menu items
-static const char sfmGameMenuItem2[] PROGMEM = "Read Game";
-static const char sfmGameMenuItem4[] PROGMEM = "Switch Game";
-static const char* const menuOptionsSFMGame[] PROGMEM = { FSTRING_READ_SAVE, sfmGameMenuItem2, FSTRING_WRITE_SAVE, sfmGameMenuItem4, FSTRING_RESET };
+static constexpr char sfmGameMenuItem2[] PROGMEM = "Read Game";
+static constexpr char sfmGameMenuItem4[] PROGMEM = "Switch Game";
+MENU_TABLE(menuOptionsSFMGame, FSTRING_READ_SAVE, sfmGameMenuItem2, FSTRING_WRITE_SAVE, sfmGameMenuItem4, FSTRING_RESET);
 
 void sfmMenu() {
   // create menu with title and 3 options to choose from

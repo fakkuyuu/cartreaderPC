@@ -226,17 +226,17 @@ void pulse_clock(int n) {
    Menu
  *****************************************/
 // MD menu items
-static const char MDMenuItem2[] PROGMEM = "SegaCD RamCart";
-static const char MDMenuItem4[] PROGMEM = "Flash CFI";
-static const char* const menuOptionsMD[] PROGMEM = { SharedFlashText::textGameCartridge, MDMenuItem2, SharedFlashText::textFlashRepro, MDMenuItem4, FSTRING_RESET };
+static constexpr char MDMenuItem2[] PROGMEM = "SegaCD RamCart";
+static constexpr char MDMenuItem4[] PROGMEM = "Flash CFI";
+MENU_TABLE(menuOptionsMD, SharedFlashText::textGameCartridge, MDMenuItem2, SharedFlashText::textFlashRepro, MDMenuItem4, FSTRING_RESET);
 
 // Cart menu items
-static const char* const menuOptionsMDCart[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceRomSize, FSTRING_REFRESH_CART, FSTRING_RESET };
+MENU_TABLE(menuOptionsMDCart, FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceRomSize, FSTRING_REFRESH_CART, FSTRING_RESET);
 
 // Sega CD Ram Backup Cartridge menu items
-static const char SCDMenuItem1[] PROGMEM = "Read Backup RAM";
-static const char SCDMenuItem2[] PROGMEM = "Write Backup RAM";
-static const char* const menuOptionsSCD[] PROGMEM = { SCDMenuItem1, SCDMenuItem2, FSTRING_RESET };
+static constexpr char SCDMenuItem1[] PROGMEM = "Read Backup RAM";
+static constexpr char SCDMenuItem2[] PROGMEM = "Write Backup RAM";
+MENU_TABLE(menuOptionsSCD, SCDMenuItem1, SCDMenuItem2, FSTRING_RESET);
 
 // Sega start menu
 static void prepareCartP21_MD() __attribute__((noinline));
@@ -274,10 +274,10 @@ void mdMenu() {
         resetFlash_MD();
         if (flashid == 0xC2F1) {
           println_Msg(UI_SHARED(textMX29F1610Detected));
-          flashSize = 2097152;
+          WRITE_STATE32(flashSize, 2097152);
         } else if (flashid == 0x017E) {
           println_Msg(UI_TEXT("S29GL064N detected"));
-          flashSize = 4194304;
+          WRITE_STATE32(flashSize, 4194304);
         } else {
           print_Msg(UI_SHARED(textFlashID));
           println_Msg(flashid_str);
@@ -931,7 +931,7 @@ static void showUnknownSramBase_MD(word sramType) {
   print_Msg_PaddedHex16(sramType);
   printBlankLine();
   print_Msg(UI_TEXT("sramBase: "));
-  print_Msg_PaddedHex32(sramBase);
+  print_Msg_PaddedHex32(READ_STATE32(sramBase));
   printBlankLine();
   print_Msg(UI_TEXT("sramEnd: "));
   print_Msg_PaddedHex32(sramEnd);
@@ -1857,7 +1857,7 @@ void readSram_MD() {
     fatalSdError();
   }
 
-  for (unsigned long currBuffer = sramBase; currBuffer < sramBase + READ_STATE32(sramSize); currBuffer += 256) {
+  for (unsigned long currBuffer = READ_STATE32(sramBase); currBuffer < READ_STATE32(sramBase) + READ_STATE32(sramSize); currBuffer += 256) {
     readSramBuffer_MD(currBuffer, false);
     if (saveType == 3 || segaSram16bit > 0)
       writeSdBufferBlock();
@@ -1886,7 +1886,7 @@ unsigned long verifySram_MD() {
   // Open file on sd card
   {
     requireSelectedFileForRead();
-    for (unsigned long currBuffer = sramBase; currBuffer < sramBase + READ_STATE32(sramSize); currBuffer += 256) {
+    for (unsigned long currBuffer = READ_STATE32(sramBase); currBuffer < READ_STATE32(sramBase) + READ_STATE32(sramSize); currBuffer += 256) {
       readSramBuffer_MD(currBuffer, true);
       int step = saveType == 3 ? 1 : 2;
       // Check sdBuffer content against file on sd card
@@ -1941,7 +1941,7 @@ static bool openReproWrite_MD() {
   showFlashingFileAndUpdate();
   if (!openSelectedFileForRead()) return false;
   fileSize = myFile.fileSize();
-  if (READ_STATE32(fileSize) > flashSize) print_FatalError(file_too_big_STR);
+  if (READ_STATE32(fileSize) > READ_STATE32(flashSize)) print_FatalError(file_too_big_STR);
   dataOut_MD();
   return true;
 }
@@ -2054,17 +2054,17 @@ void eraseFlash_MD() {
 }
 
 void blankcheck_MD() {
-  blank = 1;
-  for (unsigned long currByte = 0; currByte < flashSize / 2; currByte++) {
+  beginBlankCheck();
+  for (unsigned long currByte = 0; currByte < READ_STATE32(flashSize) / 2; currByte++) {
     if (readFlash_MD(currByte) != 0xFFFF) {
-      currByte = flashSize / 2;
-      blank = 0;
+      currByte = READ_STATE32(flashSize) / 2;
+      clearFlashCount();
     }
     if ((uint16_t(currByte) & 0x0FFFu) == 0) {
       blinkLED();
     }
   }
-  if (!blank) {
+  if (!READ_STATE32(blank)) {
     print_Error(UI_SHARED(textErrorNotBlank));
   }
 }
@@ -2079,7 +2079,7 @@ static void verifyFlashWordsR3_MD(unsigned long byteCount, byte currChip, bool a
     for (int c = 0; c < 256; c++) {
       word currWord = ((sdBuffer[c*2] & 0xFF) << 8) | (sdBuffer[c*2 + 1] & 0xFF);
       if (readFlash_MD((a + c) | chipMask) != currWord) {
-        blank++;
+        countFlashMismatch();
       }
     }
   }
@@ -2090,16 +2090,16 @@ void verifyFlash_MD() {
   if (openSelectedFileForRead()) {
     // Get rom size from file
     storeCurrentFileSize();
-    if (READ_STATE32(fileSize) > flashSize) {
+    if (READ_STATE32(fileSize) > READ_STATE32(flashSize)) {
       print_FatalError(file_too_big_STR);
     }
 
-    blank = 0;
+    clearFlashCount();
     verifyFlashWordsR3_MD(READ_STATE32(fileSize), 0, true);
-    if (blank == 0) {
+    if (READ_STATE32(blank) == 0) {
       printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
     } else {
-      showVerificationErrorCount(blank);
+      showVerificationErrorCount(READ_STATE32(blank));
     }
     // Close the file:
     closeCurrentFile();
@@ -2892,14 +2892,14 @@ void verifyFlashCFIChip_MD(byte currChip, unsigned long toVerify) {
   printSmallNumber(currChip);
   printLineAndRefresh(FS(SharedFlashText::ellipsis));
 
-  blank = 0;
+  clearFlashCount();
   dataIn_MD();
   verifyFlashWordsR3_MD(toVerify, currChip, false);
 
-  if (blank == 0) {
+  if (READ_STATE32(blank) == 0) {
     printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
   } else {
-    showVerificationErrorCount(blank);
+    showVerificationErrorCount(READ_STATE32(blank));
   }
 }
 

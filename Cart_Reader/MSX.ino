@@ -214,10 +214,10 @@ static void pcMSXSizeReady(char code, const __FlashStringHelper* title,
 //  MENU
 //******************************************
 // Base Menu
-static const char msxMenuItem2[] PROGMEM = "Read Cart";
-static const char msxMenuItem3[] PROGMEM = "Set Mapper + Size";
-static const char msxMenuItem4[] PROGMEM = "Write SRAM";
-static const char* const menuOptionsMSX[] PROGMEM = { FSTRING_SELECT_CART, msxMenuItem2, msxMenuItem3, msxMenuItem4, FSTRING_RESET };
+static constexpr char msxMenuItem2[] PROGMEM = "Read Cart";
+static constexpr char msxMenuItem3[] PROGMEM = "Set Mapper + Size";
+static constexpr char msxMenuItem4[] PROGMEM = "Write SRAM";
+MENU_TABLE(menuOptionsMSX, FSTRING_SELECT_CART, msxMenuItem2, msxMenuItem3, msxMenuItem4, FSTRING_RESET);
 
 void msxMenu() {
   uint8_t mainMenu = chooseFlashMenuOption(F("MSX MENU"), menuOptionsMSX, 5);

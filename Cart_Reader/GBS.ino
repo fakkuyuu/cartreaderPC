@@ -10,18 +10,18 @@
    Menu
  *****************************************/
 // GB Smart menu items
-static const char gbSmartMenuItem1[] PROGMEM = "Game Menu";
-static const char gbSmartMenuItem2[] PROGMEM = "Flash Menu";
-static const char *const menuOptionsGBSmart[] PROGMEM = { gbSmartMenuItem1, gbSmartMenuItem2, FSTRING_RESET };
+static constexpr char gbSmartMenuItem1[] PROGMEM = "Game Menu";
+static constexpr char gbSmartMenuItem2[] PROGMEM = "Flash Menu";
+MENU_TABLE(menuOptionsGBSmart, gbSmartMenuItem1, gbSmartMenuItem2, FSTRING_RESET);
 
-static const char gbSmartFlashMenuItem1[] PROGMEM = "Read Flash";
-static const char gbSmartFlashMenuItem2[] PROGMEM = "Write Flash";
-static const char gbSmartFlashMenuItem3[] PROGMEM = "Back";
-static const char *const menuOptionsGBSmartFlash[] PROGMEM = { gbSmartFlashMenuItem1, gbSmartFlashMenuItem2, gbSmartFlashMenuItem3 };
+static constexpr char gbSmartFlashMenuItem1[] PROGMEM = "Read Flash";
+static constexpr char gbSmartFlashMenuItem2[] PROGMEM = "Write Flash";
+static constexpr char gbSmartFlashMenuItem3[] PROGMEM = "Back";
+MENU_TABLE(menuOptionsGBSmartFlash, gbSmartFlashMenuItem1, gbSmartFlashMenuItem2, gbSmartFlashMenuItem3);
 
-static const char gbSmartGameMenuItem1[] PROGMEM = "Read Game";
-static const char gbSmartGameMenuItem4[] PROGMEM = "Switch Game";
-static const char *const menuOptionsGBSmartGame[] PROGMEM = { gbSmartGameMenuItem1, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, gbSmartGameMenuItem4, FSTRING_RESET };
+static constexpr char gbSmartGameMenuItem1[] PROGMEM = "Read Game";
+static constexpr char gbSmartGameMenuItem4[] PROGMEM = "Switch Game";
+MENU_TABLE(menuOptionsGBSmartGame, gbSmartGameMenuItem1, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, gbSmartGameMenuItem4, FSTRING_RESET);
 
 struct GBSmartGameInfo {
   uint8_t start_bank;

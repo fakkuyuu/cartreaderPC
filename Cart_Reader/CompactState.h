@@ -21,3 +21,13 @@ static __attribute__((noinline,noclone)) void storeState32(unsigned long value) 
 #define READ_STATE32(field) (field)
 #define WRITE_STATE32(field,value) ((field) = (value))
 #endif
+
+// R37. The standalone programmers and MD use the same 32-bit blank
+// flag / mismatch count. Keep each constant store and increment in one
+// place. No extra work on a successful byte or word comparison.
+#if defined(ENABLE_FLASH8) || (defined(ENABLE_MD) && defined(ENABLE_FLASH))
+extern unsigned long blank;
+static void __attribute__((noinline)) beginBlankCheck() { blank = 1; }
+static void __attribute__((noinline)) clearFlashCount() { blank = 0; }
+static void __attribute__((noinline)) countFlashMismatch() { ++blank; }
+#endif

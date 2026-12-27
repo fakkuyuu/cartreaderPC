@@ -62,6 +62,7 @@
 #include "AutoOptimize.h"
 #include "CompactLoops.h"
 #include "CompactState.h"
+#include "CompactMenus.h"
 #include "CompactUi.h"
 #include "StandaloneAuto.h"
 #include "ConnectedReaderDisplay.h"
@@ -370,11 +371,11 @@ constexpr char string_rotate_to_change15[] PROGMEM = "Rotate to Change";
 constexpr char string_press_to_select16[] PROGMEM = "Press to Select";
 
 #if defined(ENABLE_SMS) || defined(ENABLE_PCE) || defined(ENABLE_POKE) || defined(ENABLE_LJPRO)
-static const char* const readRomResetMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRING_RESET };
+MENU_TABLE(readRomResetMenu, FSTRING_READ_ROM, FSTRING_RESET);
 #endif
 
 #if defined(ENABLE_SMS) || defined(ENABLE_VBOY)
-static const char* const saveSizeOperationsMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_SET_SIZE, FSTRING_RESET };
+MENU_TABLE(saveSizeOperationsMenu, FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_SET_SIZE, FSTRING_RESET);
 #endif
 
 static constexpr const char* const string_table[] PROGMEM = {
