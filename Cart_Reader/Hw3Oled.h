@@ -131,9 +131,16 @@ public:
     drawBox(x + w - 1, y, 1, h);
   }
 
-  // The range screen uses a radius of two. Reflect a midpoint arc
-  // into all eight octants. pixel() clips the marker at panel edges.
+  // The range screen's radius-two circle consists of four three-pixel
+  // strokes. Keep clipping in pixel() and the general path for other radii.
   void drawCircle(uint8_t x, uint8_t y, uint8_t radius) {
+    if (radius == 2) {
+      drawBox(x - 1, y - 2, 3, 1);
+      drawBox(x - 1, y + 2, 3, 1);
+      drawBox(x - 2, y - 1, 1, 3);
+      drawBox(x + 2, y - 1, 1, 3);
+      return;
+    }
     int dx = radius;
     int error = 1 - dx;
     for (int dy = 0; dy <= dx; ++dy) {

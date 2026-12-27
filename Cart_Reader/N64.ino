@@ -1070,6 +1070,17 @@ void nextscreen() {
   }
 }
 
+static void drawN64Heading(byte x, const char* title) {
+  display.drawStr(x, 8, title);
+  display.drawLine(0, 9, 128, 9);
+}
+
+static void clearN64Rows(byte first, byte end) {
+  display.setDrawColor(0);
+  for (byte row = first; row < end; ++row) display.drawLine(0, row, 128, row);
+  display.setDrawColor(1);
+}
+
 void controllerTest_Display() {
   bool traceRange = true;
   const int xax = 24, yax = 24;
@@ -1095,15 +1106,11 @@ void controllerTest_Display() {
           display.drawStr(32, 8, "Controller Test");
           display.drawLine(0, 10, 128, 10);
           if (oldButton != n64Button) {
-            display.setDrawColor(0);
-            for (byte row = 13; row < 22; ++row) display.drawLine(0, row, 128, row);
-            display.setDrawColor(1);
+            clearN64Rows(13, 22);
           }
           drawN64Button();
           if (oldButton == N64_NO_BUTTON || oldX != x || oldY != y) {
-            display.setDrawColor(0);
-            for (byte row = 31; row < 38; ++row) display.drawLine(0, row, 128, row);
-            display.setDrawColor(1);
+            clearN64Rows(31, 38);
           }
           drawN64Axis(36, 38, 'X', x, true);
           drawN64Axis(74, 38, 'Y', y, true);
@@ -1117,25 +1124,19 @@ void controllerTest_Display() {
         }
       case 2:
         {
-          display.drawStr(36, 8, "Range Test");
-          display.drawLine(0, 9, 128, 9);
+          drawN64Heading(36, "Range Test");
           if (!traceRange) {
             drawN64Axis(76, 26, 'X', x, false);
             drawN64Axis(76, 36, 'Y', y, false);
           }
 
-          // Draw Axis
-          display.drawPixel(10 + xax, 12 + yax);
-          display.drawPixel(10 + xax, 12 + yax - 80 / 4);
-          display.drawPixel(10 + xax, 12 + yax + 80 / 4);
-          display.drawPixel(10 + xax + 80 / 4, 12 + yax);
-          display.drawPixel(10 + xax - 80 / 4, 12 + yax);
-
-          // Draw corners
-          display.drawPixel(10 + xax - 68 / 4, 12 + yax - 68 / 4);
-          display.drawPixel(10 + xax + 68 / 4, 12 + yax + 68 / 4);
-          display.drawPixel(10 + xax + 68 / 4, 12 + yax - 68 / 4);
-          display.drawPixel(10 + xax - 68 / 4, 12 + yax + 68 / 4);
+          // Center, four axis marks and four corners of the range plot.
+          static const byte marks[][2] PROGMEM = {
+            {34,36}, {34,16}, {34,56}, {54,36}, {14,36},
+            {17,19}, {51,53}, {51,19}, {17,53}
+          };
+          for (const auto& mark : marks)
+            display.drawPixel(pgm_read_byte(&mark[0]), pgm_read_byte(&mark[1]));
 
           //Draw Analog Stick
           if (traceRange) {
@@ -1163,8 +1164,7 @@ void controllerTest_Display() {
           display.setDrawColor(0);
           display.drawPixel(22 + prevStickX, 40);
           display.setDrawColor(1);
-          display.drawStr(34, 8, "Skipping Test");
-          display.drawLine(0, 9, 128, 9);
+          drawN64Heading(34, "Skipping Test");
           display.drawFrame(22, 15, 81, 21);
           if (x > 0) {
             display.drawLine(22 + x, 15, 22 + x, 35);
@@ -1233,8 +1233,7 @@ void controllerTest_Display() {
             display.updateDisplay();
           }
           if (stickTestStep) {
-            display.drawStr(38, 8, "Benchmark");
-            display.drawLine(0, 9, 128, 9);
+            drawN64Heading(38, "Benchmark");
           }
           display.updateDisplay();
           // go to next screen

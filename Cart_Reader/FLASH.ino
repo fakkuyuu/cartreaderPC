@@ -604,49 +604,84 @@ static void setChipSize128K(byte blocks) {
   WRITE_STATE32(flashSize, (unsigned long)blocks << 17);
 }
 
-// IDs shared by the 8- and 16-bit programmers. Only the wide MX29F1610
-// display has a blank line after its model name.
+// R36. Keep the labels in program memory, including on builds without
+// message compression. Capacity is in 128 KiB units. The two narrow
+// classes are the actual programmer types, never valid in 16-bit mode.
 static bool identifyCommonFlash(bool wide) {
-  if (flashid == 0xC2F1) {
-    println_Msg(UI_SHARED(textMX29F1610Detected));
-    if (wide) printEmptyRamLine();
-    setChipSize128K(16);
-  } else if (flashid == 0xC2F3) {
-    println_Msg(UI_SHARED(textMX29F1601Detected));
-    setChipSize128K(16);
-  } else if (flashid == 0xC2F9) {
-    println_Msg(UI_SHARED(textMX29L3211Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(32);
-  } else if ((flashid == 0xC2C4) || (flashid == 0xC249)) {
-    println_Msg(UI_SHARED(textMX29LV160Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(16);
-  } else if ((flashid == 0xC2A7) || (flashid == 0xC2A8)) {
-    println_Msg(UI_SHARED(textMX29LV320Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(32);
-  } else if ((flashid == 0xC2C9) || (flashid == 0xC2CB)) {
-    println_Msg(UI_SHARED(textMX29LV640Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(64);
-  } else if ((flashid == 0x0149) || (flashid == 0x01C4)) {
-    println_Msg(UI_SHARED(textAM29LV160Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(16);
-  } else if ((flashid == 0x01F9) || (flashid == 0x01F6)) {
-    println_Msg(UI_SHARED(textAM29LV320Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(32);
-  } else if (flashid == 0x01D7) {
-    println_Msg(UI_SHARED(textAM29LV640Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(64);
-  } else {
-    return false;
+  enum : byte { NARROW_1 = 1, NARROW_2, COMMON, LOW_VOLTAGE };
+  struct Chip {
+    word id;
+    byte blocks;
+    byte kind;
+    const void* label;
+  };
+  UI_SHARED_LABEL(chipC2F1, textMX29F1610Detected);
+  UI_SHARED_LABEL(chipC2F3, textMX29F1601Detected);
+  UI_SHARED_LABEL(chipC2F9, textMX29L3211Detected);
+  UI_SHARED_LABEL(chipC2C4, textMX29LV160Detected);
+  UI_SHARED_LABEL(chipC2A7, textMX29LV320Detected);
+  UI_SHARED_LABEL(chipC2C9, textMX29LV640Detected);
+  UI_SHARED_LABEL(chip0149, textAM29LV160Detected);
+  UI_SHARED_LABEL(chip01F9, textAM29LV320Detected);
+  UI_SHARED_LABEL(chip01D7, textAM29LV640Detected);
+  UI_LABEL(chip0141, "AM29F032B detected");
+  UI_LABEL(chip01AD, "AM29F016B detected");
+  UI_LABEL(chip20AD, "AM29F016D detected");
+  UI_LABEL(chip04AD, "MBM29F016A detected");
+  UI_LABEL(chip04D4, "MBM29F033C detected");
+  UI_LABEL(chip04D5, "MBM29F080C detected");
+  UI_LABEL(chip0458, "MBM29F800BA detected");
+  UI_LABEL(chip01AB, "AM29F400AB detected");
+  UI_LABEL(chip0423, "MBM29F400TC detected");
+  UI_LABEL(chip0422, "MBM29F400BC detected");
+  UI_LABEL(chip0158, "AM29F800BB detected");
+  UI_LABEL(chip01A3, "AM29LV033C detected");
+  UI_LABEL(chipBFB7, "39F040 detected");
+  UI_LABEL(chipBFB6, "39F020 detected");
+  UI_LABEL(chipBFB5, "39F010 detected");
+  static const Chip chips[] PROGMEM = {
+    {0xC2F1, 16, COMMON, &chipC2F1},
+    {0xC2F3, 16, COMMON, &chipC2F3},
+    {0xC2F9, 32, LOW_VOLTAGE, &chipC2F9},
+    {0xC2C4, 16, LOW_VOLTAGE, &chipC2C4},
+    {0xC249, 16, LOW_VOLTAGE, &chipC2C4},
+    {0xC2A7, 32, LOW_VOLTAGE, &chipC2A7},
+    {0xC2A8, 32, LOW_VOLTAGE, &chipC2A7},
+    {0xC2C9, 64, LOW_VOLTAGE, &chipC2C9},
+    {0xC2CB, 64, LOW_VOLTAGE, &chipC2C9},
+    {0x0149, 16, LOW_VOLTAGE, &chip0149},
+    {0x01C4, 16, LOW_VOLTAGE, &chip0149},
+    {0x01F9, 32, LOW_VOLTAGE, &chip01F9},
+    {0x01F6, 32, LOW_VOLTAGE, &chip01F9},
+    {0x01D7, 64, LOW_VOLTAGE, &chip01D7},
+    {0x0141, 32, NARROW_1, &chip0141},
+    {0x01AD, 16, NARROW_1, &chip01AD},
+    {0x20AD, 16, NARROW_1, &chip20AD},
+    {0x04AD, 16, NARROW_1, &chip04AD},
+    {0x04D4, 32, NARROW_1, &chip04D4},
+    {0x04D5,  8, NARROW_1, &chip04D5},
+    {0x0458,  8, NARROW_2, &chip0458},
+    {0x01AB,  4, NARROW_2, &chip01AB},
+    {0x0423,  4, NARROW_2, &chip0423},
+    {0x0422,  4, NARROW_2, &chip0422},
+    {0x0158,  8, NARROW_2, &chip0158},
+    {0x01A3, 32, NARROW_1, &chip01A3},
+    {0xBFB7,  4, NARROW_1, &chipBFB7},
+    {0xBFB6,  2, NARROW_1, &chipBFB6},
+    {0xBFB5,  1, NARROW_1, &chipBFB5},
+  };
+  for (const Chip& chip : chips) {
+    if (pgm_read_word(&chip.id) != flashid) continue;
+    const byte kind = pgm_read_byte(&chip.kind);
+    if (wide && kind < COMMON) return false;
+    println_Msg(UI_LABEL_PTR(pgm_read_ptr(&chip.label)));
+    if (wide && flashid == 0xC2F1) printEmptyRamLine();
+    if (kind == LOW_VOLTAGE) println_Msg(FS(ATTENTION_3_3V));
+    setChipSize128K(pgm_read_byte(&chip.blocks));
+    flashromType = kind == NARROW_1 ? 1 : 2;
+    return true;
   }
-  flashromType = 2;
-  return true;
+  return false;
 }
 
 void id_Flash8() {
@@ -663,55 +698,7 @@ idtheflash:
   println_Msg(flashid_str);
 
   if (identifyCommonFlash(false)) {
-    // Known type 2 chip.
-  } else if (flashid == 0x0141) {
-    println_Msg(UI_TEXT("AM29F032B detected"));
-    setChipSize128K(32);
-    flashromType = 1;
-  } else if (flashid == 0x01AD) {
-    println_Msg(UI_TEXT("AM29F016B detected"));
-    setChipSize128K(16);
-    flashromType = 1;
-  } else if (flashid == 0x20AD) {
-    println_Msg(UI_TEXT("AM29F016D detected"));
-    setChipSize128K(16);
-    flashromType = 1;
-  } else if (flashid == 0x04AD) {
-    println_Msg(UI_TEXT("MBM29F016A detected"));
-    setChipSize128K(16);
-    flashromType = 1;
-  } else if (flashid == 0x04D4) {
-    println_Msg(UI_TEXT("MBM29F033C detected"));
-    setChipSize128K(32);
-    flashromType = 1;
-  } else if (flashid == 0x04D5) {
-    println_Msg(UI_TEXT("MBM29F080C detected"));
-    setChipSize128K(8);
-    flashromType = 1;
-  } else if (flashid == 0x0458) {
-    println_Msg(UI_TEXT("MBM29F800BA detected"));
-    setChipSize128K(8);
-    flashromType = 2;
-  } else if (flashid == 0x01AB) {
-    println_Msg(UI_TEXT("AM29F400AB detected"));
-    setChipSize128K(4);
-    flashromType = 2;
-  } else if (flashid == 0x0423) {
-    println_Msg(UI_TEXT("MBM29F400TC detected"));
-    setChipSize128K(4);
-    flashromType = 2;
-  } else if (flashid == 0x0422) {
-    println_Msg(UI_TEXT("MBM29F400BC detected"));
-    setChipSize128K(4);
-    flashromType = 2;
-  } else if (flashid == 0x0158) {
-    println_Msg(UI_TEXT("AM29F800BB detected"));
-    setChipSize128K(8);
-    flashromType = 2;
-  } else if (flashid == 0x01A3) {
-    println_Msg(UI_TEXT("AM29LV033C detected"));
-    setChipSize128K(32);
-    flashromType = 1;
+    // Fixed capacity and type from the table.
   } else if (flashid == 0x017E) {
     // S29GL032M
     if (readByte_Flash(28) == 0x1A) {
@@ -765,18 +752,6 @@ idtheflash:
     sectorSize = 131072;
     bufferSize = 32;
     flashromType = 3;
-  } else if (flashid == 0xBFB7) {
-    println_Msg(UI_TEXT("39F040 detected"));
-    setChipSize128K(4);
-    flashromType = 1;
-  } else if (flashid == 0xBFB6) {
-    println_Msg(UI_TEXT("39F020 detected"));
-    setChipSize128K(2);
-    flashromType = 1;
-  } else if (flashid == 0xBFB5) {
-    println_Msg(UI_TEXT("39F010 detected"));
-    setChipSize128K(1);
-    flashromType = 1;
   } else if (secondID == 1) {
     // Read ID a second time using a different command (type 1 flashrom)
     resetFlash8();

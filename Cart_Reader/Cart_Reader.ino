@@ -557,10 +557,11 @@ char folder[38];
 // Array that holds the data
 byte sdBuffer[512];
 
+// Let GCC specialize the reference when all calls target writeErrors.
 // Only a mismatch calls this path. Keep the full unsigned counter and
 // leave the local MPK header and EEPROM counters in their own routines.
 #if defined(ENABLE_GBX) || defined(ENABLE_N64) || (defined(ENABLE_MD) && defined(ENABLE_SNES))
-static void __attribute__((noinline,noclone)) countVerifyMismatch(unsigned long& count) {
+static void __attribute__((noinline)) countVerifyMismatch(unsigned long& count) {
 #else
 static inline __attribute__((always_inline)) void countVerifyMismatch(unsigned long& count) {
 #endif
@@ -569,7 +570,7 @@ static inline __attribute__((always_inline)) void countVerifyMismatch(unsigned l
 
 // Reset the caller's entire 32-bit counter, including its high bytes.
 #if defined(ENABLE_GBX) || defined(ENABLE_N64) || (defined(ENABLE_MD) && defined(ENABLE_SNES))
-static void __attribute__((noinline,noclone)) resetVerifyCount(unsigned long& count) {
+static void __attribute__((noinline)) resetVerifyCount(unsigned long& count) {
 #else
 static inline __attribute__((always_inline)) void resetVerifyCount(unsigned long& count) {
 #endif
