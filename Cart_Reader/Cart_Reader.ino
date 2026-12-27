@@ -1162,6 +1162,30 @@ static void updateSdVerifyDisplay() {
   updateDisplay(!sdVerifyFastDisplay(), true);
 }
 
+// Only a previous positive cartridge identification makes a full CRC miss
+// actionable. Unidentified carts, missing DBs and PC storage stay separate.
+#ifdef ENABLE_NES
+static bool identifiedNesDump();
+#endif
+#ifdef ENABLE_N64
+static bool identifiedN64Dump();
+#endif
+static bool identifiedRomDump() {
+#ifdef ENABLE_NES
+  if (mode == CORE_NES) return identifiedNesDump();
+#endif
+#ifdef ENABLE_GBX
+  if (mode == CORE_GBA) return dbSaveTitle[0] != 0;
+#endif
+#ifdef ENABLE_SNES
+  if (mode == CORE_SNES) return dbSaveTitle[0] != 0;
+#endif
+#ifdef ENABLE_N64
+  if (mode == CORE_N64_CART) return identifiedN64Dump();
+#endif
+  return false;
+}
+
 // Calculate CRC32 if needed and compare it to CRC read from database
 #if SD_STREAM_FASTCRC_ENABLED
 boolean compareCRCWithSource(const char* database, uint32_t crc32sum, boolean renamerom, int offset,
@@ -1300,7 +1324,9 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
       }
     }
     sdHostPhaseEnd(dbStarted, true);
-    // A missing DB entry still stops Auto, but is not proof of a bad dump.
+    // The DB opened and no revision matched. Keep this before wait() or
+    // sdHostFinish(), which consume the current numbered dump directory.
+    if (identifiedRomDump()) sd.dumpError();
     println_Msg(UI_TEXT(" -> Not found"));
     signalReaderError();
     return 0;

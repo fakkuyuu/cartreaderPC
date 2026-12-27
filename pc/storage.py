@@ -13,7 +13,7 @@ from ram_status import decode_ram
 from sd_dump_timer import SdDumpTimer, format_sd_transfer
 from browser_request import TOKEN, response as browser_response
 from transfer_timing import begin_2m, finish_2m, elapsed_transfer
-from indexed_db_host import open_database_body, lookup_rom_title, INDEXED_NAMES
+from indexed_db_host import open_database_body, lookup_rom_title, expected_rom_crc, INDEXED_NAMES
 
 ROM_DATABASES = {
     ".a52": ("5200.txt",),
@@ -41,6 +41,7 @@ class Storage:
         self.handles = {}
         self._dump_dir = None
         self._dump_stat = None
+        self._cart_lookup = None
         self._dump_failed = False
         self.log = log
         self.keys = keys if keys is not None else queue.Queue()
@@ -222,7 +223,9 @@ class Storage:
     def verify_rom(self, path):
         """Verify a completed ROM and search its database entirely on the PC."""
         suffix = path.suffix.lower()
-        database_names = ROM_DATABASES.get(suffix)
+        # Raw NES PRG/CHR has no iNES header and must keep its .bin extension.
+        raw_nes = suffix == ".bin" and path.relative_to(self.root).parts[:2] == ("NES", "ROM")
+        database_names = ("nes.txt",) if raw_nes else ROM_DATABASES.get(suffix)
         if not database_names:
             return 0
         crc = 0
@@ -239,13 +242,16 @@ class Storage:
                 if rom_data is not None:
                     rom_data.extend(block)
         crc_text = f"{crc & 0xffffffff:08X}"
-        match = None
+        match = expected = None
         for database_name in database_names:
             database = self.root / database_name
             if not database.is_file():
                 continue
             try:
                 match = lookup_rom_title(database, crc_text)
+                if (not match and self._cart_lookup and self.companion_dump is not None
+                        and self._cart_lookup[0] == database and path.parent == self._dump_dir):
+                    expected = expected_rom_crc(database, self._cart_lookup[1], self.companion_title)
             except (OSError, ValueError) as exc:
                 self.log(f"[PC DB] {database.name}: {exc}\n")
                 continue
@@ -273,6 +279,11 @@ class Storage:
                 checksum_ok = calculated == stored
                 state = "OK" if calculated == stored else f"MISMATCH header={stored:04X}"
                 result += f"  SNES-CHECKSUM={calculated:04X} {state}"
+        # Only a known expected CRC is evidence here. A full DB hit (e.g.
+        # another revision) takes precedence over an initial candidate.
+        if not match and expected and expected != crc_text:
+            checksum_ok = False
+            result += f"  CRC32-MISMATCH expected={expected}"
         # PCE verification below uses the DB alone. A missing DB entry
         # still stops Auto but is not evidence of an internal checksum error.
         if not checksum_ok and path.parent == self._dump_dir:
@@ -281,7 +292,7 @@ class Storage:
             checksum_ok = bool(match)
             result += "  PCE-CHECK=OK" if match else "  PCE-CHECK=MISMATCH"
         result += f"  DB={match}" if match else "  DB=no match"
-        if match:
+        if match and not raw_nes:
             safe_name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", Path(match).name).rstrip(". ")
             # Match the original firmware: a CRC database hit supplies the
             # complete canonical filename, including its extension.
@@ -338,6 +349,7 @@ class Storage:
         if not line:
             return
         if re.match(r"^OSCR\s+HW\d+\s+V", line):
+            self._cart_lookup = None
             self.companion_boot = line[:256]
             self.companion_devices = []
             self.companion_card.clear()
@@ -354,12 +366,15 @@ class Storage:
                                        "started": time.strftime("%Y-%m-%d %H:%M:%S")}
                 self.companion_identifying = False
             elif re.match(r"^(Read|Write|Force|Test|Refresh|Change|Select|Flash|Erase|Reset)\b", action):
+                if action.startswith(("Change", "Force", "Refresh", "Select", "Reset")):
+                    self._cart_lookup = None
                 if action in ("Refresh Cart", "Select Cart", "Reset"):
                     self.companion_card.clear()
                     self.companion_title = ""
                     self.companion_search = False
                     self.companion_identifying = True
             else:
+                self._cart_lookup = None
                 primary = {"Game Boy", "NES/Famicom", "Super Nintendo/SFC",
                            "Nintendo 64 (3V)", "Mega Drive/Genesis",
                            "SMS/GG/MIII/SG-1000", "PC Engine/TG16", "MSX"}
@@ -372,6 +387,8 @@ class Storage:
                 self.companion_search = False
                 self.companion_identifying = True
             return
+        if line in ("Searching database", "Searching database..."):
+            self._cart_lookup = None
         if line == "Searching database...":
             self.companion_card.clear()
             self.companion_title = ""
@@ -773,6 +790,13 @@ class Storage:
             keys = [part for part in p[2:].split(b"\0") if part]
             if not keys:
                 raise ValueError("database search key missing")
+            # Remember identification queries only, never a final CRC search.
+            db = entry["path"]
+            identity_query = (db.parent == self.root and
+                              ((field == 1 and db.name.casefold() in ("nes.txt", "gba.txt", "n64.txt"))
+                               or (field == 254 and db.name.casefold() == "snes.txt")))
+            if identity_query:
+                self._cart_lookup = None
             f.seek(0)
             found = 0xffffffff
             unique = False
@@ -801,6 +825,8 @@ class Storage:
                     found = record_start
                     break
             self.log(f"[PC DB] {entry['path'].name}: {'found' if found != 0xffffffff else 'not found'}\n")
+            if identity_query and found != 0xffffffff and (field != 254 or unique):
+                self._cart_lookup = (db, tuple(keys))
             response = struct.pack("<I", found)
             return response + bytes((unique,)) if field == 254 else response
         if op == 18:
