@@ -38,6 +38,9 @@ unsigned long romBase = 0x10000000;
 static bool n64PcRetryKnownCart = false;
 // Flash repro, Gameshark and Xplorer paths are not assumed to be linear ROM readers.
 static bool n64SpecialDeviceMode = false;
+static bool identifiedN64Dump() {
+  return n64PcRetryKnownCart && !n64SpecialDeviceMode;
+}
 
 // Flashram type
 byte flashramType = 1;

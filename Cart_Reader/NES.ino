@@ -441,6 +441,9 @@ uint8_t chrsize;
 uint8_t ramsize;
 
 static bool nesSaveTitleMatchesCrc;
+static bool identifiedNesDump() {
+  return nesSaveTitleMatchesCrc;
+}
 
 /******************************************
   Menus
@@ -827,6 +830,7 @@ static bool __attribute__((noinline)) matchesDatabaseCrcR71_NES(uint32_t crc) {
 }
 
 void getMapping() {
+  nesSaveTitleMatchesCrc = false;
   standaloneCandidateAllowed(false);
   FsFile database;
   char crcStr[9];
