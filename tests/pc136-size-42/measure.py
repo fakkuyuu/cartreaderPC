@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import runpy
 import shutil
+import struct
 import subprocess as sp
 import sys
 
@@ -66,13 +67,29 @@ def source():
         assert f"#undef PC136_{macro}" in new
 
 
+def trampoline_bounds(elf):
+    # --size-sort can omit zero-sized labels sharing a function address.
+    # Read both linker symbols directly from the unfiltered ELF symbol table.
+    data, sections, _ = runpy.run_path(str(r40.LINKED))["elf_sections"](elf)
+    bounds = {}
+    for table in sections:
+        if table[1] != 2:  # SHT_SYMTAB
+            continue
+        strings = sections[table[6]]
+        for offset in range(table[4], table[4] + table[5], table[9]):
+            name, address = struct.unpack_from("<II", data, offset)
+            pos = strings[4] + name
+            if data.startswith(b"__trampolines_", pos):
+                key = data[pos:data.index(b"\0", pos)]
+                assert key not in bounds
+                bounds[key] = address
+    return bounds[b"__trampolines_start"], bounds[b"__trampolines_end"]
+
+
 def calls(folder, selected, candidate):
     nm = (folder / "avr-nm.txt").read_text(encoding="utf-8-sig")
 
-    def address(label):
-        return int(re.search(r"^(\w+) \w+ T " + label + "$", nm, re.M)[1], 16)
-
-    start, end = address("__trampolines_start"), address("__trampolines_end")
+    start, end = trampoline_bounds(folder / "firmware.elf")
     assert start < end and (end - start) % 4 == 0
     targets = defaultdict(list)
     low = set()
