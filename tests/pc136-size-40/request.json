@@ -1,0 +1,19 @@
+{
+  "id": "pc136-size-40",
+  "base": "1d340c68f7813812e0782685c8e68574960d7bf8",
+  "candidates": [
+    {
+      "id": "pc136-r40-packed-displays-hw3-local-presets-v1",
+      "head": "dff1d83c1d59ba6f4d74b7d197121327411d7f39",
+      "target": "PC136 fixed preset HW3 and HW5 full-buffer displays and portable HW3 Wire dependencies",
+      "functions": [
+        "setup", "ReaderGraphics::write", "ReaderGraphics::pixel", "Hw3Oled::write",
+        "Hw5Lcd::begin", "Hw5Lcd::updateDisplay", "Hw5Lcd::clearDisplay", "Hw5Lcd::sendBuffer",
+        "ReaderClock::initialize", "OledButtonState::check", "startCFIMode", "mapBlock369in1",
+        "setMegaMemFlashProtection_GB", "identifyPelicanW29C020_GB", "setROM_GBA",
+        "setGamesharkFlashProtection_N64", "resetFlash8", "pin_read_write_PCE"
+      ],
+      "description": "Pack all 95 glyphs and share full-buffer graphics with the rotated HW5 ST7567. Keep the original SPI callbacks. Avoid linking unused Wire interrupt code on preset HW3 and group setup routines to keep short calls in the GBA receive loop. Preserve both PC and SD DUMPFAIL checks."
+    }
+  ]
+}

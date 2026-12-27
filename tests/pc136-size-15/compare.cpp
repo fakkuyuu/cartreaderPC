@@ -24,8 +24,16 @@ namespace PcLink {
   bool active;
   bool connected() { return active; }
 }
+#ifdef PC136_PACKED_FONT
+#include "ReaderFont.h"
+#endif
+#ifdef TEST_LCD
+#include "../pc136-size-40/lcd.h"
+static ConnectedReaderDisplay<Hw5Lcd,true> screen;
+#else
 #include "Hw3Oled.h"
 static ConnectedReaderDisplay<Hw3Oled,false> screen;
+#endif
 static u8g2_t old;
 static uint8_t image[1024];
 static const uint8_t font[] = {
@@ -105,15 +113,29 @@ static void checkControllerGraphics(uint8_t color) {
 #endif
 
 int main() {
+#ifdef TEST_LCD
+  u8g2_SetupDisplay(&old, u8x8_d_st7567_os12864, u8x8_cad_001, referenceBus, referenceBus);
+  u8g2_SetupBuffer(&old, image, 8, u8g2_ll_hvline_vertical_top_lsb, U8G2_R2);
+#else
   u8g2_SetupDisplay(&old, u8x8_d_ssd1306_128x64_noname, u8x8_cad_ssd13xx_fast_i2c, bus, gpio);
   u8g2_SetupBuffer(&old, image, 8, u8g2_ll_hvline_vertical_top_lsb, U8G2_R0);
+#endif
   u8g2_InitDisplay(&old);
   u8g2_ClearDisplay(&old);
   u8g2_SetPowerSave(&old, 0);
   screen.begin();
   verify();
   u8g2_SetFont(&old, font);
+#ifdef TEST_LCD
+  u8g2_SetContrast(&old, 40);
+  screen.setContrast(40);
+  verify();
+#endif
+#ifdef PC136_PACKED_FONT
+  screen.setFont(readerFont);
+#else
   screen.setFont(font);
+#endif
   unsigned checks = 0;
   for (uint8_t color : {0, 1}) {
     screen.setDrawColor(color);
@@ -155,13 +177,23 @@ int main() {
     for (bool connected : {false, true, false}) {
       PcLink::active = connected;
       uint8_t saved[9];
-      memcpy(saved, image + 1015, 9);
+#ifdef TEST_LCD
+      uint8_t* corner = image;
+#else
+      uint8_t* corner = image + 1015;
+#endif
+      memcpy(saved, corner, 9);
       if (connected) {
+#ifdef TEST_LCD
+        const uint8_t badge[] = {0x11,0x11,0x0e,0,0x08,0x14,0x1f,0,0};
+        for (int i = 0; i < 9; ++i) corner[i] = (saved[i]&128) | badge[i];
+#else
         const uint8_t badge[] = {0,0,0xf8,0x28,0x10,0,0x70,0x88,0x88};
-        for (int i = 0; i < 9; ++i) image[1015+i] = (saved[i]&1) | badge[i];
+        for (int i = 0; i < 9; ++i) corner[i] = (saved[i]&1) | badge[i];
+#endif
       }
       u8g2_UpdateDisplay(&old);
-      memcpy(image + 1015, saved, 9);
+      memcpy(corner, saved, 9);
       screen.updateDisplay();
       verify();
       assert(screen.getDrawColor() == color);
@@ -170,5 +202,5 @@ int main() {
     screen.clearDisplay();
     verify();
   }
-  printf("PASS: %u glyph/cursor cases, 128 horizontal lines, boxes, %u I2C traces including PC badge and disconnect.\n", checks, transfers);
+  printf("PASS: %u glyph/cursor cases, 128 horizontal lines, boxes, %u display traces including PC badge and disconnect.\n", checks, transfers);
 }

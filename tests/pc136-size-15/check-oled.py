@@ -30,6 +30,11 @@ with tempfile.TemporaryDirectory() as tmp:
     (directory/'Wire.h').write_text('// provided by the test harness\n')
     (directory/'font.inc').write_text(','.join(map(str, font)))
     flags = ['-Os', '-flto', '-I.', '-I'+str(lib)]
+    if '--packed' in sys.argv[4:]:
+        flags.append('-DPC136_PACKED_FONT')
+    if '--lcd' in sys.argv[4:]:
+        flags.append('-DTEST_LCD')
+        sources.append('u8x8_d_st7567')
     if '--controller' in sys.argv[4:]:
         sources.append('u8g2_circle')
         flags.extend(['-DENABLE_CONTROLLERTEST', '-DENABLE_N64'])
