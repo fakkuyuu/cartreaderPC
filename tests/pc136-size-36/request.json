@@ -1,0 +1,17 @@
+{
+  "id": "pc136-size-36",
+  "base": "8b96a77b3ca8caf33b5ea14f38b6c45280eb4ae8",
+  "candidates": [
+    {
+      "id": "pc136-r36-programmer-controller-fit-v1",
+      "head": "8ce56faff561baf5d5380eabb5bc0b219882dd10",
+      "target": "PC136 usual 14 systems with FLASH, FLASH8, FLASH16 and N64 CONTROLLERTEST",
+      "functions": [
+        "symbol", "length", "tokenize", "bitCount", "octet", "pack", "emitMessage",
+        "identifyCommonFlash", "id_Flash8", "countVerifyMismatch", "resetVerifyCount",
+        "drawCircle", "drawN64Heading", "clearN64Rows", "controllerTest_Display"
+      ],
+      "description": "Use 31 Huffman phrase symbols, look up fixed Flash chip types and labels in PROGMEM, share controller drawing and allow GCC to specialize the verification counters. Check loader limits and compare against R35."
+    }
+  ]
+}
