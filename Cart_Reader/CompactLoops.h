@@ -134,4 +134,22 @@ void readBlock_EEP(word,word) __attribute__((optimize("no-gcse")));
 void n64Menu() __attribute__((optimize("no-tree-reassoc")));
 void writeMPK() __attribute__((optimize("no-tree-loop-optimize")));
 #endif
+
+// R40. Without Wire's ISR, LTO places button handling and these setup
+// routines between millis and the GBA retry receive loop. Group them away
+// from the loop to retain all three short RCALLs. Do not change bus code.
+#if defined(PC136_LOCAL_PRESETS) && defined(ENABLE_GBX) && defined(ENABLE_FLASH) && \
+    defined(ENABLE_N64) && defined(ENABLE_PCE) && defined(ENABLE_FLASH8) && defined(ENABLE_FLASH16)
+#define PC136_GROUP_SETUP
+#define READER_SETUP __attribute__((section(".text.reader_setup")))
+void startCFIMode(boolean) READER_SETUP;
+void mapBlock369in1(uint32_t) READER_SETUP;
+static void setMegaMemFlashProtection_GB(word) READER_SETUP;
+static void identifyPelicanW29C020_GB() READER_SETUP;
+void setROM_GBA() READER_SETUP;
+static void setGamesharkFlashProtection_N64(unsigned long) READER_SETUP;
+void resetFlash8() READER_SETUP;
+void pin_read_write_PCE() READER_SETUP;
+#undef READER_SETUP
+#endif
 #endif

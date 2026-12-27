@@ -60,6 +60,7 @@
 #include "SharedFlashText.h"
 #include "OSCR.h"
 #include "AutoOptimize.h"
+#include "ReaderBus.h"
 #include "CompactLoops.h"
 #include "CompactState.h"
 #include "CompactMenus.h"
@@ -216,10 +217,20 @@ bool dont_log = false;
 template<class T> int EEPROM_writeAnything(int ee, const T& value);
 template<class T> int EEPROM_readAnything(int ee, T& value);
 
+#if defined(PC136_LOCAL_PRESETS) || (defined(HW5) && defined(PC136_READER_BUS) && defined(ENABLE_LCD))
+#define PC136_PACKED_FONT
+#include "ReaderFont.h"
+#endif
+
 // Graphic SPI LCD
 #ifdef ENABLE_LCD
 #include <U8g2lib.h>
+#ifdef PC136_PACKED_FONT
+#include "Hw5Lcd.h"
+ConnectedReaderDisplay<Hw5Lcd, true> display;
+#else
 ConnectedReaderDisplay<U8G2_ST7567_OS12864_F_4W_HW_SPI, true> display(U8G2_R2, /* cs=*/12, /* dc=*/11, /* reset=*/10);
+#endif
 #endif
 
 // Rotary Encoder
@@ -255,13 +266,22 @@ typedef enum COLOR_T {
 
 // Graphic I2C OLED
 #ifdef ENABLE_OLED
+#ifdef PC136_LOCAL_PRESETS
+typedef uint8_t u8g2_uint_t;
+typedef int8_t u8g2_int_t;
+#else
 #include <U8g2lib.h>
+#endif
 #if defined(HW3)
 #include "Hw3Oled.h"
 ConnectedReaderDisplay<Hw3Oled, false> display;
 #else
 ConnectedReaderDisplay<U8G2_SSD1306_128X64_NONAME_F_HW_I2C, false> display(U8G2_R0, /* reset=*/U8X8_PIN_NONE);
 #endif
+#endif
+
+#if (defined(ENABLE_LCD) || defined(ENABLE_OLED)) && !defined(PC136_PACKED_FONT)
+static const uint8_t* const readerFont = u8g2_font_haxrcorp4089_tr;
 #endif
 
 extern bool errorLvl;
@@ -289,7 +309,6 @@ void pcVerificationResult(uint8_t code) {
 }
 
 // Etherkit Clock Generator
-#include <si5351.h>
 #include "ReaderClock.h"
 ReaderClock clockgen;
 static void setFixedClockPlls() __attribute__((noinline));
@@ -432,7 +451,11 @@ struct OledButtonState {
   boolean waitForUp;
   boolean holdEventPast;
   boolean longholdEventPast;
+#ifdef PC136_GROUP_SETUP
+  uint8_t check(boolean reading) __attribute__((noinline, section(".text.reader_ui")));
+#else
   uint8_t check(boolean reading) __attribute__((noinline));
+#endif
 };
 
 static OledButtonState oledButton1 = {HIGH, HIGH, false, false, true, -1, -1, false, false, false, false};
@@ -3392,7 +3415,7 @@ void setup() {
 #ifdef ENABLE_LCD
   display.begin();
   display.setContrast(40);
-  display.setFont(u8g2_font_haxrcorp4089_tr);
+  display.setFont(readerFont);
 #endif /* ENABLE_LCD */
 
 #ifdef ENABLE_NEOPIXEL
@@ -3429,7 +3452,7 @@ void setup() {
 #ifdef ENABLE_OLED
   display.begin();
   //isplay.setContrast(40);
-  display.setFont(u8g2_font_haxrcorp4089_tr);
+  display.setFont(readerFont);
 #endif /* ENABLE_OLED */
 
 #ifdef ENABLE_SERIAL

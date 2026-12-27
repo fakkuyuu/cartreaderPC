@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include <si5351.h>
 #include "ReaderBus.h"
+#ifndef PC136_LOCAL_PRESETS
+#include <si5351.h>
+#endif
 
 // HW3 and the portable HW5 build use the same fixed presets. Keep Etherkit
 // for calibration, other crystal frequencies and other hardware.

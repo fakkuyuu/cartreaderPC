@@ -1,21 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include <Wire.h>
 
 // Use only on the portable Mega2560 with the stock 16 MHz build, a
 // fixed-frequency Si5351 and no other Wire clients. RTC and calibration
-// builds keep Arduino Wire, as do builds using a different library setup.
+// builds keep Arduino Wire. HW3 uses the portable preset register definitions
+// directly so Arduino does not pull in Wire just for its unused ISR.
 #if (defined(HW3) || defined(HW5)) && defined(__AVR_ATmega2560__) && F_CPU == 16000000UL && \
     defined(__GNUC__) && __GNUC__ == 15 && __GNUC_MINOR__ == 2 && !defined(__clang__) && \
     defined(__OPTIMIZE__) && !defined(PC136_DISABLE_AUTO_OPTIMIZE) && !defined(ENABLE_RTC) && \
     defined(PC_MENU) && defined(PC_DUAL_STORAGE) && SPI_DRIVER_SELECT == 3 && \
     !defined(OPTION_CLOCKGEN_CALIBRATION) && !defined(OPTION_CLOCKGEN_USE_CALIBRATION)
+#if defined(HW3) && defined(ENABLE_OLED) && !defined(ENABLE_LCD) && \
+    (!defined(TWI_FREQ) || TWI_FREQ == 100000L)
+#define PC136_LOCAL_PRESETS
+#include "ReaderClockRegisters.h"
+#else
 #include <si5351.h>
+#endif
 #if SI5351_XTAL_FREQ == 25000000 && SI5351_PLL_FIXED == 80000000000ULL && \
     SI5351_FREQ_MULT == 100 && RFRAC_DENOM == 1000000 && SI5351_CLKOUT_MIN_FREQ == 4000 && \
     (!defined(TWI_FREQ) || TWI_FREQ == 100000L)
 #define PC136_READER_BUS
 #endif
+#endif
+
+#ifndef PC136_LOCAL_PRESETS
+#include <Wire.h>
 #endif
 
 #ifdef PC136_READER_BUS

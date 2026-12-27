@@ -7,7 +7,6 @@
 #include <stdint.h>
 #include <Arduino.h>
 #include <SPI.h>
-#include <Wire.h>
 #include <avr/pgmspace.h>
 #include <avr/wdt.h>
 #include "SdFat.h"
