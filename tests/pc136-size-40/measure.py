@@ -60,11 +60,11 @@ def check_image(folder):
     return menus
 
 
-def compare_protected(folder):
+def compare_protected(folder, base=BASE, head=HEAD):
     before, after = folder / "before", folder / "combined"
     sp.run([sys.executable, LINKED, before, after, "fast14", "--nes"], check=True)
     guard = json.loads((after / "protected-comparison.json").read_text())
-    assert guard["baseline"] == BASE and guard["head"] == HEAD
+    assert guard["baseline"] == base and guard["head"] == head
     assert guard["compared_support_function_count"] == 11 and guard["compared_pc_function_count"] >= 24
     assert guard["compared_kernel_count"] == (18 if "HW3" in folder.name else 0)
     assert not guard["kernel_changes"] and not guard["pc_changes"]
