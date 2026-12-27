@@ -39,6 +39,9 @@ class Storage:
         self.root.mkdir(parents=True, exist_ok=True)
         self.cwd = self.root
         self.handles = {}
+        self._dump_dir = None
+        self._dump_stat = None
+        self._dump_failed = False
         self.log = log
         self.keys = keys if keys is not None else queue.Queue()
         self.manifest = {}
@@ -83,6 +86,12 @@ class Storage:
         self.console_pending += text.replace("\r", "\n")
         while "\n" in self.console_pending:
             line, self.console_pending = self.console_pending.split("\n", 1)
+            if line.startswith("[DUMPFAIL]\t") and self._dump_dir is not None:
+                # Reader-side checks (e.g. MD and WS) may finish after close.
+                # Never use a console string as a filesystem path.
+                if line == "[DUMPFAIL]\t" + self._dump_dir.relative_to(self.root).as_posix():
+                    self._dump_failed = True
+                    self._mark_failed_dump()
             complete = line + "\n"
             self._remember_companion_line(line)
             summary = format_sd_transfer(line)
@@ -109,6 +118,60 @@ class Storage:
             if stem in {"CON", "PRN", "AUX", "NUL"} or stem in {f"{s}{i}" for s in ("COM", "LPT") for i in range(1, 10)}:
                 raise ValueError("reserved device")
         return target
+
+    def _make_directory(self, path):
+        self._dump_dir = None
+        self._dump_failed = False
+        try:
+            path.mkdir(parents=True)
+        except FileExistsError:
+            if not path.is_dir():
+                raise
+            return  # Existing directories are never ours to rename.
+        parts = path.relative_to(self.root).parts
+        if (len(parts) >= 3 and re.fullmatch(r"[0-9]+", path.name)
+                and parts[1] in ("ROM", "SAVE", "RAM", "FL", "SIMM", "Cartridge", "UM6650")):
+            self._dump_stat = path.stat()
+            self._dump_dir = path
+
+    def _mark_failed_dump(self):
+        """Best effort only. Never turn a directory-label error into a USB error."""
+        old = self._dump_dir
+        if old is None or not self._dump_failed:
+            return
+        if any(e["path"].is_relative_to(old) for e in self.handles.values()):
+            return  # Defer until the last open file is closed.
+        self._dump_dir = None
+        self._dump_failed = False
+        new = old.with_name(old.name + "_DUMPFAIL")
+        prefix = old.relative_to(self.root).as_posix() + "/"
+        updated = new.relative_to(self.root).as_posix() + "/"
+        try:
+            names = [key for key in self.manifest if key.startswith(prefix)]
+            if not any(not key.lower().endswith(".txt") for key in names):
+                return
+            if old.resolve() != old or not old.is_dir() or not os.path.samestat(old.stat(), self._dump_stat):
+                raise OSError("dump directory changed")
+            files = list(old.iterdir())
+            if not files or any(prefix + child.name not in names or not child.is_file() for child in files):
+                raise OSError("unrelated files in dump directory")
+            if os.path.lexists(new):
+                raise FileExistsError(new)
+            old.rename(new)
+        except OSError as exc:
+            self.log(f"[DUMPFAIL] cannot rename {prefix} ({exc})\n")
+            return
+        if self.cwd.is_relative_to(old):
+            self.cwd = new / self.cwd.relative_to(old)
+        if self.last_rom_path is not None and self.last_rom_path.is_relative_to(old):
+            self.last_rom_path = new / self.last_rom_path.relative_to(old)
+        for key in names:
+            self.manifest[updated + key[len(prefix):]] = self.manifest.pop(key)
+        self.log(f"[DUMPFAIL] {prefix} -> {updated}\n")
+        try:
+            self.record()
+        except OSError as exc:
+            self.log(f"[DUMPFAIL] manifest update failed ({exc})\n")
 
     def record(self):
         tmp = self.root / ".pc-manifest.tmp"
@@ -210,6 +273,10 @@ class Storage:
                 checksum_ok = calculated == stored
                 state = "OK" if calculated == stored else f"MISMATCH header={stored:04X}"
                 result += f"  SNES-CHECKSUM={calculated:04X} {state}"
+        # PCE verification below uses the DB alone. A missing DB entry
+        # still stops Auto but is not evidence of an internal checksum error.
+        if not checksum_ok and path.parent == self._dump_dir:
+            self._dump_failed = True
         if suffix == ".pce":
             checksum_ok = bool(match)
             result += "  PCE-CHECK=OK" if match else "  PCE-CHECK=MISMATCH"
@@ -442,6 +509,9 @@ class Storage:
                     self.record()
                 except Exception:
                     f.close()
+                    if path.parent == self._dump_dir:
+                        self._dump_failed = True
+                        self._mark_failed_dump()
                     raise
         handle = next(i for i in range(1, 256) if i not in self.handles)
         self.handles[handle] = entry
@@ -466,9 +536,14 @@ class Storage:
 
         trace_close(f"begin handle={handle} path={path.name}")
         f = entry["file"]
-        if f:
+        dump_write = entry["write"] and path.parent == self._dump_dir
+        if dump_write and not complete and not entry.get("cancelled"):
+            self._dump_failed = True
+        if f and not f.closed:
             if entry["write"]:
                 f.flush()
+                if dump_write and complete and not os.fstat(f.fileno()).st_size:
+                    self._dump_failed = True
                 trace_close("file flush complete")
                 os.fsync(f.fileno())
                 trace_close("file fsync complete")
@@ -517,6 +592,7 @@ class Storage:
                 self.record()
                 self.log(f"[CANCELLED] removed incomplete file: {name}\n")
         del self.handles[handle]
+        self._mark_failed_dump()
         return verify_code
 
     def validate_transmit_test(self, path):
@@ -609,6 +685,7 @@ class Storage:
             if name==TOKEN:
                 request=self.host_state.get("browser_request")
                 if not request or request['action']!='C': raise ValueError('no browser copy')
+                self._dump_dir = None  # Browser copies are not new cartridge dumps.
                 name=request['path'].encode('utf-8')
                 target=self.path(name)
                 target.parent.mkdir(parents=True,exist_ok=True)
@@ -625,7 +702,7 @@ class Storage:
                     raise NotADirectoryError(path)
                 self.cwd = path
             elif op == 7:
-                path.mkdir(parents=True, exist_ok=True)
+                self._make_directory(path)
             elif op == 8:
                 if not path.exists():
                     raise FileNotFoundError(path)
@@ -673,6 +750,10 @@ class Storage:
                          p.decode("ascii", errors="replace").replace("\r", "\\r").replace("\n", "\\n"))
                 self.log(f"[Input] acknowledged by reader: {shown}\n")
             return b""
+        if op in (20, 23) and not self._dump_failed and not any(
+                entry["write"] for entry in self.handles.values()):
+            self._dump_dir = None
+            self._dump_failed = False
         if op == 20:
             self.sd_dump_timer.reset_operation()
             self.log("[Reader] input ready\n")
@@ -758,6 +839,8 @@ class Storage:
             offset, = struct.unpack("<I", p[1:5])
             f.seek(offset)
             count = f.write(p[5:])
+            if count != len(p) - 5 and entry["path"].parent == self._dump_dir:
+                self._dump_failed = True
             self.track_write(entry, count)
             response = struct.pack("<H", count)
             if op == 5:
@@ -829,4 +912,11 @@ class Storage:
                 self.close_handle(handle, complete=False)
             except OSError as exc:
                 self.log(f"[close error] {exc}\n")
+                entry = self.handles.pop(handle, None)
+                if entry and entry["file"]:
+                    try:
+                        entry["file"].close()
+                    except OSError:
+                        pass
+        self._mark_failed_dump()
         return had_incomplete

@@ -53,7 +53,10 @@ bool sdHostFileActive(const void* file) {
 void sdHostWriteDone(uint32_t started, size_t requested, size_t actual) {
   sdHost.writeUs += (uint32_t)(micros() - started);
   sdHost.written += actual;
-  if (requested != actual) sdHost.failed = true;
+  if (requested != actual) {
+    sdHost.failed = true;
+    sd.dumpError();
+  }
 }
 void sdHostFileClosed(uint32_t started, uint32_t size, bool ok) {
   const uint32_t now = micros();
@@ -62,7 +65,10 @@ void sdHostFileClosed(uint32_t started, uint32_t size, bool ok) {
   sdHost.size = size;
   sdHost.closed = true;
   if (!ok || !size || sdHost.written < size ||
-      (sdHost.kind == 2 && sdHost.written != size)) sdHost.failed = true;
+      (sdHost.kind == 2 && sdHost.written != size)) {
+    sdHost.failed = true;
+    sd.dumpError();
+  }
   pcPrintFlash(F("\n[SD transfer]\t"));
   pcPrintFlash(sdHostKind());
   pcMenuChar('\t'); pcPrintSdValue(sdHost.size);
@@ -78,6 +84,7 @@ void sdHostPhaseEnd(uint32_t started, bool database) {
   else sdHost.crcUs += micros() - started;
 }
 void sdHostFinish() {
+  sd.finishDump();
   if (!sdHost.kind) return;
   const bool ok = sdHost.closed && !sdHost.failed &&
       (sdHost.kind == 2 || sdHost.verified);

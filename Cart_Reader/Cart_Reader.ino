@@ -1297,12 +1297,15 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
       }
     }
     sdHostPhaseEnd(dbStarted, true);
-    print_Error(UI_TEXT(" -> Not found"));
+    // A missing DB entry still stops Auto, but is not proof of a bad dump.
+    println_Msg(UI_TEXT(" -> Not found"));
+    _print_Error();
     return 0;
   } else {
     sdHostPhaseEnd(dbStarted, true);
     println_Msg(UI_TEXT(" -> Error"));
-    print_Error(UI_TEXT("Database missing"));
+    println_Msg(UI_TEXT("Database missing"));
+    _print_Error();
     return 0;
   }
   return 0;
@@ -3601,16 +3604,19 @@ void _print_Error(void) {
 }
 
 void print_Error(const __FlashStringHelper* errorMessage) {
+  sd.dumpError();
   println_Msg(errorMessage);
   _print_Error();
 }
 
 void print_Error(byte errorMessage) {
+  sd.dumpError();
   print_STR(errorMessage, 1);
   _print_Error();
 }
 
 void print_Error(int errorMessage) {
+  sd.dumpError();
   print_STR(errorMessage, 1);
   _print_Error();
 }
@@ -3630,6 +3636,7 @@ void print_FatalError(byte errorMessage) {
 }
 
 void wait() {
+  sd.finishDump();
   if (standaloneWait()) return;
   // Switch status LED off
   statusLED(false);
@@ -5686,6 +5693,7 @@ void loop() {
     memcpy_P(&handler, &coreLoopHandlers[currentMode], sizeof(handler));
     if (handler) handler();
   }
+  sd.finishDump();
 }
 
 //******************************************

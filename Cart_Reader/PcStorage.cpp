@@ -4,6 +4,7 @@
 #include "PcStorage.h"
 #include "PcTimedReplyHeader.h"
 #include "SdDumpDirectory.h"
+#include "DumpFailure.h"
 #include "CompactText.h"
 #undef FsFile
 #undef SdFile
@@ -1845,6 +1846,8 @@ int PcSerial::read() {
 }
 int PcSerial::peek() { return available() ? input[at] : -1; }
 
+extern HybridFsFile myFile;
+static DumpFailure dumpFolder;
 static ::SdFs* physicalVolume = nullptr;
 static char physicalCwd[64];  // Empty at startup denotes the volume root.
 
@@ -1958,6 +1961,7 @@ static bool __attribute__((noinline,noclone)) closePhysicalChecked(
   const uint32_t size = local.fileSize();
   bool ok = local.sync() && !local.getWriteError();
   if (!local.close()) ok = false;
+  if (!ok || !size) sd.dumpError();
   if (tracked) sdHostFileClosed(started, size, ok);
   else if (standaloneFileTracking()) {
     if (ok) standaloneFileClosed(size);
@@ -1976,7 +1980,10 @@ void HybridFsFile::close() {
       if(!local.sync() || local.getWriteError()) standaloneError();
       else standaloneFileClosed(local.fileSize());
     }
-    local.close();
+    // Ordinary close already syncs. Do not add another SD flush per file.
+    const bool payload = this == &myFile && dumpFolder.path[0] && local.isOpen() && local.isWritable();
+    const bool bad = payload && (!local.fileSize() || local.getWriteError());
+    if ((!local.close() && payload) || bad) sd.dumpError();
   }
 }
 #if SD_STREAM_FASTCRC_ENABLED || OPTION_SD_ROM_WRITE_FAST
@@ -2106,8 +2113,34 @@ static bool __attribute__((noinline, noclone)) PC136_SD_OPT("no-split-wide-types
 }
 
 bool HybridSdFs::mkdir(const char* path,bool parents) {
-  if(PcLink::usingPcStorage()) return remote.mkdir(path,parents);
-  return physicalRootAction(local, path, RootOp::Mkdir, parents);
+  const bool pc = PcLink::usingPcStorage();
+  const bool ok = pc ? remote.mkdir(path,parents) : physicalRootAction(local, path, RootOp::Mkdir, parents);
+  dumpFolder.begin(path, ok, pc);
+  return ok;
+}
+
+void HybridSdFs::dumpError() {
+  dumpFolder.failed = true;
+}
+
+// After the ROM, verification and companion TXT have finished. Never act on
+// a stale folder after switching storage. The PC also checks mkdir ownership.
+void HybridSdFs::finishDump() {
+  if (!dumpFolder.path[0]) return;
+  const bool pc = PcLink::usingPcStorage();
+  if (dumpFolder.failed && !pc && !dumpFolder.pc) {
+    myFile.close();
+    if (!chdir()) {
+      dumpFolder.path[0] = 0;
+      pcPrintlnFlash(F("[SD] DUMPFAIL chdir failed"));
+      return;
+    }
+  }
+  if (!dumpFolder.finish(pc, local, [](const char* path) {
+        pcPrintFlash(F("\n[DUMPFAIL]\t"));
+        pcMenuRamLine(path);
+      }))
+    pcPrintlnFlash(F("[SD] DUMPFAIL rename failed"));
 }
 bool HybridSdFs::exists(const char* path) {
   if(PcLink::usingPcStorage()) return remote.exists(path);

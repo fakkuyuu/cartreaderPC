@@ -193,6 +193,8 @@ class HybridSdFs {
   bool chdir(const char* path = "/");
   bool mkdir(const char* path, bool parents = true);
   bool exists(const char* path); bool remove(const char* path);
+  void dumpError();
+  void finishDump();
   bool selectPhysical(uint8_t chipSelect);
   void selectPc();
   bool browserRequest(uint8_t chipSelect);
