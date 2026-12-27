@@ -700,27 +700,19 @@ idtheflash:
   if (identifyCommonFlash(false)) {
     // Fixed capacity and type from the table.
   } else if (flashid == 0x017E) {
-    // S29GL032M
+    // Preserve the second probe when the first does not match.
     if (readByte_Flash(28) == 0x1A) {
       println_Msg(UI_TEXT("S29GL032M detected"));
       setChipSize128K(32);
-      sectorSize = 65536;
-      bufferSize = 32;
-    }
-    // S29GL064M
-    else if (readByte_Flash(28) == 0x10) {
-      println_Msg(UI_TEXT("S29GL064M detected"));
+    } else {
+      if (readByte_Flash(28) == 0x10)
+        println_Msg(UI_TEXT("S29GL064M detected"));
+      else
+        println_Msg(UI_TEXT("Unknown S29GL Type"));
       setChipSize128K(64);
-      sectorSize = 65536;
-      bufferSize = 32;
     }
-    // Unknown S29GL type
-    else {
-      println_Msg(UI_TEXT("Unknown S29GL Type"));
-      setChipSize128K(64);
-      sectorSize = 65536;
-      bufferSize = 32;
-    }
+    sectorSize = 65536;
+    bufferSize = 32;
     println_Msg(FS(ATTENTION_3_3V));
     flashromType = 2;
   } else if (flashid == 0xB088) {
@@ -974,156 +966,68 @@ void dataIn16() {
 /******************************************
    Low level functions
  *****************************************/
-void writeByte_Flash(unsigned long myAddress, byte myData) {
-  // A0-A7
-  PORTF = myAddress & 0xFF;
+// Keep the direct adapter inline. For SNES adapters only, share address
+// translation before the data and strobe phases. Keep separate PORT writes
+// even where two bits are flipped, in the same order as on the original bus.
+static void setMappedAddress_Flash(word upper, bool writing) __attribute__((noinline, noclone));
+static void setMappedAddress_Flash(word upper, bool writing) {
+  // PORTF already holds A0..A7. Only A8..A23 are needed here.
+  const byte high = upper >> 8;
+  const byte mode = mapping;
+  switch (mode) {
+    case 3:  // PLCC32: A16, A17, A18 drive PL2, PL3, PL1.
+      PORTK = byte(upper);
+      if (high & 1) PORTL |= (1 << 2);
+      else PORTL &= ~(1 << 2);
+      if (high & 2) PORTL |= (1 << 3);
+      else PORTL &= ~(1 << 3);
+      if (high & 4) PORTL |= (1 << 1);
+      else PORTL &= ~(1 << 1);
+      if (writing) PORTL |= (1 << 0);  // OE high
+      else PORTH |= (1 << 3);          // WE high
+      break;
 
-  // flash adapter (without SRAM save chip)
+    case 1:    // LoROM
+    case 122:  // 2 x 2 MiB
+    case 124:  // ExLoROM, 2 x 4 MiB
+    case 142:  // ExLoROM, 4 x 2 MiB
+      PORTK = (byte(upper)) & 0x7F;
+      PORTK |= (1 << 7);  // Disable SRAM
+      PORTL = upper >> 7;
+      if (mode == 122 || mode == 142) PORTL ^= (1 << 6);
+      if (mode == 124 || mode == 142) PORTL ^= (1 << 7);
+      break;
+
+    case 2:    // HiROM
+    case 222:  // 2 x 2 MiB
+    case 224:  // ExHiROM, 2 x 4 MiB
+    case 242:  // ExHiROM, 4 x 2 MiB
+      PORTK = byte(upper);
+      PORTL = high;
+      if (mode == 222 || mode == 242) PORTL ^= (1 << 5);
+      // Mirror A22 for HiROM and invert it for reversed ExHiROM.
+      // The 2 x 2 MiB board leaves PL7 alone.
+      if (mode != 222) {
+        if (bool(high & 0x40) == (mode == 2)) PORTL |= (1 << 7);
+        else PORTL &= ~(1 << 7);
+      }
+      PORTL |= (1 << 6);  // Disable SRAM
+      break;
+  }
+}
+
+static inline __attribute__((always_inline)) void setByteAddress_Flash(unsigned long address, bool writing) {
+  PORTF = address;
   if (mapping == 0) {
-    // A8-A15
-    PORTK = (myAddress >> 8) & 0xFF;
-    // A16-A23
-    PORTL = (myAddress >> 16) & 0xFF;
+    PORTK = address >> 8;
+    PORTL = address >> 16;
+  } else {
+    setMappedAddress_Flash(address >> 8, writing);
   }
-  /* SNES maskrom flash adapter combined with PLCC32 adapter
-    SNES A19 -> 32PLCC A17
-    SNES A18 -> 32PLCC A16
-    SNES A17 -> 32PLCC A18
-    SNES A16 -> 32PLCC OE
-    SNES CS/Flash OE -> 32PLCC WE
-  */
-  else if (mapping == 3) {
-    // A8-A15
-    PORTK = (myAddress >> 8) & 0xFF;
-    // A16
-    if (!(((myAddress >> 16) & 0xFF) & 0x1)) {
-      PORTL &= ~(1 << 2);
-    } else if (((myAddress >> 16) & 0xFF) & 0x1) {
-      PORTL |= (1 << 2);
-    }
-    // A17
-    if (!(((myAddress >> 16) & 0xFF) & 0x2)) {
-      PORTL &= ~(1 << 3);
-    } else if (((myAddress >> 16) & 0xFF) & 0x2) {
-      PORTL |= (1 << 3);
-    }
-    // A18
-    if (!(((myAddress >> 16) & 0xFF) & 0x4)) {
-      PORTL &= ~(1 << 1);
-    } else if (((myAddress >> 16) & 0xFF) & 0x4) {
-      PORTL |= (1 << 1);
-    }
-    // Switch PLCC32 OE to HIGH to disable output
-    PORTL |= (1 << 0);
-  }
-  // SNES LoRom
-  else if (mapping == 1) {
-    // A8-A14
-    PORTK = (myAddress >> 8) & 0x7F;
-    // Set SNES A15(PK7) HIGH to disable SRAM
-    PORTK |= (1 << 7);
-    // A15-A22
-    PORTL = (myAddress >> 15) & 0xFF;
-  }
-  // SNES HiRom
-  else if (mapping == 2) {
-    // A8-A15
-    PORTK = (myAddress >> 8) & 0xFF;
-    // A16-A23
-    PORTL = (myAddress >> 16) & 0xFF;
-    // Set PL7 to value of PL6
-    if (!(((myAddress >> 16) & 0xFF) & 0x40)) {
-      // if PL6 is 0 set PL7 to 0
-      PORTL &= ~(1 << 7);
-    } else if (((myAddress >> 16) & 0xFF) & 0x40) {
-      // if PL6 is 1 set PL7 to 1
-      PORTL |= (1 << 7);
-    }
-    // Switch SNES BA6(PL6) to HIGH to disable SRAM
-    PORTL |= (1 << 6);
-  }
-  // for SNES LoRom repro with 2x 2MB
-  else if (mapping == 122) {
-    // A8-A14
-    PORTK = (myAddress >> 8) & 0x7F;
-    // Set SNES A15(PK7) HIGH to disable SRAM
-    PORTK |= (1 << 7);
-    // A15-A22
-    PORTL = (myAddress >> 15) & 0xFF;
-    // Flip BA6(PL6) to address second rom chip
-    PORTL ^= (1 << 6);
-  }
-  // for SNES HiRom repro with 2x 2MB
-  else if (mapping == 222) {
-    // A8-A15
-    PORTK = (myAddress >> 8) & 0xFF;
-    // A16-A23
-    PORTL = (myAddress >> 16) & 0xFF;
-    // Flip BA5(PL5) to address second rom chip
-    PORTL ^= (1 << 5);
-    // Switch SNES BA6(PL6) to HIGH to disable SRAM
-    PORTL |= (1 << 6);
-  }
-  // for SNES ExLoRom repro with 2x 4MB
-  else if (mapping == 124) {
-    // A8-A14
-    PORTK = (myAddress >> 8) & 0x7F;
-    // Set SNES A15(PK7) HIGH to disable SRAM
-    PORTK |= (1 << 7);
-    // A15-A22
-    PORTL = (myAddress >> 15) & 0xFF;
-    // Flip A22(PL7) to reverse P0 and P1 roms
-    PORTL ^= (1 << 7);
-  }
-  // for SNES ExHiRom repro with 2x 4MB
-  else if (mapping == 224) {
-    // A8-A15
-    PORTK = (myAddress >> 8) & 0xFF;
-    // A16-A22
-    PORTL = (myAddress >> 16) & 0xFF;
-    // Set PL7 to inverse of PL6 to reverse P0 and P1 roms
-    if (!(((myAddress >> 16) & 0xFF) & 0x40)) {
-      // if PL6 is 0 set PL7 to 1
-      PORTL |= (1 << 7);
-    } else if (((myAddress >> 16) & 0xFF) & 0x40) {
-      // if PL6 is 1 set PL7 to 0
-      PORTL &= ~(1 << 7);
-    }
-    // Switch SNES BA6(PL6) to HIGH to disable SRAM
-    PORTL |= (1 << 6);
-  }
-  // for SNES ExLoRom repro with 4x 2MB
-  else if (mapping == 142) {
-    // A8-A14
-    PORTK = (myAddress >> 8) & 0x7F;
-    // Set SNES A15(PK7) HIGH to disable SRAM
-    PORTK |= (1 << 7);
-    // A15-A22
-    PORTL = (myAddress >> 15) & 0xFF;
-    // Flip BA6(PL6) to address second rom chip
-    PORTL ^= (1 << 6);
-    // Flip A22(PL7) to reverse P0 and P1 roms
-    PORTL ^= (1 << 7);
-  }
-  // for SNES ExHiRom repro with 4x 2MB
-  else if (mapping == 242) {
-    // A8-A15
-    PORTK = (myAddress >> 8) & 0xFF;
-    // A16-A22
-    PORTL = (myAddress >> 16) & 0xFF;
-    // Flip BA5(PL5) to address second rom chip
-    PORTL ^= (1 << 5);
-    // Set PL7 to inverse of PL6 to reverse P0 and P1 roms
-    if (!(((myAddress >> 16) & 0xFF) & 0x40)) {
-      // if PL6 is 0 set PL7 to 1
-      PORTL |= (1 << 7);
-    } else if (((myAddress >> 16) & 0xFF) & 0x40) {
-      // if PL6 is 1 set PL7 to 0
-      PORTL &= ~(1 << 7);
-    }
-    // Switch SNES BA6(PL6) to HIGH to disable SRAM
-    PORTL |= (1 << 6);
-  }
+}
+
+void writeByte_Flash(unsigned long myAddress, byte myData) {
+  setByteAddress_Flash(myAddress, true);
 
   // Data
   PORTC = myData;
@@ -1169,155 +1073,7 @@ void writeByte_Flash(unsigned long myAddress, byte myData) {
 }
 
 byte readByte_Flash(unsigned long myAddress) {
-  // A0-A7
-  PORTF = myAddress & 0xFF;
-
-  // flash adapter (without SRAM save chip)
-  if (mapping == 0) {
-    // A8-A15
-    PORTK = (myAddress >> 8) & 0xFF;
-    // A16-A23
-    PORTL = (myAddress >> 16) & 0xFF;
-  }
-  /* SNES maskrom flash adapter combined with PLCC32 adapter
-    SNES A19 -> 32PLCC A17
-    SNES A18 -> 32PLCC A16
-    SNES A17 -> 32PLCC A18
-    SNES A16 -> 32PLCC OE
-    SNES CS/Flash OE -> 32PLCC WE
-  */
-  else if (mapping == 3) {
-    // A8-A15
-    PORTK = (myAddress >> 8) & 0xFF;
-    // A16
-    if (!(((myAddress >> 16) & 0xFF) & 0x1)) {
-      PORTL &= ~(1 << 2);
-    } else if (((myAddress >> 16) & 0xFF) & 0x1) {
-      PORTL |= (1 << 2);
-    }
-    // A17
-    if (!(((myAddress >> 16) & 0xFF) & 0x2)) {
-      PORTL &= ~(1 << 3);
-    } else if (((myAddress >> 16) & 0xFF) & 0x2) {
-      PORTL |= (1 << 3);
-    }
-    // A18
-    if (!(((myAddress >> 16) & 0xFF) & 0x4)) {
-      PORTL &= ~(1 << 1);
-    } else if (((myAddress >> 16) & 0xFF) & 0x4) {
-      PORTL |= (1 << 1);
-    }
-    // Switch PLCC32 WE to HIGH to disable writing
-    PORTH |= (1 << 3);
-  }
-  // SNES LoRom
-  else if (mapping == 1) {
-    // A8-A14
-    PORTK = (myAddress >> 8) & 0x7F;
-    // Set SNES A15(PK7) HIGH to disable SRAM
-    PORTK |= (1 << 7);
-    // A15-A22
-    PORTL = (myAddress >> 15) & 0xFF;
-  }
-  // SNES HiRom
-  else if (mapping == 2) {
-    // A8-A15
-    PORTK = (myAddress >> 8) & 0xFF;
-    // A16-A23
-    PORTL = (myAddress >> 16) & 0xFF;
-    // Set PL7 to value of PL6
-    if (!(((myAddress >> 16) & 0xFF) & 0x40)) {
-      // if PL6 is 0 set PL7 to 0
-      PORTL &= ~(1 << 7);
-    } else if (((myAddress >> 16) & 0xFF) & 0x40) {
-      // if PL6 is 1 set PL7 to 1
-      PORTL |= (1 << 7);
-    }
-    // Switch SNES BA6(PL6) to HIGH to disable SRAM
-    PORTL |= (1 << 6);
-  }
-  // for SNES LoRom repro with 2x 2MB
-  else if (mapping == 122) {
-    // A8-A14
-    PORTK = (myAddress >> 8) & 0x7F;
-    // Set SNES A15(PK7) HIGH to disable SRAM
-    PORTK |= (1 << 7);
-    // A15-A22
-    PORTL = (myAddress >> 15) & 0xFF;
-    // Flip BA6(PL6) to address second rom chip
-    PORTL ^= (1 << 6);
-  }
-  // for SNES HiRom repro with 2x 2MB
-  else if (mapping == 222) {
-    // A8-A15
-    PORTK = (myAddress >> 8) & 0xFF;
-    // A16-A23
-    PORTL = (myAddress >> 16) & 0xFF;
-    // Flip BA5(PL5) to address second rom chip
-    PORTL ^= (1 << 5);
-    // Switch SNES BA6(PL6) to HIGH to disable SRAM
-    PORTL |= (1 << 6);
-  }
-  // for SNES ExLoRom repro with 2x 4MB
-  else if (mapping == 124) {
-    // A8-A14
-    PORTK = (myAddress >> 8) & 0x7F;
-    // Set SNES A15(PK7) HIGH to disable SRAM
-    PORTK |= (1 << 7);
-    // A15-A22
-    PORTL = (myAddress >> 15) & 0xFF;
-    // Flip A22(PL7) to reverse P0 and P1 roms
-    PORTL ^= (1 << 7);
-  }
-  // for SNES ExHiRom repro with 2x 4MB
-  else if (mapping == 224) {
-    // A8-A15
-    PORTK = (myAddress >> 8) & 0xFF;
-    // A16-A22
-    PORTL = (myAddress >> 16) & 0xFF;
-    // Set PL7 to inverse of PL6 to reverse P0 and P1 roms
-    if (!(((myAddress >> 16) & 0xFF) & 0x40)) {
-      // if PL6 is 0 set PL7 to 1
-      PORTL |= (1 << 7);
-    } else if (((myAddress >> 16) & 0xFF) & 0x40) {
-      // if PL6 is 1 set PL7 to 0
-      PORTL &= ~(1 << 7);
-    }
-    // Switch SNES BA6(PL6) to HIGH to disable SRAM
-    PORTL |= (1 << 6);
-  }
-  // for SNES ExLoRom repro with 4x 2MB
-  else if (mapping == 142) {
-    // A8-A14
-    PORTK = (myAddress >> 8) & 0x7F;
-    // Set SNES A15(PK7) HIGH to disable SRAM
-    PORTK |= (1 << 7);
-    // A15-A22
-    PORTL = (myAddress >> 15) & 0xFF;
-    // Flip BA6(PL6) to address second rom chip
-    PORTL ^= (1 << 6);
-    // Flip A22(PL7) to reverse P0 and P1 roms
-    PORTL ^= (1 << 7);
-  }
-  // for SNES ExHiRom repro with 4x 2MB
-  else if (mapping == 242) {
-    // A8-A15
-    PORTK = (myAddress >> 8) & 0xFF;
-    // A16-A22
-    PORTL = (myAddress >> 16) & 0xFF;
-    // Flip BA5(PL5) to address second rom chip
-    PORTL ^= (1 << 5);
-    // Set PL7 to inverse of PL6 to reverse P0 and P1 roms
-    if (!(((myAddress >> 16) & 0xFF) & 0x40)) {
-      // if PL6 is 0 set PL7 to 1
-      PORTL |= (1 << 7);
-    } else if (((myAddress >> 16) & 0xFF) & 0x40) {
-      // if PL6 is 1 set PL7 to 0
-      PORTL &= ~(1 << 7);
-    }
-    // Switch SNES BA6(PL6) to HIGH to disable SRAM
-    PORTL |= (1 << 6);
-  }
+  setByteAddress_Flash(myAddress, false);
 
   // Arduino running at 16Mhz -> one nop = 62.5ns
   __asm__("nop\n\t"
@@ -1832,141 +1588,75 @@ void busyCheck29LV640(unsigned long myAddress, byte myData) {
   dataOut();
 }
 
-void writeFlash29LV640() {
-  if (openFlashFile()) {
-    // Set data pins to output
-    dataOut();
-
-    //Initialize progress bar
-    uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
-    startProgressBar(totalProgressBar);
-
-    for (unsigned long currByte = 0; currByte < READ_STATE32(fileSize); currByte += 512) {
-      // Fill sdBuffer
-      readSdBufferBlock();
-      // Blink led
-      if (currByte % 4096 == 0)
-        blinkLED();
-      for (int c = 0; c < 512; c++) {
-        // Write command sequence
+// Both writers consume one 512-byte block at a time. The unlock
+// addresses, completion tests and blink intervals differ by chip.
+static void programFlash29(bool lv640) __attribute__((noinline, noclone));
+static void programFlash29(bool lv640) {
+  if (!openFlashFile()) return;
+  dataOut();
+  const uint32_t total = READ_STATE32(fileSize);
+  startProgressBar(total);
+  for (uint32_t base = 0; base < READ_STATE32(fileSize); base += 512) {
+    readSdBufferBlock();
+    if ((word(base) & (lv640 ? 4095U : 2047U)) == 0) blinkLED();
+    for (word i = 0; i < 512; ++i) {
+      if (lv640) {
         writeByte_Flash(0x555 << 1, 0xaa);
         writeByte_Flash(0x2aa << 1, 0x55);
         writeByte_Flash(0x555 << 1, 0xa0);
-        // Write current byte
-        writeByte_Flash(currByte + c, sdBuffer[c]);
-        // Check if write is complete
-        busyCheck29LV640(currByte + c, sdBuffer[c]);
+      } else {
+        writeByteCommandShift_Flash(0xa0);
       }
-      // update progress bar
-      processedProgressBar += 512;
-      draw_progressbar(processedProgressBar, totalProgressBar);
+      writeByte_Flash(base + i, sdBuffer[i]);
+      if (lv640) busyCheck29LV640(base + i, sdBuffer[i]);
+      else busyCheck29F032(base + i, sdBuffer[i]);
     }
-    // Set data pins to input again
-    dataIn8();
-    // Close the file:
-    closeCurrentFile();
+    draw_progressbar(base + 512, total);
   }
+  dataIn8();
+  closeCurrentFile();
+}
+
+void writeFlash29LV640() {
+  programFlash29(true);
 }
 
 /******************************************
   S29GL flashrom functions
 *****************************************/
 void writeFlash29GL(unsigned long sectorSize, byte bufferSize) {
-  if (openFlashFile()) {
-    // Set data pins to output
-    dataOut();
-
-    //Initialize progress bar
-    uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
-    startProgressBar(totalProgressBar);
-
-    for (unsigned long currSector = 0; currSector < READ_STATE32(fileSize); currSector += sectorSize) {
-      // Blink led
-      blinkLED();
-
-      // Write to flashrom
-      for (unsigned long currSdBuffer = 0; currSdBuffer < sectorSize; currSdBuffer += 512) {
-        // Fill SD buffer
-        readSdBufferBlock();
-
-        // Write bufferSize bytes at a time
-        for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += bufferSize) {
-          // 2 unlock commands
-          writeByte_Flash(0x555 << 1, 0xaa);
-          writeByte_Flash(0x2aa << 1, 0x55);
-          // Write buffer load command at sector address
-          writeByte_Flash(currSector + currSdBuffer + currWriteBuffer, 0x25);
-          // Write byte count (minus 1) at sector address
-          writeByte_Flash(currSector + currSdBuffer + currWriteBuffer, bufferSize - 1);
-
-          // Load bytes into buffer
-          for (byte currByte = 0; currByte < bufferSize; currByte++) {
-            writeByte_Flash(currSector + currSdBuffer + currWriteBuffer + currByte, sdBuffer[currWriteBuffer + currByte]);
-          }
-
-          // Write Buffer to Flash
-          writeByte_Flash(currSector + currSdBuffer + currWriteBuffer + bufferSize - 1, 0x29);
-
-          // Read the status register at last written address
-          dataIn8();
-          byte statusReg = readByte_Flash(currSector + currSdBuffer + currWriteBuffer + bufferSize - 1);
-          while ((statusReg & 0x80) != (sdBuffer[currWriteBuffer + bufferSize - 1] & 0x80)) {
-            statusReg = readByte_Flash(currSector + currSdBuffer + currWriteBuffer + bufferSize - 1);
-          }
-          dataOut();
-        }
+  if (!openFlashFile()) return;
+  dataOut();
+  const uint32_t total = READ_STATE32(fileSize);
+  startProgressBar(total);
+  for (uint32_t sector = 0; sector < READ_STATE32(fileSize); sector += sectorSize) {
+    blinkLED();
+    for (uint32_t block = 0; block < sectorSize; block += 512) {
+      readSdBufferBlock();
+      for (word offset = 0; offset < 512; offset += bufferSize) {
+        const uint32_t first = sector + block + offset;
+        const uint32_t last = first + bufferSize - 1;
+        writeByte_Flash(0x555 << 1, 0xaa);
+        writeByte_Flash(0x2aa << 1, 0x55);
+        writeByte_Flash(first, 0x25);
+        writeByte_Flash(first, bufferSize - 1);
+        for (byte i = 0; i < bufferSize; ++i)
+          writeByte_Flash(first + i, sdBuffer[offset + i]);
+        writeByte_Flash(last, 0x29);
+        busyCheck29LV640(last, sdBuffer[offset + bufferSize - 1]);
       }
-      // update progress bar
-      processedProgressBar += sectorSize;
-      draw_progressbar(processedProgressBar, totalProgressBar);
     }
-    // Set data pins to input again
-    dataIn8();
-    // Close the file:
-    closeCurrentFile();
+    draw_progressbar(sector + sectorSize, total);
   }
+  dataIn8();
+  closeCurrentFile();
 }
 
 /******************************************
   29F800 functions
 *****************************************/
 void writeFlash29F800() {
-  if (openFlashFile()) {
-    // Set data pins to output
-    dataOut();
-
-    //Initialize progress bar
-    uint32_t processedProgressBar = 0;
-    uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
-    startProgressBar(totalProgressBar);
-
-    // Fill sdBuffer
-    for (unsigned long currByte = 0; currByte < READ_STATE32(fileSize); currByte += 512) {
-      readSdBufferBlock();
-      // Blink led
-      if (currByte % 2048 == 0)
-        blinkLED();
-
-      for (int c = 0; c < 512; c++) {
-        // Write command sequence
-        writeByteCommandShift_Flash(0xa0);
-        // Write current byte
-        writeByte_Flash(currByte + c, sdBuffer[c]);
-        busyCheck29F032(currByte + c, sdBuffer[c]);
-      }
-      // update progress bar
-      processedProgressBar += 512;
-      draw_progressbar(processedProgressBar, totalProgressBar);
-    }
-
-    // Set data pins to input again
-    dataIn8();
-
-    // Close the file:
-    closeCurrentFile();
-  }
+  programFlash29(false);
 }
 
 /******************************************
@@ -1998,127 +1688,71 @@ uint8_t statusFlash28FXXX() {
   return readByte_Flash(0x0);
 }
 
+static void waitFlash28Ready(uint32_t address) {
+  dataIn8();
+  while ((readByte_Flash(address) & 0x80) == 0) {}
+}
+
 void eraseFlash28FXXX() {
-  // only can erase block by block
   for (uint32_t ba = 0; ba < flashSize; ba += sectorSize) {
     dataOut();
     writeByte_Flash(ba, 0x20);
     writeByte_Flash(ba, 0xd0);
-
-    dataIn8();
-    while ((readByte_Flash(ba) & 0x80) == 0x00)
-      ;
-
-    // blink LED
+    waitFlash28Ready(ba);
     blinkLED();
   }
 }
 
+// LH28F016SUT uses 256-byte pages at offset zero, E28FxxxJ3A uses
+// 32-byte pages at the target address. Both fill a 512-byte SD block.
+static void programFlash28(bool sharp) __attribute__((noinline, noclone));
+static void programFlash28(bool sharp) {
+  const uint32_t blockMask = sharp ? 0 : ~(sectorSize - 1);
+  const uint32_t total = READ_STATE32(fileSize);
+  startProgressBar(total);
+  for (uint32_t base = 0; base < READ_STATE32(fileSize); base += 512) {
+    readSdBufferBlock();
+    if (base % 2048 == 0) blinkLED();
+    const uint32_t block = base & blockMask;
+    for (word offset = 0; offset < 512; offset += bufferSize) {
+      const uint32_t page = base + offset;
+      dataOut();
+      if (sharp) {
+        writeByte_Flash(0, 0xe0);
+        writeByte_Flash(0, bufferSize - 1);
+        writeByte_Flash(0, 0);
+      } else {
+        writeByte_Flash(block, 0xe8);
+        waitFlash28Ready(block);
+        dataOut();
+        writeByte_Flash(block, bufferSize - 1);
+      }
+      const uint32_t dest = sharp ? 0 : page;
+      for (word i = 0; i < bufferSize; ++i)
+        writeByte_Flash(dest + i, sdBuffer[offset + i]);
+
+      if (sharp) {
+        writeByte_Flash(0, 0x0c);
+        writeByte_Flash(0, bufferSize - 1);
+        writeByte_Flash(page, 0);
+        waitFlash28Ready(page);
+      } else {
+        writeByte_Flash(block, 0xd0);
+        waitFlash28Ready(block);
+      }
+    }
+    draw_progressbar(base + 512, total);
+  }
+  dataIn8();
+}
+
 void writeFlash28FXXX() {
-  if (openFlashFile()) {
-    if ((flashid == 0xB088))
-      writeFlashLH28F0XX();
-    else if ((flashid == 0x8916) || (flashid == 0x8917) || (flashid == 0x8918)) {
-      writeFlashE28FXXXJ3A();
-    }
-
-    closeCurrentFile();
-  }
-}
-
-void writeFlashE28FXXXJ3A() {
-  uint32_t block_addr;
-  uint32_t block_addr_mask = ~(sectorSize - 1);
-
-  //Initialize progress bar
-  uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
-  startProgressBar(totalProgressBar);
-
-  // Fill sdBuffer
-  for (uint32_t currByte = 0; currByte < READ_STATE32(fileSize); currByte += 512) {
-    readSdBufferBlock();
-
-    // Blink led
-    if (currByte % 2048 == 0)
-      blinkLED();
-
-    block_addr = currByte & block_addr_mask;
-
-    for (uint32_t c = 0; c < 512; c += bufferSize) {
-      // write to buffer start
-      dataOut();
-      writeByte_Flash(block_addr, 0xe8);
-
-      // waiting for buffer available
-      dataIn8();
-      while ((readByte_Flash(block_addr) & 0x80) == 0x00)
-        ;
-      dataOut();
-
-      // set write byte count
-      writeByte_Flash(block_addr, bufferSize - 1);
-
-      // filling buffer
-      for (uint32_t d = 0; d < bufferSize; d++)
-        writeByte_Flash(currByte + c + d, sdBuffer[c + d]);
-
-      // start flashing page
-      writeByte_Flash(block_addr, 0xd0);
-
-      // waiting for finishing
-      dataIn8();
-      while ((readByte_Flash(block_addr) & 0x80) == 0x00)
-        ;
-    }
-    // update progress bar
-    processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
-  }
-
-  dataIn8();
-}
-
-void writeFlashLH28F0XX() {
-
-  //Initialize progress bar
-  uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)READ_STATE32(fileSize);
-  startProgressBar(totalProgressBar);
-
-  // Fill sdBuffer
-  for (uint32_t currByte = 0; currByte < READ_STATE32(fileSize); currByte += 512) {
-    readSdBufferBlock();
-    // Blink led
-    if (currByte % 2048 == 0)
-      blinkLED();
-
-    for (uint32_t c = 0; c < 512; c += bufferSize) {
-      // sequence load to page
-      dataOut();
-      writeByte_Flash(0x0, 0xe0);
-      writeByte_Flash(0x0, bufferSize - 1);  // BCL
-      writeByte_Flash(0x0, 0x00);            // BCH should be 0x00
-
-      for (uint32_t d = 0; d < bufferSize; d++)
-        writeByte_Flash(d, sdBuffer[c + d]);
-
-      // start flashing page
-      writeByte_Flash(0x0, 0x0c);
-      writeByte_Flash(0x0, bufferSize - 1);  // BCL
-      writeByte_Flash(currByte + c, 0x00);   // BCH should be 0x00
-
-      // waiting for finishing
-      dataIn8();
-      while ((readByte_Flash(currByte + c) & 0x80) == 0x00)
-        ;
-    }
-    // update progress bar
-    processedProgressBar += 512;
-    draw_progressbar(processedProgressBar, totalProgressBar);
-  }
-
-  dataIn8();
+  if (!openFlashFile()) return;
+  if (flashid == 0xB088)
+    programFlash28(true);
+  else if (flashid >= 0x8916 && flashid <= 0x8918)
+    programFlash28(false);
+  closeCurrentFile();
 }
 
 /******************************************

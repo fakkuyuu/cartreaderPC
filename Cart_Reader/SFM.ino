@@ -257,9 +257,9 @@ void sfmFlashMenu() {
       // Reset to HIROM ALL
       if (switchSfmHiromP51()) {
         idFlash_SFM(0xC0);
-        if (flashid == 0xc2f3) {
+        if (READ_STATE16(flashid) == 0xc2f3) {
           idFlash_SFM(0xE0);
-          if (flashid == 0xc2f3) {
+          if (READ_STATE16(flashid) == 0xc2f3) {
             // Reset flash
             resetFlash_SFM(0xC0);
             resetFlash_SFM(0xE0);
@@ -623,19 +623,19 @@ void getCartInfo_SFM() {
   println_Msg(checksumStr);
 
   print_Msg(FS(FSTRING_SIZE));
-  printSmallNumber(romSize);
+  printSmallNumber(READ_STATE16(romSize));
   println_Msg(UI_TEXT("Mbit "));
 
   print_Msg(UI_SHARED(textType));
-  if (romType == 1)
+  if (READ_STATE16(romType) == 1)
     println_Msg(UI_SHARED(textHiROM));
-  else if (romType == 0)
+  else if (READ_STATE16(romType) == 0)
     println_Msg(UI_SHARED(textLoROM));
   else
-    println_Msg(romType);
+    println_Msg(READ_STATE16(romType));
 
   print_Msg(UI_SHARED(textBanks));
-  printSmallNumberLine(numBanks);
+  printSmallNumberLine(READ_STATE16(numBanks));
 
   print_Msg(UI_SHARED(textSram));
   print_Msg(READ_STATE32(sramSize));
@@ -669,7 +669,7 @@ boolean checkcart_SFM() {
   formatText_P(checksumStr, sizeof(checksumStr), PSTR("%02X%02X"), (unsigned)readBank_SFM(0, 65503), (unsigned)readBank_SFM(0, 65502));
 
   romType = readBank_SFM(0, 0xFFD5);
-  if ((romType >> 5) != 1) {  // Detect invalid romType byte due to too long ROM name (22 chars)
+  if ((READ_STATE16(romType) >> 5) != 1) {  // Detect invalid romType byte due to too long ROM name (22 chars)
     romType = 0;              // LoROM   // Krusty's Super Fun House (U) 1.0 & Contra 3 (U)
   } else {
     romType &= 1;  // Must be LoROM or HiROM
@@ -770,15 +770,15 @@ void readROM_SFM() {
   requireOutputOrCreateError();
 
   // Check if LoROM or HiROM...
-  if (romType == 0) {
+  if (READ_STATE16(romType) == 0) {
     printLineAndRefresh(UI_TEXT("Dumping LoRom..."));
     // Read up to 96 banks starting at bank 0×00.
-    readRomBanksR89_SFM(0, numBanks, 32768L);
+    readRomBanksR89_SFM(0, READ_STATE16(numBanks), 32768L);
   }
   // Dump High-type ROM
   else {
     printLineAndRefresh(UI_SHARED(textDumpingHiRom));
-    readRomBanksR89_SFM(192, numBanks, 0L);
+    readRomBanksR89_SFM(192, READ_STATE16(numBanks), 0L);
   }
   // Close the file:
   closeCurrentFile();
@@ -797,14 +797,14 @@ static void sendReproCommandR4_SFM(int startBank, byte command, bool hirom) __at
 void resetFlash_SFM(int startBank) {
   controlOut_SFM();
   dataOut();
-  sendReproCommandR4_SFM(startBank, 0xf0, romType);
+  sendReproCommandR4_SFM(startBank, 0xf0, READ_STATE16(romType));
 }
 
 // Read both ID bytes from the same mapping used for the command.
 void idFlash_SFM(int startBank) {
   controlOut_SFM();
   dataOut();
-  const bool hirom = romType;
+  const bool hirom = READ_STATE16(romType);
   sendReproCommandR4_SFM(startBank, 0x90, hirom);
   dataIn();
   controlIn_SFM();
@@ -856,14 +856,14 @@ void writeFlash_SFM(int startBank, uint32_t pos) {
     // Set data pins to output
     dataOut();
 
-    if (romType) {
+    if (READ_STATE16(romType)) {
       //Initialize progress bar
       uint32_t processedProgressBar = 0;
-      uint32_t totalProgressBar = numBanks * 0x10000;
+      uint32_t totalProgressBar = READ_STATE16(numBanks) * 0x10000;
       startProgressBar(totalProgressBar);
 
       // Write hirom
-      for (word currBank = startBank; currBank < startBank + numBanks; currBank++) {
+      for (word currBank = startBank; currBank < startBank + READ_STATE16(numBanks); currBank++) {
         // Fill SDBuffer with 1 page at a time then write it repeat until all bytes are written
         for (unsigned long currByte = 0; currByte < 0x10000; currByte += 128) {
           readSdBuffer128();
@@ -881,11 +881,11 @@ void writeFlash_SFM(int startBank, uint32_t pos) {
     } else {
       //Initialize progress bar
       uint32_t processedProgressBar = 0;
-      uint32_t totalProgressBar = numBanks * 0x8000;
+      uint32_t totalProgressBar = READ_STATE16(numBanks) * 0x8000;
       startProgressBar(totalProgressBar);
 
       // Write lorom
-      for (word currBank = 0; currBank < numBanks; currBank++) {
+      for (word currBank = 0; currBank < READ_STATE16(numBanks); currBank++) {
         for (unsigned long currByte = 0x8000; currByte < 0x10000; currByte += 128) {
           readSdBuffer128();
           // Write command sequence
@@ -950,7 +950,7 @@ void eraseFlash_SFM(int startBank) {
   // Set data pins to output
   dataOut();
 
-  if (romType) {
+  if (READ_STATE16(romType)) {
     // Erase command sequence
     sendReproCommandR4_SFM(startBank, 0x80, true);
     sendReproCommandR4_SFM(startBank, 0x10, true);
@@ -972,20 +972,20 @@ byte blankcheck_SFM(int startBank) {
   controlIn_SFM();
 
   byte blank = 1;
-  if (romType) {
-    for (word currBank = startBank; currBank < startBank + numBanks; currBank++) {
+  if (READ_STATE16(romType)) {
+    for (word currBank = startBank; currBank < startBank + READ_STATE16(numBanks); currBank++) {
       for (unsigned long currByte = 0; currByte < 0x10000; currByte++) {
         if (readBank_SFM(currBank, currByte) != 0xFF) {
-          currBank = startBank + numBanks;
+          currBank = startBank + READ_STATE16(numBanks);
           blank = 0;
         }
       }
     }
   } else {
-    for (word currBank = 0; currBank < numBanks; currBank++) {
+    for (word currBank = 0; currBank < READ_STATE16(numBanks); currBank++) {
       for (unsigned long currByte = 0x8000; currByte < 0x10000; currByte++) {
         if (readBank_SFM(currBank, currByte) != 0xFF) {
-          currBank = numBanks;
+          currBank = READ_STATE16(numBanks);
           blank = 0;
         }
       }
@@ -1009,8 +1009,8 @@ unsigned long verifyFlash_SFM(int startBank, uint32_t pos) {
     // Set control pins to input
     controlIn_SFM();
 
-    if (romType) {
-      for (word currBank = startBank; currBank < startBank + numBanks; currBank++) {
+    if (READ_STATE16(romType)) {
+      for (word currBank = startBank; currBank < startBank + READ_STATE16(numBanks); currBank++) {
         for (unsigned long currByte = 0; currByte < 0x10000; currByte += 512) {
           // Fill SDBuffer
           readSdBufferBlock();
@@ -1022,7 +1022,7 @@ unsigned long verifyFlash_SFM(int startBank, uint32_t pos) {
         }
       }
     } else {
-      for (word currBank = 0; currBank < numBanks; currBank++) {
+      for (word currBank = 0; currBank < READ_STATE16(numBanks); currBank++) {
         for (unsigned long currByte = 0x8000; currByte < 0x10000; currByte += 512) {
           // Fill SDBuffer
           readSdBufferBlock();
@@ -1058,8 +1058,8 @@ void readFlash_SFM() {
 
   // Open file on sd card
   requireOutputOrCreateError();
-  if (romType) {
-    for (word currBank = 0xC0; currBank < 0xC0 + numBanks; currBank++) {
+  if (READ_STATE16(romType)) {
+    for (word currBank = 0xC0; currBank < 0xC0 + READ_STATE16(numBanks); currBank++) {
       for (unsigned long currByte = 0; currByte < 0x10000; currByte += 512) {
         for (int c = 0; c < 512; c++) {
           sdBuffer[c] = readBank_SFM(currBank, currByte + c);
@@ -1068,7 +1068,7 @@ void readFlash_SFM() {
       }
     }
   } else {
-    for (word currBank = 0; currBank < numBanks; currBank++) {
+    for (word currBank = 0; currBank < READ_STATE16(numBanks); currBank++) {
       for (unsigned long currByte = 0x8000; currByte < 0x10000; currByte += 512) {
         for (int c = 0; c < 512; c++) {
           sdBuffer[c] = readBank_SFM(currBank, currByte + c);
@@ -1213,7 +1213,7 @@ void eraseMapping(byte startBank) {
   if (unlockHirom()) {
     // Get ID
     idFlash_SFM(startBank);
-    if (flashid == 0xc2f3) {
+    if (READ_STATE16(flashid) == 0xc2f3) {
       resetFlash_SFM(startBank);
 
       // Switch to write
@@ -1268,7 +1268,7 @@ void writeMapping_SFM(byte startBank, uint32_t pos) {
   if (unlockHirom()) {
     // Get ID
     idFlash_SFM(startBank);
-    if (flashid == 0xc2f3) {
+    if (READ_STATE16(flashid) == 0xc2f3) {
       resetFlash_SFM(startBank);
 
       // Switch to write
@@ -1387,7 +1387,7 @@ void write_SFM(int startBank, uint32_t pos) {
   if (unlockHirom()) {
     // Get ID
     idFlash_SFM(startBank);
-    if (flashid == 0xc2f3) {
+    if (READ_STATE16(flashid) == 0xc2f3) {
       print_Msg(UI_SHARED(textFlashID));
       println_Msg(flashid_str);
       display_Update();

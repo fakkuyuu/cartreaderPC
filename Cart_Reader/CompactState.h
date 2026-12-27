@@ -15,9 +15,19 @@ static __attribute__((noinline,noclone)) void storeState32(unsigned long value) 
   Field = value;
 }
 
+// Share the two absolute loads for cartridge metadata, preserving the
+// signedness of each field. A reference parameter excludes local variables.
+template<typename T, T& Field>
+static __attribute__((noinline,noclone)) T loadState16() {
+  static_assert(sizeof(T) == 2, "Expected a 16-bit field");
+  return Field;
+}
+
+#define READ_STATE16(field) (loadState16<decltype(field), field>())
 #define READ_STATE32(field) loadState32<field>()
 #define WRITE_STATE32(field,value) storeState32<field>(value)
 #else
+#define READ_STATE16(field) (field)
 #define READ_STATE32(field) (field)
 #define WRITE_STATE32(field,value) ((field) = (value))
 #endif

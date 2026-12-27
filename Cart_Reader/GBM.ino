@@ -456,15 +456,20 @@ void switchGame_GBM(byte myData) {
   writeByte_GBM(0x013F, 0xA5);
 }
 
+static void sendFlashCommand_GBM(byte command) __attribute__((noinline, noclone));
+static void sendFlashCommand_GBM(byte command) {
+  send_GBM(0x0F, 0x5555, 0xAA);
+  send_GBM(0x0F, 0x2AAA, 0x55);
+  send_GBM(0x0F, 0x5555, command);
+}
+
 void resetFlash_GBM() {
   // Enable ports 0x0120 (F2)
   send_GBM(0x09);
 
   // Send reset command
   writeByte_GBM(0x2100, 0x01);
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0xF0);
+  sendFlashCommand_GBM(0xF0);
   fixedDelayMs<100>();
 }
 
@@ -474,9 +479,7 @@ boolean readFlashID_GBM() {
 
   writeByte_GBM(0x2100, 0x01);
   // Read ID command
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x90);
+  sendFlashCommand_GBM(0x90);
 
   // Read the two id bytes into a string
   flashid = readByte_GBM(0) << 8;
@@ -508,12 +511,8 @@ static void prepareGbmEraseP51() {
 // Only erase callers: preserve unlock words, command order and ready polling.
 static void eraseGbmCommandR5(byte command1, byte command2) __attribute__((noinline,noclone));
 static void eraseGbmCommandR5(byte command1, byte command2) {
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, command1);
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, command2);
+  sendFlashCommand_GBM(command1);
+  sendFlashCommand_GBM(command2);
   while ((readByte_GBM(0) & 0x80) != 0x80) {}
 }
 
@@ -657,12 +656,8 @@ void writeFlash_GBM() {
 static void enterGbmHiddenMappingP51() __attribute__((noinline));
 static void enterGbmHiddenMappingP51() {
   writeByte_GBM(0x2100, 0x01);
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x77);
-  send_GBM(0x0F, 0x5555, 0xAA);
-  send_GBM(0x0F, 0x2AAA, 0x55);
-  send_GBM(0x0F, 0x5555, 0x77);
+  sendFlashCommand_GBM(0x77);
+  sendFlashCommand_GBM(0x77);
 }
 
 void readMapping_GBM() {

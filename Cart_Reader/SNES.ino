@@ -391,7 +391,7 @@ void snesMenu() {
     case 0:
       {
         display_Clear();
-        if (numBanks > 0) {
+        if (READ_STATE16(numBanks) > 0) {
           // Change working dir to root
           changeToStorageRoot();
           // start reading from cart
@@ -860,14 +860,14 @@ void getCartInfo_SNES() {
   showRomRevision();
 
   print_Msg(UI_SHARED(textType));
-  if (romType == HI)
+  if (READ_STATE16(romType) == HI)
     print_Msg(UI_SHARED(textHiROM));
-  else if (romType == LO)
+  else if (READ_STATE16(romType) == LO)
     print_Msg(UI_SHARED(textLoROM));
-  else if (romType == EX)
+  else if (READ_STATE16(romType) == EX)
     print_Msg(UI_TEXT("ExHiRom"));
   else
-    print_Msg(romType);
+    print_Msg(READ_STATE16(romType));
   print_Msg(FS(FSTRING_SPACE));
   if (romSpeed == 0)
     println_Msg(UI_SHARED(textSlowROM));
@@ -950,15 +950,15 @@ void getCartInfo_SNES() {
 
 
   printRomSizeLabel();
-  if ((romSize >> 3) < 1) {
-    print_Msg(1024 * romSize >> 3);
+  if ((READ_STATE16(romSize) >> 3) < 1) {
+    print_Msg(1024 * READ_STATE16(romSize) >> 3);
     print_Msg(FS(SharedFlashText::unitKBWithSpace));
   } else {
-    print_Msg(romSize >> 3);
+    print_Msg(READ_STATE16(romSize) >> 3);
     print_Msg(FS(SharedFlashText::unitMBWithSpace));
   }
   print_Msg(F(" ("));
-  printSmallNumber(numBanks);
+  printSmallNumber(READ_STATE16(numBanks));
   println_Msg(UI_TEXT(" banks)"));
 
   //print_Msg(F("Chips: "));
@@ -1102,12 +1102,12 @@ void checkAltConf(char crcStr[9]) {
             // Correct size
             println_Msg(UI_TEXT("Correcting size"));
             print_Msg(FS(FSTRING_SIZE));
-            printSmallNumber(romSize);
+            printSmallNumber(READ_STATE16(romSize));
             print_Msg(FS(correctionArrow));
             printSmallNumber(romSize2);
             println_Msg(FS(SharedFlashText::textMbit + 1));
             print_Msg(UI_SHARED(textBanks));
-            printSmallNumber(numBanks);
+            printSmallNumber(READ_STATE16(numBanks));
             print_Msg(FS(correctionArrow));
             printSmallNumberLine(numBanks2);
             display_Update();
@@ -1136,8 +1136,8 @@ static word normalHeaderBankCount() __attribute__((noinline));
 static word normalHeaderBankCount() {
   // Match the baseline AVR code: double the word, then double again for LoROM.
   // Keep unsigned 16-bit wrap for every value supplied by a malformed header.
-  word banks = word(romSize * 2U);
-  if (romType != HI) banks = word(banks * 2U);
+  word banks = word(READ_STATE16(romSize) * 2U);
+  if (READ_STATE16(romType) != HI) banks = word(banks * 2U);
   return banks;
 }
 
@@ -1177,11 +1177,11 @@ boolean checkcart_SNES() {
   formatWordHex(checksumStr, (uint16_t(snesHeader[0xFFDF - headerStart]) << 8) | snesHeader[0xFFDE - headerStart]);
 
   romType = snesHeader[0xFFD5 - headerStart];
-  if ((romType >> 5) != 1) {  // Detect invalid romType byte due to too long ROM name (22 chars)
+  if ((READ_STATE16(romType) >> 5) != 1) {  // Detect invalid romType byte due to too long ROM name (22 chars)
     romType = LO;             // LoROM   // Krusty's Super Fun House (U) 1.0 & Contra 3 (U)
-  } else if (romType == 0x35) {
+  } else if (READ_STATE16(romType) == 0x35) {
     romType = EX;  // Check if ExHiROM
-  } else if (romType == 0x3A) {
+  } else if (READ_STATE16(romType) == 0x3A) {
     romType = HI;                                 // Check if SPC7110
   } else if (strcmp_P(checksumStr, PSTR("3BB0")) == 0) {  // invalid romType due to too long ROM name (Yuyu no Quiz de GO!GO!)
     romType = LO;
@@ -1207,7 +1207,7 @@ boolean checkcart_SNES() {
       romSize = size;
       numBanks = size * 4;
     }
-  } else if (romType == HI && (romChips == 245 || romChips == 249)) {
+  } else if (READ_STATE16(romType) == HI && (romChips == 245 || romChips == 249)) {
     const byte size = romChips == 245 ? 24 : 40;
     romSize = size;
     numBanks = size * 2;
@@ -1216,8 +1216,8 @@ boolean checkcart_SNES() {
     byte romSizeExp = snesHeader[0xFFD7 - headerStart] - 7;
     romSize = headerRomSizeFromExponent(romSizeExp);
 
-    if ((romType == EX) || (romType == SA)) {
-      numBanks = long(romSize) * 2;
+    if ((READ_STATE16(romType) == EX) || (READ_STATE16(romType) == SA)) {
+      numBanks = long(READ_STATE16(romSize)) * 2;
     } else {
       numBanks = normalHeaderBankCount();
     }
@@ -1548,10 +1548,10 @@ static bool isSplitLoRomChecksum() {
 #if OPTION_SNES_SD_FASTCRC || OPTION_SD_ROM_WRITE_FAST
 static bool planLinearSdROM_SNES(SnesSdFastRomPlan& plan);
 static bool planLinearSdROM_SNES(SnesSdFastRomPlan& plan) {
-  return snesSdFastRomPlan(romType == LO, romType == HI, NP, romChips,
-                         numBanks, romSize,
-                         romType == LO && numBanks == 96 && isSplitLoRomChecksum(),
-                         plan, romType == SA);
+  return snesSdFastRomPlan(READ_STATE16(romType) == LO, READ_STATE16(romType) == HI, NP, romChips,
+                         READ_STATE16(numBanks), READ_STATE16(romSize),
+                         READ_STATE16(romType) == LO && READ_STATE16(numBanks) == 96 && isSplitLoRomChecksum(),
+                         plan, READ_STATE16(romType) == SA);
 }
 #endif
 #if OPTION_SNES_SD_FASTCRC
@@ -1688,7 +1688,7 @@ static bool tryFastROM_SNES(SnesSdFastCrcState& state) {
 #endif
   state.begin(plan.size);
   sdHostCrcTable(false);
-  if (romType == HI || romType == SA) {
+  if (READ_STATE16(romType) == HI || READ_STATE16(romType) == SA) {
     printLineAndRefresh(UI_SHARED(textDumpingHiRom));
   }
   // The fused callback retains the same bank/address order and uses
@@ -1728,11 +1728,11 @@ void readROM_SNES() {
   // SA-1 ROM is read linearly from banks C0-FF (64 KiB per bank).
   // The retry callback restores the exact bank/address for each 512-byte
   // chunk, including chunks requested again after a CRC16 failure.
-  if (((romType == SA && (romChips == 52 || romChips == 53)) ||
-       (romType == HI && romChips != 67 && romChips != 69 &&
+  if (((READ_STATE16(romType) == SA && (romChips == 52 || romChips == 53)) ||
+       (READ_STATE16(romType) == HI && romChips != 67 && romChips != 69 &&
         romChips != 85 && romChips != 245 && romChips != 249)) &&
-      numBanks > 0 && numBanks <= 64 &&
-      myFile.romRetry2M((uint32_t)numBanks * 65536UL,
+      READ_STATE16(numBanks) > 0 && READ_STATE16(numBanks) <= 64 &&
+      myFile.romRetry2M((uint32_t)READ_STATE16(numBanks) * 65536UL,
                        beginC0BankRetry_SNES, readLoRomRetryWord_SNES, true)) {
     closeCurrentFile();
     return;
@@ -1741,24 +1741,24 @@ void readROM_SNES() {
   // Extended/special LoROM layouts and CX4 can also use the common
   // 512-byte CRC16 retry stream. Keep the exact bank order of the legacy
   // readers and retain CX4's original map-register setup/restore.
-  if (romType == LO && numBanks > 0 && numBanks <= 256 &&
-      (numBanks > 64 || romChips == 243)) {
+  if (READ_STATE16(romType) == LO && READ_STATE16(numBanks) > 0 && READ_STATE16(numBanks) <= 256 &&
+      (READ_STATE16(numBanks) > 64 || romChips == 243)) {
     const bool isCx4 = (romChips == 243);
     if (isCx4) {
       prepareCx4Mapping_SNES();
     }
 
-    if (numBanks == 96 &&
+    if (READ_STATE16(numBanks) == 96 &&
         isSplitLoRomChecksum()) {
       loRomRetryLayout = 2;
-    } else if (romSize > 24) {
+    } else if (READ_STATE16(romSize) > 24) {
       loRomRetryLayout = 1;
     } else {
       loRomRetryLayout = 0;
     }
 
     const bool transferred = myFile.romRetry2M(
-        (uint32_t)numBanks * 32768UL,
+        (uint32_t)READ_STATE16(numBanks) * 32768UL,
         beginExtendedLoRomRetry_SNES, readLoRomRetryWord_SNES, true, isCx4 || loRomRetryLayout != 0);
     loRomRetryLayout = 0;
 
@@ -1773,9 +1773,9 @@ void readROM_SNES() {
   }
 
   // Ordinary LoROM only. The full existing path handles unusual bank maps.
-  if (romType == LO && romChips <= 2 && numBanks > 0 && numBanks <= 64) {
+  if (READ_STATE16(romType) == LO && romChips <= 2 && READ_STATE16(numBanks) > 0 && READ_STATE16(numBanks) <= 64) {
     loRomRetryLayout = 0;
-    if (myFile.romRetry2M((uint32_t)numBanks * 32768UL,
+    if (myFile.romRetry2M((uint32_t)READ_STATE16(numBanks) * 32768UL,
                          beginExtendedLoRomRetry_SNES, readLoRomRetryWord_SNES, true)) {
       closeCurrentFile();
       return;
@@ -1783,7 +1783,7 @@ void readROM_SNES() {
   }
 
   //Dump Derby Stallion '96 (Japan) and Sound Novel Tsukuru (Japan) - Actual Size is 24Mb
-  if ((romType == LO) && (numBanks == 96) && isSplitLoRomChecksum()) {
+  if ((READ_STATE16(romType) == LO) && (READ_STATE16(numBanks) == 96) && isSplitLoRomChecksum()) {
     // First 2 MiB: banks 0x00-0x3F; last 1 MiB: banks 0x80-0x9F.
     for (uint8_t bank = 0; bank < 96; bank++) {
       uint8_t currBank = bank < 64 ? bank : bank + 64;
@@ -1798,16 +1798,16 @@ void readROM_SNES() {
   }
 
   //Dump Low-type ROM
-  else if (romType == LO) {
+  else if (READ_STATE16(romType) == LO) {
     if (romChips == 243) {                    //0xF3
       prepareCx4Mapping_SNES();
     }
-    if (romSize > 24) {
+    if (READ_STATE16(romSize) > 24) {
       // ROM > 96 banks (up to 128 banks)
-      readLoRomBanks(0x80, numBanks + 0x80, &myFile);
+      readLoRomBanks(0x80, READ_STATE16(numBanks) + 0x80, &myFile);
     } else {
       // Read up to 96 banks starting at bank 0×00.
-      readLoRomBanks(0, numBanks, &myFile);
+      readLoRomBanks(0, READ_STATE16(numBanks), &myFile);
     }
     if (romChips == 243) {  //0xF3
       // Restore CX4 Mapping Register
@@ -1817,13 +1817,13 @@ void readROM_SNES() {
 
   // S-DD1: restore the selected 1 MiB SOMap page whenever a retry chunk
   // is read, so a frame does not depend on the previously selected page.
-  if (romType == HI && (romChips == 67 || romChips == 69) &&
-      (numBanks == 64 || numBanks == 96)) {
+  if (READ_STATE16(romType) == HI && (romChips == 67 || romChips == 69) &&
+      (READ_STATE16(numBanks) == 64 || READ_STATE16(numBanks) == 96)) {
     controlIn_SNES();
     const byte originalSOMap = readBank_SNES(0, 0x4807);
     sdd1RetryMap = 0xff;
     const bool transferred = myFile.romRetry2M(
-        (uint32_t)numBanks * 65536UL,
+        (uint32_t)READ_STATE16(numBanks) * 65536UL,
         beginSdd1Retry_SNES, readLoRomRetryWord_SNES, true, true);
     if (transferred) {
       writeSnesRegister_SNES(0x4807, originalSOMap);
@@ -1835,12 +1835,12 @@ void readROM_SNES() {
   }
 
   // Dump SDD1 High-type ROM
-  else if ((romType == HI) && (romChips == 69 || romChips == 67)) {
+  else if ((READ_STATE16(romType) == HI) && (romChips == 69 || romChips == 67)) {
     printLineAndRefresh(UI_TEXT("Dumping SDD1 HiRom"));
     controlIn_SNES();
     byte initialSOMap = readBank_SNES(0, 18439);
 
-    for (word currMemmap = 0; currMemmap < (numBanks / 16); currMemmap++) {
+    for (word currMemmap = 0; currMemmap < (READ_STATE16(numBanks) / 16); currMemmap++) {
 
       writeSnesRegister_SNES(18439, currMemmap);
 
@@ -1854,9 +1854,9 @@ void readROM_SNES() {
   // SPC7110: rebuild the relevant ROM window mapping from the file offset.
   // 245 exposes 3 MiB (C0-DF + E0-EF); 249 exposes 5 MiB
   // (C0-DF + E0-EF + F0-FF mapped first to page 2, then page 3).
-  if (romType == HI &&
-      ((romChips == 245 && numBanks == 48) ||
-       (romChips == 249 && numBanks == 80))) {
+  if (READ_STATE16(romType) == HI &&
+      ((romChips == 245 && READ_STATE16(numBanks) == 48) ||
+       (romChips == 249 && READ_STATE16(numBanks) == 80))) {
     controlIn_SNES();
     spc7110OriginalDMap = readBank_SNES(0, 0x4831);
     spc7110OriginalEMap = readBank_SNES(0, 0x4832);
@@ -1865,7 +1865,7 @@ void readROM_SNES() {
     spc7110RetryMode = 0xff;
 
     const bool transferred = myFile.romRetry2M(
-        (uint32_t)numBanks * 65536UL,
+        (uint32_t)READ_STATE16(numBanks) * 65536UL,
         beginSpc7110Retry_SNES, readLoRomRetryWord_SNES, true, true);
     if (spc7110RetryMode != 0xff) {
       // Restore every mapping register to the value present before dumping.
@@ -1881,7 +1881,7 @@ void readROM_SNES() {
   }
 
   // Dump SPC7110 High-type ROM
-  else if ((romType == HI) && ((romChips == 245) || (romChips == 249))) {
+  else if ((READ_STATE16(romType) == HI) && ((romChips == 245) || (romChips == 249))) {
     printLineAndRefresh(UI_TEXT("Dumping SPC7110 HiRom"));
 
     // 0xC00000-0xDFFFFF
@@ -1889,7 +1889,7 @@ void readROM_SNES() {
     display_Update();
     readHiRomBanks(192, 224, &myFile);
 
-    if (numBanks > 32) {
+    if (READ_STATE16(numBanks) > 32) {
       writeSnesRegister_SNES(0x4834, 0xFF);
 
       // 0xE00000-0xEFFFFF
@@ -1897,7 +1897,7 @@ void readROM_SNES() {
       display_Update();
       readHiRomBanks(224, 240, &myFile);
 
-      if (numBanks > 48) {
+      if (READ_STATE16(numBanks) > 48) {
         // 0xF00000-0xFFFFFF
         //print_Msg(F(" 3"));
         display_Update();
@@ -1925,8 +1925,8 @@ void readROM_SNES() {
   }
 
   // ExHiROM: preserve the legacy C0-FF, then 00-xx physical bank order.
-  if (romType == EX && numBanks > 0 && numBanks <= 128 &&
-      myFile.romRetry2M((uint32_t)numBanks * 65536UL,
+  if (READ_STATE16(romType) == EX && READ_STATE16(numBanks) > 0 && READ_STATE16(numBanks) <= 128 &&
+      myFile.romRetry2M((uint32_t)READ_STATE16(numBanks) * 65536UL,
                        beginC0BankRetry_SNES, readLoRomRetryWord_SNES, true, true)) {
     closeCurrentFile();
     return;
@@ -1934,8 +1934,8 @@ void readROM_SNES() {
 
   // S-RTC has a split physical layout: C0-FF always contributes the first
   // 4 MiB, then banks 40 onward contribute any remaining ROM banks.
-  if (romType == HI && romChips == 85) {
-    const uint32_t srtcBanks = (numBanks < 64) ? 64UL : (uint32_t)numBanks;
+  if (READ_STATE16(romType) == HI && romChips == 85) {
+    const uint32_t srtcBanks = (READ_STATE16(numBanks) < 64) ? 64UL : (uint32_t)READ_STATE16(numBanks);
     if (myFile.romRetry2M(srtcBanks * 65536UL,
                           beginSrtcRetry_SNES, readLoRomRetryWord_SNES, true, true)) {
       closeCurrentFile();
@@ -1944,15 +1944,15 @@ void readROM_SNES() {
   }
 
   // Dump standard High-type ROM
-  else if ((romType == HI) || (romType == SA) || (romType == EX)) {
+  else if ((READ_STATE16(romType) == HI) || (READ_STATE16(romType) == SA) || (READ_STATE16(romType) == EX)) {
     printLineAndRefresh(UI_SHARED(textDumpingHiRom));
 
     if (romChips == 85) {
       // Daikaijuu Monogatari 2, keeps out S-RTC register area
       readHiRomBanks(192, 192 + 64, &myFile);
-      readHiRomBanks(64, numBanks, &myFile);  // (64 + (numBanks - 64))
+      readHiRomBanks(64, READ_STATE16(numBanks), &myFile);  // (64 + (numBanks - 64))
     } else {
-      readHiRomBanks(192, numBanks + 192, &myFile);
+      readHiRomBanks(192, READ_STATE16(numBanks) + 192, &myFile);
     }
   }
 
@@ -2010,27 +2010,27 @@ static void setSpc7110SramAccess_SNES(byte value) {
 // SA1 writes use their separate BW-RAM bank setup.
 static void visitSramMapping_SNES(void (*visit)(byte, long, long, byte), byte value, bool writing) __attribute__((noinline));
 static void visitSramMapping_SNES(void (*visit)(byte, long, long, byte), byte value, bool writing) {
-  if (romType == LO) {
+  if (READ_STATE16(romType) == LO) {
     // Sram size
     long lastByte = (long(READ_STATE32(sramSize)) * 128);
     if ((romChips == 19) || (romChips == 20) || (romChips == 21) || (romChips == 26)) {  // SuperFX
       visitSramBanks_SNES(0x70, 0x0000, 0x10000L, lastByte, visit, value);
     } else visitSramBanks_SNES(0x70, 0x0000, 0x8000L, lastByte, visit, value);
-  } else if (romType == HI && (romChips == 245 || romChips == 249)) {
+  } else if (READ_STATE16(romType) == HI && (romChips == 245 || romChips == 249)) {
     // Configure SPC7110 SRAM Register.
     if (writing) writeBank_SNES(0, 0x4830, 0x80);
     else setSpc7110SramAccess_SNES(0x80);
     long lastByte = (long(READ_STATE32(sramSize)) * 128) + 0x6000;
     visit(0x30, 0x6000, lastByte, value);
     setSpc7110SramAccess_SNES(0);
-  } else if (romType == HI || romType == EX || (romType == SA && !writing)) {
+  } else if (READ_STATE16(romType) == HI || READ_STATE16(romType) == EX || (READ_STATE16(romType) == SA && !writing)) {
     // All three mappings require CS(PH3) high.
     PORTH |= (1 << 3);
     long lastByte = (long(READ_STATE32(sramSize)) * 128);
-    if (romType == SA)
+    if (READ_STATE16(romType) == SA)
       visitSramBanks_SNES(0x40, 0, 0x10000L, lastByte, visit, value);
     else
-      visitSramBanks_SNES(romType == EX ? 0xB0 : 0x30, 0x6000, 0x2000L, lastByte, visit, value);
+      visitSramBanks_SNES(READ_STATE16(romType) == EX ? 0xB0 : 0x30, 0x6000, 0x2000L, lastByte, visit, value);
   }
 }
 
@@ -2097,7 +2097,7 @@ void writeSRAM(boolean browseFile) {
     // LoRom
     visitSramMapping_SNES(writeSramFileRange_SNES, 0, true);
     // SA1
-    if (romType == SA) {
+    if (READ_STATE16(romType) == SA) {
       writeSa1SramBlocks_SNES(true, 0);
       // Rewrite first 16 bytes since they often get written incorrectly(fixes Super Bomberman Panic Bomber W), first byte needs to be written last(fixes PGA Tour 96)
       rewindCurrentFile();
@@ -2179,7 +2179,7 @@ unsigned long verifySRAM() {
     controlIn_SNES();
 
     visitSramMapping_SNES(verifySramFileRange_SNES, 0, false);
-    if (romType == SA) {
+    if (READ_STATE16(romType) == SA) {
       // Reset SA1
       // Set pins to input
       dataIn();
@@ -2221,7 +2221,7 @@ boolean eraseSRAM(byte b) {
 
   visitSramMapping_SNES(fillSramRange_SNES, b, true);
   // SA1
-  if (romType == SA) {
+  if (READ_STATE16(romType) == SA) {
     writeSa1SramBlocks_SNES(false, b);
     // Rewrite First Byte
     enableSa1BlockZeroP16_SNES();

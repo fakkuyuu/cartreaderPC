@@ -2820,10 +2820,15 @@ void resetMX29GL128E_GBA() {
   writeWord_GAB(0, 0xF0);
 }
 
-boolean sectorCheckMX29GL128E_GBA() {
-  boolean sectorProtect = 0;
+static void unlockRepro_GBA() __attribute__((noinline));
+static void unlockRepro_GBA() {
   writeWord_GAB(0xAAA, 0xAA);
   writeWord_GAB(0x555, 0x55);
+}
+
+boolean sectorCheckMX29GL128E_GBA() {
+  boolean sectorProtect = 0;
+  unlockRepro_GBA();
   writeWord_GAB(0xAAA, 0x90);
   for (unsigned long currSector = 0x0; currSector < 0xFFFFFF; currSector += 0x20000) {
     if (readWord_GAB(currSector + 0x04) != 0x0)
@@ -2868,8 +2873,7 @@ void idFlashrom_GBA() {
     WRITE_STATE32(cartSize, 0x10000000);
   } else {
     // Send swapped MX29GL128E/MSP55LV128 ID command to flashrom
-    writeWord_GAB(0xAAA, 0xAA);
-    writeWord_GAB(0x555, 0x55);
+    unlockRepro_GBA();
     writeWord_GAB(0xAAA, 0x90);
     __asm__("nop\n\t"
             "nop\n\t"
@@ -3017,11 +3021,9 @@ void eraseIntel4400_GBA() {
 static void sectorEraseAMD_GBA(unsigned long sectorStep) __attribute__((noinline));
 static void sectorEraseAMD_GBA(unsigned long sectorStep) {
   for (unsigned long currSector = 0; currSector < 0xFFFFFF; currSector += sectorStep) {
-    writeWord_GAB(0xAAA, 0xAA);
-    writeWord_GAB(0x555, 0x55);
+    unlockRepro_GBA();
     writeWord_GAB(0xAAA, 0x80);
-    writeWord_GAB(0xAAA, 0xAA);
-    writeWord_GAB(0x555, 0x55);
+    unlockRepro_GBA();
     writeWord_GAB(currSector, 0x30);
 
     // Read the status register
@@ -3080,8 +3082,7 @@ static void writeReproBufferR8_GBA(unsigned long sectorSize, byte bufferSize, bo
         if (intel) {
           programIntelBufferR4_GBA(address, sdBuffer + currWriteBuffer, 64, true);
         } else {
-          writeWord_GAB(0xAAA, 0xAA);
-          writeWord_GAB(0x555, 0x55);
+          unlockRepro_GBA();
           writeWord_GAB(currSector, 0x25);
           writeWord_GAB(currSector, (bufferSize / 2) - 1);
           word currWord;

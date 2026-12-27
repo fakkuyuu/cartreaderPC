@@ -528,18 +528,18 @@ void gbMenu() {
       if (lastByte > 0) {
         changeToStorageRoot();
         if (mainMenu == 1) {
-          if (romType == 32)
+          if (READ_STATE16(romType) == 32)
             readSRAMFLASH_MBC6_GB();
-          else if (romType == 34)
+          else if (READ_STATE16(romType) == 34)
             readEEPROM_MBC7_GB();
           else
             readSRAM_GB();
         } else {
           filePath[0] = '\0';
           fileBrowser(FS(SharedFlashText::textSelectSavFile));
-          if (romType == 32)
+          if (READ_STATE16(romType) == 32)
             writeSRAMFLASH_MBC6_GB();
-          else if (romType == 34)
+          else if (READ_STATE16(romType) == 34)
             writeEEPROM_MBC7_GB();
           else {
             writeSRAM_GB();
@@ -594,7 +594,7 @@ void setup_GB() {
   showCartInfo_GB();
 
   // MMM01 initialize
-  if (romType >= 11 && romType <= 13) {
+  if (READ_STATE16(romType) >= 11 && READ_STATE16(romType) <= 13) {
     writeByte_GB(0x3fff, 0x00);
     finishMmm01Remap_GB();
   }
@@ -672,7 +672,7 @@ void showCartInfo_GB() {
       // ID 309
       offsetof(MapperNames, mapperLabel6),
     };
-    const uint16_t type = uint16_t(romType);
+    const uint16_t type = uint16_t(READ_STATE16(romType));
     byte index = noLabel;
     if (type <= 34) index = byte(type);
     else if (type >= 252 && type <= 255) index = 35 + byte(type - 252);
@@ -689,8 +689,8 @@ void showCartInfo_GB() {
       SharedFlashText::text32KB, SharedFlashText::text64KB, SharedFlashText::text128KB,
       SharedFlashText::text256KB, SharedFlashText::text512KB, SharedFlashText::text1MB, SharedFlashText::text2MB, SharedFlashText::text4MB, SharedFlashText::text8MB
     };
-    if (romSize < sizeof(romSizeLabels) / sizeof(romSizeLabels[0]))
-      print_Msg(FS((const char*)pgm_read_ptr(&romSizeLabels[romSize])));
+    if (READ_STATE16(romSize) < sizeof(romSizeLabels) / sizeof(romSizeLabels[0]))
+      print_Msg(FS((const char*)pgm_read_ptr(&romSizeLabels[READ_STATE16(romSize)])));
 
     printBlankLine();
     //print_Msg(FS(SharedFlashText::textBanks));
@@ -698,12 +698,12 @@ void showCartInfo_GB() {
 
     print_Msg(UI_SHARED(textSaveSize));
     if (READ_STATE32(sramSize) == 0) {
-      if (romType == 6) {
+      if (READ_STATE16(romType) == 6) {
         print_Msg(UI_TEXT("512 Byte"));
-      } else if (romType == 0x22) {
+      } else if (READ_STATE16(romType) == 0x22) {
         print_Msg(lastByte);
         print_Msg(UI_TEXT(" Byte"));
-      } else if (romType == 0xFD) {
+      } else if (READ_STATE16(romType) == 0xFD) {
         print_Msg(UI_TEXT("32 Byte"));
       } else {
         print_Msg(UI_SHARED(textNone));
@@ -2083,7 +2083,7 @@ static void verifyReproBanksR8_GB(bool switched) {
   word romAddress = 0;
   for (word bank = 1; bank < romBankCount_GB(); bank++) {
     if (switched) {
-      if (romType >= 5) {
+      if (READ_STATE16(romType) >= 5) {
         writeByte_GB(0x2100, bank);
       } else {
         writeGBRegister6000(0);
@@ -2142,31 +2142,31 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
 
     const __FlashStringHelper* chipName = nullptr;
     const __FlashStringHelper* banks = nullptr;
-    if (flashid == 0x04D4) {
+    if (READ_STATE16(flashid) == 0x04D4) {
       chipName = F("MBM29F033C");
       banks = F("/256");
-    } else if (flashid == 0x0141) {
+    } else if (READ_STATE16(flashid) == 0x0141) {
       chipName = F("AM29F032B");
       banks = F("/256");
-    } else if (flashid == 0x01AD) {
+    } else if (READ_STATE16(flashid) == 0x01AD) {
       chipName = F("AM29F016B");
       banks = F("/128");
-    } else if (flashid == 0x04AD) {
+    } else if (READ_STATE16(flashid) == 0x04AD) {
       chipName = F("AM29F016D");
       banks = F("/128");
-    } else if (flashid == 0x01D5) {
+    } else if (READ_STATE16(flashid) == 0x01D5) {
       chipName = F("AM29F080B");
       banks = F("/64");
-    } else if (flashid == 0xBFB7) {
+    } else if (READ_STATE16(flashid) == 0xBFB7) {
       chipName = F("SST 39SF040");
       banks = F("/32");
-    } else if (flashid == 0xBFB6) {
+    } else if (READ_STATE16(flashid) == 0xBFB6) {
       chipName = F("SST 39SF020");
       banks = F("/16");
-    } else if (flashid == 0xBFB5) {
+    } else if (READ_STATE16(flashid) == 0xBFB5) {
       chipName = FS(SharedFlashText::textSST39SF010);
       banks = F("/8");
-    } else if ((flashid == 0x01D2) || (flashid == 0x01D8)) {
+    } else if ((READ_STATE16(flashid) == 0x01D2) || (READ_STATE16(flashid) == 0x01D8)) {
       chipName = F("Micron M29F160FB/T");
       banks = F("/128");
     }
@@ -2515,7 +2515,7 @@ static void identifyPelicanSstFlash_GB() {
   writeGBSramRegisterA000(0x2);
   writeGBRegister3555(0xFF);
   fixedDelayMs<100>();
-  if (flashid != 0xBF04) {
+  if (READ_STATE16(flashid) != 0xBF04) {
     showUnknownFlashIdAndWait();
     mainMenu();
   }
@@ -2560,7 +2560,7 @@ void readPelican_GB() {
 
   identifyPelicanW29C020_GB();
 
-  if (flashid == 0xDA45 || flashid == 0xBF10) {
+  if (READ_STATE16(flashid) == 0xDA45 || READ_STATE16(flashid) == 0xBF10) {
     println_Msg(UI_SHARED(text29EE020W29C020));
     println_Msg(UI_SHARED(textBanksUsed3264));
     printRomSizeLabel();
@@ -2571,7 +2571,7 @@ void readPelican_GB() {
     identifyPelicanSstFlash_GB();
   }
 
-  if (flashid == 0xBF04) {
+  if (READ_STATE16(flashid) == 0xBF04) {
     println_Msg(UI_SHARED(textSST28LF040));
     println_Msg(UI_SHARED(textBanksUsed6464));
     printRomSizeLabel();
@@ -2671,13 +2671,13 @@ void writePelican_GB() {
 
     identifyPelicanW29C020_GB();
 
-    if (flashid == 0xDA45 || flashid == 0xBF10) {
+    if (READ_STATE16(flashid) == 0xDA45 || READ_STATE16(flashid) == 0xBF10) {
       println_Msg(UI_SHARED(text29EE020W29C020));
       println_Msg(UI_SHARED(textBanksUsed3264));
       romBanks = 32;
       showFlashErasing();
 
-      if (flashid == 0xDA45) {
+      if (READ_STATE16(flashid) == 0xDA45) {
         // Disable BootBlock
         sendW29C020Command_GB(0x80);
         sendW29C020CommandSufix_GB(0x40);
@@ -2694,7 +2694,7 @@ void writePelican_GB() {
       identifyPelicanSstFlash_GB();
     }
 
-    if (flashid == 0xBF04) {
+    if (READ_STATE16(flashid) == 0xBF04) {
       println_Msg(UI_SHARED(textSST28LF040));
       println_Msg(UI_SHARED(textBanksUsed6464));
       romBanks = 64;
@@ -2750,7 +2750,7 @@ void writePelican_GB() {
     blinkLED();
     currAddr = 0x2000;
 
-    if (flashid == 0xDA45 || flashid == 0xBF10) {
+    if (READ_STATE16(flashid) == 0xDA45 || READ_STATE16(flashid) == 0xBF10) {
       while (currAddr <= endAddr) {
         readSdBuffer128();
 
@@ -2772,7 +2772,7 @@ void writePelican_GB() {
       }
     }
 
-    if (flashid == 0xBF04) {
+    if (READ_STATE16(flashid) == 0xBF04) {
       while (currAddr <= endAddr) {
         readSdBufferBlock();
 
@@ -2784,7 +2784,7 @@ void writePelican_GB() {
     }
   }
 
-  if (flashid == 0xBF04) {
+  if (READ_STATE16(flashid) == 0xBF04) {
     //Protect flash
     send28LF040Potection_GB(true);
     fixedDelayMs<100>();
@@ -2950,13 +2950,13 @@ void writeMegaMem_GB() {
     writeGBRegister2000(0x1);
     writeGBRegister5555(0xFF);
     fixedDelayMs<100>();
-    if (flashid != 0xBF04) {
+    if (READ_STATE16(flashid) != 0xBF04) {
       showUnknownFlashIdAndWait();
       mainMenu();
     }
   }
 
-  if (flashid == 0xBF04) {
+  if (READ_STATE16(flashid) == 0xBF04) {
     println_Msg(UI_SHARED(textSST28LF040));
     romBanks = 32;
     showFlashErasing();
@@ -3008,7 +3008,7 @@ void writeMegaMem_GB() {
     blinkLED();
     currAddr = 0x4000;
 
-    if (flashid == 0xBF04) {
+    if (READ_STATE16(flashid) == 0xBF04) {
       while (currAddr <= endAddr) {
         readSdBufferBlock();
 
@@ -3020,7 +3020,7 @@ void writeMegaMem_GB() {
     }
   }
 
-  if (flashid == 0xBF04) {
+  if (READ_STATE16(flashid) == 0xBF04) {
     //Protect flash
     setMegaMemFlashProtection_GB(0x440A);
   }
@@ -3076,7 +3076,7 @@ void readGameshark_GB() {
   identifyGamesharkFlash_GB();
   fixedDelayMs<100>();
 
-  if (flashid == 0xBFB5) {
+  if (READ_STATE16(flashid) == 0xBFB5) {
     clearAndPrintFlashLine(UI_SHARED(textSST39SF010));
     printRomSizeLabel();
     printLineAndRefresh(UI_SHARED(text128KB));
@@ -3125,7 +3125,7 @@ void writeGameshark_GB() {
 
   identifyGamesharkFlash_GB();
 
-  if (flashid != 0xBFB5) {
+  if (READ_STATE16(flashid) != 0xBFB5) {
     showUnknownFlashP17_GB();
     mainMenu();
   }
@@ -3142,7 +3142,7 @@ void writeGameshark_GB() {
   // Open file on sd card
   openSelectedFileForRead();
 
-  if (flashid == 0xBFB5) {
+  if (READ_STATE16(flashid) == 0xBFB5) {
     println_Msg(UI_SHARED(textSST39SF010));
     romBanks = 16;
     showFlashErasing();
