@@ -1977,8 +1977,10 @@ void HybridFsFile::close() {
       return;
     }
     if(standaloneFileTracking() && local.isOpen() && local.isWritable()) {
-      if(!local.sync() || local.getWriteError()) standaloneError();
-      else standaloneFileClosed(local.fileSize());
+      if (!local.sync() || local.getWriteError()) {
+        if (this == &myFile) sd.dumpError();
+        standaloneError();
+      } else standaloneFileClosed(local.fileSize());
     }
     // Ordinary close already syncs. Do not add another SD flush per file.
     const bool payload = this == &myFile && dumpFolder.path[0] && local.isOpen() && local.isWritable();

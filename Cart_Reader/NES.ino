@@ -1407,7 +1407,7 @@ void CreateRAMFileInSD() {
   }
 
   rgbLed(red_color);
-  println_Msg(UI_TEXT("RAM FILE FAILED!"));
+  print_Error(UI_TEXT("RAM FILE FAILED!"));
   display_Update();
   rgbLed(black_color);
 }
@@ -4327,7 +4327,7 @@ static void writeNesSaveLog(uint32_t saveSize, uint32_t saveCrc) {
       printNesSaveCrcR73_NES(crcText, oldcrc32MMC3, F("ROM identification CRC32 ($E000): "));
     closeCurrentFile();
   } else {
-    println_Msg(UI_TEXT("Could not write save TXT"));
+    print_Error(UI_TEXT("Could not write save TXT"));
   }
   memcpy(fileName + extension, ".sav", 5);
 }

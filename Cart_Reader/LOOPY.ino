@@ -568,7 +568,7 @@ void readROM_LOOPY() {
   if (sum == loopyChecksum) {
     println_Msg(F("INTEGRITY OK :)"));
   } else {
-    println_Msg(F("INTEGRITY FAIL! Bad dump"));
+    print_Error(F("INTEGRITY FAIL! Bad dump"));
   }
 
   display_Update();

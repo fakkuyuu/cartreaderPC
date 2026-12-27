@@ -310,6 +310,7 @@ bool i2c_found;
 #include "FreqCount.h"
 #endif
 
+static void signalReaderError();
 void _print_FatalError(void) __attribute__((noreturn));
 void print_FatalError(const __FlashStringHelper* errorMessage) __attribute__((noreturn));
 void print_FatalError(byte errorMessage) __attribute__((noreturn));
@@ -1301,13 +1302,13 @@ boolean compareCRC(const char* database, uint32_t crc32sum, boolean renamerom, i
     sdHostPhaseEnd(dbStarted, true);
     // A missing DB entry still stops Auto, but is not proof of a bad dump.
     println_Msg(UI_TEXT(" -> Not found"));
-    _print_Error();
+    signalReaderError();
     return 0;
   } else {
     sdHostPhaseEnd(dbStarted, true);
     println_Msg(UI_TEXT(" -> Error"));
     println_Msg(UI_TEXT("Database missing"));
-    _print_Error();
+    signalReaderError();
     return 0;
   }
   return 0;
@@ -3598,27 +3599,32 @@ void convertPgm(const char* const pgmOptions[], byte numArrays) {
   }
 }
 
-void _print_Error(void) {
+// DB misses stop Auto and signal an error without condemning an unknown ROM.
+static void signalReaderError() {
   standaloneError();
   errorLvl = 1;
   rgbLed(red_color);
   display_Update();
 }
 
-void print_Error(const __FlashStringHelper* errorMessage) {
+// All print_Error overloads (including PackedUi) end here. Keep the
+// flag sticky through a later DB miss or a successful ROM lookup.
+void _print_Error(void) {
   sd.dumpError();
+  signalReaderError();
+}
+
+void print_Error(const __FlashStringHelper* errorMessage) {
   println_Msg(errorMessage);
   _print_Error();
 }
 
 void print_Error(byte errorMessage) {
-  sd.dumpError();
   print_STR(errorMessage, 1);
   _print_Error();
 }
 
 void print_Error(int errorMessage) {
-  sd.dumpError();
   print_STR(errorMessage, 1);
   _print_Error();
 }
