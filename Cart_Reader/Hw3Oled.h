@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include <Wire.h>
+#include "ReaderBus.h"
 #include <avr/pgmspace.h>
 #include <string.h>
 
@@ -12,16 +12,16 @@ class Hw3Oled : public Print {
 
   static void startPacket(uint8_t control) {
 #ifndef U8X8_DO_NOT_SET_WIRE_CLOCK
-    Wire.setClock(400000UL);
+    readerBus.setClock(400000UL);
 #endif
-    Wire.beginTransmission(uint8_t(0x3c));
-    Wire.write(control);
+    readerBus.beginTransmission(uint8_t(0x3c));
+    readerBus.write(control);
   }
 
   static void command(uint8_t op) {
     startPacket(0);
-    Wire.write(op);
-    Wire.endTransmission();
+    readerBus.write(op);
+    readerBus.endTransmission();
   }
 
   void pixel(u8g2_uint_t x, u8g2_uint_t y, uint8_t color) {
@@ -53,7 +53,7 @@ public:
   u8g2_uint_t tx = 0, ty = 0;
 
   void begin() {
-    Wire.begin();
+    readerBus.begin();
     delay(100);
     delay(100);
     delay(100);
@@ -67,10 +67,10 @@ public:
     };
     for (uint8_t i = 0; i < sizeof(init); i += 2) {
       startPacket(0);
-      Wire.write(pgm_read_byte(init + i));
+      readerBus.write(pgm_read_byte(init + i));
       uint8_t arg = pgm_read_byte(init + i + 1);
-      if (arg != 0xff) Wire.write(arg);
-      Wire.endTransmission();
+      if (arg != 0xff) readerBus.write(arg);
+      readerBus.endTransmission();
     }
     clearDisplay();
     command(0xaf);
@@ -89,15 +89,15 @@ public:
     for (uint8_t page = 0; page < 8; ++page) {
       command(0x40);
       startPacket(0);
-      Wire.write(uint8_t(0x10));
-      Wire.write(uint8_t(0));
-      Wire.write(uint8_t(0xb0 + page));
-      Wire.endTransmission();
+      readerBus.write(uint8_t(0x10));
+      readerBus.write(uint8_t(0));
+      readerBus.write(uint8_t(0xb0 + page));
+      readerBus.endTransmission();
       for (uint8_t left = 128; left; ) {
         const uint8_t n = left > 24 ? 24 : left;
         startPacket(0x40);
-        Wire.write(p, n);
-        Wire.endTransmission();
+        readerBus.write(p, n);
+        readerBus.endTransmission();
         p += n;
         left -= n;
       }

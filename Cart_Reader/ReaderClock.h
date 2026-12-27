@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <si5351.h>
+#include "ReaderBus.h"
 
-// Only the uncalibrated HW3 configuration has been measured. Leave calibration
-// and other reference crystals on the complete Etherkit implementation.
-#if defined(HW3) && !defined(OPTION_CLOCKGEN_CALIBRATION) && !defined(OPTION_CLOCKGEN_USE_CALIBRATION) && \
+// HW3 and the portable HW5 build use the same fixed presets. Keep Etherkit
+// for calibration, other crystal frequencies and other hardware.
+#if (defined(HW3) || (defined(HW5) && defined(PC136_READER_BUS))) && \
+    !defined(OPTION_CLOCKGEN_CALIBRATION) && !defined(OPTION_CLOCKGEN_USE_CALIBRATION) && \
     defined(__OPTIMIZE__) && SI5351_XTAL_FREQ == 25000000 && SI5351_PLL_FIXED == 80000000000ULL && \
     SI5351_FREQ_MULT == 100 && RFRAC_DENOM == 1000000 && SI5351_CLKOUT_MIN_FREQ == 4000
 #include <avr/pgmspace.h>
@@ -19,20 +21,24 @@ class ReaderClock {
   static void unsupported() __attribute__((error("Use the full Si5351 driver for variable clocks")));
 
   static void writeReg(uint8_t reg, uint8_t value) {
-    Wire.beginTransmission(SI5351_BUS_BASE_ADDR);
-    Wire.write(reg);
-    Wire.write(value);
-    Wire.endTransmission();
+    readerBus.beginTransmission(SI5351_BUS_BASE_ADDR);
+    readerBus.write(reg);
+    readerBus.write(value);
+    readerBus.endTransmission();
   }
 
   static uint8_t readReg(uint8_t reg) {
-    Wire.beginTransmission(SI5351_BUS_BASE_ADDR);
-    Wire.write(reg);
-    Wire.endTransmission();
-    Wire.requestFrom(uint8_t(SI5351_BUS_BASE_ADDR), uint8_t(1));
+    readerBus.beginTransmission(SI5351_BUS_BASE_ADDR);
+    readerBus.write(reg);
+    readerBus.endTransmission();
+#if defined(PC136_READER_BUS)
+    return readerBus.readRegByte(SI5351_BUS_BASE_ADDR);
+#else
+    readerBus.requestFrom(uint8_t(SI5351_BUS_BASE_ADDR), uint8_t(1));
     uint8_t result = 0;
-    while (Wire.available()) result = Wire.read();
+    while (readerBus.available()) result = readerBus.read();
     return result;
+#endif
   }
 
   static void modify(uint8_t reg, uint8_t clear, uint8_t bits) {
@@ -56,14 +62,14 @@ class ReaderClock {
   }
 
   static void writeBlock(uint8_t reg, const uint8_t* data, uint8_t preserved) {
-    Wire.beginTransmission(SI5351_BUS_BASE_ADDR);
-    Wire.write(reg);
+    readerBus.beginTransmission(SI5351_BUS_BASE_ADDR);
+    readerBus.write(reg);
     for (uint8_t i = 0; i < 8; ++i) {
       uint8_t v = pgm_read_byte(data + i);
       if (i == 2) v |= preserved;
-      Wire.write(v);
+      readerBus.write(v);
     }
-    Wire.endTransmission();
+    readerBus.endTransmission();
   }
 
   static void programPll(uint8_t reg, bool fixed) {
@@ -86,9 +92,9 @@ class ReaderClock {
   }
 
   bool initialize(uint8_t load) {
-    Wire.begin();
-    Wire.beginTransmission(SI5351_BUS_BASE_ADDR);
-    if (Wire.endTransmission()) return false;
+    readerBus.begin();
+    readerBus.beginTransmission(SI5351_BUS_BASE_ADDR);
+    if (readerBus.endTransmission()) return false;
     while (readReg(SI5351_DEVICE_STATUS) & SI5351_STATUS_SYS_INIT) {}
     writeReg(SI5351_CRYSTAL_LOAD, (load & SI5351_CRYSTAL_LOAD_MASK) | 0x12);
     for (uint8_t i = 0; i < 2; ++i) {
