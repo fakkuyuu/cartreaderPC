@@ -5,7 +5,6 @@
 #include <string.h>
 
 // HW3 only: SSD1306 NONAME 128x64, R0, full buffer, no reset pin.
-// The controller tester still uses U8g2's general graphics primitives.
 class Hw3Oled : public Print {
   uint8_t pixels[1024];
   uint8_t ink = 1;
@@ -115,10 +114,87 @@ public:
     for (uint8_t row = 0; row < h; ++row)
       for (uint8_t i = 0; i < w; ++i) pixel(x + i, y + row, ink);
   }
+#if defined(ENABLE_CONTROLLERTEST) && defined(ENABLE_N64)
+  // drawStr uses an independent cursor, unlike Print::write.
+  void drawStr(u8g2_uint_t x, u8g2_uint_t y, const char* text) {
+    const u8g2_uint_t savedX = tx, savedY = ty;
+    setCursor(x, y);
+    while (*text) write(*text++);
+    setCursor(savedX, savedY);
+  }
+
+  void drawFrame(uint8_t x, uint8_t y, uint8_t w, uint8_t h) {
+    if (!w || !h) return;
+    drawBox(x, y, w, 1);
+    drawBox(x, y + h - 1, w, 1);
+    drawBox(x, y, 1, h);
+    drawBox(x + w - 1, y, 1, h);
+  }
+
+  // The range screen's radius-two circle consists of four three-pixel
+  // strokes. Keep clipping in pixel() and the general path for other radii.
+  void drawCircle(uint8_t x, uint8_t y, uint8_t radius) {
+    if (radius == 2) {
+      drawBox(x - 1, y - 2, 3, 1);
+      drawBox(x - 1, y + 2, 3, 1);
+      drawBox(x - 2, y - 1, 1, 3);
+      drawBox(x + 2, y - 1, 1, 3);
+      return;
+    }
+    int dx = radius;
+    int error = 1 - dx;
+    for (int dy = 0; dy <= dx; ++dy) {
+      for (int8_t sign = -1; sign <= 1; sign += 2) {
+        pixel(x + sign * dx, y + dy, ink);
+        pixel(x + sign * dx, y - dy, ink);
+        pixel(x + sign * dy, y + dx, ink);
+        pixel(x + sign * dy, y - dx, ink);
+      }
+      if (error >= 0) {
+        --dx;
+        error -= 2 * dx;
+      }
+      error += 2 * dy + 3;
+    }
+  }
+
+  // Match U8g2's major-axis order, tie breaking and unsigned endpoints,
+  // including wrapped coordinates at the extreme ends of stick travel.
+  void drawLine(u8g2_uint_t x, u8g2_uint_t y, u8g2_uint_t endX, u8g2_uint_t endY) {
+    const u8g2_uint_t width = x > endX ? x - endX : endX - x;
+    const u8g2_uint_t height = y > endY ? y - endY : endY - y;
+    const bool vertical = height > width;
+    const u8g2_uint_t major = vertical ? height : width;
+    const u8g2_uint_t minor = vertical ? width : height;
+    u8g2_uint_t pos = vertical ? y : x;
+    u8g2_uint_t stop = vertical ? endY : endX;
+    u8g2_uint_t side = vertical ? x : y;
+    u8g2_uint_t target = vertical ? endX : endY;
+    if (pos > stop) {
+      pos = stop;
+      stop += major;
+      const u8g2_uint_t tmp = side;
+      side = target;
+      target = tmp;
+    }
+    const int8_t step = target > side ? 1 : -1;
+    u8g2_int_t error = major / 2;
+    if (stop == u8g2_uint_t(-1)) --stop;
+    for (; pos <= stop; ++pos) {
+      pixel(vertical ? side : pos, vertical ? pos : side, ink);
+      error -= minor;
+      if (error < 0) {
+        side += step;
+        error += major;
+      }
+    }
+  }
+#else
   // All non-controller UI lines are left-to-right and horizontal.
   void drawLine(uint8_t x, uint8_t y, uint8_t endX, uint8_t) {
     drawBox(x, y, endX - x + 1, 1);
   }
+#endif
 
   using Print::write;
   size_t write(uint8_t c) override {

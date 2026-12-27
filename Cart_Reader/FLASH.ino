@@ -12,14 +12,14 @@ unsigned long flashSize;
 #else
 extern unsigned long flashSize;
 #endif
-static const char flashMenuItemWrite[] PROGMEM = "Write";
+static constexpr char flashMenuItemWrite[] PROGMEM = "Write";
 
 bool openFileOnSD() {
   // Open file on sd card
   if (openSelectedFileForRead()) {
     // Get rom size from file
     storeCurrentFileSize();
-    if (READ_STATE32(fileSize) > flashSize) {
+    if (READ_STATE32(fileSize) > READ_STATE32(flashSize)) {
       display_Clear();
       println_Msg(filePath);
       printBlankLine();
@@ -32,7 +32,7 @@ bool openFileOnSD() {
       printBytesLine();
       print_Msg(UI_TEXT("Flash:"));
       print_Msg(FS(FSTRING_SPACE));
-      print_Msg(flashSize);
+      print_Msg(READ_STATE32(flashSize));
       printBytesLine();
       print_FatalError(file_too_big_STR);
     }
@@ -105,14 +105,14 @@ boolean byteCtrl = 0;
    Menu
  *****************************************/
 // General Flash menu items
-static const char flashMenuItemBlankcheck[] PROGMEM = "Blankcheck";
-static const char flashMenuItemID[] PROGMEM = "ID";
-static const char flashMenuItemRead[] PROGMEM = "Read";
-static const char flashMenuItemErase[] PROGMEM = "Erase";
-static const char flashMenuItemPrint[] PROGMEM = "Print";
+static constexpr char flashMenuItemBlankcheck[] PROGMEM = "Blankcheck";
+static constexpr char flashMenuItemID[] PROGMEM = "ID";
+static constexpr char flashMenuItemRead[] PROGMEM = "Read";
+static constexpr char flashMenuItemErase[] PROGMEM = "Erase";
+static constexpr char flashMenuItemPrint[] PROGMEM = "Print";
 
 // 8- and 16-bit Flash menu items
-static const char* const menuOptionsFLASH8[] PROGMEM = { flashMenuItemBlankcheck, flashMenuItemErase, flashMenuItemRead, flashMenuItemWrite, flashMenuItemID, flashMenuItemPrint, FSTRING_RESET };
+MENU_TABLE(menuOptionsFLASH8, flashMenuItemBlankcheck, flashMenuItemErase, flashMenuItemRead, flashMenuItemWrite, flashMenuItemID, flashMenuItemPrint, FSTRING_RESET);
 
 #ifndef ENABLE_FLASH16
 // Flash mode menu
@@ -127,16 +127,16 @@ const char PROGMEM ATTENTION_3_3V[] = "ATTENTION 3.3V";
 
 #ifdef ENABLE_FLASH16
 // Flash start menu
-static const char flashMenuItem1[] PROGMEM = "CFI";
-static const char flashMenuItem2[] PROGMEM = "8bit Flash";
-static const char flashMenuItem3[] PROGMEM = "PLCC32 to SNES";
-static const char flashMenuItem4[] PROGMEM = "Eprom";
-static const char flashMenuItem5[] PROGMEM = "16bit Flash";
-static const char* const menuOptionsFlash[] PROGMEM = { flashMenuItem1, flashMenuItem2, flashMenuItem3, flashMenuItem4, flashMenuItem5, FSTRING_RESET };
+static constexpr char flashMenuItem1[] PROGMEM = "CFI";
+static constexpr char flashMenuItem2[] PROGMEM = "8bit Flash";
+static constexpr char flashMenuItem3[] PROGMEM = "PLCC32 to SNES";
+static constexpr char flashMenuItem4[] PROGMEM = "Eprom";
+static constexpr char flashMenuItem5[] PROGMEM = "16bit Flash";
+MENU_TABLE(menuOptionsFlash, flashMenuItem1, flashMenuItem2, flashMenuItem3, flashMenuItem4, flashMenuItem5, FSTRING_RESET);
 
 // Eprom menu items
-static const char epromMenuItem4[] PROGMEM = "Verify";
-static const char* const menuOptionsEprom[] PROGMEM = { flashMenuItemBlankcheck, flashMenuItemRead, flashMenuItemWrite, epromMenuItem4, flashMenuItemPrint, FSTRING_RESET };
+static constexpr char epromMenuItem4[] PROGMEM = "Verify";
+MENU_TABLE(menuOptionsEprom, flashMenuItemBlankcheck, flashMenuItemRead, flashMenuItemWrite, epromMenuItem4, flashMenuItemPrint, FSTRING_RESET);
 
 void flashMenu() {
   clearAndUpdateDisplay();
@@ -604,49 +604,84 @@ static void setChipSize128K(byte blocks) {
   WRITE_STATE32(flashSize, (unsigned long)blocks << 17);
 }
 
-// IDs shared by the 8- and 16-bit programmers. Only the wide MX29F1610
-// display has a blank line after its model name.
+// R36. Keep the labels in program memory, including on builds without
+// message compression. Capacity is in 128 KiB units. The two narrow
+// classes are the actual programmer types, never valid in 16-bit mode.
 static bool identifyCommonFlash(bool wide) {
-  if (flashid == 0xC2F1) {
-    println_Msg(UI_SHARED(textMX29F1610Detected));
-    if (wide) printEmptyRamLine();
-    setChipSize128K(16);
-  } else if (flashid == 0xC2F3) {
-    println_Msg(UI_SHARED(textMX29F1601Detected));
-    setChipSize128K(16);
-  } else if (flashid == 0xC2F9) {
-    println_Msg(UI_SHARED(textMX29L3211Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(32);
-  } else if ((flashid == 0xC2C4) || (flashid == 0xC249)) {
-    println_Msg(UI_SHARED(textMX29LV160Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(16);
-  } else if ((flashid == 0xC2A7) || (flashid == 0xC2A8)) {
-    println_Msg(UI_SHARED(textMX29LV320Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(32);
-  } else if ((flashid == 0xC2C9) || (flashid == 0xC2CB)) {
-    println_Msg(UI_SHARED(textMX29LV640Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(64);
-  } else if ((flashid == 0x0149) || (flashid == 0x01C4)) {
-    println_Msg(UI_SHARED(textAM29LV160Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(16);
-  } else if ((flashid == 0x01F9) || (flashid == 0x01F6)) {
-    println_Msg(UI_SHARED(textAM29LV320Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(32);
-  } else if (flashid == 0x01D7) {
-    println_Msg(UI_SHARED(textAM29LV640Detected));
-    println_Msg(FS(ATTENTION_3_3V));
-    setChipSize128K(64);
-  } else {
-    return false;
+  enum : byte { NARROW_1 = 1, NARROW_2, COMMON, LOW_VOLTAGE };
+  struct Chip {
+    word id;
+    byte blocks;
+    byte kind;
+    const void* label;
+  };
+  UI_SHARED_LABEL(chipC2F1, textMX29F1610Detected);
+  UI_SHARED_LABEL(chipC2F3, textMX29F1601Detected);
+  UI_SHARED_LABEL(chipC2F9, textMX29L3211Detected);
+  UI_SHARED_LABEL(chipC2C4, textMX29LV160Detected);
+  UI_SHARED_LABEL(chipC2A7, textMX29LV320Detected);
+  UI_SHARED_LABEL(chipC2C9, textMX29LV640Detected);
+  UI_SHARED_LABEL(chip0149, textAM29LV160Detected);
+  UI_SHARED_LABEL(chip01F9, textAM29LV320Detected);
+  UI_SHARED_LABEL(chip01D7, textAM29LV640Detected);
+  UI_LABEL(chip0141, "AM29F032B detected");
+  UI_LABEL(chip01AD, "AM29F016B detected");
+  UI_LABEL(chip20AD, "AM29F016D detected");
+  UI_LABEL(chip04AD, "MBM29F016A detected");
+  UI_LABEL(chip04D4, "MBM29F033C detected");
+  UI_LABEL(chip04D5, "MBM29F080C detected");
+  UI_LABEL(chip0458, "MBM29F800BA detected");
+  UI_LABEL(chip01AB, "AM29F400AB detected");
+  UI_LABEL(chip0423, "MBM29F400TC detected");
+  UI_LABEL(chip0422, "MBM29F400BC detected");
+  UI_LABEL(chip0158, "AM29F800BB detected");
+  UI_LABEL(chip01A3, "AM29LV033C detected");
+  UI_LABEL(chipBFB7, "39F040 detected");
+  UI_LABEL(chipBFB6, "39F020 detected");
+  UI_LABEL(chipBFB5, "39F010 detected");
+  static const Chip chips[] PROGMEM = {
+    {0xC2F1, 16, COMMON, &chipC2F1},
+    {0xC2F3, 16, COMMON, &chipC2F3},
+    {0xC2F9, 32, LOW_VOLTAGE, &chipC2F9},
+    {0xC2C4, 16, LOW_VOLTAGE, &chipC2C4},
+    {0xC249, 16, LOW_VOLTAGE, &chipC2C4},
+    {0xC2A7, 32, LOW_VOLTAGE, &chipC2A7},
+    {0xC2A8, 32, LOW_VOLTAGE, &chipC2A7},
+    {0xC2C9, 64, LOW_VOLTAGE, &chipC2C9},
+    {0xC2CB, 64, LOW_VOLTAGE, &chipC2C9},
+    {0x0149, 16, LOW_VOLTAGE, &chip0149},
+    {0x01C4, 16, LOW_VOLTAGE, &chip0149},
+    {0x01F9, 32, LOW_VOLTAGE, &chip01F9},
+    {0x01F6, 32, LOW_VOLTAGE, &chip01F9},
+    {0x01D7, 64, LOW_VOLTAGE, &chip01D7},
+    {0x0141, 32, NARROW_1, &chip0141},
+    {0x01AD, 16, NARROW_1, &chip01AD},
+    {0x20AD, 16, NARROW_1, &chip20AD},
+    {0x04AD, 16, NARROW_1, &chip04AD},
+    {0x04D4, 32, NARROW_1, &chip04D4},
+    {0x04D5,  8, NARROW_1, &chip04D5},
+    {0x0458,  8, NARROW_2, &chip0458},
+    {0x01AB,  4, NARROW_2, &chip01AB},
+    {0x0423,  4, NARROW_2, &chip0423},
+    {0x0422,  4, NARROW_2, &chip0422},
+    {0x0158,  8, NARROW_2, &chip0158},
+    {0x01A3, 32, NARROW_1, &chip01A3},
+    {0xBFB7,  4, NARROW_1, &chipBFB7},
+    {0xBFB6,  2, NARROW_1, &chipBFB6},
+    {0xBFB5,  1, NARROW_1, &chipBFB5},
+  };
+  for (const Chip& chip : chips) {
+    if (pgm_read_word(&chip.id) != flashid) continue;
+    const byte kind = pgm_read_byte(&chip.kind);
+    if (wide && kind < COMMON) return false;
+    println_Msg(UI_LABEL_PTR(pgm_read_ptr(&chip.label)));
+    if (wide && flashid == 0xC2F1) printEmptyRamLine();
+    if (kind == LOW_VOLTAGE) println_Msg(FS(ATTENTION_3_3V));
+    setChipSize128K(pgm_read_byte(&chip.blocks));
+    flashromType = kind == NARROW_1 ? 1 : 2;
+    return true;
   }
-  flashromType = 2;
-  return true;
+  return false;
 }
 
 void id_Flash8() {
@@ -663,55 +698,7 @@ idtheflash:
   println_Msg(flashid_str);
 
   if (identifyCommonFlash(false)) {
-    // Known type 2 chip.
-  } else if (flashid == 0x0141) {
-    println_Msg(UI_TEXT("AM29F032B detected"));
-    setChipSize128K(32);
-    flashromType = 1;
-  } else if (flashid == 0x01AD) {
-    println_Msg(UI_TEXT("AM29F016B detected"));
-    setChipSize128K(16);
-    flashromType = 1;
-  } else if (flashid == 0x20AD) {
-    println_Msg(UI_TEXT("AM29F016D detected"));
-    setChipSize128K(16);
-    flashromType = 1;
-  } else if (flashid == 0x04AD) {
-    println_Msg(UI_TEXT("MBM29F016A detected"));
-    setChipSize128K(16);
-    flashromType = 1;
-  } else if (flashid == 0x04D4) {
-    println_Msg(UI_TEXT("MBM29F033C detected"));
-    setChipSize128K(32);
-    flashromType = 1;
-  } else if (flashid == 0x04D5) {
-    println_Msg(UI_TEXT("MBM29F080C detected"));
-    setChipSize128K(8);
-    flashromType = 1;
-  } else if (flashid == 0x0458) {
-    println_Msg(UI_TEXT("MBM29F800BA detected"));
-    setChipSize128K(8);
-    flashromType = 2;
-  } else if (flashid == 0x01AB) {
-    println_Msg(UI_TEXT("AM29F400AB detected"));
-    setChipSize128K(4);
-    flashromType = 2;
-  } else if (flashid == 0x0423) {
-    println_Msg(UI_TEXT("MBM29F400TC detected"));
-    setChipSize128K(4);
-    flashromType = 2;
-  } else if (flashid == 0x0422) {
-    println_Msg(UI_TEXT("MBM29F400BC detected"));
-    setChipSize128K(4);
-    flashromType = 2;
-  } else if (flashid == 0x0158) {
-    println_Msg(UI_TEXT("AM29F800BB detected"));
-    setChipSize128K(8);
-    flashromType = 2;
-  } else if (flashid == 0x01A3) {
-    println_Msg(UI_TEXT("AM29LV033C detected"));
-    setChipSize128K(32);
-    flashromType = 1;
+    // Fixed capacity and type from the table.
   } else if (flashid == 0x017E) {
     // S29GL032M
     if (readByte_Flash(28) == 0x1A) {
@@ -765,18 +752,6 @@ idtheflash:
     sectorSize = 131072;
     bufferSize = 32;
     flashromType = 3;
-  } else if (flashid == 0xBFB7) {
-    println_Msg(UI_TEXT("39F040 detected"));
-    setChipSize128K(4);
-    flashromType = 1;
-  } else if (flashid == 0xBFB6) {
-    println_Msg(UI_TEXT("39F020 detected"));
-    setChipSize128K(2);
-    flashromType = 1;
-  } else if (flashid == 0xBFB5) {
-    println_Msg(UI_TEXT("39F010 detected"));
-    setChipSize128K(1);
-    flashromType = 1;
   } else if (secondID == 1) {
     // Read ID a second time using a different command (type 1 flashrom)
     resetFlash8();
@@ -811,7 +786,7 @@ idtheflash:
     updateDisplayAndWait();
 
     // Select flashrom config manually
-    flashSize = selectFlashtype(0) * 1024UL * 1024UL;
+    WRITE_STATE32(flashSize, selectFlashtype(0) * 1024UL * 1024UL);
     flashromType = selectFlashtype(1);
     flashid = 0;
     formatWordHex(flashid_str, 0);
@@ -2165,7 +2140,7 @@ void blankcheck_Flash() {
   uint32_t totalProgressBar = READ_STATE32(flashSize);
   startProgressBar(totalProgressBar);
 
-  blank = 1;
+  beginBlankCheck();
   for (unsigned long currBuffer = 0; currBuffer < READ_STATE32(flashSize); currBuffer += 512) {
     readFlashBlock(currBuffer);
     // Check if all bytes are 0xFF
@@ -2173,14 +2148,14 @@ void blankcheck_Flash() {
       if (sdBuffer[currByte] != 0xFF) {
         currByte = 512;
         currBuffer = READ_STATE32(flashSize);
-        blank = 0;
+        clearFlashCount();
       }
     }
     // Update progress bar
     processedProgressBar += 512;
     updateFlashProgress(processedProgressBar, totalProgressBar, currBuffer);
   }
-  if (blank) {
+  if (READ_STATE32(blank)) {
     printLineAndRefresh(UI_TEXT("Flashrom is empty"));
   } else {
     printBlankLine();
@@ -2208,7 +2183,7 @@ void verifyFlash() {
 
 void verifyFlash(byte currChip, byte totalChips, boolean reversed) {
   if (openVerifyFlashFile()) {
-    blank = 0;
+    clearFlashCount();
 
     // Adjust filesize to fit flashchip
     adjustFileSizeOffset(currChip, totalChips, reversed);
@@ -2226,18 +2201,18 @@ void verifyFlash(byte currChip, byte totalChips, boolean reversed) {
       readSdBufferBlock();
       for (int c = 0; c < 512; c++) {
         if (readByte_Flash(currByte + c) != sdBuffer[c]) {
-          blank++;
+          countFlashMismatch();
         }
       }
       // Update progress bar
       processedProgressBar += 512;
       updateFlashProgress(processedProgressBar, totalProgressBar, currByte);
     }
-    if (blank == 0) {
+    if (READ_STATE32(blank) == 0) {
       printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
     } else {
       print_STR(error_STR, 0);
-      print_Msg(blank);
+      print_Msg(READ_STATE32(blank));
       printBytesLine();
       reportVerificationError();
     }
@@ -2422,14 +2397,14 @@ static word readProgrammerWord(bool eprom, unsigned long address) {
 
 static void blankcheckWordP52(bool eprom) {
   printLineAndRefresh(UI_SHARED(textPleaseWait));
-  blank = 1;
+  beginBlankCheck();
   for (unsigned long address = 0; address < READ_STATE32(flashSize) / 2; ++address) {
     if (readProgrammerWord(eprom, address) != 0xFFFF) {
-      blank = 0;
+      clearFlashCount();
       break;
     }
   }
-  if (blank) {
+  if (READ_STATE32(blank)) {
     printLineAndRefresh(UI_SHARED(textFlashromIsEmpty));
   } else {
     print_Error(UI_SHARED(textErrorNotBlank));
@@ -2442,24 +2417,24 @@ void blankcheck16() {
 
 static void verifyProgrammerWords(bool eprom) {
   if (!openVerifyFlashFile()) return;
-  blank = 0;
+  clearFlashCount();
   for (unsigned long base = 0; base < READ_STATE32(fileSize) / 2; base += 256) {
     readSdBufferBlock();
     const byte* src = sdBuffer;
     for (word c = 0; c < 256; ++c) {
       const word expected = src[0] | (word(src[1]) << 8);
-      if (readProgrammerWord(eprom, base + c) != expected) ++blank;
+      if (readProgrammerWord(eprom, base + c) != expected) countFlashMismatch();
       src += 2;
     }
   }
-  if (!blank) {
+  if (!READ_STATE32(blank)) {
     if (eprom)
       printLineAndRefresh(UI_TEXT("Eprom verified OK"));
     else
       printLineAndRefresh(UI_SHARED(textFlashromVerifiedOK));
   } else {
     println_Msg(UI_SHARED(textVerificationERROR));
-    print_Msg(blank);
+    print_Msg(READ_STATE32(blank));
     if (eprom)
       print_Error(UI_TEXT(" words did not verify."));
     else

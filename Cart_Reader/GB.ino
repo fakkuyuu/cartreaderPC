@@ -21,60 +21,60 @@ boolean audioWE = 0;
    Menu
  *****************************************/
 // GBx start menu
-static const char gbxMenuItem4[] PROGMEM = "NPower GB Memory";
-static const char gbxMenuItem5[] PROGMEM = "Flash Codebreaker";
-static const char gbxMenuItem6[] PROGMEM = "Flash Datel Device";
-static const char* const menuOptionsGBx[] PROGMEM = { SharedFlashText::textGameBoyColor, SharedFlashText::textGBAdvance3V, SharedFlashText::textFlashRepro, gbxMenuItem4, gbxMenuItem5, gbxMenuItem6, FSTRING_RESET };
+static constexpr char gbxMenuItem4[] PROGMEM = "NPower GB Memory";
+static constexpr char gbxMenuItem5[] PROGMEM = "Flash Codebreaker";
+static constexpr char gbxMenuItem6[] PROGMEM = "Flash Datel Device";
+MENU_TABLE(menuOptionsGBx, SharedFlashText::textGameBoyColor, SharedFlashText::textGBAdvance3V, SharedFlashText::textFlashRepro, gbxMenuItem4, gbxMenuItem5, gbxMenuItem6, FSTRING_RESET);
 
 // GB menu items
-static const char* const menuOptionsGB[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_RESET };
+MENU_TABLE(menuOptionsGB, FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_RESET);
 
 #if defined(ENABLE_FLASH)
 // GB Flash items
-static const char GBFlashItem1[] PROGMEM = "GB 29F/39SF Repro";
-static const char GBFlashItem2[] PROGMEM = "GB CFI Repro";
-static const char GBFlashItem3[] PROGMEM = "GB CFI and Save";
-static const char GBFlashItem4[] PROGMEM = "GB Smart";
-static const char GBFlashItem5[] PROGMEM = "GBA Repro (3V)";
-static const char GBFlashItem6[] PROGMEM = "GBA 369-in-1 (3V)";
-static const char* const menuOptionsGBFlash[] PROGMEM = { GBFlashItem1, GBFlashItem2, GBFlashItem3, GBFlashItem4, GBFlashItem5, GBFlashItem6, FSTRING_RESET };
+static constexpr char GBFlashItem1[] PROGMEM = "GB 29F/39SF Repro";
+static constexpr char GBFlashItem2[] PROGMEM = "GB CFI Repro";
+static constexpr char GBFlashItem3[] PROGMEM = "GB CFI and Save";
+static constexpr char GBFlashItem4[] PROGMEM = "GB Smart";
+static constexpr char GBFlashItem5[] PROGMEM = "GBA Repro (3V)";
+static constexpr char GBFlashItem6[] PROGMEM = "GBA 369-in-1 (3V)";
+MENU_TABLE(menuOptionsGBFlash, GBFlashItem1, GBFlashItem2, GBFlashItem3, GBFlashItem4, GBFlashItem5, GBFlashItem6, FSTRING_RESET);
 
 // 29F MBC selection items
-static const char GBFlashMBCItem1[] PROGMEM = "MBC5";
-static const char GBFlashMBCItem2[] PROGMEM = "MBC3";
-static const char GBFlashMBCItem3[] PROGMEM = "MBC1";
-static const char GBFlashMBCItem4[] PROGMEM = "MBC0";
-static const char GBFlashMBCItem5[] PROGMEM = "GB Camera";
-static const char* const menuOptionsGBFlashMBC[] PROGMEM = { GBFlashMBCItem1, GBFlashMBCItem2, GBFlashMBCItem3, GBFlashMBCItem4, GBFlashMBCItem5, FSTRING_RESET };
+static constexpr char GBFlashMBCItem1[] PROGMEM = "MBC5";
+static constexpr char GBFlashMBCItem2[] PROGMEM = "MBC3";
+static constexpr char GBFlashMBCItem3[] PROGMEM = "MBC1";
+static constexpr char GBFlashMBCItem4[] PROGMEM = "MBC0";
+static constexpr char GBFlashMBCItem5[] PROGMEM = "GB Camera";
+MENU_TABLE(menuOptionsGBFlashMBC, GBFlashMBCItem1, GBFlashMBCItem2, GBFlashMBCItem3, GBFlashMBCItem4, GBFlashMBCItem5, FSTRING_RESET);
 
 // 29F write enable selection items
-static const char GBFlashWEItem1[] PROGMEM = "WR";
-static const char GBFlashWEItem2[] PROGMEM = "Audio";
-static const char* const menuOptionsGBFlashWE[] PROGMEM = { GBFlashWEItem1, GBFlashWEItem2, FSTRING_RESET };
+static constexpr char GBFlashWEItem1[] PROGMEM = "WR";
+static constexpr char GBFlashWEItem2[] PROGMEM = "Audio";
+MENU_TABLE(menuOptionsGBFlashWE, GBFlashWEItem1, GBFlashWEItem2, FSTRING_RESET);
 
 // 29F erase selection items
-static const char GBFlashEraseItem1[] PROGMEM = "Yes";
-static const char GBFlashEraseItem2[] PROGMEM = "No";
-static const char* const menuOptionsGBFlashErase[] PROGMEM = { GBFlashEraseItem1, GBFlashEraseItem2, FSTRING_RESET };
+static constexpr char GBFlashEraseItem1[] PROGMEM = "Yes";
+static constexpr char GBFlashEraseItem2[] PROGMEM = "No";
+MENU_TABLE(menuOptionsGBFlashErase, GBFlashEraseItem1, GBFlashEraseItem2, FSTRING_RESET);
 
 // 29F command set selection items
-static const char GBFlashCommandItem1[] PROGMEM = "29F080/16/32/33";
-static const char GBFlashCommandItem2[] PROGMEM = "39SF010/20/40";
-static const char GBFlashCommandItem3[] PROGMEM = "29F160";
-static const char* const menuOptionsGBFlashCommand[] PROGMEM = { GBFlashCommandItem1, GBFlashCommandItem2, GBFlashCommandItem3, FSTRING_RESET };
+static constexpr char GBFlashCommandItem1[] PROGMEM = "29F080/16/32/33";
+static constexpr char GBFlashCommandItem2[] PROGMEM = "39SF010/20/40";
+static constexpr char GBFlashCommandItem3[] PROGMEM = "29F160";
+MENU_TABLE(menuOptionsGBFlashCommand, GBFlashCommandItem1, GBFlashCommandItem2, GBFlashCommandItem3, FSTRING_RESET);
 #endif
 
 // Pelican Codebreaker, Brainboy, and Monster Brain Operation Menu
-static const char PelicanRead[] PROGMEM = "Read Device";
-static const char PelicanWrite[] PROGMEM = "Write Device";
-static const char* const menuOptionsGBPelican[] PROGMEM = { PelicanRead, PelicanWrite };
+static constexpr char PelicanRead[] PROGMEM = "Read Device";
+static constexpr char PelicanWrite[] PROGMEM = "Write Device";
+MENU_TABLE(menuOptionsGBPelican, PelicanRead, PelicanWrite);
 
 // Datel Device Operation Menu
-static const char MegaMemRead[] PROGMEM = "Read Mega Memory";
-static const char MegaMemWrite[] PROGMEM = "Write Mega Memory";
-static const char GameSharkRead[] PROGMEM = "Read GBC GameShark";
-static const char GameSharkWrite[] PROGMEM = "Write GBC GameShark";
-static const char* const menuOptionsGBDatel[] PROGMEM = { MegaMemRead, MegaMemWrite, GameSharkRead, GameSharkWrite };
+static constexpr char MegaMemRead[] PROGMEM = "Read Mega Memory";
+static constexpr char MegaMemWrite[] PROGMEM = "Write Mega Memory";
+static constexpr char GameSharkRead[] PROGMEM = "Read GBC GameShark";
+static constexpr char GameSharkWrite[] PROGMEM = "Write GBC GameShark";
+MENU_TABLE(menuOptionsGBDatel, MegaMemRead, MegaMemWrite, GameSharkRead, GameSharkWrite);
 
 #if defined(ENABLE_FLASH)
 bool gbxFlashCFI() {
@@ -1922,6 +1922,13 @@ static void verifyFlashRange_GB(word& romAddress, word end) {
   }
 }
 
+// Repro and accessory operations read the current 16-bit count at
+// bank boundaries. Leave the cartridge ROM transfer path unchanged.
+static word romBankCount_GB() __attribute__((noinline));
+static word romBankCount_GB() {
+  return romBanks;
+}
+
 #if defined(ENABLE_FLASH)
 /******************************************
   29F016/29F032/29F033/39SF040 flashrom functions
@@ -1967,7 +1974,7 @@ void busyCheck_GB(unsigned long address, byte data) {
 static void showFlashBankCount_GB(const __FlashStringHelper* suffix) __attribute__((noinline));
 static void showFlashBankCount_GB(const __FlashStringHelper* suffix) {
   print_Msg(UI_SHARED(textBanks));
-  printSmallNumber(romBanks);
+  printSmallNumber(romBankCount_GB());
   println_Msg(suffix);
   display_Update();
 }
@@ -2034,21 +2041,21 @@ static void programReproBanksR7_GB(byte MBC, byte commandSet) {
   display_Update();
   if (MBC == 0) romBanks = 2;
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)romBanks * 16384;
+  uint32_t totalProgressBar = (uint32_t)romBankCount_GB() * 16384;
   startProgressBar(totalProgressBar);
   if (MBC == 0) {
     word currAddr = 0;
     writeReproRangeR4_GB(currAddr, 0x8000, commandSet, processedProgressBar, totalProgressBar);
     return;
   }
-  for (word currBank = 0; currBank < romBanks; currBank++) {
+  for (word currBank = 0; currBank < romBankCount_GB(); currBank++) {
     blinkLED();
     word currAddr;
     if (MBC == 1) {
       currAddr = selectReproMbc1BankR4_GB(currBank);
     } else if (MBC == 3) {
       writeByte_GB(0x2100, currBank);
-      if (romBanks > 128) writeGBRegister4000(0);
+      if (romBankCount_GB() > 128) writeGBRegister4000(0);
       currAddr = currBank == 0 ? 0 : 0x4000;
     } else {
       writeGBRegister2000(currBank);
@@ -2064,7 +2071,7 @@ static void blankReproBanksR8_GB(bool switched) __attribute__((noinline,noclone)
 static void blankReproBanksR8_GB(bool switched) {
   println_Msg(UI_SHARED(textBlankcheck));
   display_Update();
-  for (word currBank = 0; currBank < romBanks; currBank++) {
+  for (word currBank = 0; currBank < romBankCount_GB(); currBank++) {
     blinkLED();
     if (switched) writeGBRegister2000(currBank);
     blankCheckRange_GB(0x4000, 0x7FFF);
@@ -2074,7 +2081,7 @@ static void blankReproBanksR8_GB(bool switched) {
 static void verifyReproBanksR8_GB(bool switched) __attribute__((noinline,noclone));
 static void verifyReproBanksR8_GB(bool switched) {
   word romAddress = 0;
-  for (word bank = 1; bank < romBanks; bank++) {
+  for (word bank = 1; bank < romBankCount_GB(); bank++) {
     if (switched) {
       if (romType >= 5) {
         writeByte_GB(0x2100, bank);
@@ -2201,8 +2208,8 @@ void writeFlash_GB(byte MBC, byte commandSet, boolean flashErase) {
     rewindCurrentFile();
     resetVerifyCount(writeErrors);
 
-    if ((MBC == 1) && (romBanks > 32)) {
-      for (word currBank = 0; currBank < romBanks; currBank++) {
+    if ((MBC == 1) && (romBankCount_GB() > 32)) {
+      for (word currBank = 0; currBank < romBankCount_GB(); currBank++) {
         // Blink led
         blinkLED();
 
@@ -2326,9 +2333,9 @@ bool writeCFI_GB() {
   if (openSelectedFileForRead()) {
     readReproRomBanks_GB();
 
-    if (romBanks <= flashBanks) {
+    if (romBankCount_GB() <= flashBanks) {
       print_Msg(UI_TEXT("Using "));
-      printSmallNumber(romBanks);
+      printSmallNumber(romBankCount_GB());
       print_Msg(FS(SharedFlashText::pathSeparator));
       print_Msg(flashBanks);
       printLineAndRefresh(UI_TEXT(" Banks"));
@@ -2338,7 +2345,7 @@ bool writeCFI_GB() {
       print_Msg(flashBanks);
       println_Msg(UI_TEXT(" banks,"));
       print_Msg(UI_TEXT("but needs "));
-      printSmallNumber(romBanks);
+      printSmallNumber(romBankCount_GB());
       println_Msg(F("."));
       feedbackPressAndReset();
     }
@@ -2383,7 +2390,7 @@ bool writeCFI_GB() {
     word currAddr = 0;
     word endAddr = 0x3FFF;
 
-    for (word currBank = 0; currBank < romBanks; currBank++) {
+    for (word currBank = 0; currBank < romBankCount_GB(); currBank++) {
       // Blink led
       blinkLED();
 
@@ -2575,10 +2582,10 @@ void readPelican_GB() {
 
   // Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(romBanks) * 8192;
+  uint32_t totalProgressBar = (uint32_t)(romBankCount_GB()) * 8192;
   startProgressBar(totalProgressBar);
 
-  for (size_t workBank = 0; workBank < romBanks; workBank++) {  // Loop over banks
+  for (size_t workBank = 0; workBank < romBankCount_GB(); workBank++) {  // Loop over banks
 
     startAddress = 0x2000;
 
@@ -2712,7 +2719,7 @@ void writePelican_GB() {
     showBlankCheckAndUpdate();
 
     // Read x number of banks
-    for (word currBank = 0; currBank < romBanks; currBank++) {
+    for (word currBank = 0; currBank < romBankCount_GB(); currBank++) {
       // Blink led
       blinkLED();
 
@@ -2735,10 +2742,10 @@ void writePelican_GB() {
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(romBanks) * 8192;
+  uint32_t totalProgressBar = (uint32_t)(romBankCount_GB()) * 8192;
   startProgressBar(totalProgressBar);
 
-  for (word currBank = 0; currBank < romBanks; currBank++) {
+  for (word currBank = 0; currBank < romBankCount_GB(); currBank++) {
     // Blink led
     blinkLED();
     currAddr = 0x2000;
@@ -2794,7 +2801,7 @@ void writePelican_GB() {
   word romAddress = 0x2000;
 
   // Read number of banks and switch banks
-  for (word bank = 0; bank < romBanks; bank++) {
+  for (word bank = 0; bank < romBankCount_GB(); bank++) {
     writeGBSramRegisterA000(bank);  // Set ROM bank
     romAddress = 0x2000;
 
@@ -2868,10 +2875,10 @@ void readMegaMem_GB() {
 
   // Initialize progress bar
   processedProgressBar = 0;
-  totalProgressBar = (uint32_t)(romBanks) * 8192;
+  totalProgressBar = (uint32_t)(romBankCount_GB()) * 8192;
   startProgressBar(totalProgressBar);
 
-  for (size_t workBank = 0; workBank < romBanks; workBank++) {  // Loop over banks
+  for (size_t workBank = 0; workBank < romBankCount_GB(); workBank++) {  // Loop over banks
 
     startAddress = 0x4000;
 
@@ -2908,7 +2915,7 @@ static void __attribute__((noinline)) verifyAccessoryBanksR102_GB(bool gameShark
   rewindCurrentFile();
   resetVerifyCount(writeErrors);
   word romAddress = 0x4000;
-  for (word bank = 0; bank < romBanks; bank++) {
+  for (word bank = 0; bank < romBankCount_GB(); bank++) {
     if (gameShark)
       writeGBRegister7FE1(bank);
     else
@@ -2972,7 +2979,7 @@ void writeMegaMem_GB() {
   showBlankCheckAndUpdate();
 
   // Read x number of banks
-  for (word currBank = 0; currBank < romBanks; currBank++) {
+  for (word currBank = 0; currBank < romBankCount_GB(); currBank++) {
     // Blink led
     blinkLED();
 
@@ -2993,10 +3000,10 @@ void writeMegaMem_GB() {
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(romBanks) * 8192;
+  uint32_t totalProgressBar = (uint32_t)(romBankCount_GB()) * 8192;
   startProgressBar(totalProgressBar);
 
-  for (word currBank = 0; currBank < romBanks; currBank++) {
+  for (word currBank = 0; currBank < romBankCount_GB(); currBank++) {
     // Blink led
     blinkLED();
     currAddr = 0x4000;
@@ -3088,10 +3095,10 @@ void readGameshark_GB() {
 
   // Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(romBanks) * 8192;
+  uint32_t totalProgressBar = (uint32_t)(romBankCount_GB()) * 8192;
   startProgressBar(totalProgressBar);
 
-  for (size_t workBank = 0; workBank < romBanks; workBank++) {  // Loop over banks
+  for (size_t workBank = 0; workBank < romBankCount_GB(); workBank++) {  // Loop over banks
 
     startAddress = 0x4000;
 
@@ -3150,7 +3157,7 @@ void writeGameshark_GB() {
   showBlankCheckAndUpdate();
 
   // Read x number of banks
-  for (word currBank = 0; currBank < romBanks; currBank++) {
+  for (word currBank = 0; currBank < romBankCount_GB(); currBank++) {
     // Blink led
     blinkLED();
 
@@ -3168,10 +3175,10 @@ void writeGameshark_GB() {
 
   //Initialize progress bar
   uint32_t processedProgressBar = 0;
-  uint32_t totalProgressBar = (uint32_t)(romBanks) * 8192;
+  uint32_t totalProgressBar = (uint32_t)(romBankCount_GB()) * 8192;
   startProgressBar(totalProgressBar);
 
-  for (word currBank = 0; currBank < romBanks; currBank++) {
+  for (word currBank = 0; currBank < romBankCount_GB(); currBank++) {
     // Blink led
     blinkLED();
     currAddr = 0x4000;

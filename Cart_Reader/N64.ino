@@ -26,9 +26,10 @@ struct {
   char stick_x;
   char stick_y;
 } N64_status;
-//stings that hold the buttons
-String button = "N/A";
-String lastbutton = "N/A";
+// Button indices follow Joybus bit priority, skipping two reserved bits.
+enum { N64_BTN_A = 0, N64_BTN_Z = 2, N64_BTN_START = 3, N64_RELEASED = 14, N64_NO_BUTTON = 15 };
+static byte n64Button = N64_NO_BUTTON;
+static byte lastN64Button = N64_NO_BUTTON;
 #endif
 
 // Rom base address
@@ -60,25 +61,25 @@ unsigned long flashSize;
   Menu
 *****************************************/
 // N64 start menu
-static const char n64MenuItem2[] PROGMEM = "Controller";
-static const char n64MenuItem4[] PROGMEM = "Flash Gameshark";
-static const char n64MenuItem5[] PROGMEM = "Flash Xplorer 64";
-static const char* const menuOptionsN64[] PROGMEM = { SharedFlashText::textGameCartridge, n64MenuItem2, SharedFlashText::textFlashRepro, n64MenuItem4, n64MenuItem5, FSTRING_RESET };
+static constexpr char n64MenuItem2[] PROGMEM = "Controller";
+static constexpr char n64MenuItem4[] PROGMEM = "Flash Gameshark";
+static constexpr char n64MenuItem5[] PROGMEM = "Flash Xplorer 64";
+MENU_TABLE(menuOptionsN64, SharedFlashText::textGameCartridge, n64MenuItem2, SharedFlashText::textFlashRepro, n64MenuItem4, n64MenuItem5, FSTRING_RESET);
 
 // N64 controller menu items
-static const char N64ContMenuItem1[] PROGMEM = "Test Controller";
-static const char N64ContMenuItem2[] PROGMEM = "Read ControllerPak";
-static const char N64ContMenuItem3[] PROGMEM = "Write ControllerPak";
-static const char* const menuOptionsN64Controller[] PROGMEM = { N64ContMenuItem1, N64ContMenuItem2, N64ContMenuItem3, FSTRING_RESET };
+static constexpr char N64ContMenuItem1[] PROGMEM = "Test Controller";
+static constexpr char N64ContMenuItem2[] PROGMEM = "Read ControllerPak";
+static constexpr char N64ContMenuItem3[] PROGMEM = "Write ControllerPak";
+MENU_TABLE(menuOptionsN64Controller, N64ContMenuItem1, N64ContMenuItem2, N64ContMenuItem3, FSTRING_RESET);
 
 // N64 cart menu items
-static const char* const menuOptionsN64Cart[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceSavetype, SharedFlashText::textForceRomSize, FSTRING_RESET };
+MENU_TABLE(menuOptionsN64Cart, FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, SharedFlashText::textForceSavetype, SharedFlashText::textForceRomSize, FSTRING_RESET);
 
 // Rom menu
-static const char N64RomItem3[] PROGMEM = "12 MB";
-static const char N64RomItem6[] PROGMEM = "64 MB";
-static const char N64RomItem7[] PROGMEM = "128 MB";
-static const char* const romOptionsN64[] PROGMEM = { SharedFlashText::text4MB, SharedFlashText::text8MB, N64RomItem3, SharedFlashText::text16MB, SharedFlashText::text32MB, N64RomItem6, N64RomItem7 };
+static constexpr char N64RomItem3[] PROGMEM = "12 MB";
+static constexpr char N64RomItem6[] PROGMEM = "64 MB";
+static constexpr char N64RomItem7[] PROGMEM = "128 MB";
+MENU_TABLE(romOptionsN64, SharedFlashText::text4MB, SharedFlashText::text8MB, N64RomItem3, SharedFlashText::text16MB, SharedFlashText::text32MB, N64RomItem6, N64RomItem7);
 
 // Both ROM and repro flash menus use the same size choices in MiB.
 static const uint8_t n64ManualSizes[] PROGMEM = { 4, 8, 12, 16, 32, 64, 128 };
@@ -90,27 +91,27 @@ static void setManualSize_N64(uint8_t choice) {
 }
 
 // Save menu
-static const char* const saveOptionsN64[] PROGMEM = { SharedFlashText::textNone, SharedFlashText::text4KEEPROM, SharedFlashText::text16KEEPROM, SharedFlashText::textSRAM, SharedFlashText::textFLASH };
+MENU_TABLE(saveOptionsN64, SharedFlashText::textNone, SharedFlashText::text4KEEPROM, SharedFlashText::text16KEEPROM, SharedFlashText::textSRAM, SharedFlashText::textFLASH);
 
 #if defined(ENABLE_FLASH)
 // N64 erase selection items
-static const char N64FlashEraseItem1[] PROGMEM = "Yes";
-static const char N64FlashEraseItem2[] PROGMEM = "No";
-static const char* const menuOptionsN64FlashErase[] PROGMEM = { N64FlashEraseItem1, N64FlashEraseItem2 };
+static constexpr char N64FlashEraseItem1[] PROGMEM = "Yes";
+static constexpr char N64FlashEraseItem2[] PROGMEM = "No";
+MENU_TABLE(menuOptionsN64FlashErase, N64FlashEraseItem1, N64FlashEraseItem2);
 
 // Repro write buffer menu
-static const char N64BufferItem1[] PROGMEM = "No buffer";
-static const char N64BufferItem2[] PROGMEM = "32 Byte";
-static const char N64BufferItem3[] PROGMEM = "64 Byte";
-static const char N64BufferItem4[] PROGMEM = "128 Byte";
-static const char* const bufferOptionsN64[] PROGMEM = { N64BufferItem1, N64BufferItem2, N64BufferItem3, N64BufferItem4 };
+static constexpr char N64BufferItem1[] PROGMEM = "No buffer";
+static constexpr char N64BufferItem2[] PROGMEM = "32 Byte";
+static constexpr char N64BufferItem3[] PROGMEM = "64 Byte";
+static constexpr char N64BufferItem4[] PROGMEM = "128 Byte";
+MENU_TABLE(bufferOptionsN64, N64BufferItem1, N64BufferItem2, N64BufferItem3, N64BufferItem4);
 
 // Repro sector size menu
-static const char N64SectorItem1[] PROGMEM = "8 KB";
-static const char N64SectorItem2[] PROGMEM = "32 KB";
-static const char N64SectorItem3[] PROGMEM = "64 KB";
-static const char N64SectorItem4[] PROGMEM = "128 KB";
-static const char* const sectorOptionsN64[] PROGMEM = { N64SectorItem1, N64SectorItem2, N64SectorItem3, N64SectorItem4 };
+static constexpr char N64SectorItem1[] PROGMEM = "8 KB";
+static constexpr char N64SectorItem2[] PROGMEM = "32 KB";
+static constexpr char N64SectorItem3[] PROGMEM = "64 KB";
+static constexpr char N64SectorItem4[] PROGMEM = "128 KB";
+MENU_TABLE(sectorOptionsN64, N64SectorItem1, N64SectorItem2, N64SectorItem3, N64SectorItem4);
 #endif
 
 // N64 start menu
@@ -965,43 +966,39 @@ void get_button() {
   N64_status.stick_x = response[2];
   N64_status.stick_y = response[3];
 
-  // Buttons (A,B,Z,S,DU,DD,DL,DR,0,0,L,R,CU,CD,CL,CR)
-  if (response[0] & 0x80)
-    button = F("A");
-  else if (response[0] & 0x40)
-    button = F("B");
-  else if (response[0] & 0x20)
-    button = F("Z");
-  else if (response[0] & 0x10)
-    button = F("START");
-  else if (response[0] & 0x08)
-    button = F("D-Up");
-  else if (response[0] & 0x04)
-    button = F("D-Down");
-  else if (response[0] & 0x02)
-    button = F("D-Left");
-  else if (response[0] & 0x01)
-    button = F("D-Right");
-  //else if (response[1] & 0x80)
-  //else if (response[1] & 0x40)
-  else if (response[1] & 0x20)
-    button = F("L");
-  else if (response[1] & 0x10)
-    button = F("R");
-  else if (response[1] & 0x08)
-    button = F("C-Up");
-  else if (response[1] & 0x04)
-    button = F("C-Down");
-  else if (response[1] & 0x02)
-    button = F("C-Left");
-  else if (response[1] & 0x01)
-    button = F("C-Right");
-  else {
-    lastbutton = button;
-    button = F("Press a button");
+  // First byte has priority over L/R/C. Two consecutive idle samples
+  // must consume a release, just as the original string comparisons did.
+  byte bits = response[0];
+  byte index = 0;
+  if (!bits) {
+    bits = response[1] & 0x3f;
+    index = 8;
+    if (!bits) {
+      lastN64Button = n64Button;
+      n64Button = N64_RELEASED;
+      return;
+    }
+    bits <<= 2;
   }
+  while (!(bits & 0x80)) {
+    bits <<= 1;
+    ++index;
+  }
+  n64Button = index;
 }
 
+static const char* n64ButtonLabel() {
+  static const char labels[] PROGMEM =
+    "A\0B\0Z\0START\0D-Up\0D-Down\0D-Left\0D-Right\0"
+    "L\0R\0C-Up\0C-Down\0C-Left\0C-Right\0Press a button\0N/A";
+  const char* label = labels;
+  for (byte i = 0; i < n64Button; ++i) label += strlen_P(label) + 1;
+  return label;
+}
+
+static bool n64Released(byte key) {
+  return n64Button == N64_RELEASED && lastN64Button == key;
+}
 
 /******************************************
   N64 Controller Test
@@ -1014,7 +1011,7 @@ void controllerTest_Serial() {
     get_button();
 
     // Print Button
-    String buttonc = String("Button: " + String(button) + "   ");
+    String buttonc = String("Button: " + String(FS(n64ButtonLabel())) + "   ");
     PcConsole.print(buttonc);
 
     // Print Stick X Value
@@ -1025,7 +1022,7 @@ void controllerTest_Serial() {
     String sticky = String(" Y: " + String(N64_status.stick_y, DEC) + "   ");
     PcConsole.println(sticky);
 
-    if (button == "Press a button" && lastbutton == "Z") {
+    if (n64Released(N64_BTN_Z)) {
       // Quit
       PcConsole.println("");
       quit = 0;
@@ -1035,195 +1032,128 @@ void controllerTest_Serial() {
 #endif
 
 #if (defined(ENABLE_LCD) || defined(ENABLE_OLED))
-#define CENTER 64
-// on which screens do we start
-int startscreen = 1;
-int test = 1;
+static byte startscreen = 1;
+static byte stickTestStep = 1;  // 1..8 for samples, zero for results
 
-void printSTR(String st, int x, int y) {
-  char buf[st.length() + 1];
+static void drawN64Axis(byte x, byte y, char axis, int value, bool spaced) {
+  char text[11];  // "X: -128   " and terminator
+  formatText_P(text, sizeof(text), spaced ? PSTR("%c: %d   ") : PSTR("%c:%d   "), axis, value);
+  display.drawStr(x, y, text);
+}
 
-  if (x == CENTER) {
-    x = 64 - (((st.length() - 5) / 2) * 4);
-  }
+static void drawN64Value(byte y, int value) {
+  char text[5];
+  itoa(value, text, 10);
+  display.drawStr(100, y, text);
+}
 
-  st.toCharArray(buf, st.length() + 1);
-  display.drawStr(x, y, buf);
+static void drawN64Button() {
+  char label[29];  // seven spaces on each side of "Press a button"
+  memset(label, ' ', 7);
+  strcpy_P(label + 7, n64ButtonLabel());
+  const byte length = strlen(label) + 7;
+  memset(label + length - 7, ' ', 7);
+  label[length] = 0;
+  display.drawStr(64 - ((length - 5) / 2) * 4, 20, label);
 }
 
 void nextscreen() {
-  if (button == "Press a button" && lastbutton == "START") {
-    // reset button
-    lastbutton = "N/A";
-
+  if (n64Released(N64_BTN_START)) {
+    lastN64Button = N64_NO_BUTTON;
     display.clearDisplay();
-    if (startscreen != 4)
-      startscreen = startscreen + 1;
-    else {
+    if (++startscreen > 4) {
       startscreen = 1;
-      test = 1;
+      stickTestStep = 1;
     }
-  } else if (button == "Press a button" && lastbutton == "Z" && startscreen == 4) {
-    // Quit
+  } else if (n64Released(N64_BTN_Z) && startscreen == 4) {
     quit = 0;
   }
 }
 
+static void drawN64Heading(byte x, const char* title) {
+  display.drawStr(x, 8, title);
+  display.drawLine(0, 9, 128, 9);
+}
+
+static void clearN64Rows(byte first, byte end) {
+  display.setDrawColor(0);
+  for (byte row = first; row < end; ++row) display.drawLine(0, row, 128, row);
+  display.setDrawColor(1);
+}
+
 void controllerTest_Display() {
-  boolean cmode = 1;
-
-  //name of the current displayed result
-  String anastick = "";
-
-  // Graph
-  int xax = 24;  // midpoint x
-  int yax = 24;  // midpoint y
-
-  // variables to display test data of different sticks
-  int upx = 0;
-  int upy = 0;
-  int uprightx = 0;
-  int uprighty = 0;
-  int rightx = 0;
-  int righty = 0;
-  int downrightx = 0;
-  int downrighty = 0;
-  int downx = 0;
-  int downy = 0;
-  int downleftx = 0;
-  int downlefty = 0;
-  int leftx = 0;
-  int lefty = 0;
-  int upleftx = 0;
-  int uplefty = 0;
-
-  // variables to save test data
-  int bupx = 0;
-  int bupy = 0;
-  int buprightx = 0;
-  int buprighty = 0;
-  int brightx = 0;
-  int brighty = 0;
-  int bdownrightx = 0;
-  int bdownrighty = 0;
-  int bdownx = 0;
-  int bdowny = 0;
-  int bdownleftx = 0;
-  int bdownlefty = 0;
-  int bleftx = 0;
-  int blefty = 0;
-  int bupleftx = 0;
-  int buplefty = 0;
-  int results = 0;
-  int prevStickX = 0;
-
-  String stickx;
-  String sticky;
-  String stickx_old;
-  String sticky_old;
-  String button_old;
+  bool traceRange = true;
+  const int xax = 24, yax = 24;
+  // Clockwise from up. Preserve the reference measurements and the
+  // round-toward-zero division used to plot signed coordinates.
+  static const int8_t original[8][2] PROGMEM = {
+    {1, 84}, {67, 68}, {83, -2}, {67, -69},
+    {3, -85}, {-69, -70}, {-85, 0}, {-68, 68}
+  };
+  int8_t measured[8][2] = {};
+  bool showOriginal = false;
+  byte prevStickX = 0;
+  byte oldButton = N64_NO_BUTTON;
+  char oldX = 0, oldY = 0;
 
   while (quit) {
-    // Get Button and analog stick
     get_button();
-
+    const char x = N64_status.stick_x;
+    const char y = N64_status.stick_y;
     switch (startscreen) {
       case 1:
         {
           display.drawStr(32, 8, "Controller Test");
           display.drawLine(0, 10, 128, 10);
-
-          // Delete old button value
-          if (button_old != button) {
-            display.setDrawColor(0);
-            for (byte y = 13; y < 22; y++) {
-              display.drawLine(0, y, 128, y);
-            }
-            display.setDrawColor(1);
+          if (oldButton != n64Button) {
+            clearN64Rows(13, 22);
           }
-          // Print button
-          printSTR("       " + button + "       ", CENTER, 20);
-          // Save value
-          button_old = button;
-
-          // Update stick values
-          stickx = String("X: " + String(N64_status.stick_x, DEC) + "   ");
-          sticky = String("Y: " + String(N64_status.stick_y, DEC) + "   ");
-
-          // Delete old stick values
-          if ((stickx_old != stickx) || (sticky_old != sticky)) {
-            display.setDrawColor(0);
-            for (byte y = 31; y < 38; y++) {
-              display.drawLine(0, y, 128, y);
-            }
-            display.setDrawColor(1);
+          drawN64Button();
+          if (oldButton == N64_NO_BUTTON || oldX != x || oldY != y) {
+            clearN64Rows(31, 38);
           }
-
-          // Print stick values
-          printSTR(stickx, 36, 38);
-          printSTR(sticky, 74, 38);
-          // Save values
-          stickx_old = stickx;
-          sticky_old = sticky;
-
-          printSTR("(Continue with START)", 16, 55);
-
-          //Update LCD
+          drawN64Axis(36, 38, 'X', x, true);
+          drawN64Axis(74, 38, 'Y', y, true);
+          oldButton = n64Button;
+          oldX = x;
+          oldY = y;
+          display.drawStr(16, 55, "(Continue with START)");
           display.updateDisplay();
-
-          // go to next screen
           nextscreen();
           break;
         }
       case 2:
         {
-          display.drawStr(36, 8, "Range Test");
-          display.drawLine(0, 9, 128, 9);
-
-          if (cmode == 0) {
-            // Print Stick X Value
-            String stickx = String("X:" + String(N64_status.stick_x, DEC) + "   ");
-            printSTR(stickx, 22 + 54, 26);
-
-            // Print Stick Y Value
-            String sticky = String("Y:" + String(N64_status.stick_y, DEC) + "   ");
-            printSTR(sticky, 22 + 54, 36);
+          drawN64Heading(36, "Range Test");
+          if (!traceRange) {
+            drawN64Axis(76, 26, 'X', x, false);
+            drawN64Axis(76, 36, 'Y', y, false);
           }
 
-          // Draw Axis
-          display.drawPixel(10 + xax, 12 + yax);
-          display.drawPixel(10 + xax, 12 + yax - 80 / 4);
-          display.drawPixel(10 + xax, 12 + yax + 80 / 4);
-          display.drawPixel(10 + xax + 80 / 4, 12 + yax);
-          display.drawPixel(10 + xax - 80 / 4, 12 + yax);
-
-          // Draw corners
-          display.drawPixel(10 + xax - 68 / 4, 12 + yax - 68 / 4);
-          display.drawPixel(10 + xax + 68 / 4, 12 + yax + 68 / 4);
-          display.drawPixel(10 + xax + 68 / 4, 12 + yax - 68 / 4);
-          display.drawPixel(10 + xax - 68 / 4, 12 + yax + 68 / 4);
+          // Center, four axis marks and four corners of the range plot.
+          static const byte marks[][2] PROGMEM = {
+            {34,36}, {34,16}, {34,56}, {54,36}, {14,36},
+            {17,19}, {51,53}, {51,19}, {17,53}
+          };
+          for (const auto& mark : marks)
+            display.drawPixel(pgm_read_byte(&mark[0]), pgm_read_byte(&mark[1]));
 
           //Draw Analog Stick
-          if (cmode == 1) {
-            display.drawPixel(10 + xax + N64_status.stick_x / 4, 12 + yax - N64_status.stick_y / 4);
+          if (traceRange) {
+            display.drawPixel(10 + xax + x / 4, 12 + yax - y / 4);
             //Update LCD
             display.updateDisplay();
           } else {
-            display.drawCircle(10 + xax + N64_status.stick_x / 4, 12 + yax - N64_status.stick_y / 4, 2);
+            display.drawCircle(10 + xax + x / 4, 12 + yax - y / 4, 2);
             //Update LCD
             display.updateDisplay();
             display_Clear_Slow();
           }
 
           // switch mode
-          if (button == "Press a button" && lastbutton == "Z") {
-            if (cmode == 0) {
-              cmode = 1;
-              display.clearDisplay();
-            } else {
-              cmode = 0;
-              display.clearDisplay();
-            }
+          if (n64Released(N64_BTN_Z)) {
+            traceRange = !traceRange;
+            display.clearDisplay();
           }
           // go to next screen
           nextscreen();
@@ -1234,23 +1164,22 @@ void controllerTest_Display() {
           display.setDrawColor(0);
           display.drawPixel(22 + prevStickX, 40);
           display.setDrawColor(1);
-          printSTR("Skipping Test", 34, 8);
-          display.drawLine(0, 9, 128, 9);
-          display.drawFrame(22 + 0, 15, 22 + 59, 21);
-          if (N64_status.stick_x > 0) {
-            display.drawLine(22 + N64_status.stick_x, 15, 22 + N64_status.stick_x, 35);
-            display.drawPixel(22 + N64_status.stick_x, 40);
-            prevStickX = N64_status.stick_x;
+          drawN64Heading(34, "Skipping Test");
+          display.drawFrame(22, 15, 81, 21);
+          if (x > 0) {
+            display.drawLine(22 + x, 15, 22 + x, 35);
+            display.drawPixel(22 + x, 40);
+            prevStickX = x;
           }
 
-          printSTR("Try to fill the box by", 22, 45);
-          printSTR("slowly moving right", 22, 55);
+          display.drawStr(22, 45, "Try to fill the box by");
+          display.drawStr(22, 55, "slowly moving right");
           //Update LCD
           display.updateDisplay();
 
-          if (button == "Press a button" && lastbutton == "Z") {
+          if (n64Released(N64_BTN_Z)) {
             // reset button
-            lastbutton = "N/A";
+            lastN64Button = N64_NO_BUTTON;
 
             display.clearDisplay();
           }
@@ -1260,224 +1189,51 @@ void controllerTest_Display() {
         }
       case 4:
         {
-          switch (test) {
-            case 0:  // Display results
-              {
-                switch (results) {
-                  case 0:
-                  case 1: {
-                    if (results == 0) {
-                      anastick = "Your Stick";
-                      upx = bupx;
-                      upy = bupy;
-                      uprightx = buprightx;
-                      uprighty = buprighty;
-                      rightx = brightx;
-                      righty = brighty;
-                      downrightx = bdownrightx;
-                      downrighty = bdownrighty;
-                      downx = bdownx;
-                      downy = bdowny;
-                      downleftx = bdownleftx;
-                      downlefty = bdownlefty;
-                      leftx = bleftx;
-                      lefty = blefty;
-                      upleftx = bupleftx;
-                      uplefty = buplefty;
-                    } else {
-                      anastick = "Original";
-                      upx = 1;
-                      upy = 84;
-                      uprightx = 67;
-                      uprighty = 68;
-                      rightx = 83;
-                      righty = -2;
-                      downrightx = 67;
-                      downrighty = -69;
-                      downx = 3;
-                      downy = -85;
-                      downleftx = -69;
-                      downlefty = -70;
-                      leftx = -85;
-                      lefty = 0;
-                      upleftx = -68;
-                      uplefty = 68;
-                    }
-                    if (button == "Press a button" && lastbutton == "A") {
-                      lastbutton = "N/A";
-                      results ^= 1;
-                      display.clearDisplay();
-                      break;
-                    }
-                    printSTR(anastick, 22 + 50, 15);
-
-                    display.drawStr(22 + 50, 25, "U:");
-                    printSTR(String(upy), 100, 25);
-                    display.drawStr(22 + 50, 35, "D:");
-                    printSTR(String(downy), 100, 35);
-                    display.drawStr(22 + 50, 45, "L:");
-                    printSTR(String(leftx), 100, 45);
-                    display.drawStr(22 + 50, 55, "R:");
-                    printSTR(String(rightx), 100, 55);
-
-                    display.drawLine(xax + upx / 4, yax - upy / 4, xax + uprightx / 4, yax - uprighty / 4);
-                    display.drawLine(xax + uprightx / 4, yax - uprighty / 4, xax + rightx / 4, yax - righty / 4);
-                    display.drawLine(xax + rightx / 4, yax - righty / 4, xax + downrightx / 4, yax - downrighty / 4);
-                    display.drawLine(xax + downrightx / 4, yax - downrighty / 4, xax + downx / 4, yax - downy / 4);
-                    display.drawLine(xax + downx / 4, yax - downy / 4, xax + downleftx / 4, yax - downlefty / 4);
-                    display.drawLine(xax + downleftx / 4, yax - downlefty / 4, xax + leftx / 4, yax - lefty / 4);
-                    display.drawLine(xax + leftx / 4, yax - lefty / 4, xax + upleftx / 4, yax - uplefty / 4);
-                    display.drawLine(xax + upleftx / 4, yax - uplefty / 4, xax + upx / 4, yax - upy / 4);
-
-                    display.drawPixel(xax, yax);
-                    //Update LCD
-                    display.updateDisplay();
-                    break;
-                  }
-                }  //results
-                break;
-              }  //display results
-
-            case 1:  // +y Up
-              {
-                display.drawStr(34, 26, "Hold Stick Up");
-                display.drawStr(34, 34, "then press A");
-                //display.drawBitmap(110, 60, ana1);
-
-                if (button == "Press a button" && lastbutton == "A") {
-                  bupx = N64_status.stick_x;
-                  bupy = N64_status.stick_y;
-                  // reset button
-                  lastbutton = "N/A";
-
-                  display.clearDisplay();
-                  test = 2;
-                }
-                break;
-              }
-
-            case 2:  // +y+x Up-Right
-              {
-                display.drawStr(42, 26, "Up-Right");
-                //display.drawBitmap(110, 60, ana2);
-
-                if (button == "Press a button" && lastbutton == "A") {
-                  buprightx = N64_status.stick_x;
-                  buprighty = N64_status.stick_y;
-                  test = 3;
-                  // reset button
-                  lastbutton = "N/A";
-
-                  display.clearDisplay();
-                }
-                break;
-              }
-
-            case 3:  // +x Right
-              {
-                display.drawStr(50, 26, "Right");
-                //display.drawBitmap(110, 60, ana3);
-
-                if (button == "Press a button" && lastbutton == "A") {
-                  brightx = N64_status.stick_x;
-                  brighty = N64_status.stick_y;
-                  test = 4;
-                  // reset button
-                  lastbutton = "N/A";
-
-                  display.clearDisplay();
-                }
-                break;
-              }
-
-            case 4:  // -y+x Down-Right
-              {
-                display.drawStr(38, 26, "Down-Right");
-                //display.drawBitmap(110, 60, ana4);
-
-                if (button == "Press a button" && lastbutton == "A") {
-                  bdownrightx = N64_status.stick_x;
-                  bdownrighty = N64_status.stick_y;
-                  test = 5;
-                  // reset button
-                  lastbutton = "N/A";
-
-                  display.clearDisplay();
-                }
-                break;
-              }
-
-            case 5:  // -y Down
-              {
-                display.drawStr(49, 26, "Down");
-                //display.drawBitmap(110, 60, ana5);
-
-                if (button == "Press a button" && lastbutton == "A") {
-                  bdownx = N64_status.stick_x;
-                  bdowny = N64_status.stick_y;
-                  test = 6;
-                  // reset button
-                  lastbutton = "N/A";
-
-                  display.clearDisplay();
-                }
-                break;
-              }
-
-            case 6:  // -y-x Down-Left
-              {
-                display.drawStr(39, 26, "Down-Left");
-                //display.drawBitmap(110, 60, ana6);
-
-                if (button == "Press a button" && lastbutton == "A") {
-                  bdownleftx = N64_status.stick_x;
-                  bdownlefty = N64_status.stick_y;
-                  test = 7;
-                  // reset button
-                  lastbutton = "N/A";
-
-                  display.clearDisplay();
-                }
-                break;
-              }
-
-            case 7:  // -x Left
-              {
-                display.drawStr(51, 26, "Left");
-                //display.drawBitmap(110, 60, ana7);
-
-                if (button == "Press a button" && lastbutton == "A") {
-                  bleftx = N64_status.stick_x;
-                  blefty = N64_status.stick_y;
-                  test = 8;
-                  // reset button
-                  lastbutton = "N/A";
-
-                  display.clearDisplay();
-                }
-                break;
-              }
-
-            case 8:  // +y+x Up-Left
-              {
-                display.drawStr(43, 26, "Up-Left");
-                //display.drawBitmap(110, 60, ana8);
-
-                if (button == "Press a button" && lastbutton == "A") {
-                  bupleftx = N64_status.stick_x;
-                  buplefty = N64_status.stick_y;
-                  test = 0;
-                  // reset button
-                  lastbutton = "N/A";
-
-                  display.clearDisplay();
-                }
-                break;
-              }
+          if (stickTestStep) {
+            static const byte promptX[] PROGMEM = {34, 42, 50, 38, 49, 39, 51, 43};
+            static const char prompts[][14] PROGMEM = {
+              "Hold Stick Up", "Up-Right", "Right", "Down-Right",
+              "Down", "Down-Left", "Left", "Up-Left"
+            };
+            const byte index = stickTestStep - 1;
+            char prompt[sizeof(prompts[0])];
+            strcpy_P(prompt, prompts[index]);
+            display.drawStr(pgm_read_byte(promptX + index), 26, prompt);
+            if (!index) display.drawStr(34, 34, "then press A");
+            if (n64Released(N64_BTN_A)) {
+              measured[index][0] = x;
+              measured[index][1] = y;
+              lastN64Button = N64_NO_BUTTON;
+              display.clearDisplay();
+              stickTestStep = stickTestStep == 8 ? 0 : stickTestStep + 1;
+            }
+          } else if (n64Released(N64_BTN_A)) {
+            lastN64Button = N64_NO_BUTTON;
+            showOriginal = !showOriginal;
+            display.clearDisplay();
+          } else {
+            int8_t reference[8][2];
+            if (showOriginal) memcpy_P(reference, original, sizeof(reference));
+            const int8_t (*points)[2] = showOriginal ? reference : measured;
+            display.drawStr(72, 15, showOriginal ? "Original" : "Your Stick");
+            display.drawStr(72, 25, "U:");
+            drawN64Value(25, points[0][1]);
+            display.drawStr(72, 35, "D:");
+            drawN64Value(35, points[4][1]);
+            display.drawStr(72, 45, "L:");
+            drawN64Value(45, points[6][0]);
+            display.drawStr(72, 55, "R:");
+            drawN64Value(55, points[2][0]);
+            for (byte i = 0; i < 8; ++i) {
+              const byte next = (i + 1) & 7;
+              display.drawLine(xax + points[i][0] / 4, yax - points[i][1] / 4,
+                               xax + points[next][0] / 4, yax - points[next][1] / 4);
+            }
+            display.drawPixel(xax, yax);
+            display.updateDisplay();
           }
-          if (test != 0) {
-            display.drawStr(38, 8, "Benchmark");
-            display.drawLine(0, 9, 128, 9);
+          if (stickTestStep) {
+            drawN64Heading(38, "Benchmark");
           }
           display.updateDisplay();
           // go to next screen

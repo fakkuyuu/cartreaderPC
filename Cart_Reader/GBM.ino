@@ -7,14 +7,14 @@
   Menu
 *****************************************/
 // GBM menu items
-static const char gbmMenuItem1[] PROGMEM = "Read ID";
-static const char gbmMenuItem2[] PROGMEM = "Read Flash";
-static const char gbmMenuItem3[] PROGMEM = "Erase Flash";
-static const char gbmMenuItem4[] PROGMEM = "Blankcheck";
-static const char gbmMenuItem5[] PROGMEM = "Write Flash";
-static const char gbmMenuItem6[] PROGMEM = "Read Mapping";
-static const char gbmMenuItem7[] PROGMEM = "Write Mapping";
-static const char* const menuOptionsGBM[] PROGMEM = { gbmMenuItem1, gbmMenuItem2, gbmMenuItem3, gbmMenuItem4, gbmMenuItem5, gbmMenuItem6, gbmMenuItem7 };
+static constexpr char gbmMenuItem1[] PROGMEM = "Read ID";
+static constexpr char gbmMenuItem2[] PROGMEM = "Read Flash";
+static constexpr char gbmMenuItem3[] PROGMEM = "Erase Flash";
+static constexpr char gbmMenuItem4[] PROGMEM = "Blankcheck";
+static constexpr char gbmMenuItem5[] PROGMEM = "Write Flash";
+static constexpr char gbmMenuItem6[] PROGMEM = "Read Mapping";
+static constexpr char gbmMenuItem7[] PROGMEM = "Write Mapping";
+MENU_TABLE(menuOptionsGBM, gbmMenuItem1, gbmMenuItem2, gbmMenuItem3, gbmMenuItem4, gbmMenuItem5, gbmMenuItem6, gbmMenuItem7);
 
 void gbmMenu() {
   // create menu with title and 7 options to choose from

@@ -1,0 +1,20 @@
+{
+  "id": "pc136-size-37",
+  "base": "327c33bfb90699b4ec9e2d63fa77ee289ece6f36",
+  "candidates": [
+    {
+      "id": "pc136-r37-fixed-menus-and-programmer-counters-v1",
+      "head": "fd12e875a7e307345e07b052f7e61d5d8ffacf61",
+      "target": "PC136 fixed menu options, Flash and MD verification and GB repro bank counts",
+      "functions": [
+        "convertPgm", "chooseFlashMenuOption", "tokenize", "pack", "match", "scan",
+        "beginBlankCheck", "clearFlashCount", "countFlashMismatch", "blankcheck_Flash",
+        "verifyFlash", "blankcheckWordP52", "verifyProgrammerWords", "openFileOnSD", "id_Flash8",
+        "mdMenu", "showUnknownSramBase_MD", "readSram_MD", "verifySram_MD", "blankcheck_MD",
+        "verifyFlashWordsR3_MD", "verifyFlash_MD", "verifyFlashCFIChip_MD", "romBankCount_GB",
+        "showFlashBankCount_GB", "programReproBanksR7_GB", "writeFlash_GB", "gbxFlashCFI"
+      ],
+      "description": "Pack fixed menu rows into one byte stream per menu, with a 32-phrase dictionary and explicit row ends. Share the 32-bit programmer counter operations and GB bank-count reads. Retain the R36 14 systems, FLASH, FLASH8, FLASH16 and CONTROLLERTEST."
+    }
+  ]
+}

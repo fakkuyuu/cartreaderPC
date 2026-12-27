@@ -38,8 +38,8 @@
 /******************************************
   Menu
 *****************************************/
-static const char wsMenuItem5[] PROGMEM = "Write WitchOS";
-static const char *const menuOptionsWS[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_RESET, wsMenuItem5 };
+static constexpr char wsMenuItem5[] PROGMEM = "Write WitchOS";
+MENU_TABLE(menuOptionsWS, FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_RESET, wsMenuItem5);
 static const uint8_t wwLaunchCode[] PROGMEM = { 0xea, 0x00, 0x00, 0x00, 0xe0, 0x00, 0xff, 0xff };
 static uint8_t wsGameOrientation = 0;
 static uint8_t wsGameHasRTC = 0;

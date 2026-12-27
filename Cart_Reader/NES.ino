@@ -446,23 +446,23 @@ static bool nesSaveTitleMatchesCrc;
   Menus
 *****************************************/
 // NES start menu
-static const char nesMenuItem2[] PROGMEM = "Read PRG/CHR";
-static const char nesMenuItem5[] PROGMEM = "Change Mapper";
-static const char* const menuOptionsNES[] PROGMEM = { SharedFlashText::textReadInesRom, nesMenuItem2, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, nesMenuItem5, SharedFlashText::textFlashRepro, FSTRING_RESET };
+static constexpr char nesMenuItem2[] PROGMEM = "Read PRG/CHR";
+static constexpr char nesMenuItem5[] PROGMEM = "Change Mapper";
+MENU_TABLE(menuOptionsNES, SharedFlashText::textReadInesRom, nesMenuItem2, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, nesMenuItem5, SharedFlashText::textFlashRepro, FSTRING_RESET);
 
 // NES chips menu
-static const char nesChipsMenuItem1[] PROGMEM = "Combined PRG+CHR";
-static const char nesChipsMenuItem2[] PROGMEM = "Read only PRG";
-static const char nesChipsMenuItem3[] PROGMEM = "Read only CHR";
-static const char nesChipsMenuItem4[] PROGMEM = "Back";
-static const char* const menuOptionsNESChips[] PROGMEM = { nesChipsMenuItem1, nesChipsMenuItem2, nesChipsMenuItem3, nesChipsMenuItem4 };
+static constexpr char nesChipsMenuItem1[] PROGMEM = "Combined PRG+CHR";
+static constexpr char nesChipsMenuItem2[] PROGMEM = "Read only PRG";
+static constexpr char nesChipsMenuItem3[] PROGMEM = "Read only CHR";
+static constexpr char nesChipsMenuItem4[] PROGMEM = "Back";
+MENU_TABLE(menuOptionsNESChips, nesChipsMenuItem1, nesChipsMenuItem2, nesChipsMenuItem3, nesChipsMenuItem4);
 
 #if defined(ENABLE_FLASH)
 // Repro Writer Menu
-static const char nesFlashMenuItem1[] PROGMEM = "Flash NesMaker";
-static const char nesFlashMenuItem2[] PROGMEM = "Flash A29040B-MAPPER0";
-static const char nesFlashMenuItem3[] PROGMEM = "Back";
-static const char* const menuOptionsNESFlash[] PROGMEM = { nesFlashMenuItem1, nesFlashMenuItem2, nesFlashMenuItem3 };
+static constexpr char nesFlashMenuItem1[] PROGMEM = "Flash NesMaker";
+static constexpr char nesFlashMenuItem2[] PROGMEM = "Flash A29040B-MAPPER0";
+static constexpr char nesFlashMenuItem3[] PROGMEM = "Back";
+MENU_TABLE(menuOptionsNESFlash, nesFlashMenuItem1, nesFlashMenuItem2, nesFlashMenuItem3);
 #endif
 
 // NES start menu

@@ -56,6 +56,54 @@ static void verify() {
   Wire.log.clear();
   ++transfers;
 }
+#ifdef ENABLE_CONTROLLERTEST
+static void checkControllerGraphics(uint8_t color) {
+  // Re-seed for every stroke so overlapping lines cannot mask mismatches.
+  auto setup = [=]() {
+    memset(image, color ? 0 : 0xff, sizeof(image));
+    memcpy(screen.getBufferPtr(), image, sizeof(image));
+  };
+  auto same = []() { assert(!memcmp(screen.getBufferPtr(), image, sizeof(image))); };
+  setup();
+  screen.setCursor(7, 11);
+  screen.drawStr(32, 8, "Controller Test");
+  u8g2_DrawStr(&old, 32, 8, "Controller Test");
+  screen.drawStr(100, 55, "-128");
+  u8g2_DrawStr(&old, 100, 55, "-128");
+  assert(screen.tx == 7 && screen.ty == 11);
+  same();
+  setup();
+  screen.drawFrame(22, 15, 81, 21);
+  u8g2_DrawFrame(&old, 22, 15, 81, 21);
+  same();
+  for (int x = 2; x <= 65; ++x) {
+    for (int y = 5; y <= 68; ++y) {
+      setup();
+      screen.drawCircle(x, y, 2);
+      u8g2_DrawCircle(&old, x, y, 2, U8G2_DRAW_ALL);
+      same();
+    }
+  }
+  auto line = [&](uint8_t a, uint8_t b, uint8_t c, uint8_t d) {
+    setup();
+    screen.drawLine(a, b, c, d);
+    u8g2_DrawLine(&old, a, b, c, d);
+    same();
+  };
+  for (int i=1; i<=127; ++i) line(22+i,15,22+i,35);
+  for (int x=-8; x<=55; ++x) {
+    for (int y=-7; y<=56; ++y) {
+      line(24,24,x,y);
+      line(x,y,24,24);
+      line(x,y,47-x,49-y);
+      line(47-x,49-y,x,y);
+    }
+  }
+  setup();
+  printf("PASS controller primitives, color %u\n", color);
+}
+#endif
+
 int main() {
   u8g2_SetupDisplay(&old, u8x8_d_ssd1306_128x64_noname, u8x8_cad_ssd13xx_fast_i2c, bus, gpio);
   u8g2_SetupBuffer(&old, image, 8, u8g2_ll_hvline_vertical_top_lsb, U8G2_R0);
@@ -70,6 +118,9 @@ int main() {
   for (uint8_t color : {0, 1}) {
     screen.setDrawColor(color);
     u8g2_SetDrawColor(&old, color);
+#ifdef ENABLE_CONTROLLERTEST
+    checkControllerGraphics(color);
+#endif
     for (unsigned x : {0,1,77,119,124,127,128,255,256,65534}) {
       for (unsigned y = 0; y < 76; ++y) {
         for (unsigned c = 0; c < 256; ++c) {

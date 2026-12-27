@@ -7,9 +7,9 @@
   Menu
 *****************************************/
 // Sufami Turbo menu items
-static const char stMenuItem1[] PROGMEM = "Read cart in Slot A";
-static const char stMenuItem2[] PROGMEM = "Read cart in Slot B";
-static const char* const menuOptionsST[] PROGMEM = { stMenuItem1, stMenuItem2, FSTRING_RESET };
+static constexpr char stMenuItem1[] PROGMEM = "Read cart in Slot A";
+static constexpr char stMenuItem2[] PROGMEM = "Read cart in Slot B";
+MENU_TABLE(menuOptionsST, stMenuItem1, stMenuItem2, FSTRING_RESET);
 
 void stMenu() {
   // Create ST menu with title and 3 options to choose from

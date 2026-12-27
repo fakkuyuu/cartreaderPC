@@ -1,0 +1,57 @@
+name: PC136 full cartridge menu size survey
+on:
+  push:
+    branches: [experiment/pc136-all-cores]
+    paths:
+      - '.github/workflows/pc136-all-cores.yml'
+      - 'tests/pc136-all-cores/*.py'
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [HW3, HW5]
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check R34 input and stage a disposable V15.5 IDE
+        shell: pwsh
+        run: |
+          git diff --exit-code 4421e2d1e026710c4869401e2183ed3c5544d239 HEAD -- Cart_Reader/
+          if ($LASTEXITCODE) { throw "Expected the R34 firmware" }
+          . ./tests/pc136-size-19/stage.ps1
+          python -B tests/pc136-all-cores/survey.py $ide ${{ matrix.board }} ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: survey-${{ matrix.board }}-${{ matrix.shard }}
+          path: survey-data/
+          if-no-files-found: error
+          retention-days: 7
+  summary:
+    needs: measure
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: survey-*
+          path: survey-data
+          merge-multiple: true
+      - run: python3 -B tests/pc136-all-cores/survey.py summary
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capacity-summary
+          path: |
+            survey.json
+            survey.md
+          if-no-files-found: error
+          retention-days: 30

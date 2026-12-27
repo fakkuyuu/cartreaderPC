@@ -62,6 +62,7 @@
 #include "AutoOptimize.h"
 #include "CompactLoops.h"
 #include "CompactState.h"
+#include "CompactMenus.h"
 #include "CompactUi.h"
 #include "StandaloneAuto.h"
 #include "ConnectedReaderDisplay.h"
@@ -255,7 +256,7 @@ typedef enum COLOR_T {
 // Graphic I2C OLED
 #ifdef ENABLE_OLED
 #include <U8g2lib.h>
-#if defined(HW3) && !defined(ENABLE_CONTROLLERTEST)
+#if defined(HW3)
 #include "Hw3Oled.h"
 ConnectedReaderDisplay<Hw3Oled, false> display;
 #else
@@ -370,11 +371,11 @@ constexpr char string_rotate_to_change15[] PROGMEM = "Rotate to Change";
 constexpr char string_press_to_select16[] PROGMEM = "Press to Select";
 
 #if defined(ENABLE_SMS) || defined(ENABLE_PCE) || defined(ENABLE_POKE) || defined(ENABLE_LJPRO)
-static const char* const readRomResetMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRING_RESET };
+MENU_TABLE(readRomResetMenu, FSTRING_READ_ROM, FSTRING_RESET);
 #endif
 
 #if defined(ENABLE_SMS) || defined(ENABLE_VBOY)
-static const char* const saveSizeOperationsMenu[] PROGMEM = { FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_SET_SIZE, FSTRING_RESET };
+MENU_TABLE(saveSizeOperationsMenu, FSTRING_READ_ROM, FSTRING_READ_SAVE, FSTRING_WRITE_SAVE, FSTRING_SET_SIZE, FSTRING_RESET);
 #endif
 
 static constexpr const char* const string_table[] PROGMEM = {
@@ -557,10 +558,11 @@ char folder[38];
 // Array that holds the data
 byte sdBuffer[512];
 
+// Let GCC specialize the reference when all calls target writeErrors.
 // Only a mismatch calls this path. Keep the full unsigned counter and
 // leave the local MPK header and EEPROM counters in their own routines.
 #if defined(ENABLE_GBX) || defined(ENABLE_N64) || (defined(ENABLE_MD) && defined(ENABLE_SNES))
-static void __attribute__((noinline,noclone)) countVerifyMismatch(unsigned long& count) {
+static void __attribute__((noinline)) countVerifyMismatch(unsigned long& count) {
 #else
 static inline __attribute__((always_inline)) void countVerifyMismatch(unsigned long& count) {
 #endif
@@ -569,7 +571,7 @@ static inline __attribute__((always_inline)) void countVerifyMismatch(unsigned l
 
 // Reset the caller's entire 32-bit counter, including its high bytes.
 #if defined(ENABLE_GBX) || defined(ENABLE_N64) || (defined(ENABLE_MD) && defined(ENABLE_SNES))
-static void __attribute__((noinline,noclone)) resetVerifyCount(unsigned long& count) {
+static void __attribute__((noinline)) resetVerifyCount(unsigned long& count) {
 #else
 static inline __attribute__((always_inline)) void resetVerifyCount(unsigned long& count) {
 #endif

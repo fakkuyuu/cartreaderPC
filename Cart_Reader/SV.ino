@@ -33,11 +33,11 @@ void eraseAll_SV(void);
   Menu
 *****************************************/
 // SV flash menu items
-static const char svFlashMenuItem1[] PROGMEM = "Read Memory Pack";
-static const char svFlashMenuItem2[] PROGMEM = "Write Memory Pack";
-static const char svFlashMenuItem3[] PROGMEM = "Read BS-X Sram";
-static const char svFlashMenuItem4[] PROGMEM = "Write BS-X Sram";
-static const char* const menuOptionsSVFlash[] PROGMEM = { svFlashMenuItem1, svFlashMenuItem2, svFlashMenuItem3, svFlashMenuItem4, FSTRING_RESET };
+static constexpr char svFlashMenuItem1[] PROGMEM = "Read Memory Pack";
+static constexpr char svFlashMenuItem2[] PROGMEM = "Write Memory Pack";
+static constexpr char svFlashMenuItem3[] PROGMEM = "Read BS-X Sram";
+static constexpr char svFlashMenuItem4[] PROGMEM = "Write BS-X Sram";
+MENU_TABLE(menuOptionsSVFlash, svFlashMenuItem1, svFlashMenuItem2, svFlashMenuItem3, svFlashMenuItem4, FSTRING_RESET);
 
 
 void svMenu() {

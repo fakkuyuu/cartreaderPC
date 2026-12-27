@@ -1,0 +1,75 @@
+name: PC136 R37 fixed menus and Flash verification with 14 systems and controller test
+on:
+  push:
+    branches: [experiment/pc136-size-37]
+    paths:
+      - 'Cart_Reader/**'
+      - '!Cart_Reader/data/**'
+      - 'tests/pc136-size-37/**'
+      - 'tests/pc136-size-15/**'
+      - 'tests/pc136-all-cores/survey.py'
+      - '.github/workflows/pc136-size37.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  precheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify source and candidate identity
+        run: |
+          set -eo pipefail
+          request=tests/pc136-size-37/request.json
+          base=$(jq -er .base "$request")
+          candidate=$(jq -er '.candidates[0].head' "$request")
+          git merge-base --is-ancestor "$base" "$candidate"
+          git merge-base --is-ancestor "$candidate" HEAD
+          git diff --exit-code "$candidate" HEAD -- Cart_Reader/ ':!Cart_Reader/data/'
+          git diff --exit-code "$base" HEAD -- Cart_Reader/Config.h
+          git show origin/experiment/size-measurement-results:size-measurements/candidate-ledger.json > "$RUNNER_TEMP/ledger.json"
+          python3 -B .github/scripts/size-candidate-ledger.py precheck --repo . --request "$request" \
+            --ledger "$RUNNER_TEMP/ledger.json" --out "$RUNNER_TEMP/precheck.json"
+          jq -e '.eligible_count == 1 and .candidate_count == 1 and .ledger_entries_seen > 0' "$RUNNER_TEMP/precheck.json"
+      - run: python3 -B tests/pc136-size-37/check.py
+      - run: python3 -B tests/pc136-size-35/offline/compare.py
+      - run: python3 -B .github/scripts/pc136-text-test.py
+  measure:
+    needs: precheck
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [HW3, HW5]
+        group: [usual14, disabled]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build paired images and check the linked code
+        shell: pwsh
+        run: |
+          . ./tests/pc136-size-19/stage.ps1
+          python -B tests/pc136-size-37/measure.py $ide ${{ matrix.board }} ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r37-${{ matrix.board }}-${{ matrix.group }}
+          path: survey-data/
+          if-no-files-found: error
+          retention-days: 7
+  summary:
+    needs: measure
+    if: always() && !cancelled() && needs.measure.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r37-*
+          path: survey-data
+          merge-multiple: true
+      - run: python3 -B tests/pc136-size-37/measure.py summary
