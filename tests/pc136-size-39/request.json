@@ -1,0 +1,32 @@
+{
+  "id": "pc136-size-39",
+  "base": "65d90146f1043cace8cc13d6355b5ae5f75cef1d",
+  "candidates": [
+    {
+      "id": "pc136-r39-reader-bus-and-hw5-clock-v1",
+      "head": "52cd2a792152dc60d800056136eb6a06f2dc07a8",
+      "target": "PC136 portable HW3 OLED and fixed-frequency Si5351 I2C transactions on HW3 and HW5",
+      "functions": [
+        "ReaderBus::begin",
+        "ReaderBus::setClock",
+        "ReaderBus::step",
+        "ReaderBus::start",
+        "ReaderBus::finish",
+        "ReaderBus::beginTransmission",
+        "ReaderBus::write",
+        "ReaderBus::endTransmission",
+        "ReaderBus::readRegByte",
+        "Hw3Oled::startPacket",
+        "Hw3Oled::command",
+        "Hw3Oled::begin",
+        "Hw3Oled::updateDisplay",
+        "ReaderClock::writeReg",
+        "ReaderClock::readReg",
+        "ReaderClock::writeBlock",
+        "ReaderClock::initialize",
+        "ReaderClock::set_freq"
+      ],
+      "description": "Use synchronous TWI master operations for the OLED and fixed clock presets on portable Mega2560 without RTC or calibration. Enable existing constant Si5351 parameters on HW5. Preserve the all-core dump failure fix."
+    }
+  ]
+}

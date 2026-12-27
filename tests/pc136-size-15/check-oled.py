@@ -35,6 +35,8 @@ with tempfile.TemporaryDirectory() as tmp:
         flags.extend(['-DENABLE_CONTROLLERTEST', '-DENABLE_N64'])
     run(['gcc', *flags, '-c', *(str(lib/(s+'.c')) for s in sources)], cwd=tmp, check=True)
     exe = directory/'compare.exe'
+    if '--reader-bus' in sys.argv[4:]:
+        flags.extend(['-DPC136_READER_BUS', '-DTEST_OLED', '-I'+str(here.parent/'pc136-size-39/mock')])
     run(['g++', '-std=gnu++11', *flags, '-I'+str(here.parents[1]/'Cart_Reader'),
          str(here/'compare.cpp'), *(s+'.o' for s in sources), '-o', str(exe)], cwd=tmp, check=True)
     run([str(exe)], check=True, timeout=90)
