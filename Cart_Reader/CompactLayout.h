@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+// Included inside the Mega2560/GCC 15.2 guard in CompactLoops.h. Require
+// the usual 14 cores and three Flash modules. Controller tests are optional.
+// R41. The portable linker already uses --relax. Put frequently connected
+// routines in the same input section so the linker can use RCALL/RJMP
+// within +/-2048 words. Keep the normal long form whenever out of range.
+// These declarations change placement only. No forced short calls.
+#if defined(PC136_READER_BUS) && \
+    defined(ENABLE_GBX) && defined(ENABLE_NGP) && defined(ENABLE_N64) && defined(ENABLE_NES) && \
+    defined(ENABLE_MSX) && defined(ENABLE_PCE) && defined(ENABLE_SMS) && defined(ENABLE_MD) && \
+    defined(ENABLE_SFM) && defined(ENABLE_SV) && defined(ENABLE_ST) && defined(ENABLE_SNES) && \
+    defined(ENABLE_VBOY) && defined(ENABLE_WS) && defined(ENABLE_FLASH) && \
+    defined(ENABLE_FLASH8) && defined(ENABLE_FLASH16)
+#define PC136_NEAR(group) __attribute__((section(".text.pc136." #group)))
+
+byte readBankR94_SFM_SV(byte, word) PC136_NEAR(sfm_sv);
+void dataIn() PC136_NEAR(sfm_sv);
+void controlOut_SNES() PC136_NEAR(sfm_sv);
+void controlIn_SNES() PC136_NEAR(sfm_sv);
+void controlOut_SFM() PC136_NEAR(sfm_sv);
+void controlIn_SFM() PC136_NEAR(sfm_sv);
+static void resetMappingPair_SFM() PC136_NEAR(sfm_sv);
+void resetFlash_SFM(int) PC136_NEAR(sfm_sv);
+void writeCheck_SV() PC136_NEAR(sfm_sv);
+void idFlash_SFM(int) PC136_NEAR(sfm_sv);
+static void selectSfmGameAndWait(byte) PC136_NEAR(sfm_sv);
+void busyCheck_SFM(byte) PC136_NEAR(sfm_sv);
+void display_Clear() PC136_NEAR(sfm_sv);
+void resetFileBrowserToRoot() PC136_NEAR(sfm_sv);
+void clearAndRootDirectory() PC136_NEAR(sfm_sv);
+static void finishPackProgressP53_SV() PC136_NEAR(sfm_sv);
+void eraseMapping(byte) PC136_NEAR(sfm_sv);
+void sfmGameMenu() PC136_NEAR(sfm_sv);
+void sfmFlashMenu() PC136_NEAR(sfm_sv);
+void svMenu() PC136_NEAR(sfm_sv);
+
+void setAddress_N64(unsigned long) PC136_NEAR(n64);
+word readWord_N64() PC136_NEAR(n64);
+static bool matchesReproId_N64(const char*) PC136_NEAR(n64);
+void writeWord_N64(word) PC136_NEAR(n64);
+static void resetReproWordR5_N64(unsigned long, word) PC136_NEAR(n64);
+static void eraseIntel4400Block_N64(unsigned long) PC136_NEAR(n64);
+void resetIntel4400_N64() PC136_NEAR(n64);
+void sendFlashromCommand_N64(unsigned long, byte) PC136_NEAR(n64);
+static word probeReproIdR5_N64(unsigned long) PC136_NEAR(n64);
+void sendFlashromGamesharkCommand_N64(uint16_t) PC136_NEAR(n64);
+void evenXPaddrWrite(unsigned long, word) PC136_NEAR(n64);
+static void writeReproWordsR6_N64(unsigned long, byte, byte) PC136_NEAR(n64);
+void n64Menu() PC136_NEAR(n64);
+
+static void writeByte_WSPort(uint8_t, uint8_t) PC136_NEAR(ws);
+static uint8_t readByte_WSPort(uint8_t) PC136_NEAR(ws);
+static void writeWord_WS(uint32_t, uint16_t) PC136_NEAR(ws);
+static uint16_t readWord_WS(uint32_t) PC136_NEAR(ws);
+static void pulseCLK_WS(uint8_t) PC136_NEAR(ws);
+static void dataIn_WS() PC136_NEAR(ws);
+static void driveAndUnlockFlash_WS() PC136_NEAR(ws);
+static void outputEepromR62_WS() PC136_NEAR(ws);
+static void finishRomLed_WS() PC136_NEAR(ws);
+static void issueEepromRead_WS(uint16_t) PC136_NEAR(ws);
+static void eraseWitchFlashSector_WS(uint32_t) PC136_NEAR(ws);
+void wsMenu() PC136_NEAR(ws);
+static void enterWsSystemMenuR51() PC136_NEAR(ws);
+
+static word romBankCount_GB() PC136_NEAR(gbx);
+byte readByte_GB(word) PC136_NEAR(gbx);
+static void writeGBRegister5555(uint8_t) PC136_NEAR(gbx);
+static void writeGBRegister7FE1(byte) PC136_NEAR(gbx);
+void send28LF040Potection_GB(bool) PC136_NEAR(gbx);
+void sendGamesharkCommand_GB(byte) PC136_NEAR(gbx);
+static void identifyGamesharkFlash_GB() PC136_NEAR(gbx);
+void showWritingFlashAndUpdate() PC136_NEAR(gbx);
+void showBlankCheckAndUpdate() PC136_NEAR(gbx);
+void startProgressBar(uint32_t) PC136_NEAR(gbx);
+static void requireOutputOrCreateError() PC136_NEAR(gbx);
+void browseRootFileAndClear() PC136_NEAR(gbx);
+void gbxMenu() PC136_NEAR(gbx);
+
+void writeFlash_MD(unsigned long, word) PC136_NEAR(md);
+static void sendReproCommand_MD(byte) PC136_NEAR(md);
+word readFlash_MD(unsigned long) PC136_NEAR(md);
+void dataIn_MD() PC136_NEAR(md);
+void enableSram_MD(boolean) PC136_NEAR(md);
+void resetFlash_MD() PC136_NEAR(md);
+void busyCheck_MD() PC136_NEAR(md);
+void writeRealtec(unsigned long, byte) PC136_NEAR(md);
+void writeFlashCFI_MD(byte, unsigned long, word) PC136_NEAR(md);
+void sendCFICommand_MD(byte, byte) PC136_NEAR(md);
+word readFlashCFI_MD(byte, unsigned long) PC136_NEAR(md);
+void resetFlashCFIChip_MD(byte) PC136_NEAR(md);
+bool identifyFlashCFIChip_MD(byte) PC136_NEAR(md);
+static void transferCfiFileR6_MD(bool) PC136_NEAR(md);
+static void writeReproR9_MD(bool) PC136_NEAR(md);
+void mdMenu() PC136_NEAR(md);
+void mdCartMenu() PC136_NEAR(md);
+
+uint8_t readData_MSX(uint16_t) PC136_NEAR(msx);
+void writeData_MSX(uint16_t, uint8_t) PC136_NEAR(msx);
+static void writeMSXRegister4FFF(uint8_t) PC136_NEAR(msx);
+static void writeMSXRegister6000(uint8_t) PC136_NEAR(msx);
+static void writeMSXRegister7000(uint8_t) PC136_NEAR(msx);
+static void writeMSXRegisterA000(uint8_t) PC136_NEAR(msx);
+void enableCS() PC136_NEAR(msx);
+void disableCS() PC136_NEAR(msx);
+boolean testRAM(byte, byte) PC136_NEAR(msx);
+void checkRAM() PC136_NEAR(msx);
+static void readBlocks_MSX(uint8_t, uint8_t) PC136_NEAR(msx);
+static void readPairedRomR40_MSX(int) PC136_NEAR(msx);
+static void writeSramBlock_MSX(word) PC136_NEAR(msx);
+static void finishReadP28_MSX() PC136_NEAR(msx);
+void readROM_MSX() PC136_NEAR(msx);
+void msxMenu() PC136_NEAR(msx);
+
+static byte reproCfiKindR10(word, word, word) PC136_NEAR(programmer);
+void writeByte_Flash(unsigned long, byte) PC136_NEAR(programmer);
+byte readByte_Flash(unsigned long) PC136_NEAR(programmer);
+static void waitFlash28Ready(uint32_t) PC136_NEAR(programmer);
+void writeByteCommand_Flash(byte) PC136_NEAR(programmer);
+void writeByteCommandShift_Flash(byte) PC136_NEAR(programmer);
+int busyCheck29F032(uint32_t, byte) PC136_NEAR(programmer);
+void busyCheck29F1610() PC136_NEAR(programmer);
+void busyCheck29LV640(unsigned long, byte) PC136_NEAR(programmer);
+bool openFlashFile() PC136_NEAR(programmer);
+void setupCFI() PC136_NEAR(programmer);
+static void programFlash28(bool) PC136_NEAR(programmer);
+void writeFlash29F1610Common(boolean) PC136_NEAR(programmer);
+static void programFlash29(bool) PC136_NEAR(programmer);
+void flashromMenu8() PC136_NEAR(programmer);
+
+static void writeNESRegister8000(uint8_t) PC136_NEAR(chr);
+static void writeMmc3PairR59_NES(byte, byte) PC136_NEAR(chr);
+static void writeNESRegister6000(uint8_t) PC136_NEAR(chr);
+static void writePair68R61_NES(byte, byte) PC136_NEAR(chr);
+static void writeNESRegisterA000(uint8_t) PC136_NEAR(chr);
+static void dumpCHR8KiB() PC136_NEAR(chr);
+static void writeChrBankAndDump8_NES(unsigned int, uint8_t) PC136_NEAR(chr);
+static void dumpCHR1KiB() PC136_NEAR(chr);
+static void dumpCHR2KiB() PC136_NEAR(chr);
+static void dumpCHR4KiB() PC136_NEAR(chr);
+void readCHR(bool) PC136_NEAR(chr);
+
+void writeWord_GBA(unsigned long, word) PC136_NEAR(gba);
+static void eraseIntelBlock_GBA(unsigned long) PC136_NEAR(gba);
+static void programIntelBufferR4_GBA(unsigned long, const byte*, word, bool) PC136_NEAR(gba);
+void resetIntel_GBA(unsigned long) PC136_NEAR(gba);
+void reset369in1() PC136_NEAR(gba);
+word readWord_GAB(unsigned long) PC136_NEAR(gba);
+static void unlockRepro_GBA() PC136_NEAR(gba);
+static void eraseIntelPrefix_GBA(unsigned long) PC136_NEAR(gba);
+static void sectorEraseAMD_GBA(unsigned long) PC136_NEAR(gba);
+static void writeReproBufferR8_GBA(unsigned long, byte, bool) PC136_NEAR(gba);
+void flashRepro_GBA(boolean) PC136_NEAR(gba);
+
+static bool mdIdHasPrefix(const char*, const char*) PC136_NEAR(md_info);
+byte copyToRomName_MD(char*, const byte*, byte) PC136_NEAR(md_info);
+word readWord_MD(unsigned long) PC136_NEAR(md_info);
+static void readHeaderWords_MD(uint32_t, void*, uint8_t) PC136_NEAR(md_info);
+static void showUnknownSramBase_MD(word) PC136_NEAR(md_info);
+void getCartInfo_MD() PC136_NEAR(md_info);
+
+static bool validSaveCrcR70_NES(uint32_t) PC136_NEAR(nes);
+void resetROM() PC136_NEAR(nes);
+static void write_ram_byte(unsigned int, uint8_t) PC136_NEAR(nes);
+static void setMapper80SramAccess_NES(byte) PC136_NEAR(nes);
+static void printNesSaveCrcR73_NES(char*, uint32_t, const __FlashStringHelper*) PC136_NEAR(nes);
+static void showA29040Title_NES() PC136_NEAR(nes);
+void rgbLed(byte) PC136_NEAR(nes);
+void A29040B_PRG_ResetFlash() PC136_NEAR(nes);
+void closeAndGreenLed() PC136_NEAR(nes);
+void nesMenu() PC136_NEAR(nes);
+
+static uint8_t reverseHuCardBits_PCE(uint8_t) PC136_NEAR(pce);
+void pin_init_PCE() PC136_NEAR(pce);
+uint8_t read_byte_PCE(uint32_t) PC136_NEAR(pce);
+static bool matchesRomSignature_PCE(uint32_t, const char*, byte) PC136_NEAR(pce);
+void data_input_PCE() PC136_NEAR(pce);
+void flash_wait_status_PCE(uint8_t) PC136_NEAR(pce);
+void flash_mode_PCE() PC136_NEAR(pce);
+void write_byte_PCE(uint32_t, uint8_t) PC136_NEAR(pce);
+static void sendReproCommand_PCE(byte) PC136_NEAR(pce);
+static void beginProtectedTennokoeAccess_PCE() PC136_NEAR(pce);
+static void readProtectedTennokoeBlock_PCE(int, int) PC136_NEAR(pce);
+void read_rom_PCE() PC136_NEAR(pce);
+void pceMenu() PC136_NEAR(pce);
+
+void writeByte_SMS(word, byte) PC136_NEAR(sms);
+byte readByte_SMS(word) PC136_NEAR(sms);
+static void readHeaderR103_SMS(char*, word, byte) PC136_NEAR(sms);
+static void readBlock_SMS(word, uint8_t*) PC136_NEAR(sms);
+void smsMenu() PC136_NEAR(sms);
+
+word readWord_VB(unsigned long) PC136_NEAR(vboy);
+byte readByte_VB(unsigned long) PC136_NEAR(vboy);
+void getCartInfo_VB() PC136_NEAR(vboy);
+void vboyMenu() PC136_NEAR(vboy);
+
+#undef PC136_NEAR
+#endif

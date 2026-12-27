@@ -152,4 +152,6 @@ void resetFlash8() READER_SETUP;
 void pin_read_write_PCE() READER_SETUP;
 #undef READER_SETUP
 #endif
+
+#include "CompactLayout.h"
 #endif
