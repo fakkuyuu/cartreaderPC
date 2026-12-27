@@ -6,7 +6,7 @@
 // The portable linker already uses --relax. Put frequently connected
 // routines in the same input section so the linker can use RCALL/RJMP
 // within +/-2048 words. Keep the normal long form whenever out of range.
-// These declarations change placement only. No forced short calls.
+// PC136_NEAR and PC136_LOW control placement only. No forced short calls.
 #if defined(PC136_READER_BUS) && \
     defined(ENABLE_GBX) && defined(ENABLE_NGP) && defined(ENABLE_N64) && defined(ENABLE_NES) && \
     defined(ENABLE_MSX) && defined(ENABLE_PCE) && defined(ENABLE_SMS) && defined(ENABLE_MD) && \
@@ -335,6 +335,80 @@ template PC136_NEAR(snes) word loadState16<word, numBanks>();
 template PC136_LOW(gbx) word loadState16<word, flashid>();
 template PC136_NEAR(snes) int loadState16<int, romType>();
 template PC136_LOW(gbx) void fixedDelayMs<100>();
+
+// R43. Function-specific options for the same 14-core three-Flash build.
+// Keep the complete option list here when extending an older declaration.
+// Keep the previous settings for all builds outside this guard.
+static void configureMapperP16_NES() __attribute__((optimize("no-gcse,no-move-loop-invariants")));
+
+void gbSmartGetOneGame(struct GBSmartGameInfo*, byte, word) __attribute__((optimize("no-ivopts")));
+unsigned long verifyFLASH_GBA(uint32_t, uint32_t) __attribute__((optimize("no-ivopts")));
+
+static void compareSram_N64(unsigned long, byte, bool) __attribute__((optimize("no-move-loop-invariants")));
+void epromMenu() __attribute__((optimize("no-move-loop-invariants")));
+void flashromMenu8() __attribute__((optimize("no-move-loop-invariants")));
+void nesMenu() __attribute__((optimize("no-move-loop-invariants")));
+void readCHR(bool) __attribute__((optimize("no-move-loop-invariants")));
+void sfmFlashMenu() __attribute__((optimize("no-move-loop-invariants")));
+static void transferSramBanks_GB(byte) __attribute__((optimize("no-move-loop-invariants")));
+
+void snesMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-dominator-opts,no-reorder-blocks")));
+
+void gbaMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-dominator-opts,no-tree-loop-optimize")));
+
+void wsMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-loop-optimize,no-gcse,no-tree-dominator-opts")));
+
+void mdMenu() __attribute__((optimize("no-reorder-blocks")));
+void writeFlash_GB(byte, byte, boolean) __attribute__((optimize("no-reorder-blocks")));
+
+void getCartInfo_MD() __attribute__((optimize("no-reorder-blocks,no-tree-loop-optimize")));
+
+static void enterWsSystemMenuR51() __attribute__((optimize("no-reorder-blocks,no-tree-loop-optimize,no-gcse")));
+
+static void finishDbSaveLog(uint32_t) __attribute__((optimize("no-split-wide-types")));
+
+void readROM_MSX() __attribute__((optimize("no-split-wide-types,no-gcse")));
+
+void n64ControllerMenu() __attribute__((optimize("no-split-wide-types,no-gcse,no-tree-loop-optimize")));
+
+void read369in1(byte, byte) __attribute__((optimize("no-split-wide-types,no-ivopts,no-move-loop-invariants")));
+
+boolean checkCartSelection(FsFile&, void (*)(FsFile&, void*), void*, void (*)(void*), void (*)(const char*)) __attribute__((optimize("no-split-wide-types-early")));
+
+void write_SFM(int, uint32_t) __attribute__((optimize("no-tree-coalesce-vars")));
+
+void readROM_SNES() __attribute__((optimize("no-tree-dominator-opts,no-reorder-blocks")));
+
+static void gbSmartVerifyWindowR3(uint16_t, uint32_t&) __attribute__((optimize("no-tree-loop-optimize")));
+void getCartInfo_GBA() __attribute__((optimize("no-tree-loop-optimize")));
+void getCartInfo_VB() __attribute__((optimize("no-tree-loop-optimize")));
+void printFlash(int) __attribute__((optimize("no-tree-loop-optimize")));
+static void printProgrammerWords(bool, int) __attribute__((optimize("no-tree-loop-optimize")));
+static void programGbmPageR9(word, byte, bool) __attribute__((optimize("no-tree-loop-optimize")));
+static void programIntelBufferR4_GBA(unsigned long, const byte*, word, bool) __attribute__((optimize("no-tree-loop-optimize")));
+static void readProgrammerWords(bool) __attribute__((optimize("no-tree-loop-optimize")));
+static void readRomBanksR89_SFM(word, word, long) __attribute__((optimize("no-tree-loop-optimize")));
+static void verifyFlashWordsR3_MD(unsigned long, byte, bool) __attribute__((optimize("no-tree-loop-optimize")));
+static void verifyProgrammerWords(bool) __attribute__((optimize("no-tree-loop-optimize")));
+static void visitMmc1Sram_NES(word, bool) __attribute__((optimize("no-tree-loop-optimize")));
+void writeFlash16Common(boolean) __attribute__((optimize("no-tree-loop-optimize")));
+void writeFlash29F1610Common(boolean) __attribute__((optimize("no-tree-loop-optimize")));
+void writeSRAM(boolean) __attribute__((optimize("no-tree-loop-optimize")));
+
+static void enterNgpSystemMenuR51() __attribute__((optimize("no-tree-loop-optimize,no-gcse")));
+
+void read_rom_PCE() __attribute__((optimize("no-tree-loop-optimize,no-reorder-blocks")));
+
+void n64CartMenu() __attribute__((optimize("no-tree-loop-optimize,no-tree-reassoc")));
+
+static void writeReproWordsR6_N64(unsigned long, byte, byte) __attribute__((optimize("no-tree-reassoc,no-tree-loop-optimize")));
+
+void adjustFileSizeOffset(byte, byte, boolean) __attribute__((optimize("no-tree-sink")));
+static boolean compareChecksumValue_SNES(uint16_t, bool) __attribute__((optimize("no-tree-sink")));
+
+byte buildRomName(char*, const byte*, byte) __attribute__((optimize("no-tree-vrp")));
+static void createRomFile_GBA() __attribute__((optimize("no-tree-vrp")));
+void n64Menu() __attribute__((optimize("no-tree-vrp")));
 
 #undef PC136_LOW
 #undef PC136_NEAR
