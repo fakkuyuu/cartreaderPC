@@ -30,6 +30,9 @@ with tempfile.TemporaryDirectory() as tmp:
     (directory/'Wire.h').write_text('// provided by the test harness\n')
     (directory/'font.inc').write_text(','.join(map(str, font)))
     flags = ['-Os', '-flto', '-I.', '-I'+str(lib)]
+    if '--controller' in sys.argv[4:]:
+        sources.append('u8g2_circle')
+        flags.extend(['-DENABLE_CONTROLLERTEST', '-DENABLE_N64'])
     run(['gcc', *flags, '-c', *(str(lib/(s+'.c')) for s in sources)], cwd=tmp, check=True)
     exe = directory/'compare.exe'
     run(['g++', '-std=gnu++11', *flags, '-I'+str(here.parents[1]/'Cart_Reader'),

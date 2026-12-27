@@ -1,0 +1,28 @@
+{
+  "id": "pc136-size-35",
+  "base": "1d218979c5edfb1d7d7720f42beb7e59a46e0621",
+  "candidates": [
+    {
+      "id": "pc136-r35-n64-controller-oled-v1",
+      "head": "ea1512e2aeb0ebbf7ab01b0a44fa6e28d683294b",
+      "target": "PC136 N64 controller test and HW3 SSD1306 graphics",
+      "functions": [
+        "get_button",
+        "n64ButtonLabel",
+        "n64Released",
+        "controllerTest_Display",
+        "controllerTest_Serial",
+        "printSTR",
+        "drawN64Axis",
+        "drawN64Value",
+        "drawN64Button",
+        "nextscreen",
+        "drawStr",
+        "drawFrame",
+        "drawCircle",
+        "drawLine"
+      ],
+      "description": "Keep the compact HW3 OLED during N64 testing, use indexed button states and bounded text, and consolidate the eight stick samples and polygon. Compare with R34 including FLASH, FLASH8 and FLASH16."
+    }
+  ]
+}

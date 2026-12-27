@@ -82,6 +82,11 @@ def symbols(elf, tools):
 
 
 def run(ide, board, shard):
+    build_profiles(ide, board, list(profiles())[shard::6])
+
+
+def build_profiles(ide, board, cases, stage=None, inspect=None):
+    """Allow a paired survey to swap staged sources and inspect each ELF before cleanup."""
     root = ide.parents[1]
     build = root / "build"
     src = ide / "portable/sketchbook/Cart_Reader"
@@ -101,7 +106,9 @@ def run(ide, board, shard):
            "-built-in-libraries", ide / "libraries", "-libraries", src.parent / "libraries",
            "-fqbn", "arduino:avr:mega:cpu=atmega2560", "-build-path", build,
            "-prefs", link + " -Wl,-Map=" + linkmap.as_posix(), src / "Cart_Reader.ino"]
-    for name, cores, opts in list(profiles())[shard::6]:
+    for name, cores, opts in cases:
+        if stage:
+            stage(src, name)
         key = board + "-" + name
         (src / "Config.h").write_bytes(config(board, cores, opts))
         if (build / "sketch").exists():
@@ -133,6 +140,8 @@ def run(ide, board, shard):
             assert len(data) >= row["flash"]
             row.update(flash=len(data), sha256=hashlib.sha256(data).hexdigest(), symbols=symbols(elf, tools))
             row["status"] = "fits" if len(data) <= LIMITS[board] and row["ram"] <= 8192 else "overflow"
+        if inspect:
+            inspect(row, elf, tools)
         if linkmap.exists() and name.startswith("all"):
             shutil.copyfile(linkmap, OUT / (key + ".map"))
         linkmap.unlink(missing_ok=True)
