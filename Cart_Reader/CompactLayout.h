@@ -348,13 +348,13 @@ static void compareSram_N64(unsigned long, byte, bool) __attribute__((optimize("
 void epromMenu() __attribute__((optimize("no-move-loop-invariants,no-gcse")));
 void flashromMenu8() __attribute__((optimize("no-move-loop-invariants,no-tree-dominator-opts")));
 void nesMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-vrp,no-split-wide-types,no-reorder-blocks")));
-void readCHR(bool) __attribute__((optimize("no-move-loop-invariants,ira-algorithm=priority,no-tree-loop-optimize,no-tree-vrp,no-tree-ter")));
-void sfmFlashMenu() __attribute__((optimize("no-move-loop-invariants,ira-region=all")));
+void readCHR(bool) __attribute__((optimize("no-move-loop-invariants,ira-algorithm=priority,no-tree-loop-optimize,no-tree-vrp,no-tree-ter,no-split-wide-types,no-gcse")));
+void sfmFlashMenu() __attribute__((optimize("no-move-loop-invariants,ira-region=all,no-ssa-phiopt,no-tree-vrp")));
 static void transferSramBanks_GB(byte) __attribute__((optimize("no-move-loop-invariants")));
 
 void snesMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-dominator-opts,no-reorder-blocks,no-gcse,no-tree-vrp")));
 
-void gbaMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-dominator-opts,no-tree-loop-optimize,no-forward-propagate,no-tree-reassoc,no-tree-vrp")));
+void gbaMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-dominator-opts,no-tree-loop-optimize,no-forward-propagate,no-tree-reassoc,no-tree-vrp,no-ivopts,no-tree-ter")));
 
 void wsMenu() __attribute__((optimize("no-move-loop-invariants,no-tree-loop-optimize,no-gcse,no-tree-dominator-opts,no-reorder-blocks")));
 
@@ -388,7 +388,7 @@ static void programGbmPageR9(word, byte, bool) __attribute__((optimize("no-tree-
 static void programIntelBufferR4_GBA(unsigned long, const byte*, word, bool) __attribute__((optimize("no-tree-loop-optimize,no-split-wide-types,ira-region=all")));
 static void readProgrammerWords(bool) __attribute__((optimize("no-tree-loop-optimize,no-tree-vrp,no-tree-ter")));
 static void readRomBanksR89_SFM(word, word, long) __attribute__((optimize("no-tree-loop-optimize,no-tree-vrp,no-tree-ter")));
-static void verifyFlashWordsR3_MD(unsigned long, byte, bool) __attribute__((optimize("no-tree-loop-optimize,no-tree-vrp,no-reorder-blocks")));
+static void verifyFlashWordsR3_MD(unsigned long, byte, bool) __attribute__((optimize("no-tree-loop-optimize,no-tree-vrp,no-reorder-blocks,no-ssa-phiopt")));
 static void verifyProgrammerWords(bool) __attribute__((optimize("no-tree-loop-optimize,no-tree-vrp,no-tree-ter")));
 static void visitMmc1Sram_NES(word, bool) __attribute__((optimize("no-tree-loop-optimize,tree-tail-merge")));
 void writeFlash16Common(boolean) __attribute__((optimize("no-tree-loop-optimize,no-tree-vrp,no-tree-ter")));
@@ -399,7 +399,7 @@ static void enterNgpSystemMenuR51() __attribute__((optimize("no-tree-loop-optimi
 
 void read_rom_PCE() __attribute__((optimize("no-tree-loop-optimize,no-reorder-blocks,tree-tail-merge")));
 
-void n64CartMenu() __attribute__((optimize("no-tree-loop-optimize,no-tree-reassoc,no-split-wide-types-early")));
+void n64CartMenu() __attribute__((optimize("no-tree-loop-optimize,no-tree-reassoc,no-split-wide-types-early,no-ext-dce")));
 
 static void writeReproWordsR6_N64(unsigned long, byte, byte) __attribute__((optimize("no-tree-reassoc,no-tree-loop-optimize,no-tree-ter,no-guess-branch-probability,no-reorder-blocks")));
 
@@ -408,7 +408,7 @@ static boolean compareChecksumValue_SNES(uint16_t, bool) __attribute__((optimize
 
 byte buildRomName(char*, const byte*, byte) __attribute__((optimize("no-tree-vrp,no-split-wide-types,ira-algorithm=priority")));
 static void createRomFile_GBA() __attribute__((optimize("no-tree-vrp")));
-void n64Menu() __attribute__((optimize("no-tree-vrp,no-gcse,no-move-loop-invariants,no-expensive-optimizations")));
+void n64Menu() __attribute__((optimize("no-tree-vrp,no-gcse,no-move-loop-invariants,no-expensive-optimizations,no-ext-dce")));
 
 // R44. Additional per-function options for the same 14-core profile.
 // For functions declared in R43, extend the option list in place above.
@@ -437,7 +437,7 @@ void pceMenu() __attribute__((optimize("no-gcse,no-tree-sink,tree-tail-merge")))
 
 void verifyFlash(byte, byte, boolean) __attribute__((optimize("no-ivopts")));
 
-static void writeReproBufferR8_GBA(unsigned long, byte, bool) __attribute__((optimize("no-ivopts,no-tree-reassoc")));
+static void writeReproBufferR8_GBA(unsigned long, byte, bool) __attribute__((optimize("no-ivopts,no-tree-reassoc,no-ext-dce")));
 
 static void dumpAddrZeroPrg_NES(word, word, word, byte, word, word, byte) __attribute__((optimize("no-late-combine-instructions,ira-region=all")));
 void get_line(char*, FsFile*, uint8_t) __attribute__((optimize("no-late-combine-instructions")));
@@ -453,7 +453,7 @@ static void transferCfiFileR6_MD(bool) __attribute__((optimize("no-split-wide-ty
 
 unsigned char questionBox_Display(const __FlashStringHelper*, char [7][20], uint8_t, uint8_t) __attribute__((optimize("no-split-wide-types,no-move-loop-invariants,no-tree-pre,no-expensive-optimizations,no-gcse")));
 
-uint32_t calculateCRC(char*, char*, unsigned long) __attribute__((optimize("no-split-wide-types,no-tree-dominator-opts,no-tree-loop-optimize,no-expensive-optimizations,no-gcse")));
+uint32_t calculateCRC(char*, char*, unsigned long) __attribute__((optimize("no-split-wide-types,no-tree-dominator-opts,no-tree-loop-optimize,no-expensive-optimizations,no-gcse,no-ssa-phiopt,no-tree-vrp")));
 
 void ngpMenu() __attribute__((optimize("no-split-wide-types,no-tree-vrp")));
 void setRomName_MSX(const char*) __attribute__((optimize("no-split-wide-types,no-tree-vrp,no-tree-switch-conversion,no-bit-tests")));
@@ -464,7 +464,7 @@ static void writeSramRange_SNES(byte, long, long, bool, byte) __attribute__((opt
 
 void vboyMenu() __attribute__((optimize("no-tree-dce,no-tree-dominator-opts,no-tree-vrp")));
 
-void draw_progressbar(uint32_t, uint32_t, bool, bool) __attribute__((optimize("no-tree-dominator-opts,no-reorder-blocks,no-split-wide-types,no-tree-fre,no-tree-pre")));
+void draw_progressbar(uint32_t, uint32_t, bool, bool) __attribute__((optimize("no-tree-dominator-opts,no-reorder-blocks,no-split-wide-types,no-tree-fre,no-tree-pre,no-ssa-phiopt,no-tree-vrp")));
 
 void getCartInfo_GB() __attribute__((optimize("no-tree-dominator-opts,no-reorder-blocks,no-tree-vrp")));
 
@@ -477,7 +477,7 @@ static void blankCheckRange_GB(word, word) __attribute__((optimize("no-tree-loop
 static void verifyFlashRange_GB(word&, word) __attribute__((optimize("no-tree-loop-optimize,no-tree-vrp,no-tree-ter")));
 static void writeBankR58_NES(size_t, size_t, size_t, void (*)(unsigned int, uint8_t)) __attribute__((optimize("no-tree-loop-optimize,no-tree-vrp,no-tree-ter")));
 
-void gbSmartGameMenu() __attribute__((optimize("no-tree-loop-optimize,ira-algorithm=priority,no-move-loop-invariants,no-expensive-optimizations")));
+void gbSmartGameMenu() __attribute__((optimize("no-tree-loop-optimize,ira-algorithm=priority,no-move-loop-invariants,no-expensive-optimizations,no-guess-branch-probability,no-reorder-blocks")));
 
 static bool trySimpleNesRomBanks(bool, uint16_t, int16_t, uint16_t) __attribute__((optimize("no-tree-sra,no-tree-loop-optimize,no-tree-dominator-opts,no-tree-vrp")));
 
@@ -486,12 +486,12 @@ static bool matchesDatabaseCrcR71_NES(uint32_t) __attribute__((optimize("no-tree
 boolean readEepromPageList(byte*, byte, byte) __attribute__((optimize("no-tree-tail-merge,ira-algorithm=priority,no-gcse")));
 static void standaloneSetPreset(uint8_t) __attribute__((optimize("no-tree-tail-merge,ira-algorithm=priority,no-gcse")));
 
-static void programReproBanksR7_GB(byte, byte) __attribute__((optimize("no-tree-ter")));
+static void programReproBanksR7_GB(byte, byte) __attribute__((optimize("no-tree-ter,no-ssa-phiopt,no-tree-vrp")));
 
 bool gbxFlashCFI() __attribute__((optimize("no-tree-ter,ira-algorithm=priority,no-split-wide-types")));
 
 void createFolderAndOpenFile(const char*, const char*, const char*, const char*) __attribute__((optimize("no-tree-vrp")));
-void printSdBuffer(word, word) __attribute__((optimize("no-tree-vrp")));
+void printSdBuffer(word, word) __attribute__((optimize("no-tree-vrp,no-auto-inc-dec")));
 static void visitMmc6Sram_NES(word, bool) __attribute__((optimize("no-tree-vrp,no-tree-ter,no-tree-loop-optimize")));
 
 // R45. Keep the three-Flash guard for the additional options below.
@@ -511,11 +511,11 @@ void sdHostWriteDone(uint32_t, size_t, size_t) __attribute__((optimize("no-tree-
 
 // The following settings were measured together with the placement changes.
 // Existing R43 and R44 declarations retain their earlier options.
-static void seekIndexedTextP55(FsFile&, bool, const char*, const char*, bool*, bool) __attribute__((optimize("ira-algorithm=priority,no-tree-ter")));
+static void seekIndexedTextP55(FsFile&, bool, const char*, const char*, bool*, bool) __attribute__((optimize("ira-algorithm=priority,no-tree-ter,no-ssa-phiopt,no-tree-vrp")));
 
 static bool applyReproCfiModeR10(byte, byte) __attribute__((optimize("no-cse-follow-jumps")));
 
-void svMenu() __attribute__((optimize("no-expensive-optimizations")));
+void svMenu() __attribute__((optimize("no-expensive-optimizations,no-ssa-phiopt,no-tree-ter")));
 
 void printMapperSelection_MSX(int) __attribute__((optimize("no-guess-branch-probability,no-tree-loop-optimize")));
 void sfmMenu() __attribute__((optimize("no-guess-branch-probability,no-tree-loop-optimize")));
@@ -537,13 +537,13 @@ static void readHeaderR103_SMS(char*, word, byte) __attribute__((optimize("no-sp
 
 static void programFlash29(bool) __attribute__((optimize("no-split-wide-types,no-gcse")));
 
-void smsMenu() __attribute__((optimize("no-split-wide-types,no-gcse,no-tree-loop-optimize,ira-algorithm=priority")));
+void smsMenu() __attribute__((optimize("no-split-wide-types,no-gcse,no-tree-loop-optimize,ira-algorithm=priority,no-ssa-phiopt")));
 
 void fileBrowser(const __FlashStringHelper*) __attribute__((optimize("no-split-wide-types,no-gcse,no-tree-vrp,no-tree-ter")));
 
 static void enterNesSystemMenuR51() __attribute__((optimize("no-split-wide-types,no-tree-loop-optimize,no-tree-vrp")));
 
-void sfmGameMenu() __attribute__((optimize("no-split-wide-types,no-tree-ter,no-move-loop-invariants")));
+void sfmGameMenu() __attribute__((optimize("no-split-wide-types,no-tree-ter,no-move-loop-invariants,no-ssa-phiopt,no-tree-vrp")));
 
 void flashromMenu16() __attribute__((optimize("no-thread-jumps")));
 static void printNESSettings() __attribute__((optimize("no-thread-jumps")));
@@ -554,16 +554,16 @@ void writeFLASH_GBA(boolean, uint32_t, uint32_t, boolean) __attribute__((optimiz
 
 static void createChipFile_NES(const char*) __attribute__((optimize("no-tree-forwprop")));
 
-void checkAltConf(char [9]) __attribute__((optimize("no-tree-fre,no-tree-pre")));
-void mdCartMenu() __attribute__((optimize("no-tree-fre,no-tree-pre")));
-static void programFlash28(bool) __attribute__((optimize("no-tree-fre,no-tree-pre")));
+void checkAltConf(char [9]) __attribute__((optimize("no-tree-fre,no-tree-pre,no-ssa-phiopt,no-tree-vrp")));
+void mdCartMenu() __attribute__((optimize("no-tree-fre,no-tree-pre,no-ssa-phiopt,no-gcse")));
+static void programFlash28(bool) __attribute__((optimize("no-tree-fre,no-tree-pre,no-tree-loop-optimize,no-ivopts,no-tree-ter")));
 
 static void finishMd2mBlock() __attribute__((optimize("no-tree-loop-optimize,ira-algorithm=priority")));
 void setupCFI() __attribute__((optimize("no-tree-loop-optimize,ira-algorithm=priority")));
 void standaloneFileClosed(uint32_t) __attribute__((optimize("no-tree-loop-optimize,ira-algorithm=priority")));
 
 void segaCDMenu() __attribute__((optimize("no-tree-loop-optimize,no-move-loop-invariants")));
-static void verifyAccessoryRange_N64(unsigned long, unsigned long) __attribute__((optimize("no-tree-loop-optimize,no-move-loop-invariants")));
+static void verifyAccessoryRange_N64(unsigned long, unsigned long) __attribute__((optimize("no-tree-loop-optimize,no-move-loop-invariants,no-ssa-phiopt,no-tree-vrp")));
 
 static void clearN64Rows(byte, byte) __attribute__((optimize("no-tree-loop-optimize,no-tree-coalesce-vars")));
 
@@ -581,7 +581,7 @@ void setDbSaveTitle(const char*) __attribute__((optimize("no-tree-loop-optimize,
 uint8_t standaloneTarget(const __FlashStringHelper*, const char*, bool) __attribute__((optimize("no-tree-loop-optimize,no-tree-vrp")));
 static void visitMmc5Sram_NES(word, void (*visit)(word, word)) __attribute__((optimize("no-tree-loop-optimize,no-tree-vrp")));
 
-static void writeReproR9_MD(bool) __attribute__((optimize("no-tree-loop-optimize,no-tree-vrp,no-reorder-blocks")));
+static void writeReproR9_MD(bool) __attribute__((optimize("no-tree-loop-optimize,no-tree-vrp,no-reorder-blocks,no-ext-dce")));
 
 unsigned long unscramble(unsigned long) __attribute__((optimize("no-tree-reassoc,no-tree-ter")));
 
@@ -594,7 +594,7 @@ static void readSnesDbField(char*, byte) __attribute__((optimize("no-tree-scev-c
 void gbMenu() __attribute__((optimize("no-tree-scev-cprop,no-tree-reassoc,no-tree-vrp")));
 
 static uint32_t parseBoundedHexP53(const char*) __attribute__((optimize("no-tree-sink")));
-void stMenu() __attribute__((optimize("no-tree-sink")));
+void stMenu() __attribute__((optimize("no-tree-sink,no-ssa-phiopt,no-tree-vrp")));
 
 boolean blankcheckFLASH_GBA(uint32_t) __attribute__((optimize("no-tree-ter,no-gcse")));
 static bool identifyCommonFlash(bool) __attribute__((optimize("no-tree-ter,no-gcse")));
@@ -602,7 +602,7 @@ void readFLASH_GBA(boolean, uint32_t, uint32_t, bool) __attribute__((optimize("n
 void rgbLed(byte) __attribute__((optimize("no-tree-ter,no-gcse")));
 
 static uint8_t dataCRC(uint8_t*) __attribute__((optimize("no-tree-ter,no-move-loop-invariants")));
-bool isPin_2t9_14t17_22t37_42t49_54t69(byte) __attribute__((optimize("no-tree-ter,no-move-loop-invariants")));
+bool isPin_2t9_14t17_22t37_42t49_54t69(byte) __attribute__((optimize("no-tree-ter,no-move-loop-invariants,no-ssa-phiopt")));
 static byte readSnesDbDecimalP41(byte) __attribute__((optimize("no-tree-ter,no-move-loop-invariants")));
 void readSram(unsigned long, byte) __attribute__((optimize("no-tree-ter,no-move-loop-invariants")));
 
@@ -621,8 +621,8 @@ void printDataLine_NES(void*) __attribute__((optimize("no-tree-vrp,no-reorder-bl
 void showCartInfo_GB() __attribute__((optimize("no-tree-vrp,no-reorder-blocks")));
 static void writeSst28BlockR83_GB(word, word, bool) __attribute__((optimize("no-tree-vrp,no-reorder-blocks")));
 
-static void finishNesRomMenuRead() __attribute__((optimize("no-tree-vrp,no-tree-ter")));
-static uint8_t handlePcMenuInputR82(char, uint8_t, bool&, uint8_t&) __attribute__((optimize("no-tree-vrp,no-tree-ter")));
+static void finishNesRomMenuRead() __attribute__((optimize("no-tree-vrp,no-tree-ter,no-ssa-phiopt")));
+static uint8_t handlePcMenuInputR82(char, uint8_t, bool&, uint8_t&) __attribute__((optimize("no-tree-vrp,no-tree-ter,no-ssa-phiopt,no-tree-loop-optimize")));
 static void readDirectMenuDigitsR128(char*, uint8_t) __attribute__((optimize("no-tree-vrp,no-tree-ter")));
 byte starting_letter(const char*) __attribute__((optimize("no-tree-vrp,no-tree-ter")));
 
@@ -672,6 +672,15 @@ static void writeSst28BlockR83_GB(word, word, bool) PC136_LOW(gbx);
 static void identifyPelicanSstFlash_GB() PC136_LOW(gbx);
 void oddXPaddrWrite(unsigned long, word) PC136_NEAR(n64);
 bool openSelectedFileForRead() PC136_NEAR(n64);
+
+// R46. Local AVR options for the three-Flash build.
+static void readProgrammerId(byte) __attribute__((optimize("no-ext-dce")));
+
+static byte reproCfiKindR10(word, word, word) __attribute__((optimize("no-ssa-phiopt,no-tree-vrp")));
+static word selectReproMbc1BankR4_GB(word) __attribute__((optimize("no-ssa-phiopt,no-tree-vrp")));
+static bool usesLv640Writer() __attribute__((optimize("no-ssa-phiopt,no-tree-vrp")));
+
+void readDataLine_NES(FsFile&, void*) __attribute__((optimize("no-tree-loop-optimize,no-guess-branch-probability,no-reorder-blocks")));
 
 #undef PC136_LOW
 #undef PC136_NEAR

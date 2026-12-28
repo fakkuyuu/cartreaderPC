@@ -2013,16 +2013,33 @@ void dumpBankCHR(const size_t from, const size_t to) {
   }
 }
 
+static void dumpPRG8KiB(uint16_t base) __attribute__((noinline,noclone));
 static void dumpPRG8KiB(uint16_t base) {
   dumpBankPRG(0x0, 0x2000, base);
 }
 
+static void dumpPRG16KiB(uint16_t base) __attribute__((noinline,noclone));
 static void dumpPRG16KiB(uint16_t base) {
   dumpBankPRG(0x0, 0x4000, base);
 }
 
+static void dumpPRG32KiB(uint16_t base) __attribute__((noinline,noclone));
 static void dumpPRG32KiB(uint16_t base) {
   dumpBankPRG(0x0, 0x8000, base);
+}
+
+// R46. Keep the common $8000 argument out of the mapper switch.
+// Banks at other addresses still go through the original entry points.
+static void __attribute__((noinline,noclone)) dumpDefaultPrg8_NES() {
+  dumpPRG8KiB(0x8000);
+}
+
+static void __attribute__((noinline,noclone)) dumpDefaultPrg16_NES() {
+  dumpPRG16KiB(0x8000);
+}
+
+static void __attribute__((noinline,noclone)) dumpDefaultPrg32_NES() {
+  dumpPRG32KiB(0x8000);
 }
 
 static void dumpCHR1KiB() {
@@ -2202,7 +2219,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         if (matchesNesHeaderCrc(nesSmallPrgCrcs, sizeof(nesSmallPrgCrcs) / sizeof(uint32_t))) {
           println_Msg(F("DUMPING 8KiB PRG"));
           display_Update();
-          dumpPRG8KiB(base);
+          dumpDefaultPrg8_NES();
         } else {
           banks = prgBanks16K;
           dumpBankPRG(0x0, 0x4000 * banks, base);
@@ -2213,7 +2230,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
       case nesCase(155):  // 32K/64K/128K/256K/512K
         if (prgsize == 1) {
           writeNESRegister8000(0x80);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         } else {
           banks = prgBanks16K;
           for (size_t i = 0; i < banks; i++) {  // 16K Banks ($8000-$BFFF)
@@ -2224,7 +2241,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
             if (i > 15)                         // Switch Upper 256K
               write_mmc1_byte(0xA000, 0x10);    // Set 512K Flag
             write_mmc1_byte(0xE000, i);
-            dumpPRG16KiB(base);
+            dumpDefaultPrg16_NES();
           }
         }
         break;
@@ -2247,7 +2264,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
           if (busConflict) {
             write_prg_byte(0xC000 + i, i);
           }
-          dumpPRG16KiB(base);
+          dumpDefaultPrg16_NES();
         }
 #endif
         break;
@@ -2294,7 +2311,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         if ((mapper == 206) && (prgsize == 1)) {
           writeMmc3PairR59_NES(6, 0);
           writeMmc3PairR59_NES(7, 1);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         } else {
           banks = prgBanks16K * 2;
           initMmc3OuterBanks_NES();
@@ -2389,7 +2406,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
             }
 #endif
             writeMmc3PairR59_NES(0x06, i);
-            dumpPRG8KiB(base);
+            dumpDefaultPrg8_NES();
           }
         }
         break;
@@ -2417,7 +2434,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
             delay(200);                 // NINA seems slow to switch banks
           }
           writeNESRegister8000(i);
-          dumpPRG32KiB(base);  // 32K Banks ($8000-$FFFF)
+          dumpDefaultPrg32_NES();  // 32K Banks ($8000-$FFFF)
         }
         break;
 
@@ -2438,7 +2455,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0xFFB0 + i, i);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -2446,7 +2463,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i += 2) {
           writeNESRegister8000(i);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -2474,7 +2491,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
           write_ram_byte(0xE000, i);  // PRG Bank 0 ($8000-$9FFF)
-          dumpPRG8KiB(base);
+          dumpDefaultPrg8_NES();
         }
         break;
 
@@ -2525,7 +2542,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i++) {
           writeNESRegister5000(0x81);
           writeNESRegister8000(i);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -2534,7 +2551,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i += 8) {
           for (byte bank = 0; bank < 8; ++bank)
             write_prg_byte(0x5FF8U + bank, i + bank);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -2552,7 +2569,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i += 2) {
           writeMmc3PairR59_NES(i, i + 1);
-          dumpPRG16KiB(base);  // 8K Banks ($A000-$BFFF)
+          dumpDefaultPrg16_NES();  // 8K Banks ($A000-$BFFF)
         }
         break;
 
@@ -2565,7 +2582,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (uint8_t i = 0; i < banks; i++) {
           write_prg_byte(0xD003, ((i >> 5) & 0x06) | 0x20);
           writeNESRegister8000((i & 0x3f));
-          dumpPRG8KiB(base);
+          dumpDefaultPrg8_NES();
         }
         break;
 
@@ -2579,7 +2596,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
           write_prg_byte(0x4100, 0);
           write_prg_byte(0x4103, 0xFF);
           write_prg_byte(0xFFFF, 0xFF);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -2593,9 +2610,9 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         dumpSequentialPRGBanks(prgBanks16K * 2, 0xFFFF, 0, 0x6000, base, 0x4000);
         if (prgsize > 2) {
           write_prg_byte(0xC018, 0);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
           write_prg_byte(0xC058, 0);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -2603,7 +2620,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           writeTwiceR65_NES(0x6000 + i, 0);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -2615,7 +2632,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
           dumpPRG8KiB(base);
         }
         base = 0x8000;  // last 32k fixed to $8000-$FFFF
-        dumpPRG32KiB(base);
+        dumpDefaultPrg32_NES();
         break;
 
       case nesCase(43):
@@ -2661,7 +2678,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K / 2;  // 32k banks
         for (size_t i = 0; i < banks; i++) {
           writePair68R61_NES((i & 0x1E) >> 1, i & 0x01);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -2674,7 +2691,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         break;
 
       case nesCase(55):
-        dumpPRG32KiB(base);
+        dumpDefaultPrg32_NES();
         base = 0x6000;
         for (size_t i = 0; i < 8; i++) {
           dumpBankPRG(0x0, 0x800, base);
@@ -2686,7 +2703,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i++) {
           writeNESRegisterE000( 1);
           write_prg_byte(0xF000, i);
-          dumpPRG8KiB(base);
+          dumpDefaultPrg8_NES();
         }
         break;
 
@@ -2713,16 +2730,16 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i += 2) {
           write_reg_m59(0x8000 + ((i & 0x07) << 4));
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
       case nesCase(60):
-        dumpPRG16KiB(base);
+        dumpDefaultPrg16_NES();
         for (size_t i = 0; i < 3; i++) {
           write_prg_byte(0x8D8D, i);
           delay(500);
-          dumpPRG16KiB(base);
+          dumpDefaultPrg16_NES();
         }
         break;
 
@@ -2737,7 +2754,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x8000 + (i * 512) + ((i & 32) << 1), 0);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -2758,7 +2775,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {  // 128K
           write_reg_byte(0xF800, i);          // [WRITE RAM SAFE]
-          dumpPRG16KiB(base);     // 16K Banks ($8000-$BFFF)
+          dumpDefaultPrg16_NES();     // 16K Banks ($8000-$BFFF)
         }
         break;
 
@@ -2774,7 +2791,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         writePair8AR61_NES(8, 0);
         for (size_t i = 0; i < banks; i++) {  // 128K/256K
           writePair8AR61_NES(9, i);
-          dumpPRG8KiB(base);     // 8K Banks ($8000-$9FFF)
+          dumpDefaultPrg8_NES();     // 8K Banks ($8000-$9FFF)
         }
         break;
 
@@ -2800,7 +2817,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
           writeNESRegister8000(i | 0x80);   // PRG Command + Bank
           writeNESRegister8000(i);          // PRG Bank
           if (mapper == 72)
-            dumpPRG16KiB(base);
+            dumpDefaultPrg16_NES();
           else
             dumpBankPRG(0x4000, 0x8000, base);
         }
@@ -2845,7 +2862,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x8000 + ((i & 0x30) >> 3), i);  // PRG A18-A17 (submapper 0 only)
           write_prg_byte(0x7000, i);                      // PRG -A13
-          dumpPRG8KiB(base);
+          dumpDefaultPrg8_NES();
         }
         break;
 
@@ -2853,7 +2870,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K;
         for (size_t i = 0; i < banks; i++) {
           writePair68R61_NES(i, i << 4 | 0x01);
-          dumpPRG16KiB(base);
+          dumpDefaultPrg16_NES();
         }
         break;
 
@@ -2874,7 +2891,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
           if (busConflict) {
             write_prg_byte(0x8000 + i, i << 2);
           }
-          dumpPRG16KiB(base);
+          dumpDefaultPrg16_NES();
         }
 #endif
         break;
@@ -2882,7 +2899,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
       case nesCase(97):   // fixed first bank
       case nesCase(180):  // bus conflicts - fixed fist bank
         banks = prgBanks16K;
-        dumpPRG16KiB(base);
+        dumpDefaultPrg16_NES();
         for (size_t i = 1; i < banks; i++) {
           writeNESRegister8000(i);
           dumpBankPRG(0x4000, 0x8000, base);
@@ -2893,7 +2910,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 1; i < 80; i++) {
           writeNESRegister8000((i & 0x70) >> 4);  // outer bank
           writeNESRegisterC000( i & 0x0F);         // inner bank
-          dumpPRG16KiB(base);
+          dumpDefaultPrg16_NES();
         }
         break;
 
@@ -2902,13 +2919,13 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         write_mmc1_byte(0xA000, 0x10);    // Set PRG Init/IRQ (Bit 4) to enable bank swapping
         for (size_t i = 0; i < 4; i++) {  // PRG CHIP 1 128K
           write_mmc1_byte(0xA000, i << 1);
-          dumpPRG32KiB(base);  // 32K Banks ($8000-$FFFF)
+          dumpDefaultPrg32_NES();  // 32K Banks ($8000-$FFFF)
         }
         write_mmc1_byte(0x8000, 0x0C);    // Switch 16K Bank ($8000-$BFFF) + Fixed Last Bank ($C000-$FFFF)
         write_mmc1_byte(0xA000, 0x08);    // Select PRG CHIP 2 (Bit 3)
         for (size_t j = 0; j < 8; j++) {  // PRG CHIP 2 128K
           write_mmc1_byte(0xE000, j);
-          dumpPRG16KiB(base);  // 16K Banks ($8000-$BFFF)
+          dumpDefaultPrg16_NES();  // 16K Banks ($8000-$BFFF)
         }
         break;
 
@@ -2928,7 +2945,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
           writePair8AR61_NES(0, i);
-          dumpPRG8KiB(base);
+          dumpDefaultPrg8_NES();
         }
         break;
 
@@ -2945,7 +2962,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i++) {
           writeNESRegisterA000(4);
           writeNESRegisterC000( i);
-          dumpPRG8KiB(base);
+          dumpDefaultPrg8_NES();
         }
         break;
 
@@ -2956,7 +2973,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
           dumpPRG8KiB(base);
         }
         base = 0x8000;
-        dumpPRG32KiB(base);
+        dumpDefaultPrg32_NES();
         break;
 
       case nesCase(125):
@@ -3008,7 +3025,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x5200, (i & 0x30) >> 4);  // A20-A19
           writeNESRegister5000(i & 0x0F);         // A18-A15
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -3029,7 +3046,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i++) {
           writeNESRegisterA000(i << 2);
           writeNESRegister8000(i);
-          dumpPRG16KiB(base);
+          dumpDefaultPrg16_NES();
         }
         break;
 
@@ -3144,7 +3161,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 
       case nesCase(229):
         writeNESRegister8000(0);
-        dumpPRG32KiB(base);
+        dumpDefaultPrg32_NES();
         for (size_t i = 2; i < 32; i++) {
           writePrgBankAndDump16_NES(0x8000 + i, i, base);
         }
@@ -3157,7 +3174,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
           for (size_t i = 0; i < 16; i++) {
             writeNESRegister8000(((i & 0x04) << 2) | (i & 0x08));
             writeNESRegisterC000( i & 0x03);
-            dumpPRG16KiB(base);
+            dumpDefaultPrg16_NES();
           }
         } else {
           banks = prgBanks16K / 4;
@@ -3191,7 +3208,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         }
         for (size_t i = 0; i < banks; i += 2) {
           writeNESRegister8000(i & 0x1F);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         println_Msg(F("POWER CYCLE TO SWITCH"));
         display_Update();
@@ -3219,7 +3236,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_pulsem2(0x8000, i | 0xC0);  // 32K NROM Mode
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -3239,7 +3256,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i += 4) {
           for (byte bank = 0; bank < 4; ++bank)
             write_prg_byte(0x6000U + bank, i | bank);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -3263,7 +3280,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0xA0F0 + i, i);
-          dumpPRG8KiB(base);
+          dumpDefaultPrg8_NES();
         }
         break;
 
@@ -3271,7 +3288,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x8000 + ((i << 3) & 0x18), i);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -3304,7 +3321,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i++) {
           write_prg_pulsem2(0x5000, 0x80); // NROM
           write_prg_pulsem2(0x5001, ((i & 0x3F) | 0x80)); // prg 32k bank (M==1 (NROM-256))
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -3312,7 +3329,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K / 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x6004, (i << 3) | 0x40);  // PRG A14 = CPU A14 (NROM-256)
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -3322,7 +3339,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
           writeNESRegisterE000( i >> 3);
           writeNESRegisterA000(i);
           writeNESRegisterC000( i);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -3351,7 +3368,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i++) {
           writeNESRegisterA000((i >> 3) & 0x07);
           writeNESRegister8000(i & 0x07);
-          dumpPRG16KiB(base);
+          dumpDefaultPrg16_NES();
         }
         break;
 
@@ -3369,7 +3386,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
           write_prg_byte(0x5002, i >> 8);      // outer bank LSB
           write_prg_byte(0x5001, i);           // outer bank MSB
           writeNESRegister8000(0);
-          dumpPRG8KiB(base);
+          dumpDefaultPrg8_NES();
         }
         break;
 
@@ -3378,7 +3395,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i++) {
           writeNESRegister5000(i >> 3);
           writeNESRegister8000(i & 0x07);
-          dumpPRG32KiB(base);
+          dumpDefaultPrg32_NES();
         }
         break;
 
@@ -3393,7 +3410,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         banks = prgBanks16K * 2;
         for (size_t i = 0; i < banks; i++) {
           write_prg_byte(0x7EFA, ((i & 0x01) << 5) | ((i & 0x02) << 3) | ((i & 0x04) << 1) | ((i & 0x08) >> 1) | ((i & 0x10) >> 3) | ((i & 0x20) >> 5));  // PRG Bank 0 ($8000-$9FFF)
-          dumpPRG8KiB(base);                                                                                                                 // 8K Banks ($8000-$BFFF)
+          dumpDefaultPrg8_NES();                                                                                                                 // 8K Banks ($8000-$BFFF)
         }
         break;
     }
