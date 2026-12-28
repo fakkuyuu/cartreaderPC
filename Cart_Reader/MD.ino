@@ -293,9 +293,9 @@ void mdMenu() {
         else if (flashid == 0x017E)
           write29GL_MD();
         resetFlash_MD();
-        delay(1000);
+        fixedDelayMs<1000>();
         resetFlash_MD();
-        delay(1000);
+        fixedDelayMs<1000>();
         println_Msg("Verifying...");
         verifyFlash_MD();
       } else {
@@ -305,7 +305,7 @@ void mdMenu() {
         eraseFlashCFI_MD();
         writeCFI_MD();
         resetFlashCFI_MD();
-        delay(1000);
+        fixedDelayMs<1000>();
         display_Clear();
         println_Msg(UI_SHARED(textVerifying));
         verifyFlashCFI_MD();
@@ -1940,7 +1940,7 @@ static bool openReproWrite_MD() {
   appendSelectedFilePath();
   showFlashingFileAndUpdate();
   if (!openSelectedFileForRead()) return false;
-  fileSize = myFile.fileSize();
+  storeCurrentFileSize();
   if (READ_STATE32(fileSize) > READ_STATE32(flashSize)) print_FatalError(file_too_big_STR);
   dataOut_MD();
   return true;
@@ -2808,7 +2808,7 @@ void verifyFlashCFIChip_MD(byte currChip, unsigned long toVerify);
 static void transferCfiFileR6_MD(bool writing) __attribute__((noinline,noclone));
 static void transferCfiFileR6_MD(bool writing) {
   if (openSelectedFileForRead()) {
-    fileSize = myFile.fileSize();
+    storeCurrentFileSize();
     if (READ_STATE32(fileSize) > totalFlashSizeCFI) {
       print_FatalError(file_too_big_STR);
       if (writing) return;

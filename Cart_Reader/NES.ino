@@ -2196,6 +2196,12 @@ static void __attribute__((noinline,noclone)) sharedBusConflict_NES(
 }
 #endif
 
+// R47. Share only the bank counter. Each mapper still selects and reads
+// its own bank, in order, with the original address and byte operations.
+static void __attribute__((noinline,noclone)) forEachNesBank(uint16_t count, void (*visit)(size_t)) {
+  for (size_t i = 0; i < count; ++i) visit(i);
+}
+
 // Keep file lifecycle and recipe selection outside the mapper switch.
 // Otherwise AVR GCC spills the bank count and loop counters in many cases.
 // AVR GCC 15.2 hoists values across this large switch and spills bank
@@ -2431,7 +2437,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         for (size_t i = 0; i < banks; i++) {  // 32K Banks
           if (mapper == 34) {
             write_prg_byte(0x7FFD, i);  // NINA Bank select
-            delay(200);                 // NINA seems slow to switch banks
+            fixedDelayMs<200>();                 // NINA seems slow to switch banks
           }
           writeNESRegister8000(i);
           dumpDefaultPrg32_NES();  // 32K Banks ($8000-$FFFF)
@@ -2453,10 +2459,10 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
       case nesCase(11):
       case nesCase(144):
         banks = prgBanks16K / 2;
-        for (size_t i = 0; i < banks; i++) {
+        forEachNesBank(banks, [](size_t i) {
           write_prg_byte(0xFFB0 + i, i);
           dumpDefaultPrg32_NES();
-        }
+        });
         break;
 
       case nesCase(15):
@@ -2489,10 +2495,10 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
       case nesCase(532):
         initMapper19Ram_NES();  // PRG Bank 0 ($8000-$9FFF)
         banks = prgBanks16K * 2;
-        for (size_t i = 0; i < banks; i++) {
+        forEachNesBank(banks, [](size_t i) {
           write_ram_byte(0xE000, i);  // PRG Bank 0 ($8000-$9FFF)
           dumpDefaultPrg8_NES();
-        }
+        });
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
@@ -2618,10 +2624,10 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 
       case nesCase(41):
         banks = prgBanks16K / 2;
-        for (size_t i = 0; i < banks; i++) {
+        forEachNesBank(banks, [](size_t i) {
           writeTwiceR65_NES(0x6000 + i, 0);
           dumpDefaultPrg32_NES();
-        }
+        });
         break;
 
       case nesCase(42):
@@ -2676,10 +2682,10 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 
       case nesCase(46):
         banks = prgBanks16K / 2;  // 32k banks
-        for (size_t i = 0; i < banks; i++) {
+        forEachNesBank(banks, [](size_t i) {
           writePair68R61_NES((i & 0x1E) >> 1, i & 0x01);
           dumpDefaultPrg32_NES();
-        }
+        });
         break;
 
       case nesCase(50):
@@ -2738,7 +2744,7 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
         dumpDefaultPrg16_NES();
         for (size_t i = 0; i < 3; i++) {
           write_prg_byte(0x8D8D, i);
-          delay(500);
+          fixedDelayMs<500>();
           dumpDefaultPrg16_NES();
         }
         break;
@@ -2752,10 +2758,10 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 
       case nesCase(62):
         banks = prgBanks16K / 2;
-        for (size_t i = 0; i < banks; i++) {
+        forEachNesBank(banks, [](size_t i) {
           write_prg_byte(0x8000 + (i * 512) + ((i & 32) << 1), 0);
           dumpDefaultPrg32_NES();
-        }
+        });
         break;
 
       case nesCase(63):  // 3072K total
@@ -2773,10 +2779,10 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 #endif
       case nesCase(67):  // 128K
         banks = prgBanks16K;
-        for (size_t i = 0; i < banks; i++) {  // 128K
+        forEachNesBank(banks, [](size_t i) {  // 128K
           write_reg_byte(0xF800, i);          // [WRITE RAM SAFE]
           dumpDefaultPrg16_NES();     // 16K Banks ($8000-$BFFF)
-        }
+        });
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
@@ -2789,10 +2795,10 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
       case nesCase(69):  // 128K/256K
         banks = prgBanks16K * 2;
         writePair8AR61_NES(8, 0);
-        for (size_t i = 0; i < banks; i++) {  // 128K/256K
+        forEachNesBank(banks, [](size_t i) {  // 128K/256K
           writePair8AR61_NES(9, i);
           dumpDefaultPrg8_NES();     // 8K Banks ($8000-$9FFF)
-        }
+        });
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
@@ -2868,10 +2874,10 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 
       case nesCase(93):
         banks = prgBanks16K;
-        for (size_t i = 0; i < banks; i++) {
+        forEachNesBank(banks, [](size_t i) {
           writePair68R61_NES(i, i << 4 | 0x01);
           dumpDefaultPrg16_NES();
-        }
+        });
         break;
 
       case nesCase(94):  // bus conflicts - fixed last bank
@@ -2943,10 +2949,10 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 #endif
       case nesCase(112):
         banks = prgBanks16K * 2;
-        for (size_t i = 0; i < banks; i++) {
+        forEachNesBank(banks, [](size_t i) {
           writePair8AR61_NES(0, i);
           dumpDefaultPrg8_NES();
-        }
+        });
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
@@ -3234,10 +3240,10 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 
       case nesCase(237):  // 1024K
         banks = prgBanks16K / 2;
-        for (size_t i = 0; i < banks; i++) {
+        forEachNesBank(banks, [](size_t i) {
           write_prg_pulsem2(0x8000, i | 0xC0);  // 32K NROM Mode
           dumpDefaultPrg32_NES();
-        }
+        });
         break;
 
 #if !OPTION_NES_PACKED_BANK_RECIPES
@@ -3278,18 +3284,18 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 
       case nesCase(286):
         banks = prgBanks16K * 2;
-        for (size_t i = 0; i < banks; i++) {
+        forEachNesBank(banks, [](size_t i) {
           write_prg_byte(0xA0F0 + i, i);
           dumpDefaultPrg8_NES();
-        }
+        });
         break;
 
       case nesCase(288):
         banks = prgBanks16K / 2;
-        for (size_t i = 0; i < banks; i++) {
+        forEachNesBank(banks, [](size_t i) {
           write_prg_byte(0x8000 + ((i << 3) & 0x18), i);
           dumpDefaultPrg32_NES();
-        }
+        });
         break;
 
       case nesCase(289):  // 512K/1024K/2048K
@@ -3327,10 +3333,10 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 
       case nesCase(319):  // 128K
         banks = prgBanks16K / 2;
-        for (size_t i = 0; i < banks; i++) {
+        forEachNesBank(banks, [](size_t i) {
           write_prg_byte(0x6004, (i << 3) | 0x40);  // PRG A14 = CPU A14 (NROM-256)
           dumpDefaultPrg32_NES();
-        }
+        });
         break;
 
       case nesCase(331):
@@ -3408,10 +3414,10 @@ static void __attribute__((noinline,noclone)) dispatchPrg_NES(uint8_t index, int
 #endif
       case nesCase(552):
         banks = prgBanks16K * 2;
-        for (size_t i = 0; i < banks; i++) {
+        forEachNesBank(banks, [](size_t i) {
           write_prg_byte(0x7EFA, ((i & 0x01) << 5) | ((i & 0x02) << 3) | ((i & 0x04) << 1) | ((i & 0x08) >> 1) | ((i & 0x10) >> 3) | ((i & 0x20) >> 5));  // PRG Bank 0 ($8000-$9FFF)
           dumpDefaultPrg8_NES();                                                                                                                 // 8K Banks ($8000-$BFFF)
-        }
+        });
         break;
     }
   }
@@ -3811,7 +3817,7 @@ void readCHR(bool readrom) {
           banks = chrBanks4K;
           for (size_t i = 0; i < banks; i++) {
             write_prg_byte(0x7FFE, i);  // Select 4 KB CHR bank at $0000
-            delay(200);                 // NINA seems slow to switch banks
+            fixedDelayMs<200>();                 // NINA seems slow to switch banks
             dumpCHR4KiB();
           }
           break;
@@ -3904,7 +3910,7 @@ void readCHR(bool readrom) {
         case nesCase(60):
           for (size_t i = 0; i < 4; i++) {
             write_prg_byte(0x8D8D, i);
-            delay(500);
+            fixedDelayMs<500>();
             dumpCHR8KiB();
           }
           break;
@@ -4075,10 +4081,10 @@ void readCHR(bool readrom) {
 #endif
         case nesCase(112):
           banks = chrBanks4K * 4;
-          for (size_t i = 0; i < banks; i++) {
+          forEachNesBank(banks, [](size_t i) {
             writePair8AR61_NES(6, i);
             dumpBankCHR(0x1000, 0x1400);
-          }
+          });
           break;
 
         case nesCase(113):
@@ -4131,10 +4137,10 @@ void readCHR(bool readrom) {
 
         case nesCase(165):  // 128K
           banks = chrBanks4K;
-          for (size_t i = 0; i < banks; i++) {
+          forEachNesBank(banks, [](size_t i) {
             writeMmc3PairR59_NES(0x02, i);
             dumpBankCHR(0x1000, 0x2000);
-          }
+          });
           break;
 
         case nesCase(174):  // 64K
