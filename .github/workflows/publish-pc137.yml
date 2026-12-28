@@ -15,11 +15,11 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       PYTHONUTF8: '1'
-      SOURCE: '48d65659a638f6c1e885d6d28ebb45924179ee0a'
+      SOURCE: '8341eeea4c377d3513542c023894ee310a3e1e54'
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '48d65659a638f6c1e885d6d28ebb45924179ee0a'
+          ref: '8341eeea4c377d3513542c023894ee310a3e1e54'
           persist-credentials: false
       - name: Verify source and select only the pinned release commit
         run: |
@@ -28,7 +28,7 @@ jobs:
           if ((git rev-parse HEAD) -cne $env:SOURCE) { throw 'Unexpected checkout' }
           git -c core.autocrlf=false worktree add --detach "$env:RUNNER_TEMP/src" $env:SOURCE
           Set-Location "$env:RUNNER_TEMP/src"
-          if ((git rev-parse 'HEAD^{tree}') -cne '2c23220858f825aa5091d78d69c43fe09edaf2f8') { throw 'Unexpected source tree' }
+          if ((git rev-parse 'HEAD^{tree}') -cne 'b9254c068b9972c6e1043ffc04e977355c9e4fec') { throw 'Unexpected source tree' }
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -59,6 +59,9 @@ jobs:
           $body = [regex]::Match($text,'(?s)## Changes since PC136\n.*?(?=\n## Windows Portable setup)').Value.Trim()
           if (!$body -or $body -match '[^\x00-\x7F]') { throw 'Unexpected notes' }
           [IO.File]::WriteAllText($notes,$body)
+          $settings = Get-Content -Raw -LiteralPath "$env:RUNNER_TEMP/ide-check/avr-build/pc136-local/report.txt"
+          Write-Host $settings
+          if ($settings -match 'fallback' -or $settings -notmatch 'linked ') { throw 'Automatic build settings were not validated' }
           $existing = gh release list --limit 100 --json tagName | ConvertFrom-Json | Where-Object tagName -eq $tag
           if ($existing) { throw 'Release exists already' }
           if ((gh api "repos/$env:GITHUB_REPOSITORY/git/ref/heads/release/pc137" --jq .object.sha) -cne $env:SOURCE) { throw 'Release branch changed' }
