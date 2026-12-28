@@ -1,0 +1,51 @@
+{
+  "id": "pc136-size-46",
+  "base": "a5b85f2a82025ba36308217c03b4eea5d1401e75",
+  "candidates": [
+    {
+      "id": "pc136-r46-nes-default-prg-avr-v1",
+      "head": "fccea97625d50f89f69a23afc6d8334441af2a4e",
+      "target": "PC136 NES PRG mapper dispatch and three-Flash AVR function options",
+      "functions": [
+        "calculateCRC",
+        "checkAltConf",
+        "dispatchPrg_NES",
+        "draw_progressbar",
+        "dumpDefaultPrg16_NES",
+        "dumpDefaultPrg32_NES",
+        "dumpDefaultPrg8_NES",
+        "dumpPRG16KiB",
+        "dumpPRG32KiB",
+        "dumpPRG8KiB",
+        "finishNesRomMenuRead",
+        "gbSmartGameMenu",
+        "gbaMenu",
+        "handlePcMenuInputR82",
+        "isPin_2t9_14t17_22t37_42t49_54t69",
+        "mdCartMenu",
+        "n64CartMenu",
+        "n64Menu",
+        "printSdBuffer",
+        "programFlash28",
+        "programReproBanksR7_GB",
+        "readCHR",
+        "readDataLine_NES",
+        "readProgrammerId",
+        "reproCfiKindR10",
+        "seekIndexedTextP55",
+        "selectReproMbc1BankR4_GB",
+        "sfmFlashMenu",
+        "sfmGameMenu",
+        "smsMenu",
+        "stMenu",
+        "svMenu",
+        "usesLv640Writer",
+        "verifyAccessoryRange_N64",
+        "verifyFlashWordsR3_MD",
+        "writeReproBufferR8_GBA",
+        "writeReproR9_MD"
+      ],
+      "description": "Share the $8000 base setup for 8, 16 and 32 KiB PRG banks. Keep alternate bases, physical read loops, prior placements and existing flags. Add function-specific GCC 15.2 options."
+    }
+  ]
+}
