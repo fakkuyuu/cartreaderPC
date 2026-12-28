@@ -1,0 +1,101 @@
+name: PC136 R48 indexed UI messages and DUMPFAIL checks
+on:
+  push:
+    branches: [experiment/pc136-size-48]
+    paths:
+      - 'Cart_Reader/**'
+      - '!Cart_Reader/data/**'
+      - 'tests/pc136-size-48/**'
+      - 'tests/pc136-size-37/measure.py'
+      - 'tests/pc136-size-31/offline/events.cpp'
+      - 'tests/pc136-size-42/measure.py'
+      - 'tests/pc136-size-41/measure.py'
+      - 'tests/pc136-size-40/**'
+      - 'tests/pc136-size-39/**'
+      - 'tests/pc136-size-14/**'
+      - 'tests/pc136-size-15/**'
+      - 'tests/dump-failure/**'
+      - 'tests/pc136-all-cores/survey.py'
+      - '.github/workflows/pc136-size48.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  precheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify source and candidate identity
+        run: |
+          set -eo pipefail
+          request=tests/pc136-size-48/request.json
+          base=$(jq -er .base "$request")
+          candidate=$(jq -er '.candidates[0].head' "$request")
+          test "$base" = "fe1846369b75d84d505e9b7c6d456d10a617e05b"
+          test "$(git rev-parse "$candidate^")" = "$base"
+          git merge-base --is-ancestor "$candidate" HEAD
+          git diff --exit-code "$candidate" HEAD -- Cart_Reader/
+          git diff --exit-code "$base" HEAD -- pc/ tests/dump-failure/ Cart_Reader/ \
+            ':!tests/dump-failure/check-linked.py' \
+            ':!Cart_Reader/CompactLayout.h' ':!Cart_Reader/MessagePages.h' ':!Cart_Reader/PackedMessages.h'
+          git diff --exit-code "$base" HEAD -- .github/scripts/ tests/pc136-all-cores/
+          python3 -B tests/pc136-size-48/measure.py source
+          git show origin/experiment/size-measurement-results:size-measurements/candidate-ledger.json > "$RUNNER_TEMP/ledger.json"
+          python3 -B .github/scripts/size-candidate-ledger.py precheck --repo . --request "$request" \
+            --ledger "$RUNNER_TEMP/ledger.json" --out "$RUNNER_TEMP/precheck.json"
+          jq -e '.eligible_count == 1 and .candidate_count == 1 and .ledger_entries_seen > 0' "$RUNNER_TEMP/precheck.json"
+      - name: Test dump failure handling in firmware and PC storage
+        run: |
+          g++ -std=gnu++11 -Os -Wall -Werror pc/test_dump_failure.cpp -o "$RUNNER_TEMP/dump"
+          "$RUNNER_TEMP/dump"
+          python3 -B -m unittest discover -s pc -p 'test_dump_failure.py' -v
+      - run: python3 -B tests/pc136-size-48/messages.py
+      - run: python3 -B tests/pc136-size-38/check.py
+      - run: python3 -B tests/pc136-size-35/offline/compare.py
+      - run: python3 -B .github/scripts/pc136-text-test.py
+  measure:
+    needs: precheck
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [HW3, HW5]
+        group: [usual14, disabled]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rebuild R47 and R48, check sizes, calls and protected code
+        shell: pwsh
+        run: |
+          . ./tests/pc136-size-19/stage.ps1
+          python -B tests/pc136-size-48/measure.py $ide ${{ matrix.board }} ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r48-${{ matrix.board }}-${{ matrix.group }}
+          path: survey-data/
+          if-no-files-found: error
+          retention-days: 7
+  summary:
+    needs: measure
+    if: always() && !cancelled() && needs.measure.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r48-*
+          path: survey-data
+          merge-multiple: true
+      - run: python3 -B tests/pc136-size-48/measure.py summary
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r48-baseline
+          path: survey-data/baseline.json
+          if-no-files-found: warn
+          retention-days: 30

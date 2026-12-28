@@ -1,0 +1,34 @@
+{
+  "id": "pc136-size-48",
+  "base": "fe1846369b75d84d505e9b7c6d456d10a617e05b",
+  "candidates": [
+    {
+      "id": "pc136-r48-indexed-message-pages-v1",
+      "head": "eda8f7f5d582311ee49ccef068d3fbb44a1d3082",
+      "target": "PC136 AVR packed UI message storage and output",
+      "functions": [
+        "PackedUi::advance",
+        "PackedUi::clearAndPrintFlashLine",
+        "PackedUi::emitMessage",
+        "PackedUi::findKey",
+        "PackedUi::locate",
+        "PackedUi::lookup",
+        "PackedUi::packedMessage",
+        "PackedUi::pcPrintFlash",
+        "PackedUi::pcPrintlnFlash",
+        "PackedUi::printAndRefresh",
+        "PackedUi::printLineAndRefresh",
+        "PackedUi::print_Error",
+        "PackedUi::print_FatalError",
+        "PackedUi::print_Msg",
+        "PackedUi::println_Msg",
+        "PackedUi::readSymbol",
+        "PackedUi::select",
+        "PackedUi::stream",
+        "PackedUi::streamBits",
+        "PackedUi::streamByte"
+      ],
+      "description": "Share consecutive Huffman bit streams on 32 pages. Use a one-byte ID per output bank, keep standalone chip labels and resolve each message once for all sinks."
+    }
+  ]
+}

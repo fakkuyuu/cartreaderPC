@@ -20,10 +20,25 @@ def check(folder, packed):
     roots = ['showInvalidChecksumTail()', 'print_Error(__FlashStringHelper const*)',
              'print_Error(int)', 'print_FatalError(__FlashStringHelper const*)',
              'print_FatalError(unsigned char)']
-    packed_name = 'PackedUi::print_Error(PackedUi::PackedMessage const*)'
+    legacy = ['PackedUi::print_Error(PackedUi::PackedMessage const*)',
+              'PackedUi::print_FatalError(PackedUi::PackedMessage const*)']
+
+    # R48 uses two one-byte ID banks. Both error paths in each bank
+    # must store failed = true, including the one reached by the SNES tail.
+    # A new label can also instantiate the ordinary pointer fallback.
+    def templated(kind):
+        return [f'void PackedUi::{name}<PackedUi::{kind}>(PackedUi::{kind})'
+                for name in ('print_Error', 'print_FatalError')]
+
+    paged = 'PackedUi::pages' in symbols
+    pointer = templated('PackedMessage const*')
     if packed:
-        roots.extend([packed_name, 'PackedUi::print_FatalError(PackedUi::PackedMessage const*)'])
-    elif packed_name in symbols:
+        if paged:
+            roots.extend(templated('First') + templated('Second'))
+            roots.extend(name for name in pointer + legacy if name in symbols)
+        else:
+            roots.extend(pointer if any(name in symbols for name in pointer) else legacy)
+    elif paged or any(name in symbols for name in pointer + legacy):
         raise RuntimeError("expected an unpacked build")
     handlers = set(roots) | {'signalReaderError()', '_print_Error()'}
     body = {name: [] for name in handlers if name in symbols}
@@ -49,7 +64,7 @@ def check(folder, packed):
             store = re.search(r'\bsts\s+\w+,\s*(r\d+).*<dumpFolder\+0x40>', line)
             if store and i and re.search(r'\bldi\s+' + store[1] + r',\s*0x01\b', lines[i-1]):
                 return True
-            call = re.search(r'\b(?:r?jmp|r?call)\s+.*<(.+)>$', line)
+            call = re.search(r'\b(?:r?jmp|r?call)\s+[^<]*<(.+)>$', line)
             if call and call[1] in body and stores_failed(call[1], seen | {name}):
                 return True
         return False

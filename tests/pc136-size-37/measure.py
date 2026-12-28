@@ -81,7 +81,22 @@ def check_data(folder):
                if name.endswith(("::encoded", "::edges")) or
                name in ("PackedUi::dictionary", "PackedUi::offsets") or
                name.startswith("identifyCommonFlash(bool)::chip")]
-    assert sum(name.endswith("::encoded") for _, _, name in objects) > 400
+    # R48 groups ordinary messages into 32 independently addressable
+    # streams. Validate the complete index here. R48 also decodes every
+    # label against the R47 image. Chip pointers remain independent.
+    pages = [(int(a, 16), int(n, 16), name) for a, n, name in
+             re.findall(r"^(\w+) (\w+) [Tt] (PackedUi::page(?:s|\d+))$", nm, re.M)]
+    if pages:
+        assert len(pages) == 33
+        addresses = {name: a for a, _, name in pages}
+        (start, size), = [(a, n) for a, n, k in pages if k == "PackedUi::pages"]
+        assert size == 64
+        index = (folder / "linked.bin").read_bytes()[start:start+size]
+        assert index == b"".join(addresses[f"PackedUi::page{i}"].to_bytes(2, "little") for i in range(32))
+        assert not re.search(r" [BbDd] PackedUi::(?:page\d+|pages|keys)$", nm, re.M)
+        objects.extend(pages)
+    else:
+        assert sum(name.endswith("::encoded") for _, _, name in objects) > 400
     assert all(0 < addr < addr + size <= 65536 for addr, size, _ in objects)
     labels = {a for a, n, name in objects if re.search(r"::chip[0-9A-F]{4}$", name)}
     assert len(labels) == 24
