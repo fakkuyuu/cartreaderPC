@@ -1,4 +1,4 @@
-# Cart Reader V15.5-PC136 USB fork
+# Cart Reader V15.5-PC137 USB fork
 
 Based on [sanni/cartreader](https://github.com/sanni/cartreader), firmware V15.5.
 
@@ -6,7 +6,7 @@ Adds PC storage over USB without an SD card, a Windows/Python PC tool, PC-side R
 
 ## Status
 
-This release targets the ATmega2560. Earlier tests used HW3 with CH340. No comprehensive hardware validation has been completed for PC136. Set cartridge voltage correctly on the hardware before use.
+This release targets the ATmega2560. Earlier tests used HW3 with CH340. No comprehensive hardware validation has been completed for PC137. Set cartridge voltage correctly on the hardware before use.
 
 The Fast14 tool stores user preferences in settings.json alongside the executable. It imports ui_settings.json once. Baud history and transfer_settings.json are ignored. The device's config.txt and per-output .pc-manifest.json serve different purposes and are preserved.
 
@@ -22,7 +22,7 @@ GBA, SNES and Mega Drive PC62 dumps matched previously obtained SHA256 values in
 
 - `Cart_Reader/`: firmware source. Select your hardware and console modules in Config.h before compiling.
 - `pc/`: Python PC tool; install dependencies from `requirements.txt` and run `cartreader_pc.py`.
-- `PC136.md`: release changes and setup instructions in Japanese and English.
+- `PC137.md`: release changes and setup instructions in Japanese and English.
 
 Use matching firmware and PC tool builds for the full set of supported modes. The source launch reads configuration and databases from its parent directory. Use the indexed databases in the Portable package for PC and SD. From source, see sd/INDEXED_TEXT_DB.md to generate them. ROMs and save data are not included.
 

@@ -26,7 +26,7 @@ internal static class Portable {
     internal static void Install(string ide, bool undo) {
         if (!File.Exists(Path.Combine(ide,"arduino-builder.exe")) ||
             !File.Exists(Path.Combine(ide,@"portable\sketchbook\Cart_Reader\AutoOptimize.h")))
-            throw new IOException("Select the PC136 portable IDE containing the updated sketch.");
+            throw new IOException("Select the PC137 portable IDE containing the updated sketch.");
         string path=Path.Combine(ide,Platform);
         string original=path+".before-pc136-local";
         string exe=Path.Combine(Path.GetDirectoryName(path),Helper);
@@ -37,13 +37,13 @@ internal static class Portable {
                 throw new IOException("Platform changed, cannot safely restore.");
             File.Replace(original,path,null);
             File.Delete(exe);
-            Console.WriteLine("PC136 original build settings restored.");
+            Console.WriteLine("PC137 original build settings restored.");
             return;
         }
         bool update=current==Settings().Trim() && File.Exists(original) &&
             Identity.Read(original).Trim()==standard && File.Exists(exe);
         if (!update && (current!=standard || File.Exists(original) || File.Exists(exe)))
-            throw new IOException("Preserving existing custom IDE settings. Expected the PC136 portable platform.");
+            throw new IOException("Preserving existing custom IDE settings. Expected the PC137 portable platform.");
         string temp=path+"."+Guid.NewGuid().ToString("N");
         try {
             File.Copy(Assembly.GetExecutingAssembly().Location,temp);
@@ -56,6 +56,6 @@ internal static class Portable {
                 } catch { File.Delete(exe); throw; }
             }
         } finally { File.Delete(temp); }
-        Console.WriteLine("PC136 hybrid optimization enabled. Restart the portable IDE.");
+        Console.WriteLine("PC137 hybrid optimization enabled. Restart the portable IDE.");
     }
 }

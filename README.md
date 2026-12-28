@@ -1,6 +1,6 @@
 # cartreaderPC
 
-[PC136 Windows Portable setup / PC136 導入手順](PC136.md)
+[PC137 Windows Portable setup / PC137 導入手順](PC137.md)
 
 A fork of [sanni's Open Source Cartridge Reader](https://github.com/sanni/cartreader) (V15.5) that lets you dump cartridges directly to a Windows PC over USB without an SD card. Standalone SD dumping is also supported.
 

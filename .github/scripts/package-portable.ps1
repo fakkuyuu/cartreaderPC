@@ -54,10 +54,10 @@ if (@(Get-ChildItem -LiteralPath $ide -Filter Cart_Reader.ino -File -Recurse).Co
 # Install the local picker only in this freshly staged portable copy.
 & "$sketch/data/PC136/Setup.cmd" --install --quiet
 if ($LASTEXITCODE -ne 0 -or !(Test-Path "$ide/hardware/arduino/avr/PC136Local.exe")) {
-    throw 'PC136 hybrid setup failed.'
+    throw "$version hybrid setup failed."
 }
 
-Copy-Item "$sketch/data/PC136/README.md" "$stage/PC136-AutoOptimize.md"
+Copy-Item "$sketch/data/PC136/README.md" "$stage/$version-AutoOptimize.md"
 $native = New-Item -Path "$temp/native" -ItemType Directory
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath

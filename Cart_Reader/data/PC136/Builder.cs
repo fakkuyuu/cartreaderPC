@@ -60,7 +60,7 @@ internal sealed class Builder {
                 string sketch=Path.Combine(dir,"sketch");
                 if (Directory.Exists(sketch)) Directory.Delete(sketch,true);
                 File.Delete(Path.Combine(dir,"Cart_Reader.ino.elf"));
-                Console.Error.WriteLine("PC136 comparing "+(i+1)+"/3 ...");
+                Console.Error.WriteLine("PC137 comparing "+(i+1)+"/3 ...");
                 Run(Path.Combine(ide,"arduino-builder.exe"),new[] {
                     "-compile","-hardware",Path.Combine(ide,"hardware"),
                     "-tools",Path.Combine(ide,"tools-builder"),
@@ -72,7 +72,7 @@ internal sealed class Builder {
                 if (File.ReadAllText(Path.Combine(dir,@"pc136-local\PC136Choice.h")).Trim()!="#define PC136_LOCAL_CHOICE "+i)
                     throw new InvalidDataException("Trial hook did not run");
                 trials[i]=Measure(dir);
-                Console.Error.WriteLine("PC136 trial "+i+" "+trials[i]);
+                Console.Error.WriteLine("PC137 trial "+i+" "+trials[i]);
             }
             return trials;
         } finally {

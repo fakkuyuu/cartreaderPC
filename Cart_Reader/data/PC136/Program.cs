@@ -21,7 +21,7 @@ internal static class Program {
         } finally { File.Delete(temp); }
     }
     static void Note(string dir, string text) {
-        Console.Error.WriteLine("PC136 "+text);
+        Console.Error.WriteLine("PC137 "+text);
         File.AppendAllText(Path.Combine(dir,"report.txt"),text+"\n");
     }
     static void Choice(string dir, int mode) {
@@ -118,7 +118,7 @@ internal static class Program {
                 Portable.Install(Path.GetFullPath(args[1]),args[0]=="--restore");
                 return 0;
             }
-            if (args.Length!=5) throw new ArgumentException("Expected a PC136 build hook");
+            if (args.Length!=5) throw new ArgumentException("Expected a PC137 build hook");
             if (args[3]!="Cart_Reader.ino") return 0;
             string ide=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),@"..\..\.."));
             string build=Path.GetFullPath(args[1]);
@@ -138,7 +138,7 @@ internal static class Program {
             else if (args[0]=="check" && trial<0) Verify(ide,build,dir);
             return 0;
         } catch (Exception error) {
-            Console.Error.WriteLine("PC136: "+error.Message);
+            Console.Error.WriteLine("PC137: "+error.Message);
             return 1;
         }
     }

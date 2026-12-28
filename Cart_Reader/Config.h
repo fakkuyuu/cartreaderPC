@@ -11,7 +11,7 @@
 // -DOPTION_SD_FASTCRC_TIGHT=0 to all compilation units for the phase 28 path.
 #include "SdFastCrcTightConfig.h"
 
-// PC136 Portable uses AVR GCC 15.2. See hardware/arduino/avr/platform.local.txt.
+// PC137 Portable uses AVR GCC 15.2. See hardware/arduino/avr/platform.local.txt.
 // C/C++ and link: -fno-tree-tail-merge -fno-store-merging -fno-tree-switch-conversion
 // C/C++: -mcall-prologues. Link: -Wl,--relax -flto-partition=none.
 // Define SPI_DRIVER_SELECT=3 globally for C, C++ (including SdFat) and assembly.
