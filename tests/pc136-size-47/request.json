@@ -1,0 +1,22 @@
+{
+  "id": "pc136-size-47",
+  "base": "722e087e749822aaea1cc2a222fa632447c73baf",
+  "candidates": [
+    {
+      "id": "pc136-r47-nes-bank-iteration-md-v1",
+      "head": "fbbc02d97707ac16e4b69eec2c4e95cee36bfcc1",
+      "target": "PC136 NES bank iteration and fixed waits, MD menu and file length",
+      "functions": [
+        "dispatchPrg_NES",
+        "fixedDelayMs",
+        "forEachNesBank",
+        "mdMenu",
+        "openReproWrite_MD",
+        "readCHR",
+        "storeCurrentFileSize",
+        "transferCfiFileR6_MD"
+      ],
+      "description": "Share the bank index loop for 14 PRG and two CHR cases. Reuse fixed delays and MD file-length stores without changing mapper bodies, I/O primitives or delay durations."
+    }
+  ]
+}
