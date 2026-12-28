@@ -314,11 +314,22 @@ void wait() PC136_LOW(wait);
 
 void gbaMenu() PC136_NEAR(gba_menu);
 
+// R48. Use the same layout and the same build guard for both message
+// banks. Leave the pointer overloads in place for individual labels.
+#define PC136_UI_PAGES
 namespace PackedUi {
+enum class First : uint8_t;
+enum class Second : uint8_t;
 struct PackedMessage;
 static void println_Msg(const PackedMessage*) PC136_LOW(gbx);
 static void print_Msg(const PackedMessage*) PC136_NEAR(md_info);
 static void printLineAndRefresh(const PackedMessage*) PC136_NEAR(nes);
+static void println_Msg(First) PC136_LOW(gbx);
+static void print_Msg(First) PC136_NEAR(md_info);
+static void printLineAndRefresh(First) PC136_NEAR(nes);
+static void println_Msg(Second) PC136_LOW(gbx);
+static void print_Msg(Second) PC136_NEAR(md_info);
+static void printLineAndRefresh(Second) PC136_NEAR(nes);
 }  // namespace PackedUi
 
 // Place just these instantiations with their most frequent callers.

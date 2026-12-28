@@ -114,6 +114,15 @@ constexpr Bytes<sizeof...(I)> pack(const uint8_t* p, Indices<I...>) {
       PackedUi::Range<(PackedUi::bitCount(name##Tokens.data)+7)/8>())
 #define UI_SHARED_LABEL(name, key) UI_LABEL(name, SharedFlashText::key)
 #define UI_LABEL_PTR(ptr) (reinterpret_cast<const PackedUi::PackedMessage*>(ptr))
+#ifdef PC136_UI_PAGES
+#include "MessagePages.h"
+// Keep the single-label encoding as a fallback for new or optional messages.
+// The lookup and the unused branch are eliminated at compile time.
+#define UI_TEXT(text) (__extension__({ UI_LABEL(encoded, text); \
+    PackedUi::select<PackedUi::lookup(text)>(UI_LABEL_PTR(&encoded)); }))
+#define UI_SHARED(name) UI_TEXT(SharedFlashText::name)
+namespace PackedUi {
+#else
 #define UI_TEXT(text) (__extension__({ UI_LABEL(encoded, text); UI_LABEL_PTR(&encoded); }))
 
 // One array per named phrase even if it is used in more than one tab.
@@ -123,9 +132,15 @@ template<const char* Text> static inline __attribute__((always_inline)) const Pa
 }
 #define UI_SHARED(name) PackedUi::shared<SharedFlashText::name>()
 
-static void __attribute__((noinline, noclone)) emitMessage(Print& dest, const PackedMessage* message) {
+#endif
+
+struct Cursor {
+  const uint8_t* ptr;
+  uint16_t bits;
+};
+
+static inline __attribute__((always_inline)) uint8_t readSymbol(Cursor& input) {
   // Internal edges are node indices. Leaves store bit 7 and a symbol.
-  // Stop writing on the first zero result, like Print::print(FlashString).
   static const uint8_t edges[] PROGMEM = {
     0x01, 0x2c, 0x02, 0x22, 0x03, 0x16, 0x04, 0x10, 0x05, 0xe9, 0xc4, 0x06,
     0x07, 0xcc, 0x08, 0x09, 0x8e, 0x92, 0x9e, 0x0a, 0x0b, 0x0e, 0x0c, 0x0d,
@@ -149,26 +164,45 @@ static void __attribute__((noinline, noclone)) emitMessage(Print& dest, const Pa
     0x73, 0x76, 0x74, 0x75, 0xa6, 0xaa, 0xb7, 0xbc, 0x77, 0x78, 0xbf, 0xc0,
     0xdc, 0xde, 0x7a, 0xef, 0xe3, 0x7b, 0xe8, 0x7c, 0xcf, 0x7d, 0x91, 0xf6,
   };
-  const uint8_t* ptr = reinterpret_cast<const uint8_t*>(message);
-  // A sentinel above each byte reaches bit zero when all eight bits are used.
-  uint16_t bits = 1;
+  // The sentinel reaches bit zero after eight bits have been consumed.
   uint8_t node = 0;
+  do {
+    if (input.bits == 1) input.bits = 0x100 | pgm_read_byte(input.ptr++);
+    node = pgm_read_byte(edges + uint8_t(node * 2 + (input.bits & 1)));
+    input.bits >>= 1;
+  } while (!(node & 0x80));
+  return node & 0x7f;
+}
+
+static inline Cursor locate(const PackedMessage* p) {
+  return {reinterpret_cast<const uint8_t*>(p), 1};
+}
+
+#ifdef PC136_UI_PAGES
+static Cursor __attribute__((noinline, noclone)) locate(uint16_t id) {
+  Cursor input = {static_cast<const uint8_t*>(pgm_read_ptr(pages + (id >> 4))), 1};
+  // Seek once per call, at most 15 messages. Never expand skipped phrases.
+  for (uint8_t left = id & 15; left; --left)
+    while (readSymbol(input) > lastSuffix) {}
+  return input;
+}
+
+static inline Cursor locate(First t) { return locate(uint16_t(uint8_t(t))); }
+static inline Cursor locate(Second t) { return locate(uint16_t(256u + uint8_t(t))); }
+#endif
+
+// Each output gets its own cursor. Stop at the first write failure.
+static void __attribute__((noinline, noclone)) emitMessage(Print& dest, Cursor input) {
   for (;;) {
-    if (bits == 1) bits = 0x100 | pgm_read_byte(ptr++);
-    node = pgm_read_byte(edges + (uint8_t)(node * 2 + (bits & 1)));
-    bits >>= 1;
-    if (node & 0x80) {
-      node &= 0x7f;
-      if (!node) return;
-      if (node >= 32) {
-        if (!dest.write(node)) return;
-      } else {
-        const char* text = dictionary + pgm_read_byte(offsets + node - 1);
-        while (uint8_t c = pgm_read_byte(text++))
-          if (!dest.write(c)) return;
-        if (node <= lastSuffix) return;
-      }
-      node = 0;
+    uint8_t node = readSymbol(input);
+    if (!node) return;
+    if (node >= 32) {
+      if (!dest.write(node)) return;
+    } else {
+      const char* text = dictionary + pgm_read_byte(offsets + node - 1);
+      while (uint8_t c = pgm_read_byte(text++))
+        if (!dest.write(c)) return;
+      if (node <= lastSuffix) return;
     }
   }
 }
@@ -179,11 +213,11 @@ void _print_Error();
 void _print_FatalError() __attribute__((noreturn));
 bool shouldWriteDisplayLog();
 
-// Argument-dependent lookup selects these overloads only for PackedMessage.
+// Argument-dependent lookup selects these functions for PackedUi labels.
 namespace PackedUi {
 // Preserve output order, cursor movement and per-destination write errors.
 // No decoded RAM string or re-use of the ROM transfer buffer.
-static void __attribute__((noinline, noclone)) packedMessage(const PackedMessage* msg, bool line) {
+static void __attribute__((noinline, noclone)) packedMessage(Cursor msg, bool line) {
 #if defined(ENABLE_LCD) || defined(ENABLE_OLED)
   emitMessage(display, msg);
   if (line) display.advanceDisplayRow();
@@ -201,36 +235,58 @@ static void __attribute__((noinline, noclone)) packedMessage(const PackedMessage
 }
 
 static void __attribute__((noinline, noclone)) print_Msg(const PackedMessage* t) {
-  packedMessage(t, false);
+  packedMessage(locate(t), false);
 }
 static void __attribute__((noinline, noclone)) println_Msg(const PackedMessage* t) {
-  packedMessage(t, true);
-}
-static void __attribute__((noinline, noclone)) print_Error(const PackedMessage* t) {
-  println_Msg(t);
-  _print_Error();
-}
-static void __attribute__((noinline, noclone, noreturn)) print_FatalError(const PackedMessage* t) {
-  print_Error(t);
-  _print_FatalError();
+  packedMessage(locate(t), true);
 }
 static void __attribute__((noinline, noclone)) printLineAndRefresh(const PackedMessage* t) {
   println_Msg(t);
   display_Update();
 }
-static void __attribute__((noinline, noclone)) printAndRefresh(const PackedMessage* t) {
+#ifdef PC136_UI_PAGES
+static void __attribute__((noinline, noclone)) print_Msg(First t) {
+  packedMessage(locate(t), false);
+}
+static void __attribute__((noinline, noclone)) println_Msg(First t) {
+  packedMessage(locate(t), true);
+}
+static void __attribute__((noinline, noclone)) printLineAndRefresh(First t) {
+  println_Msg(t);
+  display_Update();
+}
+static void __attribute__((noinline, noclone)) print_Msg(Second t) {
+  packedMessage(locate(t), false);
+}
+static void __attribute__((noinline, noclone)) println_Msg(Second t) {
+  packedMessage(locate(t), true);
+}
+static void __attribute__((noinline, noclone)) printLineAndRefresh(Second t) {
+  println_Msg(t);
+  display_Update();
+}
+#endif
+template<class T> static void __attribute__((noinline, noclone)) print_Error(T t) {
+  println_Msg(t);
+  _print_Error();
+}
+template<class T> static void __attribute__((noinline, noclone, noreturn)) print_FatalError(T t) {
+  print_Error(t);
+  _print_FatalError();
+}
+template<class T> static void __attribute__((noinline, noclone)) printAndRefresh(T t) {
   print_Msg(t);
   display_Update();
 }
-static void __attribute__((noinline, noclone)) clearAndPrintFlashLine(const PackedMessage* t) {
+template<class T> static void __attribute__((noinline, noclone)) clearAndPrintFlashLine(T t) {
   display_Clear();
   println_Msg(t);
 }
-static void __attribute__((noinline, noclone)) pcPrintFlash(const PackedMessage* t) {
-  emitMessage(PcConsole, t);
+template<class T> static void __attribute__((noinline, noclone)) pcPrintFlash(T t) {
+  emitMessage(PcConsole, locate(t));
 }
-static void __attribute__((noinline, noclone)) pcPrintlnFlash(const PackedMessage* t) {
-  emitMessage(PcConsole, t);
+template<class T> static void __attribute__((noinline, noclone)) pcPrintlnFlash(T t) {
+  emitMessage(PcConsole, locate(t));
   PcConsole.println();
 }
 }  // namespace PackedUi
