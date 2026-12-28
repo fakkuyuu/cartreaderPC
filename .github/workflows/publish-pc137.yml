@@ -1,0 +1,70 @@
+name: Publish verified PC137 Portable
+on:
+  push:
+    branches: ['automation/publish-pc137']
+permissions:
+  contents: write
+concurrency:
+  group: portable-release
+  cancel-in-progress: false
+jobs:
+  pc137:
+    if: github.repository == 'fakkuyuu/cartreaderPC' && github.ref == 'refs/heads/automation/publish-pc137'
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      SOURCE: '48d65659a638f6c1e885d6d28ebb45924179ee0a'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify source and select only the pinned release commit
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ((git rev-parse HEAD~1) -cne $env:SOURCE) { throw 'Unexpected release parent' }
+          git switch --detach $env:SOURCE
+          if ((git rev-parse 'HEAD^{tree}') -cne '2c23220858f825aa5091d78d69c43fe09edaf2f8') { throw 'Unexpected source tree' }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PC dependencies
+        run: python -m pip install -r pc/requirements.txt pyinstaller==6.16.0
+      - name: Test PC tool
+        run: python -m unittest discover -s pc -p 'test_*.py'
+      - name: Package the pinned source and check first-run Mega 2560 build
+        run: |
+          if ((git rev-parse HEAD) -cne $env:SOURCE -or (git diff --name-only HEAD)) { throw 'Unexpected release source' }
+          # The packaging job runs on the release source, one commit before this one-time workflow.
+          $env:GITHUB_SHA = $env:SOURCE
+          ./.github/scripts/package-portable.ps1
+      - name: Verify draft asset digests and publish the binary and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:PORTABLE_VERSION -cne 'PC137') { throw 'Unexpected version' }
+          $tag = 'v15.5-PC137'
+          $zip = "$env:RUNNER_TEMP/CartReaderPC-PC137-Portable.zip"
+          $notes = "$env:RUNNER_TEMP/notes-en.md"
+          $text = [IO.File]::ReadAllText("$pwd/PC137.md").Replace("`r","")
+          $body = [regex]::Match($text,'(?s)## Changes since PC136\n.*?(?=\n## Windows Portable setup)').Value.Trim()
+          if (!$body -or $body -match '[^\x00-\x7F]') { throw 'Unexpected notes' }
+          [IO.File]::WriteAllText($notes,$body)
+          $existing = gh release list --limit 100 --json tagName | ConvertFrom-Json | Where-Object tagName -eq $tag
+          if ($existing) { throw 'Release exists already' }
+          if ((gh api "repos/$env:GITHUB_REPOSITORY/branches/release%2Fpc137" --jq .commit.sha) -cne $env:SOURCE) { throw 'Release branch changed' }
+          if ((gh api "repos/$env:GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref') -contains "refs/tags/$tag") { throw 'Tag exists already' }
+          gh release create $tag --draft --target $env:SOURCE --title 'cartreaderPC PC137' --notes-file $notes $zip "$zip.sha256"
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json | Where-Object tag_name -eq $tag
+          if (!$release.draft -or $release.target_commitish -cne $env:SOURCE -or $release.assets.Count -ne 2) { throw 'Incorrect draft' }
+          foreach ($file in @($zip,"$zip.sha256")) {
+            $asset = $release.assets | Where-Object name -eq ([IO.Path]::GetFileName($file))
+            $digest = 'sha256:' + (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
+            if (!$asset -or $asset.digest -cne $digest -or $asset.size -ne (Get-Item $file).Length) { throw 'Asset mismatch' }
+            Write-Host "$($asset.name) $digest"
+          }
+          gh release edit $tag --draft=false --latest
+          gh release view $tag --json url,isDraft,assets
